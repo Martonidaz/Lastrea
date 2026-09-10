@@ -1,0 +1,79 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tcc-rag-entropia"
+version = "0.1.0"
+description = "Artefato de TCC: RAG multiagente local com portão de entropia semântica sobre normativos do mercado de capitais brasileiro"
+readme = "README.md"
+requires-python = ">=3.11"
+authors = [{ name = "Daniel Marton Barbosa" }]
+license = { text = "MIT" }
+
+# O núcleo do artefato (entropia, agrupamento, predição seletiva) NÃO tem
+# dependência externa nenhuma: só a biblioteca padrão do Python. Isso é
+# deliberado — a contribuição matemática do trabalho precisa ser auditável e
+# reproduzível sem que o avaliador instale um ecossistema inteiro, e sem que
+# uma quebra de API de terceiros invalide o experimento meses depois.
+dependencies = []
+
+[project.optional-dependencies]
+# Camada de pipeline: recuperação, orquestração e inferência local.
+pipeline = [
+    "langgraph>=0.2",
+    "langchain-core>=0.3",
+    "langchain-ollama>=0.2",
+    "chromadb>=0.5",
+    "pypdf>=5.0",
+    "pydantic>=2.7",
+]
+# Camada de avaliação. Fica separada de propósito: o RAGAS puxa um grafo de
+# dependências pesado e é usado apenas OFFLINE, no laboratório de avaliação,
+# nunca dentro do artefato em operação. Essa separação é o que sustenta, no
+# texto, a afirmação de que o artefato opera air-gapped.
+avaliacao = [
+    "ragas>=0.2",
+    "datasets>=3.0",
+    "scipy>=1.13",
+    "numpy>=1.26",
+    "pandas>=2.2",
+    "matplotlib>=3.9",
+]
+dev = [
+    "pytest>=8.0",
+    "pytest-cov>=5.0",
+    "ruff>=0.6",
+    "mypy>=1.11",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-v --strict-markers"
+markers = [
+    "lento: exige GPU e inferência real; não roda na suíte padrão",
+    "integracao: exige Ollama no ar",
+]
+
+[tool.ruff]
+line-length = 88
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "UP", "B", "SIM", "RUF"]
+ignore = [
+    # Permite o vocabulário do domínio em português nas mensagens e docstrings.
+    "RUF001",
+    "RUF002",
+    "RUF003",
+]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+files = ["src"]

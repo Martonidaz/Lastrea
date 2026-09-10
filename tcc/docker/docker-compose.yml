@@ -1,0 +1,32 @@
+# Ecossistema do Nó Principal (Lenovo Ideapad 320, GeForce 940MX 2GB).
+#
+# NOTA DE HARDWARE VERIFICADA: a GeForce 940MX tem compute capability 5.0.
+# O Ollama exige CC >= 5.0, então a placa É suportada — mas as capacidades
+# 5.0 a 6.2 exigem driver NVIDIA 570 ou superior. Confirme com `nvidia-smi`
+# ANTES de qualquer outra coisa; com driver antigo o Ollama cai silenciosamente
+# para CPU e você passa semanas achando que a GPU está sendo usada.
+services:
+  ollama:
+    image: ollama/ollama:latest
+    container_name: tcc-ollama
+    ports:
+      - "127.0.0.1:11434:11434"   # só loopback: nada exposto para fora
+    volumes:
+      - ollama_models:/root/.ollama
+    environment:
+      # Mantém um modelo só na memória. Com 2 GB de VRAM, carregar dois
+      # simultaneamente causa thrashing entre VRAM e RAM e a latência explode.
+      - OLLAMA_MAX_LOADED_MODELS=1
+      - OLLAMA_NUM_PARALLEL=1
+      - OLLAMA_KEEP_ALIVE=30m
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    restart: unless-stopped
+
+volumes:
+  ollama_models:
