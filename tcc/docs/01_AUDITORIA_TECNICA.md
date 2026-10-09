@@ -30,7 +30,7 @@ motivos independentes, cada um suficiente para inviabilizá-lo (§ B abaixo).
 
 ## A. BLOQUEADORES — o trabalho não passa assim
 
-### A1. Incoerência total entre proposta e método nos docs 8/9
+### ~~A1. Incoerência total entre proposta e método nos docs 8/9~~
 
 | Onde | O resumo e a introdução dizem | O Capítulo 3 descreve |
 |---|---|---|
@@ -47,7 +47,7 @@ banca que leia o resumo e depois o Capítulo 3 encontra isto em cinco minutos.
 para normativos do mercado de capitais. Descartar os docs 8 e 9 como linha
 principal; preservar deles apenas o que for reaproveitável (§ D).
 
-### A2. Autocontradição dentro do mesmo documento (8 e 9)
+### ~~A2. Autocontradição dentro do mesmo documento (8 e 9)~~
 
 O *abstract* afirma: *"built upon the Generator-Evaluator pattern, **eschewing**
 the training constraints of the **Actor-Critic** paradigm"*.
@@ -57,7 +57,7 @@ Ator-Crítico**"*.
 
 O documento nega e afirma a mesma coisa. → **Critério 1.2.**
 
-### A3. Os *logprobs* prometidos não existem
+### ~~A3. Os *logprobs* prometidos não existem~~
 
 Doc 9, §1: *"Ao calcular matematicamente os **logprobs capturados**, o sistema
 extrai a capacidade de reconhecer os limites do conhecimento algorítmico"*.
@@ -67,7 +67,7 @@ ChatGPT, Gemini e Claude **não expõem probabilidades de token**. Não há como
 capturar o que não é transmitido. A promessa central do artefato não é
 executável. → **Critério 1.5.**
 
-### A4. O RAGAS não pode ser aplicado ao cenário dos docs 8/9
+### ~~A4. O RAGAS não pode ser aplicado ao cenário dos docs 8/9~~
 
 Verificado na documentação oficial do RAGAS: a métrica *Faithfulness* exige três
 entradas — `user_input`, `response` e **`retrieved_contexts`**. Ela é definida
@@ -87,7 +87,7 @@ dez vezes ao ChatGPT, de forma automatizada. Custo, latência e — não menos
 importante — risco de violação dos Termos de Uso, num trabalho acadêmico
 assinado. → **Critérios 1.5 e 1.7.**
 
-### A6. Fórmula da Entropia Semântica escrita errada (docs 7, 8 e 9)
+### ~~A6. Fórmula da Entropia Semântica escrita errada (docs 7, 8 e 9)~~
 
 Como está impresso na Equação 3 dos três documentos:
 
@@ -116,7 +116,7 @@ Este é o erro mais perigoso do documento: é a **equação que define a
 contribuição central do trabalho**. Um avaliador que conheça o artigo do
 Farquhar vai reparar. → **Critérios 1.1, 1.5.**
 
-### A7. Fórmula da Similaridade de Cosseno sem as raízes quadradas
+### ~~A7. Fórmula da Similaridade de Cosseno sem as raízes quadradas~~
 
 Como está impresso na Equação 1:
 
@@ -135,7 +135,7 @@ Sem a raiz, a expressão não é o cosseno de ângulo nenhum e não fica limitad
 conversão para PDF — mas se perderam no PDF que foi para a banca, o efeito
 prático é o mesmo. → **Critério 1.8.**
 
-### A8. Página inexistente na citação do Farquhar
+### ~~A8. Página inexistente na citação do Farquhar~~
 
 Os três documentos trazem: *"Fonte: Farquhar (2024, p. 632)"*.
 
@@ -143,17 +143,17 @@ Os três documentos trazem: *"Fonte: Farquhar (2024, p. 632)"*.
 632 não pertence ao artigo. Corrija para `p. 627` (onde está a equação, na seção
 de Métodos) após conferir no PDF. → **Critério 1.9.**
 
-### A9. Sete citações no texto que não existem na lista de referências
+### ~~A9. Sete citações no texto que não existem na lista de referências~~
 
-| Citada em | Citação | Situação |
-|---|---|---|
-| §2.1 | VASWANI, 2017 | **ausente** — e é o *Attention is all you need*, a referência mais central do capítulo |
-| §1 | HERZWURM; SCHOCKERT; PIETSCH, 2003 | **ausente** |
-| §1 | WELLEK, 2010 | **ausente** |
-| §1 | DEMŠAR, 2006 | **ausente** |
-| §2.3 | ZHANG, 2025 | **ausente** |
-| §2.1 | NYAMSUREN, 2025 | **ausente** |
-| §2.6 | GAO et al., 2023 | **ausente** |
+| Citada em | Citação                            | Situação                                                                               |
+| --------- | ---------------------------------- | -------------------------------------------------------------------------------------- |
+| §2.1      | VASWANI, 2017                      | **ausente** — e é o *Attention is all you need*, a referência mais central do capítulo |
+| §1        | HERZWURM; SCHOCKERT; PIETSCH, 2003 | **ausente**                                                                            |
+| §1        | WELLEK, 2010                       | **ausente**                                                                            |
+| §1        | DEMŠAR, 2006                       | **ausente**                                                                            |
+| §2.3      | ZHANG, 2025                        | **ausente**                                                                            |
+| §2.1      | NYAMSUREN, 2025                    | **ausente**                                                                            |
+| §2.6      | GAO et al., 2023                   | **ausente**                                                                            |
 
 → **Critério 1.9 (referências completas).** Sete falhas é o suficiente para
 derrubar a nota do item sozinho.
@@ -219,31 +219,31 @@ experimental.
 
 ## B. GRAVES — comprometem nota, não reprovam
 
-### B1. Oito citações com ano divergente da referência
+### ~~B1. Oito citações com ano divergente da referência~~
 
-| No texto | Na lista de referências |
-|---|---|
-| DRESCH, 2012 | DRESCH; LACERDA; MIGUEL, **2015** |
-| MARKOV, 1913 | MARKOV, **2006** (tradução) |
-| MIAO, 2023 | MIAO et al., **2025** |
-| CHEN, 2026 | CHEN et al., **2025** |
-| HEVNER et al., 2004 | HEVNER et al., **2008** |
-| YAO, 2023 | YAO et al., **2022** |
-| ES, 2023 | ES et al., **2024** |
-| WU, 2023 | WU et al., **2024** |
+| No texto            | Na lista de referências           |
+| ------------------- | --------------------------------- |
+| DRESCH, 2012        | DRESCH; LACERDA; MIGUEL, **2015** |
+| MARKOV, 1913        | MARKOV, **2006** (tradução)       |
+| MIAO, 2023          | MIAO et al., **2025**             |
+| CHEN, 2026          | CHEN et al., **2025**             |
+| HEVNER et al., 2004 | HEVNER et al., **2008**           |
+| YAO, 2023           | YAO et al., **2022**              |
+| ES, 2023            | ES et al., **2024**               |
+| WU, 2023            | WU et al., **2024**               |
 
 Regra ABNT: **o ano da citação tem de ser o ano da referência.** Para o Markov,
 o correto é `(MARKOV, 2006)` referenciando a tradução, ou incluir a fonte
 original de 1913 na lista. Não existe meio-termo. → **Critérios 1.8 e 1.9.**
 
-### B2. Referência órfã
+### ~~B2. Referência órfã~~
 
 `MNIH, Volodymyr et al. Human-level control through deep reinforcement learning.
 Nature, 2015.` — está na lista e **nunca é citada** em nenhum dos três
 documentos. Ou cite (o vínculo natural seria Ator-Crítico, que vem de
 aprendizado por reforço) ou remova. → **Critério 1.9.**
 
-### B3. Números de página suspeitos
+### ~~B3. Números de página suspeitos~~
 
 | Citação | Problema |
 |---|---|
@@ -251,7 +251,7 @@ aprendizado por reforço) ou remova. → **Critério 1.9.**
 | SHANNON (1948, p. **11**) na Eq. 2 | o artigo original começa na p. 379 do *Bell System Technical Journal*. A "p. 11" é a paginação do PDF avulso, não da fonte. Cite a paginação do periódico |
 | KNOLLMEYER, Fig. 2 | `"Fonte: KNOLLMEYER (adaptado de Knollmeyer, p. 11)"` — repete o sobrenome e omite o ano. Deve ser `Adaptado de Knollmeyer, Caymazer e Grossmann (2025, p. 11)` |
 
-### B4. GraphRAG é conteúdo órfão
+### ~~B4. GraphRAG é conteúdo órfão~~
 
 A seção 2.2 dedica cerca de duas páginas ao GraphRAG e afirma que *"este
 trabalho adota a abordagem de recuperação baseada em grafos"*. O Capítulo 3
@@ -346,18 +346,18 @@ Além disso, o texto do capítulo tem frases quebradas:
 
 ### B10 a B19 — achados menores agrupados
 
-| # | Achado | Critério |
-|---|---|---|
-| B10 | Título da §3.3 duplicado: "3.3 3.3 Arquitetura de Software" | 1.8 |
-| B11 | Doc 8/9 §1: "Relevância da Resposta **(i)**" — texto truncado | 1.8 |
-| B12 | Doc 8/9 §1: "…restrições de hardware**..**" — ponto duplicado | 1.8 |
-| B13 | "IndexedDB" e "WebSockets" no resumo dos docs 8/9, ausentes no método | 1.2 |
-| B14 | §2.4: "Energia Livre" (Gibbs) é introduzida e nunca reaparece — é analogia decorativa, não fundamento | 1.1 |
-| B15 | A Tabela 1 (Touvron) ocupa uma página e meia com definições de *benchmarks* de senso comum que não têm relação com a pergunta de pesquisa | 1.1 |
-| B16 | Figura 1: "Elaborado pelo autor com o auxílio da IA Gemini" — confirme a política da instituição sobre declaração de uso de IA | 1.8 |
-| B17 | Não há seção de Limitações do estudo | 1.7 |
-| B18 | Não há Considerações Éticas nem declaração sobre origem e licença dos dados | 1.8 |
-| B19 | Palavras-chave dos docs 8/9 não batem com as do doc 7, sem justificativa da mudança de rumo | 1.2 |
+| #   | Achado                                                                                                                                    | Critério |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| B10 | Título da §3.3 duplicado: "3.3 3.3 Arquitetura de Software"                                                                               | 1.8      |
+| B11 | Doc 8/9 §1: "Relevância da Resposta **(i)**" — texto truncado                                                                             | 1.8      |
+| B12 | Doc 8/9 §1: "…restrições de hardware**..**" — ponto duplicado                                                                             | 1.8      |
+| B13 | "IndexedDB" e "WebSockets" no resumo dos docs 8/9, ausentes no método                                                                     | 1.2      |
+| B14 | §2.4: "Energia Livre" (Gibbs) é introduzida e nunca reaparece — é analogia decorativa, não fundamento                                     | 1.1      |
+| B15 | A Tabela 1 (Touvron) ocupa uma página e meia com definições de *benchmarks* de senso comum que não têm relação com a pergunta de pesquisa | 1.1      |
+| B16 | Figura 1: "Elaborado pelo autor com o auxílio da IA Gemini" — confirme a política da instituição sobre declaração de uso de IA            | 1.8      |
+| B17 | Não há seção de Limitações do estudo                                                                                                      | 1.7      |
+| B18 | Não há Considerações Éticas nem declaração sobre origem e licença dos dados                                                               | 1.8      |
+| B19 | Palavras-chave dos docs 8/9 não batem com as do doc 7, sem justificativa da mudança de rumo                                               | 1.2      |
 
 ---
 
