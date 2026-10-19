@@ -1,0 +1,28 @@
+# O chat da Lastrea para o usuário comum (Open WebUI) em Docker: o outro jeito de subir, se o Docker Desktop
+# estiver instalado.
+# Antes: na pasta TCC, `python -m plataforma.autenticacao` (cria o .env desta pasta) e a API da base no ar
+# (`python -m plataforma.servico`). Depois, nesta pasta: `docker compose up -d` e abra http://localhost:3000.
+# Parar: `docker compose down` (as contas e as conversas ficam no volume open-webui).
+services:
+  open-webui:
+    # a versão testada com a plataforma; para trocar, teste antes (python plataforma/testes/test_plataforma.py
+    # não cobre o Open WebUI: o roteiro de conferência está no LEIA-ME, seção 7)
+    image: ghcr.io/open-webui/open-webui:v0.12.3
+    ports:
+      - "127.0.0.1:3000:8080"           # só este computador abre o chat
+    env_file: .env                      # a mesma configuração do iniciar_webui.ps1
+    environment:
+      # dentro do Docker, 127.0.0.1 é o próprio contêiner: a API da base, que roda no Windows, é host.docker.internal
+      OPENAI_API_BASE_URL: http://host.docker.internal:8000/v1
+      # o nome do sistema no topo do chat (o Open WebUI acrescenta " (Open WebUI)"); um WEBUI_NAME no .env vence
+      WEBUI_NAME: ${WEBUI_NAME:-Lastrea}
+      # sem carregar na partida o modelo de busca em documentos, que a plataforma não usa (LEIA-ME, seção 10)
+      RAG_EMBEDDING_ENGINE: ${RAG_EMBEDDING_ENGINE:-ollama}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - open-webui:/app/backend/data
+    restart: unless-stopped
+
+volumes:
+  open-webui:

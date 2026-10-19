@@ -1,0 +1,365 @@
+# Conteúdo do TCC 13 — marcação: **negrito**, *itálico*, ~subscrito~, ^sobrescrito^, {{realce amarelo}}, \ escapa.
+# [VALOR] e [VALUE] recebem realce automaticamente. Linhas iniciadas por # são comentários.
+# Limite: 15 páginas, do título às referências.
+
+@titulo
+Mitigação de Alucinações como Controle de Qualidade na Construção de Grafos de Conhecimento por Modelos de Linguagem: Um *Pipeline* de Engenharia de Dados para a Conformidade Regulatória de uma Nova Corretora de Valores
+
+@autor
+Aluno: | Daniel Marton Barbosa
+
+@autor
+Orientador: | Prof. Dr. Bruno Bustamante Ferreira Leonor
+
+@autor
+Coorientador: | Prof. Dr. Benedito Manoel de Almeida
+
+@vazio
+
+@resumo-titulo
+Resumo
+
+@resumo
+Ao converter-se em corretora de valores, uma assessoria de investimentos assume obrigações regulatórias distribuídas em normativos cujos dispositivos remetem, alteram e revogam uns aos outros. Representar essa rede como grafo de conhecimento permite analisar o impacto de uma mudança regulatória por travessia, mas a construção do grafo por Modelos de Linguagem de Grande Escala (LLMs) está sujeita a alucinações: arestas plausíveis que o texto não sustenta e que se propagam, em silêncio, a toda consulta posterior. Este trabalho trata a mitigação de alucinações como problema de controle de qualidade de dados. Sob o paradigma da *Design Science Research*, desenvolveu-se um *pipeline* de engenharia de dados em cinco camadas (*Landing*, *Bronze*, *Silver*, *Gold* e *Serving*) que extrai, com um LLM executado localmente, as remissões entre artigos de normativos da Comissão de Valores Mobiliários e só publica a aresta aprovada em dois controles: a consistência entre múltiplas extrações, derivada da entropia semântica, e a validação estrutural, que inclui a integridade referencial. As arestas reprovadas ficam em quarentena, com o motivo registrado. Contra gabarito anotado manualmente, configurações que isolam cada controle são comparadas quanto à precisão, à revocação e ao poder discriminativo da consistência. O controle elevou a precisão de [VALOR] para [VALOR] (IC 95% da diferença: [VALOR] a [VALOR]), ao custo de [VALOR] pontos de revocação. {{[Frase de conclusão.]}}
+
+@vazio
+
+@palavras
+Palavras-chave: | grafos de conhecimento; engenharia de dados; qualidade de dados; fintech; alucinação em modelos de linguagem.
+
+@vazio
+
+@abstract-titulo
+Abstract
+
+@abstract
+When an investment advisory firm becomes a securities brokerage, it takes on regulatory obligations spread across regulations whose provisions cross-reference, amend and revoke one another. Representing this network as a knowledge graph makes it possible to assess the impact of a regulatory change through graph traversal, but building the graph with Large Language Models (LLMs) is exposed to hallucinations: plausible edges that the text does not support and that silently propagate to every subsequent query. This work frames hallucination mitigation as a data quality control problem. Following the Design Science Research paradigm, a five-layer data engineering pipeline (Landing, Bronze, Silver, Gold and Serving) was developed. It uses a locally executed LLM to extract cross-references between articles of regulations issued by the Securities and Exchange Commission of Brazil and publishes an edge only if it passes two controls: consistency across multiple extractions, derived from semantic entropy, and structural validation, which includes referential integrity. Rejected edges are quarantined together with the reason for rejection. Against a manually annotated reference set, configurations that isolate each control are compared in terms of precision, recall and the discriminative power of consistency. The controls raised precision from [VALUE] to [VALUE] (95% CI of the difference: [VALUE] to [VALUE]), at a cost of [VALUE] points of recall. {{[Concluding sentence.]}}
+
+@vazio
+
+@keywords
+Keywords: | knowledge graphs; data engineering; data quality; fintech; language model hallucination.
+
+# ======================================================================
+@secao-nova-pagina
+1 INTRODUÇÃO
+
+@p
+A organização que contextualiza este trabalho, uma assessoria de investimentos de grande porte, obteve em 2026 autorização do Banco Central do Brasil para constituir corretora de valores. Deveres que antes recaíam sobre a corretora à qual se vinculava, como os de intermediação, de adequação dos produtos ao perfil do cliente e de prevenção à lavagem de dinheiro, passam a incidir sobre ela, e a própria conformidade passa a demandar soluções tecnológicas, traço do fenômeno fintech conhecido como RegTech (ARNER; BARBERIS; BUCKLEY, 2017). Os normativos da Comissão de Valores Mobiliários (CVM) que disciplinam esses deveres remetem, alteram e revogam uns aos outros: a Resolução CVM nº 50, de 2021, foi alterada em julho de 2026 (COMISSÃO DE VALORES MOBILIÁRIOS, 2021c, 2026), e saber quais dispositivos dependem dos alterados exige conhecer a rede de remissões, e não apenas o texto de cada artigo.
+
+@p
+Grafos de conhecimento representam essa rede de forma natural, e consultas de impacto correspondem a travessias (HOGAN et al., 2021). Sua construção por Modelos de Linguagem de Grande Escala (LLMs) reduz o custo da extração manual (PAN et al., 2024), mas está sujeita a alucinações, saídas fluentes e aparentemente confiáveis que veiculam informações falsas ou não sustentadas pela fonte (JI et al., 2023; ALANSARI; LUQMAN, 2026). No grafo, a aresta inventada não se apresenta como erro, e sim como dado, e propaga-se a toda consulta que a atravesse, induzindo conclusões erradas sobre o impacto de mudanças normativas; é, por isso, mais grave que a aresta ausente, recuperável pela consulta à fonte.
+
+@p
+Sob a ótica da engenharia de dados, a aresta alucinada é um defeito de exatidão (WANG; STRONG, 1996), que *pipelines* maduros tratam com verificações automatizadas antes da publicação e com a retenção dos registros reprovados em quarentena (SCHELTER et al., 2018). Este trabalho aplica essa disciplina à saída de um LLM por dois controles: a consistência entre amostras, pois o que o modelo de fato extrai tende a reaparecer quando a extração é repetida, ao passo que confabulações variam (FARQUHAR et al., 2024); e a validação estrutural, que inclui a integridade referencial. Ao contrário da autoavaliação do modelo, frágil sem retroalimentação externa (HUANG et al., 2024), ambos fornecem sinais externos e auditáveis, análogos algorítmicos do monitoramento metacognitivo, pelo qual se avalia o próprio conhecimento antes de afirmar algo (FLAVELL, 1979; ALMEIDA, 2018).
+
+@p
+Sob o paradigma da *Design Science Research* (DSR), voltado à construção e à avaliação de artefatos que resolvem problemas práticos (HEVNER et al., 2004), o artefato é um *pipeline* em cinco camadas, *Landing*, *Bronze*, *Silver*, *Gold* e *Serving*, com modelo executado localmente. Escolheu-se a remissão entre dispositivos por ter verdade de referência inequívoca, ou está no texto, ou não está, o que permite mensurar alucinações sem julgamento automatizado.
+
+@subsecao
+1.1 Pergunta, Objetivos e Hipóteses
+
+@p
+A pergunta de pesquisa é: em que medida a mitigação de alucinações, por consistência entre múltiplas extrações e por validação estrutural, melhora a precisão de um grafo de conhecimento regulatório construído por um LLM, e a que custo de revocação? O objetivo geral é projetar, implementar e avaliar um *pipeline* de engenharia de dados que construa, com modelo executado localmente, o grafo de remissões dos normativos da intermediação de valores mobiliários e submeta cada aresta a controles de qualidade antes de publicá-la. São objetivos específicos:
+
+@alinea
+a) constituir corpus auditável dos normativos da CVM, com proveniência registrada, estruturado em registros por artigo com verificação de integridade;
+
+@alinea
+b) elaborar gabarito das remissões por anotação manual apoiada por regras;
+
+@alinea
+c) implementar a extração por LLM, os controles por consistência e por validação estrutural e a quarentena das arestas reprovadas;
+
+@alinea
+d) avaliar precisão, revocação e poder discriminativo da consistência contra configurações que isolam cada controle, com limiar calibrado em subconjunto disjunto do de teste;
+
+@alinea
+e) demonstrar o uso do grafo na análise de impacto regulatório.
+
+@p
+Formulam-se duas hipóteses; a segunda só é testada se a primeira for rejeitada (procedimento hierárquico de sequência fixa), o que mantém em 5% a taxa de erro do tipo I do conjunto:
+
+@hipotese
+**H~0~:** a precisão do artefato com ambos os controles não é superior à da extração única sem controle; **H~1~:** é superior.
+
+@hipotese
+**H~0~′:** a consistência entre amostras não discrimina arestas corretas de alucinadas, isto é, seu ganho normalizado não supera o da ordenação aleatória; **H~1~′:** discrimina.
+
+# ======================================================================
+@secao
+2 REFERENCIAL TEÓRICO
+
+@subsecao
+2.1 Alucinação em Modelos de Linguagem
+
+@p
+Os LLMs geram texto de forma autorregressiva: a cada passo, estimam a distribuição de probabilidade do próximo *token*, do qual se escolhe o mais provável (decodificação gulosa, equivalente à temperatura zero) ou uma amostra, cuja dispersão a temperatura controla. Motores de inferência como o Ollama (OLLAMA, 2026) executam-nos em equipamento pessoal com pesos quantizados em cerca de quatro *bits*, com perda controlada de acurácia. A alucinação é intrínseca quando contradiz a fonte e extrínseca quando acrescenta o que a fonte não permite verificar (JI et al., 2023); as confabulações, subconjunto delimitado por Farquhar et al. (2024), são erros arbitrários que variam quando a pergunta é repetida e, por isso, detectáveis pela dispersão entre amostras. Na extração de relações, a alucinação é a relação espúria, e a omissão, a relação existente não extraída (GHANEM; CRUZ, 2025).
+
+@subsecao
+2.2 Grafos de Conhecimento
+
+@p
+Em um grafo de conhecimento, nós representam entidades e arestas, relações entre elas (HOGAN et al., 2021); no modelo de grafo de propriedades, adotado pelo Neo4j, ambos têm rótulos e propriedades, as arestas são direcionadas e as consultas descrevem padrões de caminho de comprimento variável (ROBINSON; WEBBER; EIFREM, 2015). Um grafo dirigido com *n* nós é descrito pela matriz de adjacência *A*, com *a*~*ij*~ = 1 se há aresta de *i* para *j* e 0 caso contrário. Como o elemento (*i*, *j*) de *A*^*k*^ conta os passeios de comprimento *k* de *i* a *j*, o nó *j* é alcançável a partir de *i* em até *k* passos se o elemento correspondente de *A* + *A*^2^ + … + *A*^*k*^ for positivo, e a soma da coluna *j* é o grau de entrada de *j*. Em um grafo de remissões, os dispositivos afetados por uma alteração no artigo *j* são os nós a partir dos quais *j* é alcançável, e o grau de entrada aponta os mais referenciados.
+
+@subsecao
+2.3 Consistência entre Amostras e Entropia Semântica
+
+@p
+A entropia de Shannon (Equação 1) mede a incerteza de uma variável aleatória discreta com *J* resultados de probabilidades *p*~*j*~; *K* fixa a unidade, e o sinal negativo torna a grandeza não negativa, pois o logaritmo de uma probabilidade é não positivo (SHANNON, 1948). Com o logaritmo natural, adotado a seguir, a unidade é o *nat*.
+
+@equacao
+1 | Entropia de Shannon. | eq1.png | Adaptado de Shannon (1948, p. 393). | H = -K \sum_{j=1}^{J} p_j \log p_j
+
+@p
+A entropia semântica (KUHN; GAL; FARQUHAR, 2023; FARQUHAR et al., 2024) transfere a medida das palavras para os significados: amostram-se várias respostas para a mesma entrada *x*, agrupam-se as equivalentes em significado e calcula-se a entropia sobre os agrupamentos *C*~*i*~ (Equação 2). Respostas como “liquida em D+2” e “no segundo dia útil” divergem na forma e convergem no significado (baixa entropia); respostas contraditórias indicam confabulação (alta entropia). Na variante discreta, para modelos de caixa-preta, *P*(*C*~*i*~ | *x*) é a fração das *M* amostras contidas em *C*~*i*~.
+
+@equacao
+2 | Entropia semântica. | eq2.png | Farquhar et al. (2024, p. 627). | SE(x) = -\sum_{i=1}^{|C|} P(C_i \mid x) \log P(C_i \mid x)
+
+@p
+Com saída estruturada, duas remissões são equivalentes se coincidem seus identificadores normalizados (norma e artigo citados). Sendo *K*~*j*~(*a*) o conjunto de remissões extraídas do artigo *a* na *j*-ésima amostra, o escore de consistência da candidata *k* é a fração das amostras que a afirmam (Equação 3), em que a função indicadora vale 1 se a condição entre colchetes é verdadeira e 0 caso contrário.
+
+@equacao
+3 | Escore de consistência. | eq3.png | Adaptado de Farquhar et al. (2024). | s(k) = \frac{1}{M}\sum_{j=1}^{M} \mathbb{I}[k \in K_j(a)]
+
+@p
+A entropia da partição entre amostras que afirmam e que não afirmam *k*, −*s* ln *s* − (1 − *s*) ln(1 − *s*), é nula quando todas concordam e máxima (ln 2) quando se dividem igualmente; por ser simétrica, não distingue a remissão afirmada por todas da afirmada por nenhuma, razão pela qual se publica pelo próprio escore: *s*(*k*) ≥ τ. O princípio também fundamenta a detecção de alucinações por amostragem em caixa-preta (MANAKUL; LIUSIE; GALES, 2023) e traz sua limitação: a consistência mede estabilidade, e não veracidade, e um modelo que erra sempre da mesma forma dá escore máximo a uma remissão inexistente.
+
+@subsecao
+2.4 Engenharia e Qualidade de Dados
+
+@p
+Em plataformas *lakehouse* (ARMBRUST et al., 2021), a arquitetura medalhão organiza os *pipelines* em camadas: a *Bronze* guarda os dados brutos, ainda não validados; a *Silver*, versões validadas, limpas e enriquecidas; e a *Gold*, visões refinadas para análises e aplicações (DATABRICKS, 2026). Modelos de referência de *data lakes* antepõem a elas uma zona de pouso (*Landing*), que recebe os dados como chegam da fonte (GIEBLER et al., 2020), e arquiteturas de dados em larga escala terminam em uma camada de servimento (*Serving*), que indexa as visões para consulta (MARZ; WARREN, 2015). Cada passagem de camada é um ponto de controle, a partir do qual se pode reprocessar sem retornar à fonte, e, em ambientes regulados, a procedência dos dados precisa ser rastreável (BUNEMAN; KHANNA; TAN, 2001): o SHA-256 de um arquivo, registrado na captura, prova depois qual versão foi processada.
+
+@p
+Das dimensões de qualidade de Wang e Strong (1996), a exatidão e a completude correspondem aos dois modos de falha do grafo e são medidas pela precisão e pela revocação. Em produção, são verificadas por restrições declarativas avaliadas sobre cada lote antes da publicação, como testes unitários aplicados aos dados (SCHELTER et al., 2018); entre elas, a integridade referencial exige que toda chave estrangeira corresponda a uma chave primária existente (ELMASRI; NAVATHE, 2011), e, em um grafo de remissões, cada aresta é uma chave estrangeira para um dispositivo que precisa existir. A quarentena, que retém os registros reprovados com o motivo, e a reconciliação, que confere se todo registro que entra sai publicado ou retido, tornam visíveis as falhas silenciosas.
+
+@subsecao
+2.5 Métricas de Avaliação
+
+@p
+Comparada a um gabarito, a aresta extraída presente nele é verdadeiro positivo (VP); a extraída ausente, falso positivo (FP), isto é, alucinação; e a do gabarito não extraída, falso negativo (FN), ou omissão. Daí decorrem precisão (*P*), revocação (*R*) e F1 (Equação 4), sendo 1 − *P* a taxa de alucinação (MANNING; RAGHAVAN; SCHÜTZE, 2008); como todo controle que rejeita arestas tende a elevar a precisão e a reduzir a revocação, as duas são sempre reportadas juntas.
+
+@equacao
+4 | Precisão, revocação e medida F1. | eq4.png | Manning, Raghavan e Schütze (2008). | P = VP/(VP+FP); R = VP/(VP+FN); F_1 = 2PR/(P+R)
+
+@p
+Para avaliar o sinal de consistência sem fixar limiar, emprega-se a predição seletiva (EL-YANIV; WIENER, 2010): sobre as *n* candidatas, com escores *s*~*i*~ e indicadores *e*~*i*~ (1 se alucinada), a cobertura *c*(τ) é a fração com *s*~*i*~ ≥ τ, e o risco *r*(τ), a fração de alucinações entre elas. A área sob a curva de risco e cobertura (AURC) resume o sinal (GEIFMAN; UZIEL; EL-YANIV, 2019), sendo *r*~(*k*)~ o risco esperado entre as *k* candidatas de maior escore, sob desempate aleatório. A AURC vale ε, a taxa global de alucinação, sob ordenação aleatória, e AURC^\*^ sob a ideal, com as *n*~c~ corretas à frente; o ganho normalizado *G* (Equação 5) vale 0 no acaso e 1 no ordenador ideal.
+
+@equacao
+5 | Área sob a curva de risco e cobertura, seu valor ideal e ganho normalizado. | eq5.png | Elaborada pelo autor a partir de Geifman, Uziel e El-Yaniv (2019). | AURC = (1/n) sum r_(k); AURC* = (1/n) sum_{k=n_c+1}^{n} (k - n_c)/k; G = (AURC_aleat - AURC)/(AURC_aleat - AURC*)
+
+@p
+A incerteza amostral é estimada por *bootstrap* (EFRON; TIBSHIRANI, 1993): reamostram-se artigos inteiros com reposição, pois arestas de um mesmo artigo não são independentes, recalcula-se a métrica e tomam-se os percentis 2,5 e 97,5 como intervalo de confiança de 95%.
+
+# ======================================================================
+@secao
+3 MÉTODO E MATERIAIS
+
+@subsecao
+3.1 Delineamento, Corpus e Gabarito
+
+@p
+Trata-se de pesquisa aplicada conduzida sob a DSR, que, diferentemente do estudo de caso e da pesquisa-ação, produz como resultado central um artefato prescritivo e sua avaliação (DRESCH; LACERDA; MIGUEL, 2015). Os requisitos do artefato decorrem das dimensões de qualidade, exatidão e completude das arestas, e do ambiente regulado: proveniência dos documentos, auditabilidade de cada decisão, retenção das arestas reprovadas e processamento local. O ciclo tem duas etapas: desenvolvimento e calibração no subconjunto de validação, cujos resultados realimentam o projeto, e avaliação confirmatória, executada uma única vez no subconjunto de teste, com todos os parâmetros congelados.
+
+@p
+O corpus reúne os textos consolidados das resoluções da CVM sobre adequação ao perfil do cliente, intermediação e prevenção à lavagem de dinheiro (COMISSÃO DE VALORES MOBILIÁRIOS, 2021a, 2021b, 2021c), esta com as alterações de 2026 (COMISSÃO DE VALORES MOBILIÁRIOS, 2026); a dos assessores de investimento (COMISSÃO DE VALORES MOBILIÁRIOS, 2023) fica fora do recorte. O corpus é público, e a organização não é identificada nem fornece dados. O gabarito registra, para cada artigo, as remissões que o texto contém, identificadas pelo par norma e artigo citados, ou só pela norma, se a remissão a abrange inteira. A regra de anotação, declarada antes de anotar, inclui remissões explícitas a artigos da mesma norma e de outras normas numeradas, desmembrando intervalos (“arts. 7º a 9º”), e exclui remissões ao próprio artigo, à própria norma e menções genéricas. Um extrator por regras pré-anota cada artigo; o anotador lê o texto integral, corrige a sugestão e marca o artigo como conferido, e o risco de ancoragem é mensurado pelas remissões acrescentadas ou removidas. {{[Se houver segundo anotador: concordância F1 em [VALOR]% dos artigos.]}} Os artigos são divididos, estratificados por norma e com semente registrada, em validação (30%) e teste (70%), e a lista do teste é selada por seu SHA-256 antes de qualquer execução.
+
+@subsecao
+3.2 Implementação do Artefato
+
+@p
+A Figura 1 sintetiza o artefato. A camada *Landing* guarda os PDFs exatamente como baixados da CVM. A *Bronze*, imutável e apenas acrescida, registra o manifesto de cada documento (origem, data de captura, conferência da vigência e SHA-256), o texto bruto de cada página e as respostas brutas do LLM, tratadas como segunda fonte de dados, não confiável. A *Silver* reconstrói a partir dela um registro por artigo, removendo cabeçalhos e rodapés, recompondo palavras hifenizadas, convertendo as notas editoriais do texto consolidado (“Redação dada pela Resolução CVM nº 245”) em metadado de alteração e conferindo a continuidade da numeração; nela, as remissões extraídas são normalizadas, com sua frequência entre amostras e o resultado da validação. A *Gold* publica as arestas aprovadas, retém as demais em quarentena com o motivo e confere se publicadas e retidas somam as candidatas. A *Serving* carrega o grafo no Neo4j (NEO4J, 2026), com nós de normas e dispositivos e arestas CONTEM, REMETE_A e ALTERADO_POR, pela operação MERGE, idempotente. Nenhuma camada é processada se a anterior estiver desatualizada, e o laboratório de avaliação devolve ao *pipeline* um único valor, o limiar τ.
+
+@p
+A extração usa o Qwen2.5-3B-Instruct quantizado em quatro *bits* (YANG et al., 2024), no Ollama, em computador portátil com Intel Core i5 de sétima geração e 20 GB de memória. Para cada artigo, o modelo devolve, sob esquema JSON imposto pelo motor, as remissões com norma, artigo e trecho de origem, em uma extração com temperatura zero, o uso usual do LLM, e em *M* = 5 amostras com temperatura 0,7, registrando-se sementes, versão da instrução e identificador dos pesos; saídas inválidas contam como falhas técnicas, nunca como ausência de remissões. Cada remissão normalizada é reprovada pela primeira regra que violar: V1, formato, se norma ou artigo não se convertem em identificador canônico; V2, autorremissão, se aponta para o próprio artigo ou para a própria norma; V3, ancoragem, se o número citado não figura no texto de origem; e V4, integridade referencial, se a norma citada pertence ao corpus, mas o artigo não existe na *Silver*. As regras são necessárias, e não suficientes: uma remissão a artigo existente cujo número figure no texto por outro motivo é aprovada, e é sobre ela que atua a consistência. A aresta é publicada se aprovada em V1 a V4 e se *s*(*k*) ≥ τ.
+
+@figura
+1 | Arquitetura do artefato e do laboratório de avaliação. | fig1.png | 15.8 | Elaborada pelo autor (2026). | Diagrama do pipeline em cinco camadas: Landing com os PDFs da CVM; Bronze imutável com manifesto SHA-256, páginas e respostas brutas do LLM; Silver com um registro por artigo e as remissões normalizadas com consistência e validação V1 a V4; Gold, que publica as arestas aprovadas e envia as reprovadas à quarentena; Serving, que carrega o grafo no Neo4j. O LLM local lê os artigos da Silver e grava suas respostas na Bronze. Abaixo, o laboratório de avaliação com regras, gabarito manual, avaliação e calibração do limiar tau, único valor devolvido ao pipeline.
+
+@subsecao
+3.3 Desenho Experimental
+
+@p
+Comparam-se sete configurações, todas, exceto a primeira, derivadas do mesmo registro de extrações, o que atribui as diferenças aos controles: REGEX, linha de base por regras; G0, extração única com temperatura zero, sem controle, o uso usual do LLM; G1, G0 com validação; A0, união das *M* amostras, sem controle, que forma o conjunto de candidatas; A1, A0 com consistência; A2, A0 com validação; e A3, A0 com ambos, o artefato. O limiar τ é o valor de {1/*M*, 2/*M*, …, 1} que maximiza a F1 de A3 na validação (no empate, o maior), congelado antes do acesso ao teste.
+
+@p
+Para H~1~, a diferença Δ = *P*(A3) − *P*(G0) no teste é estimada por *bootstrap* pareado, com *B* = 10.000 reamostras de artigos e as duas precisões recalculadas sobre os mesmos artigos; H~0~ é rejeitada ao nível de 5% se o percentil 5 de Δ for positivo, teste unilateral (MONTGOMERY; RUNGER, 2012). A relevância prática é julgada contra a diferença mínima de interesse de cinco pontos percentuais, e a diferença de revocação quantifica o custo. Rejeitada H~0~, H~0~′ é testada pelo ganho *G* das candidatas do teste, com o mesmo critério; o teste de permutação é complementar, pois a dependência entre arestas de um mesmo artigo viola em parte a permutabilidade que ele supõe. São exploratórias as comparações de A3 com A1, A2, G1 e REGEX, o ganho *G* restrito às candidatas aprovadas na validação e a taxonomia das alucinações.
+
+# ======================================================================
+@secao
+4 RESULTADOS E DISCUSSÃO
+
+@p
+{{[Seção em molde: os valores marcados vêm de resultados_teste.json, gerado uma única vez pela avaliação confirmatória.]}} O corpus totalizou [VALOR] artigos ([VALOR] da Resolução CVM nº 30, [VALOR] da nº 35 e [VALOR] da nº 50), {{[sem lacunas na numeração]}}, dos quais [VALOR] alterados pela Resolução CVM nº 245, de 2026. O gabarito registrou [VALOR] remissões, [VALOR]% dirigidas a outras normas; em relação à pré-anotação, o anotador acrescentou [VALOR] e removeu [VALOR]. Validação e teste reuniram [VALOR] e [VALOR] artigos, e o limiar calibrado foi τ = [VALOR].
+
+@subsecao
+4.1 Precisão e Revocação
+
+@p
+A Tabela 1 reúne precisão, revocação e F1 das sete configurações no subconjunto de teste. Sem controle, a extração única (G0) teve precisão de [VALOR]: [VALOR]% das arestas que ela publicaria eram alucinadas. O artefato (A3) elevou a precisão a [VALOR] (Δ = [VALOR]; IC 95%: [VALOR] a [VALOR]), o que {{[permite / não permite]}} rejeitar H~0~, ao custo de [VALOR] pontos de revocação (IC 95%: [VALOR] a [VALOR]); o intervalo {{[situa-se acima da / inclui valores abaixo da]}} diferença mínima de interesse de 0,05. Isoladamente, a consistência (A1) levou a precisão a [VALOR] e a validação (A2), a [VALOR]; as regras alcançaram [VALOR] de precisão e [VALOR] de revocação.
+
+@tabela
+tabela | 1 | Precisão, revocação e medida F1 por configuração no subconjunto de teste. | 2750,1150c,1720c,1720c,1730c | Elaborada pelo autor (2026).
+Configuração | Arestas | Precisão (IC 95%) | Revocação (IC 95%) | F1 (IC 95%)
+REGEX (regras) | [VALOR] | [VALOR] | [VALOR] | [VALOR]
+G0 (única, sem controle) | [VALOR] | [VALOR] | [VALOR] | [VALOR]
+G1 (única + validação) | [VALOR] | [VALOR] | [VALOR] | [VALOR]
+A0 (amostras, sem controle) | [VALOR] | [VALOR] | [VALOR] | [VALOR]
+A1 (amostras + consistência) | [VALOR] | [VALOR] | [VALOR] | [VALOR]
+A2 (amostras + validação) | [VALOR] | [VALOR] | [VALOR] | [VALOR]
+A3 (artefato completo) | [VALOR] | [VALOR] | [VALOR] | [VALOR]
+
+@nota
+intervalos de confiança de 95% por *bootstrap* de artigos (*B* = 10.000); τ = [VALOR].
+
+@subsecao
+4.2 O Sinal de Consistência e o Destino das Alucinações
+
+@p
+A Figura 2 apresenta a curva de risco e cobertura da consistência sobre as [VALOR] candidatas do teste, das quais [VALOR]% eram alucinadas. O ganho normalizado foi *G* = [VALOR] (IC 95%: [VALOR] a [VALOR]; *p* da permutação = [VALOR]), o que {{[permite / não permite]}} rejeitar H~0~′; restrito às candidatas aprovadas na validação, *G* = [VALOR], o que indica que a consistência {{[acrescenta / não acrescenta]}} informação à validação estrutural.
+
+@figura-vazia
+2 | Curva de risco e cobertura do sinal de consistência no subconjunto de teste. | {{[Inserir aqui risco_cobertura_teste.png, gerado pelo laboratório de avaliação, com 12 cm de largura.]}} | 7.5 | Elaborada pelo autor (2026).
+
+@p
+Das [VALOR] arestas alucinadas, o controle barrou [VALOR]: [VALOR] pela validação (V1: [VALOR]; V2: [VALOR]; V3: [VALOR]; V4: [VALOR]) e [VALOR] pela consistência abaixo de τ. Das [VALOR] publicadas apesar do controle, [VALOR] trocavam a norma citada, [VALOR] apontavam o artigo vizinho ao correto e [VALOR] eram remissões inventadas.
+
+@subsecao
+4.3 Análise de Impacto e Implicações para a Organização
+
+@p
+Para a Resolução CVM nº 245, de 2026, a consulta de alcançabilidade identificou [VALOR] dispositivos alterados e [VALOR] que remetem a eles, direta ou indiretamente, isto é, os que a conformidade precisaria revisar; o mais referenciado foi {{[id]}}, com grau de entrada [VALOR]. Para a organização, a pergunta “o que muda quando a CVM altera esta norma?” torna-se consulta executável, que, com políticas e controles internos modelados como nós ligados aos dispositivos que implementam, indicará também os controles a revisar. A taxa de [VALOR]% de arestas alucinadas sem controle indica, além disso, que a saída de qualquer LLM adotado pela nova corretora deve ser tratada como dado de origem não confiável. As camadas do artefato são as de uma plataforma *lakehouse* {{[confirme com o gestor se é a arquitetura em implantação]}}, e a mesma base sustenta aplicações propostas, mas não avaliadas aqui, como linhagem de dados, visão consolidada do cliente e prevenção à lavagem de dinheiro em rede.
+
+@subsecao
+4.4 Discussão
+
+@p
+Na análise de impacto, uma dependência falsa custa mais que uma ausente: a omitida é recuperada pela leitura do dispositivo, ao passo que a alucinada leva a revisar o que não mudou ou a confiar em um caminho que não existe. Sob esse critério, o ganho de [VALOR] pontos de precisão {{[compensa / não compensa]}} a perda de [VALOR] pontos de revocação. A taxonomia mostra que [VALOR]% das alucinações foram barradas por regras que não dependem do modelo, sobretudo {{[regra]}}, e que as publicadas são principalmente {{[tipo]}}: o erro sistemático, afirmado em todas as amostras, que a consistência, por construção, não intercepta. {{[Se as regras superaram o LLM em precisão:]}} A precisão de [VALOR] das regras reflete a forma quase regular das remissões e não reduz o interesse do controle, que independe da forma da relação e se estende a obrigações e definições, para as quais não há expressão regular. Os resultados valem para um modelo, uma quantização e um recorte da CVM, e sua generalização requer replicação.
+
+# ======================================================================
+@secao
+5 CONSIDERAÇÕES FINAIS
+
+@p
+Este trabalho investigou em que medida controles de qualidade, por consistência entre múltiplas extrações e por validação estrutural, mitigam alucinações na construção, por LLM, do grafo de remissões dos normativos da intermediação de valores mobiliários, no contexto de uma assessoria de investimentos em transição para corretora. Os controles elevaram a precisão de [VALOR] para [VALOR], ao custo de [VALOR] pontos de revocação, e a consistência {{[discriminou / não discriminou]}} arestas corretas de alucinadas (*G* = [VALOR]); responde-se, assim, à pergunta de pesquisa: {{[resposta em uma frase]}}.
+
+@p
+As contribuições são três: um *pipeline* reprodutível, em cinco camadas e com modelo local, que trata cada aresta como registro sujeito a verificação, quarentena e rastreabilidade; um protocolo de avaliação de grafos construídos por LLMs, ancorado em relação de verdade objetiva e em configurações que isolam cada controle; e a demonstração do grafo na análise de impacto de uma alteração normativa real. O alcance das conclusões é limitado pela natureza do sinal, que mede estabilidade, e não veracidade, pelo escopo da relação, restrito às remissões, e pelo gabarito de anotador único. Como continuidade, propõem-se a extensão a relações semânticas, como obrigações e definições, e a incorporação das políticas internas e da norma dos assessores, o que converteria o grafo em instrumento de gestão das obrigações da nova corretora.
+
+# ======================================================================
+@secao-ref
+REFERÊNCIAS
+
+@ref
+ALANSARI, Aisha; LUQMAN, Hamzah. Large language models hallucination: a comprehensive survey. **Computer Science Review**, [*S. l.*], v. 61, p. 100970, 2026. Disponível em: https://www.sciencedirect.com/science/article/abs/pii/S157401372600078X. Acesso em: 28 abr. 2026.
+
+@ref
+ALMEIDA, Benedito Manoel de. **Sistemática metacognitiva de educação em engenharia**. 2018. 113 f. Tese (Doutorado em Engenharia Mecânica) – Faculdade de Engenharia, Universidade Estadual Paulista, Guaratinguetá, 2018. Disponível em: https://repositorio.unesp.br/entities/publication/bd680a05-858d-4b2c-b40f-1728caaded5e. Acesso em: 26 maio 2026.
+
+@ref
+ARMBRUST, Michael; GHODSI, Ali; XIN, Reynold; ZAHARIA, Matei. Lakehouse: a new generation of open platforms that unify data warehousing and advanced analytics. *In*: CONFERENCE ON INNOVATIVE DATA SYSTEMS RESEARCH, 11., 2021. **Proceedings** [...]. [*S. l.*]: CIDR, 2021. Disponível em: https://vldb.org/cidrdb/2021/lakehouse-a-new-generation-of-open-platforms-that-unify-data-warehousing-and-advanced-analytics.html. Acesso em: 9 out. 2026.
+
+@ref
+ARNER, Douglas W.; BARBERIS, Jànos; BUCKLEY, Ross P. FinTech, RegTech, and the reconceptualization of financial regulation. **Northwestern Journal of International Law & Business**, v. 37, n. 3, p. 371-414, 2017. Disponível em: https://scholarlycommons.law.northwestern.edu/njilb/vol37/iss3/2. Acesso em: 9 out. 2026.
+
+@ref
+BUNEMAN, Peter; KHANNA, Sanjeev; TAN, Wang-Chiew. Why and where: a characterization of data provenance. *In*: INTERNATIONAL CONFERENCE ON DATABASE THEORY, 8., 2001, London. **Proceedings** [...]. Berlin: Springer, 2001. p. 316-330. (Lecture Notes in Computer Science, v. 1973). DOI: 10.1007/3-540-44503-X_20.
+
+@ref
+COMISSÃO DE VALORES MOBILIÁRIOS (Brasil). **Resolução CVM nº 30, de 11 de maio de 2021**. {{Dispõe sobre o dever de verificação da adequação dos produtos, serviços e operações ao perfil do cliente.}} Rio de Janeiro: CVM, 2021a. Disponível em: https://conteudo.cvm.gov.br/legislacao/resolucoes/resol030.html. Acesso em: 9 out. 2026.
+
+@ref
+COMISSÃO DE VALORES MOBILIÁRIOS (Brasil). **Resolução CVM nº 35, de 26 de maio de 2021**. {{Estabelece normas e procedimentos a serem observados na intermediação de operações realizadas com valores mobiliários em mercados regulamentados [...].}} Rio de Janeiro: CVM, 2021b. Disponível em: https://conteudo.cvm.gov.br/legislacao/resolucoes/resol035.html. Acesso em: 9 out. 2026.
+
+@ref
+COMISSÃO DE VALORES MOBILIÁRIOS (Brasil). **Resolução CVM nº 50, de 31 de agosto de 2021**. {{Dispõe sobre a prevenção à lavagem de dinheiro, ao financiamento do terrorismo e ao financiamento da proliferação de armas de destruição em massa – PLD/FTP no âmbito do mercado de valores mobiliários [...].}} Texto consolidado. Rio de Janeiro: CVM, 2021c. Disponível em: https://conteudo.cvm.gov.br/legislacao/resolucoes/resol050.html. Acesso em: 9 out. 2026.
+
+@ref
+COMISSÃO DE VALORES MOBILIÁRIOS (Brasil). **Resolução CVM nº 178, de 14 de fevereiro de 2023**. {{Dispõe sobre a atividade de assessor de investimento [...].}} Rio de Janeiro: CVM, 2023. Disponível em: https://conteudo.cvm.gov.br/legislacao/resolucoes/resol178.html. Acesso em: 9 out. 2026.
+
+@ref
+COMISSÃO DE VALORES MOBILIÁRIOS (Brasil). **Resolução CVM nº 245, de 1º de julho de 2026**. {{Altera a Resolução CVM nº 50, de 31 de agosto de 2021 [...].}} Rio de Janeiro: CVM, 2026. Disponível em: https://conteudo.cvm.gov.br/legislacao/resolucoes/resol245.html. Acesso em: 9 out. 2026.
+
+@ref
+DATABRICKS. **What is the medallion lakehouse architecture?** [*S. l.*]: Databricks, 2026. Disponível em: https://docs.databricks.com/aws/en/lakehouse/medallion. Acesso em: 10 out. 2026.
+
+@ref
+DRESCH, Aline; LACERDA, Daniel Pacheco; MIGUEL, Paulo Augusto Cauchick. Uma análise distintiva entre o estudo de caso, a pesquisa-ação e a design science research. **Revista Brasileira de Gestão de Negócios**, v. 17, n. 56, p. 1116-1133, 2015. Disponível em: https://doi.org/10.7819/rbgn.v17i56.2069. Acesso em: 15 maio 2026.
+
+@ref
+EFRON, Bradley; TIBSHIRANI, Robert J. **An introduction to the bootstrap**. New York: Chapman & Hall, 1993.
+
+@ref
+ELMASRI, Ramez; NAVATHE, Shamkant B. **Sistemas de banco de dados**. Tradução de Daniel Vieira. 6. ed. São Paulo: Pearson, 2011.
+
+@ref
+EL-YANIV, Ran; WIENER, Yair. On the foundations of noise-free selective classification. **Journal of Machine Learning Research**, v. 11, p. 1605-1641, 2010. Disponível em: https://www.jmlr.org/papers/v11/el-yaniv10a.html. Acesso em: 16 set. 2026.
+
+@ref
+FARQUHAR, Sebastian *et al.* Detecting hallucinations in large language models using semantic entropy. **Nature**, [*S. l.*], v. 630, p. 625-630, 2024. Disponível em: https://www.nature.com/articles/s41586-024-07421-0. Acesso em: 28 abr. 2026.
+
+@ref
+FLAVELL, John H. Metacognition and cognitive monitoring: a new area of cognitive-developmental inquiry. **American Psychologist**, v. 34, n. 10, p. 906-911, 1979. DOI: 10.1037/0003-066X.34.10.906.
+
+@ref
+GEIFMAN, Yonatan; UZIEL, Guy; EL-YANIV, Ran. Bias-reduced uncertainty estimation for deep neural classifiers. *In*: INTERNATIONAL CONFERENCE ON LEARNING REPRESENTATIONS, 7., 2019, New Orleans. **Proceedings** [...]. [*S. l.*]: ICLR, 2019. Disponível em: https://arxiv.org/abs/1805.08206. Acesso em: 9 out. 2026.
+
+@ref
+GHANEM, Hussam; CRUZ, Christophe. Enhancing knowledge graph construction: evaluating with emphasis on hallucination, omission, and graph similarity metrics. **arXiv**, 2502.05239, 2025. Disponível em: https://arxiv.org/abs/2502.05239. Acesso em: 9 out. 2026.
+
+@ref
+GIEBLER, Corinna; GRÖGER, Christoph; HOOS, Eva; SCHWARZ, Holger; MITSCHANG, Bernhard. A zone reference model for enterprise-grade data lake management. *In*: IEEE INTERNATIONAL ENTERPRISE DISTRIBUTED OBJECT COMPUTING CONFERENCE, 24., 2020, Eindhoven. **Proceedings** [...]. [*S. l.*]: IEEE, 2020. p. 57-66. DOI: 10.1109/EDOC49727.2020.00017.
+
+@ref
+HEVNER, Alan R. *et al.* Design science in information systems research. **MIS Quarterly**, v. 28, n. 1, p. 75-105, 2004. DOI: 10.2307/25148625.
+
+@ref
+HOGAN, Aidan *et al.* Knowledge graphs. **ACM Computing Surveys**, v. 54, n. 4, art. 71, p. 1-37, 2021. DOI: 10.1145/3447772.
+
+@ref
+HUANG, Jie *et al.* Large language models cannot self-correct reasoning yet. *In*: INTERNATIONAL CONFERENCE ON LEARNING REPRESENTATIONS, 12., 2024, Vienna. **Proceedings** [...]. [*S. l.*]: ICLR, 2024. Disponível em: https://arxiv.org/abs/2310.01798. Acesso em: 9 out. 2026.
+
+@ref
+JI, Ziwei *et al.* Survey of hallucination in natural language generation. **ACM Computing Surveys**, v. 55, n. 12, art. 248, p. 1-38, 2023. DOI: 10.1145/3571730.
+
+@ref
+KUHN, Lorenz; GAL, Yarin; FARQUHAR, Sebastian. Semantic uncertainty: linguistic invariances for uncertainty estimation in natural language generation. *In*: INTERNATIONAL CONFERENCE ON LEARNING REPRESENTATIONS, 11., 2023, Kigali. **Proceedings** [...]. [*S. l.*]: ICLR, 2023. Disponível em: https://arxiv.org/abs/2302.09664. Acesso em: 9 out. 2026.
+
+@ref
+MANAKUL, Potsawee; LIUSIE, Adian; GALES, Mark J. F. SelfCheckGPT: zero-resource black-box hallucination detection for generative large language models. *In*: CONFERENCE ON EMPIRICAL METHODS IN NATURAL LANGUAGE PROCESSING, 2023, Singapore. **Proceedings** [...]. [*S. l.*]: ACL, 2023. p. 9004-9017. Disponível em: https://aclanthology.org/2023.emnlp-main.557/. Acesso em: 9 out. 2026.
+
+@ref
+MANNING, Christopher D.; RAGHAVAN, Prabhakar; SCHÜTZE, Hinrich. **Introduction to information retrieval**. Cambridge: Cambridge University Press, 2008.
+
+@ref
+MARZ, Nathan; WARREN, James. **Big data**: principles and best practices of scalable real-time data systems. Shelter Island: Manning, 2015.
+
+@ref
+MONTGOMERY, Douglas C.; RUNGER, George C. **Estatística aplicada e probabilidade para engenheiros**. 5. ed. Rio de Janeiro: LTC, 2012.
+
+@ref
+NEO4J. **Neo4j graph database**. Versão {{[5.x]}}. [*S. l.*]: Neo4j, 2026. Disponível em: https://neo4j.com. Acesso em: 9 out. 2026.
+
+@ref
+OLLAMA. **Ollama**. Versão {{[X.Y.Z]}}. [*S. l.*]: GitHub, 2026. Disponível em: https://github.com/ollama/ollama. Acesso em: 9 out. 2026.
+
+@ref
+PAN, Shirui *et al.* Unifying large language models and knowledge graphs: a roadmap. **IEEE Transactions on Knowledge and Data Engineering**, v. 36, n. 7, p. 3580-3599, 2024. DOI: 10.1109/TKDE.2024.3352100.
+
+@ref
+ROBINSON, Ian; WEBBER, Jim; EIFREM, Emil. **Graph databases**: new opportunities for connected data. 2. ed. Sebastopol: O'Reilly, 2015.
+
+@ref
+SCHELTER, Sebastian *et al.* Automating large-scale data quality verification. **Proceedings of the VLDB Endowment**, v. 11, n. 12, p. 1781-1794, 2018. DOI: 10.14778/3229863.3229867.
+
+@ref
+SHANNON, Claude Elwood. A mathematical theory of communication. **The Bell System Technical Journal**, v. 27, n. 3, p. 379-423, 1948. Disponível em: https://people.math.harvard.edu/\~ctm/home/text/others/shannon/entropy/entropy.pdf. Acesso em: 4 maio 2026.
+
+@ref
+WANG, Richard Y.; STRONG, Diane M. Beyond accuracy: what data quality means to data consumers. **Journal of Management Information Systems**, v. 12, n. 4, p. 5-33, 1996. DOI: 10.1080/07421222.1996.11518099.
+
+@ref
+YANG, An *et al.* Qwen2.5 technical report. **arXiv**, 2412.15115, 2024. Disponível em: https://arxiv.org/abs/2412.15115. Acesso em: 9 out. 2026.
+

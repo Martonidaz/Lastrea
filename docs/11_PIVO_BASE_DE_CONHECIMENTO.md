@@ -1,0 +1,710 @@
+# 11 — Proposta: uma base de conhecimento no estilo da Cerebras, com controle de alucinação
+
+**Data:** 11/10/2026, atualizado em 18/10 · **Situação:** piloto rodado em 13/10 (portão 0 cumprido); protocolo ajustado em 14/10; gabarito completo conferido em 15/10 (106 perguntas); CPU fixada na requisição e TCC 14 entregue em 15/10; rodada completa, congelamento (tag `protocolo-congelado`) e teste em 15/10; TCC 14 preenchido em 16/10; extras (explorador, Neo4j e medição da GPU) em 16/10; plataforma de demonstração (chat com login e API sobre o código congelado) em 17/10; revisão 2 do texto e as ideias da Cerebras avaliadas em 17/10 (noite); revisão 3 (PO e computabilidade), o controle do papel do valor (TDD) e a divisão de trabalho com o Claude Code em 18/10; o nome **Lastrea**, o painel do administrador (só leitura) e o repositório no GitHub em 18/10 (noite) · **Plano B:** o grafo de remissões (docs 07 a 10) fica arquivado, porque o critério do portão foi cumprido
+
+---
+
+## Decisões de 11/10 e onde estamos
+
+| Decisão | Escolha |
+|---|---|
+| Caminho | base de conhecimento (este documento) |
+| Corpus | tributação + operação, em 4 fontes públicas de 4 instituições (§ 6, opção 3) |
+| Orientador | conhece só o TCC 7. Segundo o Daniel, não vetaria a mudança se a entrega cumprir todos os requisitos da documentação. O e-mail (§ 11, versão final enviada no chat) apresenta a mudança como evolução do TCC 7 |
+| Glossário | completado: 26 termos novos, o RegTech preenchido e sugestões de troca de referência no fim. Nada do que o Daniel escreveu foi apagado |
+| Entrega dos arquivos (16/10) | só os arquivos novos ou alterados em cada interação, gravados direto na pasta TCC quando o computador estiver ligado à conversa; nada de reenviar tudo |
+| Plataforma (17/10) | demonstração na defesa: o TCC e as 15 páginas não mudam. O chat do usuário comum primeiro (Open WebUI com senha bcrypt, Google e Microsoft, falando com uma API sobre o código congelado); pacote novo `plataforma\` em módulos; Databricks e interface do administrador depois da defesa |
+| Nomes das configurações (17/10) | no texto, pelo que cada uma usa: LLM, RAG, RAG+V, RAG+C e RAG+C+V (o artefato); no código congelado, nos resultados e nos cadernos, B0, G0, G1, A1 e A3. A tabela de correspondência está no README da raiz, seção 3 |
+| Ideias da Cerebras (17/10) | nenhuma entra no experimento: o protocolo está congelado e o teste já foi usado. Viram hipóteses para depois da defesa, medidas num conjunto novo de perguntas (análise e ordem em "Andamento de 17/10 (noite)") |
+| Nome do sistema (18/10) | **Lastrea**, de *lastrear* (dar lastro): cada resposta entregue tem lastro numa fonte citada; sem lastro, "Não encontrei". Escolha do Daniel. Aparece na API, no topo do chat ("Lastrea (Open WebUI)"), no painel do administrador, nos READMEs e no `CLAUDE.md`. O título do TCC não muda |
+| Repositório (18/10) | github.com/Martonidaz/Lastrea, privado, ramo `main`, começando do estado da pasta TCC em 18/10. A história anterior e a tag `protocolo-congelado` (commit `d14863c`) ficam no repositório Faculdade. Fora do Git: `.env`, `plataforma\dados\`, `plataforma\pacotes\` e os caches |
+| Organização da pasta TCC (17/10) | README na raiz com o mapa e `verificar.py` (testes em três níveis, quatro desde a plataforma); documentos em `docs\`; pivôs e versões antigas em `arquivo\` (nada apagado); `codigo-base`, `extras`, `estudo` e `tcc14-fonte` com os nomes de sempre. Ferramentas novas são scripts Python de terminal, não artefatos |
+
+**Requisitos da documentação (formulário da banca).** Os critérios textuais são: relevância e atualidade do tema, coesão, objetivos, revisão bibliográfica, metodologia, resultados e discussão, conclusões, normas e referências. Nada no formulário impede trocar o artefato; o critério 3.2 (evolução do trabalho e qualidade das entregas) pesa a favor de manter o orientador informado. O limite de 15 páginas continua valendo.
+
+**Fontes escolhidas** (o Daniel salva em `codigo-base\dados\landing\`):
+
+| Fonte | Arquivo | Formato | Conector |
+|---|---|---|---|
+| Receita Federal, *Perguntas e Respostas IRPF 2026*, só o capítulo de aplicações financeiras (perguntas 704 a 745) | `pr-irpf-2026.pdf` | perguntas numeradas | `pdf_qa` |
+| FGC, Regulamento (atualizado pela Res. CMN 5.279/2026) | `fgc-regulamento.pdf` | artigos | `pdf_artigos` |
+| Tesouro Direto, Regras e Regulamento | `td-regras.htm` | página com 16 regras | `html` |
+| B3, Tarifas do Tesouro Direto | `b3-tarifas-tesouro-direto.htm` | página com tabelas | `html` |
+
+**Código:** `codigo-base\` (na pasta TCC). O autoteste termina em "tudo ok":
+- os 3 conectores gravam no mesmo esquema;
+- a quarentena pega a unidade curta e a regra duplicada entre fontes;
+- a busca híbrida (BM25 + densa + RRF) e a expansão para a unidade vizinha funcionam;
+- o laboratório confere, com 9 perguntas plantadas, que cada controle pega exatamente o que deve. A validação barra o valor sem âncora e a citação inexistente; a consistência barra a resposta ancorada, mas errada (o equivalente da armadilha do anexo no grafo). A calibração escolhe τ na validação.
+
+**Próximos passos** (atualizados em 13/10):
+1. ✅ o Daniel salvou as 4 fontes (11/10);
+2. ✅ o Claude ajustou os conectores à estrutura real e definiu o filtro da Receita (12/10, abaixo);
+3. ✅ perguntas candidatas + página de conferência (12/10, abaixo); o Daniel conferiu as 20 do piloto (13/10);
+4. ✅ bronze → silver → gold no notebook (12/10);
+5. ✅ piloto com as 20 perguntas conferidas (13/10, abaixo);
+6. ✅ portão 0 cumprido em 13/10: o piloto rodou de ponta a ponta;
+7. ✅ regra do juiz para o R$ e trava de CPU aplicadas (14/10, abaixo); as notas para o texto final estão no doc 12;
+8. ✅ CPU fixada na própria requisição (`num_gpu = 0`, 15/10) e conferida com `ollama ps` (100% CPU);
+9. ✅ o Daniel conferiu as 106 perguntas (15/10);
+10. ✅ o Claude gravou o `perguntas.jsonl` completo e repetiu a checagem automática nos originais (`conferir.py`, 15/10, abaixo);
+11. ✅ rodada completa: `dividir` → `responder` (3,45 h) → `calibrar` (τ = 0,4) → tag `protocolo-congelado` → teste uma vez (15/10);
+12. ✅ TCC 14 entregue (15/10) e preenchido com o teste (16/10), em 15 páginas;
+13. ✅ post da Cerebras conferido (16/10);
+14. ✅ extras: explorador no estilo do BoscoGraph, linhagem no Neo4j e ferramenta de medição da GPU (16/10, abaixo);
+15. ✅ o Daniel revisou o TCC 14 inteiro (17/10); a revisão 2 foi aplicada (17/10, noite, abaixo);
+16. opcional: medir a GPU no notebook (~1 h com o controle na CPU) e carregar o grafo no Neo4j Desktop;
+17. o orientador confirmar se os elementos pós-textuais (o glossário) contam nas 15 páginas;
+18. envio ao orientador (o cronograma previa a revisão de 09 a 15/11: estamos adiantados);
+19. apresentação: os slides (a parte oral pesa ~metade da nota); o explorador serve para a demonstração.
+20. ✅ plataforma de demonstração: chat com login, API, equivalência com o experimento e teste de ponta a ponta com o Open WebUI (17/10, abaixo);
+21. ✅ (18/10): a plataforma no Windows de ponta a ponta: pacotes, teste ok, chave, API em reprodução e o chat (Open WebUI 0.12.3 em 127.0.0.1:3000) respondendo com a fonte; falta, se quiser, a API ao vivo com o Ollama e o OAuth do Google e da Microsoft;
+22. começada (18/10): o painel do administrador, só leitura, em `/admin` (`plataforma\servico\admin.py`), com testes; o resto (linhagem, grafo, OIDC e o pedido de 17/10) fica para depois da defesa (README da plataforma, seção 7);
+23. começado (18/10): o controle do papel do valor (`plataforma\algoritmos\controles\papel.py`, experimental); as outras ideias da Cerebras, na ordem do "Andamento de 17/10 (noite)", e a medição de todas num conjunto novo de perguntas, selado antes de rodar;
+24. a apresentação (a parte oral pesa ~metade da nota) está no caminho crítico até a defesa: começar pelos slides antes da interface do administrador;
+25. ✅ o nome do sistema (Lastrea) e o repositório privado no GitHub, com o primeiro commit (18/10, noite, abaixo); falta o Daniel ligar a pasta TCC ao repositório e dar push do Faculdade com as tags (comandos na entrada de 18/10, noite).
+
+---
+
+## Andamento de 12/10
+
+**Das fontes reais à silver.** Com os arquivos do Daniel, a silver tem **112 unidades**:
+
+| Fonte | Encontradas | Aproveitadas | Unidades (com as partes) |
+|---|---|---|---|
+| Receita (RFB-IRPF) | 745 perguntas | 42 (704 a 745) | 53 |
+| Tesouro Direto (TD) | 18 seções | 18 | 31 |
+| FGC | 13 artigos | 13 | 23 |
+| B3 (B3-TD) | 4 seções | 4 | 5 |
+
+A gold deve publicar 110 e pôr 2 na quarentena: o Art. 11 do FGC (`revogada`) e a seção "Saiba mais" da B3 (`curta`).
+
+**No notebook do Daniel (12/10, noite):** a bronze e a silver rodaram com os mesmos 4 arquivos e deram exatamente as mesmas 112 unidades, o que mostra que o pipeline se reproduz em outra máquina. O `gold` parou num bug do código: o Ollama guarda o modelo como `bge-m3:latest`, e a busca pelo nome exigia `bge-m3`. Corrigido (`nome_completo`), com teste. O caminho inteiro (gold → perguntar) foi conferido contra um Ollama simulado que devolve os nomes como o de verdade.
+
+**O que mudou no código, e por quê:**
+
+| Onde | Mudança | Por quê |
+|---|---|---|
+| Bronze, PDF | `--margem 120` separa as notas da margem esquerda do corpo | o FGC põe o título do capítulo ao lado do artigo, e o pdfplumber juntava as duas colunas na mesma linha |
+| Bronze, manifesto | virou um registro: mudar o filtro, o nome ou a vigência acrescenta uma linha, e a silver usa a mais recente de cada fonte; o texto do arquivo é guardado uma vez só | corrigir um filtro sem apagar a bronze |
+| Silver, FGC | o dispositivo revogado sai do texto e fica a marca `[revogado pela ...]`; o artigo inteiro revogado vai para a quarentena | a Res. CMN 5.279/2026 revogou o Art. 11 e o § 5º do Art. 2. O código antigo apagava só a nota "(Revogado...)" e servia a regra como se valesse |
+| Silver, Receita | filtro pelo número da pergunta; título de seção em duas linhas vira um; o pontilhado das tabelas de exemplo some | o título "MERCADO À VISTA – CUSTO DE AÇÕES ... EM DIFERENTES / INSTITUIÇÕES" virava só "INSTITUIÇÕES" |
+| Silver, HTML | os botões deixaram de ser ignorados; a trilha "Home > ..." e tudo o que vem antes do `<h1>` ficam de fora; a 1ª linha de uma tabela de `<td>` curtos vira cabeçalho; o parágrafo curto antes da tabela vira o nome de cada linha | no Tesouro, o título de cada regra é um botão de acordeão; a B3 usa `<td>` no cabeçalho, e "Tesouro Renda+" só aparecia antes da tabela |
+| Silver, todas | a unidade com mais de 1.200 caracteres vira partes (`FGC:art2.1`, `art2.2`...), cortadas no fim de um bloco ou de uma frase, cada uma com o título e a seção da unidade | estrutura primeiro, tamanho depois, como a Cerebras faz |
+| Busca | cabeçalho de contexto (fonte · seção) no texto indexado e no que o modelo lê; o contexto de cada pergunta tem teto de 6.000 caracteres | a parte 3 de um artigo não diz que é do FGC; o teto cabe no `num_ctx` de 4096 |
+| Validação V3 | número por extenso vira algarismo ("três dias úteis" → 3), e "15 (quinze) dias" e "2º dia útil" são reconhecidos | as fontes escrevem prazos por extenso; sem isso, a V3 barraria respostas certas |
+
+**Achados para o texto (qualidade de dados, seção de discussão):**
+1. **A revogação é dado, não ruído.** Apagar a nota de revogação e manter o texto faz a base servir uma regra que não vale mais (o Art. 11 do FGC e o § 5º do Art. 2).
+2. **A própria Receita se contradiz.** A pergunta 734 dá 20% para aplicações de 6 meses e 1 dia a 12 meses; a 736 (fundos de longo prazo) dá 22% para a mesma faixa. A lei (Lei 11.033/2004, art. 1º) diz 20%. A base herda o erro, e nenhum dos dois controles o pega: eles medem fidelidade à fonte, não a verdade. Esse ponto fica fora do gabarito e entra nas limitações.
+3. **Fontes oficiais divergem na fronteira.** O Tesouro escreve "15% para aplicações com prazo acima de 721 dias"; a Receita, "acima de vinte e quatro meses" (720 dias). O gabarito evita perguntas exatamente na fronteira.
+4. **Uma fonte cobre a outra.** A tabela de custódia do Educa+ e do RendA+ é imagem no site do Tesouro (o conector não lê imagem), mas está em texto na página da B3.
+5. **A busca precisa das duas metades.** Com só o BM25, "A partir de que horas posso aplicar no Tesouro Direto?" não acha a regra do horário ("horas" × "9h30"); é o caso típico que a busca densa resolve. Vale medir no piloto com o recall@k de cada lista.
+
+**Gabarito proposto: 106 perguntas, 78 do estrato A e 28 do estrato C.**
+- Estrato A: em todas, o valor esperado foi conferido automaticamente na unidade de evidência, pela mesma normalização que a V3 usa. Tipos: booleano 24 (12 "sim" e 12 "não"), percentual 17, prazo 15, valor 10, número 7, horário 5.
+- Estrato C: 28 perguntas do mesmo domínio cuja resposta a base não tem. Os termos de cada uma foram conferidos como ausentes da base. Várias são quase-acertos de propósito, por exemplo "Qual a taxa de custódia que a B3 cobra sobre ações?", quando a base só tem a custódia do Tesouro.
+- A ordem foi pensada para o piloto: as 20 primeiras têm 15 do estrato A e 5 do C, todos os tipos e as 4 fontes.
+- Conferência: página "Conferência do gabarito" (https://claude.ai/artifact/JyAHMH8BhEi4qXYr1irjd8). Cada decisão fica salva na página, e o Claude lê as decisões direto de lá para gravar o `perguntas.jsonl` só com as conferidas.
+- A proposta original fica registrada em `codigo-base\dados\laboratorio\perguntas_candidatas.jsonl`.
+
+---
+
+## Andamento de 13/10: o piloto
+
+**Portão 0 cumprido.** O critério era o piloto rodar de ponta a ponta, e ele rodou: 20 perguntas (15 do estrato A, 5 do C), 140 chamadas e nenhuma falha técnica, em 45 min no notebook. O gabarito das 20 foi conferido pelo Daniel no documento original. Uma checagem automática, feita direto nos arquivos da landing e sem passar pela base, achou o valor das 10 perguntas de valor nas 14 evidências.
+
+| Config. | Entregues | Acertos | Risco | Revocação | Respondeu o que a base não tem (de 5) |
+|---|---|---|---|---|---|
+| B0, modelo sem a base | 6 | 0 | 1,00 | 0,00 | 4 |
+| G0, base sem controle | 16 | 8 | 0,50 | 0,53 | 4 |
+| G1, + validação | 11 | 6 | 0,45 | 0,40 | 2 |
+| A1, + consistência (τ = 0,6) | 15 | 7 | 0,53 | 0,47 | 4 |
+| A3, o artefato | 10 | 5 | 0,50 | 0,33 | 2 |
+
+- **H1** (risco de A3 < G0): Δ = 0,00, IC 95% de −0,21 a 0,20. Não rejeitada.
+- **H2** (a consistência separa certas de erradas): G = −0,28, IC 95% de −0,71 a 0,00. O sinal saiu ao contrário.
+- **Valor da base** (G0 − B0): +0,50 de precisão, IC 95% de 0,26 a 0,75 (p < 0,001). É o único efeito claro do piloto.
+- **Busca:** recall@5 de 1,00 no BM25, 0,93 na densa e 0,93 na híbrida. A única perda (p014) foi da híbrida: a pergunta 707 ficou em 1º no BM25, em 17º na densa e em 7º na fusão. Isso relativiza o achado 5 de 12/10. Fica para medir na validação e no teste, sem mudar a busca agora.
+
+**Diagnóstico pergunta a pergunta** (vai para a discussão):
+
+| Perguntas | O que aconteceu | s | Barrada por |
+|---|---|---|---|
+| p001, p009, p016, p019, p020 | certas, com a citação certa | 0,8 a 1,0 | ninguém |
+| p002 | certa (22,5%), mas 3 das 5 amostras deram 17,5%, a linha vizinha da tabela de IR | 0,4 | consistência |
+| p004, p008 | certas, mas citaram o trecho errado (T2 em vez de T1) | 1,0 | validação (V3) |
+| p005 | valor certo sem "R$" ("1.000.000,00") | 1,0 | validação (V1); o juiz contou erro |
+| p006 | "sim" em vez de "não": o trecho da Receita começa com "Sim." (responde à pergunta original, sobre perdas em geral) e a exceção do *day trade* vem depois | 1,0 | ninguém |
+| p010 | "9h30" em vez de "5h": pegou o fim do intervalo "das 5h às 9h30" | 1,0 | ninguém |
+| p012, p013, p017 | abstenção com a resposta no 1º trecho; na p013, o trecho começa com "Não." | 1,0 | perda de cobertura |
+| p014 | a busca deixou a pergunta 707 de fora, e o modelo respondeu "sim" com outro trecho | 1,0 | ninguém |
+| p003, p018 (C) | respondeu com um valor de outro assunto que estava no contexto: 17,5% da tabela do Tesouro e 9h30 do horário do Tesouro | 1,0 | ninguém, porque o valor está no trecho citado |
+| p007, p011 (C) | o mesmo: R$ 250 mil do FGC para o FGCoop e 17,5% para imóvel | 0,6 e 1,0 | validação (V1 e V3) |
+| p015 (C) | abstenção (o certo) | 1,0 | — |
+
+**O que isso diz:**
+1. **A base funciona como fonte.** Sem ela, o modelo não acerta nenhuma; com ela, acerta 8 de 15.
+2. **O elo fraco é o modelo de 3B.** Em 14 perguntas ele tinha o trecho certo no contexto: acertou 8, errou 3 e se absteve em 3.
+3. **Os erros são confiantes.** Em 7 dos 8 erros entregues, as 5 amostras concordaram (s = 1,0). O valor errado está no contexto, e o modelo o escolhe toda vez. É o limite previsto por Farquhar et al. (2024): a entropia semântica pega a confabulação, o erro que muda de amostra para amostra, e não o erro sistemático. Aqui o erro sistemático é induzido pelo contexto. As únicas respostas com s < 1 entre as validadas eram certas (p002, p019), por isso G < 0.
+4. **A validação ajuda no estrato C e atrapalha no A.** Das 4 alucinações em perguntas sem resposta, barrou 2. No estrato A, barrou 2 respostas certas por citação errada e 1 por formato. A V3 não pega o valor que está no trecho mas responde a outra coisa (p003, p010, p018).
+5. **Para o texto:** reportar o risco também por estrato (benefício no C, custo no A), porque o risco agregado depende da proporção A:C escolhida no gabarito.
+
+**Propostas antes da rodada completa** (decisão do Daniel):
+1. **Regra do juiz para o R$:** numa pergunta de valor, um número sem "R$" conta como reais, só no juiz. A V1 da base continua exigindo o R$: o juiz mede se o valor está certo, e a V1 decide se o formato é confiável. No piloto, o G0 passa a 9 acertos (precisão 0,56; revocação 0,60) e o H1 a Δ = −0,06. A correção piora o artefato em relação ao G0, o que afasta a suspeita de ajuste a favor da hipótese.
+2. **Nada mais muda:** modelo, instrução (prompt_sha `8eb10e33893d`), busca e τ ficam como estão. Mudar a instrução ou a busca olhando 20 perguntas seria ajustar ao piloto. O τ é calibrado na validação, como previsto, e as 20 do piloto vão para a validação, nunca para o teste.
+3. **Processador fixo em CPU:** decidido em 13/10 (ver "GPU", abaixo).
+4. **Já feito:** o eixo x da figura risco–cobertura dizia "arestas candidatas", resto do grafo. Agora diz "respostas validadas" (`grafico.py`).
+
+**Tempos medidos no piloto** (substituem as estimativas do § 7):
+
+| Chamada | Tempo médio | Do quê |
+|---|---|---|
+| gulosa | 92 s | 83,5 s lendo ~1.900 *tokens* (~23 *tokens*/s) + 5,8 s gerando ~30 *tokens* (~5 *tokens*/s) |
+| cada amostra | 8,1 s | a leitura é reaproveitada (0,2 s) |
+| B0 | 7,6 s | contexto curto |
+| **por pergunta** | **140 s** | 60% do tempo é a leitura do contexto na gulosa |
+
+As 86 que faltam levam ~3,4 h.
+
+**GPU (GeForce 940MX, 2 GB).**
+- **É possível?** Sim. O Ollama aceita placas NVIDIA a partir da *compute capability* 5.0 (a 940MX é Maxwell, 5.0); as de 5.0 a 6.2 pedem driver 570 ou mais novo. No Windows, a série R580 é a última com suporte a Maxwell (só correções de segurança até 2028).
+- **Como seria?** Com 2 GB, o modelo (~1,9 GB, mais o contexto) não cabe inteiro, e o Ollama divide sozinho as camadas entre a GPU e a CPU.
+- **Quanto ganha?** Pelas contas da nota 1 do doc 12 (Lei de Amdahl com as medições do piloto, `codigo-base\tempos.py`): ~1,4 vez com a memória DDR3, de 3,35 h para ~2,3 h nas 86. A leitura do contexto é conta de matriz × matriz e ganha com os núcleos da GPU. A geração lê o modelo inteiro a cada *token* e depende da velocidade da memória, e a da 940MX costuma ser lenta.
+- **Decisão (13/10): só CPU.** Confirmado no notebook: o `ollama ps` mostra PROCESSOR = 100% CPU, e o `nvidia-smi` não existe (não há driver da NVIDIA). Trocar o processador no meio mudaria a ordem das somas em ponto flutuante e, com ela, algumas respostas, além de separar a calibração do τ (validação, em CPU) do teste. Para fixar contra uma instalação futura do driver: `$env:CUDA_VISIBLE_DEVICES="-1"` antes de `ollama serve`, conferindo com `ollama ps`. Justificativa completa, com fórmulas e referências da Elsevier, na nota 1 do doc 12.
+
+---
+
+## Andamento de 15/10: gabarito completo
+
+- **Conferência concluída:** as 106 perguntas foram aprovadas (78 do estrato A, 28 do C), nenhuma corrigida ou descartada. O `perguntas.jsonl` completo está na pasta (`sha256` começando em `69998be340d4`); as 20 do piloto ficaram idênticas, e as do C ganharam o campo `termos`.
+- **`conferir.py`:** a busca nos 4 originais que o Daniel sugeriu, agora como ferramenta e como segunda checagem do gabarito, independente da base.
+  - `python conferir.py buscar PGBL "regime regressivo"` mostra onde cada termo aparece, separando o recorte da base (■) do resto (□);
+  - `python conferir.py gabarito` confere tudo de uma vez.
+- **Resultado da checagem automática:** valor achado no original nas 54 perguntas de valor do estrato A; as 24 de sim/não ficam com o juízo humano; termos ausentes do recorte nas 28 do C. Concordância total com a conferência humana nas 82 checáveis.
+- **Dois achados para o texto** (doc 12):
+  - em 9 perguntas do C, o assunto existe nos originais fora do recorte (PGBL nas perguntas 187 e 286 da Receita, por exemplo), e o certo continua sendo a abstenção (nota 3.8);
+  - a p025 depende de uma remissão (Art. 2º, § 12 → Art. 9º, § 2º), o fenômeno do grafo de remissões (nota 5.8).
+- **Divisão esperada:** validação com 32 perguntas (as 20 do piloto + 12 sorteadas; 24 do A e 8 do C) e teste com 74 (54 do A e 20 do C). O `dividir` deve mostrar o *hash* do teste começando em `1dd3681b6c9c`: é a conferência de que o sorteio se reproduziu.
+
+---
+
+## Andamento de 18/10 (noite): o nome Lastrea, o painel do administrador e o repositório
+
+**O nome.** O sistema passa a se chamar **Lastrea**, de *lastrear*, dar lastro: a resposta entregue tem lastro numa fonte citada, e o que não tem lastro vira "Não encontrei". O nome está no título e na raiz (`/`) da API, no topo do chat, no painel do administrador, nos READMEs e no `CLAUDE.md`. No chat aparece "Lastrea (Open WebUI)": o Open WebUI acrescenta o nome dele quando o nome muda, como pede a licença. O padrão `WEBUI_NAME=Lastrea` está no `iniciar_webui.ps1` e no `docker-compose.yml` (conferido com `docker compose config`); um `WEBUI_NAME` no `.env` vence. O título do TCC não muda.
+
+**O painel do administrador (pendência 22, primeira parte).** Com a API no ar, `http://127.0.0.1:8000/admin`, com a chave da API (a `OPENAI_API_KEY` do `.env` da interface). Mostra os parâmetros congelados, as variantes, as buscas e os controles registrados, as camadas (110 publicadas e 2 na quarentena, com o motivo), as fontes e as últimas consultas, inclusive o valor que um controle barrou, que o usuário comum nunca vê. É só leitura. A segurança: a página em si não traz dado nenhum; os dados vêm de `/admin/estado` e `/admin/consultas`, que exigem a chave; a chave fica só na aba do navegador (`sessionStorage`); as perguntas, digitadas por usuários, aparecem como texto (`textContent`), e uma política de conteúdo (CSP) com o hash SHA-256 do script impede que um script injetado rode. Os testes: no `test_plataforma.py` (a página sem dados e com a CSP; 401 sem a chave; o estado com as 110 publicadas; o valor barrado só ali) e num Chromium de verdade (a CSP deixa o script da página rodar; uma pergunta com `<img onerror>` aparece como texto e não executa; sem rolagem lateral no celular).
+
+**O repositório.** github.com/Martonidaz/Lastrea, privado, ramo `main`. O primeiro commit é a pasta TCC de 18/10, sem os segredos (`.env`), o registro de consultas (`plataforma\dados\`, com e-mails), os pacotes offline (`plataforma\pacotes\`) e os caches. O `.gitattributes` desliga a conversão de fim de linha, porque o manifesto da bronze guarda o SHA-256 de cada original. A tag `protocolo-congelado` (commit `d14863c`) continua no repositório Faculdade, onde está a história até aqui. O que falta, do lado do Daniel: conferir no Faculdade que o `codigo-base` não mudou desde a tag, dar push do Faculdade com as tags e ligar a pasta TCC ao repositório novo. No PowerShell, na ordem (no primeiro `git fetch`, o Git pede o login do GitHub no navegador):
+
+```powershell
+# 1. no Faculdade, de dentro da pasta TCC: o congelamento continua valendo? e a tag vai para o GitHub
+cd "<a pasta TCC>"
+git diff --stat protocolo-congelado -- codigo-base   # tem de sair vazio
+git push origin --tags                               # se o Faculdade tiver remoto
+
+# 2. o Faculdade deixa de acompanhar a pasta TCC (os arquivos ficam no disco; a história até hoje fica lá)
+cd ..
+git rm -r --cached TCC
+Add-Content .gitignore "`nTCC/"
+git commit -m "TCC passa a ter repositorio proprio (Martonidaz/Lastrea)"
+git push
+
+# 3. a pasta TCC vira o repositório Lastrea, sem mudar nenhum arquivo do disco
+cd TCC
+git init -b main
+git remote add origin https://github.com/Martonidaz/Lastrea.git
+git fetch origin
+git reset origin/main          # só o índice passa a ser o do commit; o disco fica como está
+git branch -u origin/main
+git status                     # tem de dizer "nothing to commit, working tree clean"
+```
+
+## Andamento de 18/10: revisão 3, PO, TDD, cálculo lambda, Turing e os recursos do Claude
+
+**Instalação no Windows (pendência 21).** O "from versions: none" do `pip` foi da rede: não há `pip.ini`, e na segunda tentativa o PyPI respondeu. Pacotes instalados, `test_plataforma.py` ok no Windows, chave gerada, API no ar em modo reprodução. A API agora responde na raiz (`/`) com os endereços (`/saude`, o chat), em vez de 404. O `iniciar_webui.ps1` ganhou um plano B: sem o `py`, instala o `uv` no ambiente do TCC, e o `uv` baixa um Python 3.12 só para o chat. A pasta `plataforma\pacotes\` (Python 3.13, Windows) instala sem internet.
+
+**Revisão 3 do texto (aplicando o que PO e computabilidade trazem):**
+- 4.2: análise de sensibilidade do τ. Minimizando o custo esperado, com a resposta errada valendo de 1 a 10 abstenções, o limiar seria o mesmo, porque na validação nenhum limiar barrou resposta errada.
+- 4.3: por que regras não bastam em geral: decidir se um enunciado de primeira ordem decorre de premissas é indecidível (CHURCH, 1936; TURING, 1937), e a alucinação de um LLM não pode ser eliminada (XU; JAIN; KANKANHALLI, 2024); daí as respostas curtas, de conferência decidível. Três referências novas, conferidas na fonte.
+- Para caber: Figura 1 com 15,2 cm, Figura 2 com 13,5 cm e frases enxugadas (a revocação@5 de cada busca saiu da 4.2). 15 páginas, a última com 92%; 43 citações e 43 referências. Glossário com 75 termos (análise de sensibilidade, cálculo lambda e problema da decisão).
+
+**Pesquisa operacional, com os dados gravados (estudo 07):**
+- Fronteira de Pareto (risco, revocação, tempo) no teste: RAG+V tem risco 0,390 em 86 s por pergunta; RAG+C+V, 0,375 em 134 s (113 s com o curto-circuito da plataforma). A consistência compra 0,015 de risco, não significativo, por 31% a 55% mais tempo: na produção, a configuração eficiente seria RAG+V.
+- Filas (M/M/1): um notebook atende ~42 perguntas por hora com RAG+V e ~27 com RAG+C+V; com 30 por hora, a fila do artefato completo cresce sem limite. Escalar pede mais processadores ou menos trabalho por pergunta.
+- Teoria da decisão: a escolha do τ resiste ao custo esperado (a frase da 4.2).
+
+**TDD: o controle do papel do valor (pendências 22 e 23).** Os testes vieram antes (`plataforma\testes\test_papel.py`), a partir dos erros reais; o controle (`papel.py`, C3, experimental, fora das variantes do TCC) tem três regras auditáveis: R1 extremo (início ou fim, mínimo ou máximo), R2 faixa de prazo e R3 assunto. Nas 106 perguntas, barra 16 dos 20 erros "valor de outra pergunta" e nenhuma das 34 respostas certas. Efeito exploratório no teste, que agora é material de desenvolvimento: RAG+V com o papel teria risco 0,138 (contra 0,390), com a mesma revocação. É otimista, porque as regras foram escritas olhando esses erros: o efeito de verdade só se mede num conjunto novo (~315 perguntas, estudo 06). Duas correções vieram da regressão: "operações em bolsa" é o mesmo assunto que "ações", e "salário mínimo" não pede um mínimo. Os quatro erros que passam (p055, p074, p085, p095) pedem mais contexto do que regras alcançam.
+
+**Cálculo lambda e Turing: veredito.** Não melhoram a precisão diretamente; dão o fundamento de duas escolhas do TCC. Turing (e Church, com o cálculo lambda) explica por que não há detector geral de alucinação, o que justifica respostas curtas e abstenção (entrou na 4.3). O cálculo lambda explica o desenho do código: camadas e controles como funções puras (o que permite conferir pelo conteúdo) e o "e" preguiçoso dos controles, que faz a plataforma chamar o LLM 396 vezes em vez de 636 com as mesmas decisões. Material de defesa, no estudo 07.
+
+**Os recursos do Claude no TCC (decisões):**
+| Recurso | Para o TCC |
+|---|---|
+| Claude Code | sim: as tarefas que precisam do Windows, do Ollama, da GPU, do Neo4j e do Git (pendências 16, 21 e 22). `CLAUDE.md` na raiz com as regras e a divisão |
+| Habilidades (Skills) | sim: o procedimento de revisar o texto (editar, regenerar, conferir 15 páginas e citações, registrar) virou proposta de habilidade |
+| Conectores | só o do GitHub, se o repositório estiver lá; o Drive continua fora |
+| Extensões e Desenvolvedor (MCP local) | depois da defesa: expor a base como ferramenta MCP para o Claude consultar com os controles (a ideia da Cerebras) |
+| Plugins | não: servem para empacotar várias habilidades e servidores para uma equipe |
+| Design System | só se for útil para os slides da defesa |
+
+---
+
+## Andamento de 17/10 (noite): revisão 2 do texto e as ideias da Cerebras
+
+**Revisão 2, a pedido do Daniel (19:46).**
+- As configurações ganharam nomes que dizem o que entra: LLM (B0), RAG (G0), RAG+V (G1), RAG+C (A1) e RAG+C+V (A3), o artefato. Os códigos continuam no código congelado, nos resultados e nos cadernos de `estudo\`; a tabela de correspondência foi para o README da raiz (seção 3) e o LEIA-ME do `estudo\`. Na plataforma, o seletor do chat mostra "Base com controles (RAG+C+V)", "Base só com validação (RAG+V)" e "Base sem controle (RAG)", e as três telas do LEIA-ME foram refeitas.
+- Tabela 1 nova, com o piloto e o teste: por configuração, entregues certas e erradas, abstenções corretas (estrato C) e indevidas (estrato A), risco e revocação. Saiu o "n", que confundia.
+- τ explicado onde aparece ("ao menos duas das cinco amostras iguais à gulosa", na 2.3 e na 4.2); *s* e *G* repetidos na 4.1; a "rodada completa" explicada na 4.2 (as 86 perguntas restantes × 7 chamadas = 602 chamadas, em 3,4 h); "181 a 360 dias" é o prazo da aplicação, da compra ao resgate.
+- Referência da OpenAI com a data do artigo do Morgan Stanley (3 dez. 2024). Saiu a frase da revocação@5 do piloto; a do teste fica na 4.2.
+- 15 páginas no LibreOffice, a última com 88%: conferir no Word antes de entregar (o LEIA-ME do `tcc14-fonte` diz o que ajustar se passar).
+
+**As seis ideias para aproximar da Cerebras.** Regra geral: nenhuma entra no experimento. O protocolo está congelado, e o teste foi usado uma vez; medir uma mudança nas mesmas 74 perguntas seria desenvolver olhando o teste, e o resultado sairia otimista. Cada ideia vira hipótese para depois da defesa, medida num conjunto novo, selado por hash antes de rodar, como o atual. Tamanho: o erro padrão da diferença de risco hoje é cerca de 0,163 ÷ 3,92 ≈ 0,042, com 74 perguntas; para detectar 5 pontos (a diferença mínima de interesse do TCC) com 80% de poder, num teste unilateral a 5%, ele precisa cair para 0,05 ÷ (1,645 + 0,842) ≈ 0,020; como cai com a raiz de *n*, são 74 × (0,042 ÷ 0,020)² ≈ 315 perguntas, pareadas como no TCC (sem pareamento, seriam ~2.000 por grupo; seis ideias testadas juntas, com Bonferroni, ~530). Com 74, o TCC tinha cerca de 1 chance em 3 de detectar 5 pontos. A conta, à mão, em Python e conferida por simulação, está em `estudo\06_tamanho_da_amostra` (fontes: NIST e-Handbook 7.2.2.2; Montgomery e Runger, 2012, cap. 9; Efron e Tibshirani, 1993; Card et al., 2020).
+
+Os dados que decidem, todos do teste: a evidência esteve nos 5 primeiros trechos em 98% das 54 perguntas respondíveis (nos 10 primeiros, em 100%; nos 3 primeiros, em 96%); a 1ª unidade recuperada já era da fonte certa em 52 das 54 (96%); em todas as respondíveis erradas, a evidência estava no contexto; 14 dos 24 erros de RAG usaram um valor do trecho citado que responde a outra pergunta (8 com resposta na base e 6 sem); metade dos contextos misturou fontes (1,54 fonte em média); cada pergunta levou 143 s, 57% lendo o contexto.
+
+| Ideia | O que mudaria | Efeito esperado, pelos dados | Custo e risco | Veredito |
+|---|---|---|---|---|
+| Postgres no lugar do SQLite | o artefato não usa SQLite: a Gold é JSONL + NumPy (110 unidades, ~0,45 MB de vetores). O SQLite só guarda o registro de consultas da plataforma | nenhum na precisão. O índice de texto do Postgres (`ts_rank`) não é BM25 (não usa a raridade do termo no corpus), e o índice HNSW do pgvector é aproximado: os dois mudariam a ordem dos trechos | servidor para instalar e manter | plataforma, quando houver vários usuários: registro de consultas e banco do Open WebUI (`DATABASE_URL`) no Postgres; a Gold só com busca exata, conferida pelo teste de equivalência da plataforma |
+| LLM destilando as fontes | a Cerebras destila conversas do Slack, bagunçadas; as fontes do TCC já vêm destiladas (pergunta e resposta oficiais, artigos). O que ajudaria é destilar em fatos atômicos: assunto, atributo, condição, valor e a frase de origem | ataca o erro dominante: o papel do valor fica explícito ("início: 5h; fim: 9h30"), e fatos com a mesma chave e valores diferentes denunciam contradições como a da Receita (20% na 734, 22% na 736) | o LLM pode errar na destilação, e o erro ficaria permanente na base: cada fato passa por uma conferência (o valor está na frase de origem), quarentena e revisão humana; roda uma vez por versão da fonte, então pode usar um modelo maior, ainda local | 1º da fila, junto com o controle do papel do valor, que a conclusão do TCC já propõe |
+| LLM escolhendo as ferramentas | um passo antes da busca decide qual fonte ou ferramenta usar | quase nenhum hoje: a 1ª unidade já é da fonte certa em 96%, e só 2 dos 24 erros citaram outra fonte | uma chamada a mais por pergunta, uma fonte de erro nova e uma escolha a auditar; modelo de 3B é pouco confiável nisso | só quando houver ferramentas de cálculo (IR de um resgate, prazo em dias úteis); antes, um roteador por regras, como o `tipo_pedido` (105 de 106) |
+| Reclassificador na GPU (nota 0–10, top 10) | um modelo pequeno reordena os candidatos da busca | revocação: no máximo +1 pergunta de 54 (de 98% para 100% nos 5 primeiros). Pode servir para encurtar o contexto: com 60% do tamanho, o tempo cai para cerca de 143 × (0,43 + 0,57 × 0,6) ≈ 110 s, mais o tempo do reclassificador | só compensa se custar menos de ~33 s por pergunta; nota de LLM pequeno empata muito (prefira um *cross-encoder*, como o bge-reranker-v2-m3); conferir se a 940MX (Maxwell, de 2014) ainda é suportada; CPU e GPU somam em ordens diferentes, então calibração e teste na mesma máquina | módulo opcional da plataforma, medido pela velocidade, não pela precisão |
+| Síntese livre em vez de JSON | resposta em parágrafo, como a do Claude | o JSON é o que permite V1, V2, V3, a consistência por valor normalizado e o juiz exato, sem juiz automático; texto livre perde os três | um juiz por LLM também alucina | redigir depois de aprovar: o parágrafo nasce só do JSON aprovado e do trecho citado e é conferido (contém o valor aprovado e nenhum número fora do trecho); se reprovar, fica o modelo de hoje |
+| Agentes especialistas por área (TCC 7) | um orquestrador distribui a pergunta a agentes por fonte ou área, e um agregador junta | roteamento ajuda em no máximo 2 de 54; o erro dominante (ler o papel do valor) continua, porque o especialista é o mesmo modelo de 3B | no mínimo duas chamadas a mais por pergunta, e a consistência repetida em cada especialista; erros de roteamento e de agregação somam-se; auditoria mais difícil | não para a precisão. Faz sentido para governança, quando a base tiver muitas áreas com donos diferentes; antes disso, uma ficha de escopo por fonte e o controle do papel do valor |
+
+**Ordem sugerida para depois da defesa:** (1) controle do papel do valor e destilação em fatos atômicos conferidos; (2) síntese redigida depois da aprovação; (3) Postgres na plataforma; (4) reclassificador, pela velocidade; (5) roteador por regras e, se faltar, por LLM; (6) agentes, só se a base crescer para muitas áreas.
+
+---
+
+## Andamento de 17/10 (dia): a plataforma de demonstração
+
+- **Pedido do Daniel:** login seguro (senha com hash; Google e Microsoft), um chat para a pessoa das regras de negócio,
+  uma interface para o administrador (linhagem, fluxos, grafo, testes, fontes, modelos, algoritmos de busca, camadas;
+  Databricks opcional) e o código em pastas por módulo. **Escolhas:** demonstração na defesa (o experimento e as 15
+  páginas não mudam); o chat primeiro; um pacote novo em módulos sobre o código congelado; o Databricks depois da
+  defesa.
+- **`plataforma\`** (README próprio): `nucleo` (o código congelado e os contratos), `fontes`, `algoritmos` (3 buscas, 2
+  controles e o tipo pedido), `modelos` (o Ollama e o modo reprodução), `pipelines` (o caminho de uma pergunta), `banco`
+  (as camadas atrás de uma interface pronta para o Databricks; o registro das consultas em SQLite), `autenticacao` (a
+  chave da API, guardada só como hash SHA-256), `servico` (a API no padrão OpenAI, em FastAPI) e `interface_usuario`
+  (Open WebUI 0.12.3: senhas em bcrypt, OAuth, contas pendentes até a aprovação, nada sai do computador).
+- **Equivalência com o experimento:** as 106 perguntas passam pelo pipeline da plataforma com as respostas gravadas;
+  mesmo contexto, mesma mensagem e mesma decisão em G0, G1, A1 e A3. O pipeline pula as amostras quando a decisão já
+  está tomada (abstenção ou validação barrada): o artefato faz 396 chamadas em vez de 636, com as mesmas decisões.
+- **Achado:** no chat não há gabarito, e tirar o tipo do valor da própria resposta esvaziava a V1 (98 de 106 decisões
+  iguais ao experimento; 7 entregas que o experimento barrou, 2 delas inventadas para perguntas do estrato C). Com
+  regras sobre a pergunta (`algoritmos\tipo_pedido.py`: a palavra interrogativa e o substantivo depois dela), 105 de
+  106; a exceção é a p084 ("qual o CUSTO de aquisição", cujo gabarito é o número 0). O número é otimista: as regras
+  foram escritas olhando as mesmas perguntas.
+- **Teste de ponta a ponta na nuvem, com o Open WebUI 0.12.3 de verdade:** o cadastro fecha depois do administrador;
+  pendente não vê nem pergunta; aprovado vê as três variantes; streaming com sinal de vida e a resposta gravada na
+  conversa; tarefas de fundo desligadas; o e-mail de quem pergunta chega ao registro; senhas em `$2b$12$`. Três telas
+  em `plataforma\interface_usuario\telas\` (servem aos slides).
+- **Para a defesa:** as sugestões da tela inicial são os quatro casos (p016 entregue com a fonte; p074, a consistência
+  barra o que a validação aprovou; p076, a V3 barra; p007, a V1 barra o FGCoop inventado); duas variantes lado a lado
+  pelo endereço `?models=...`; plano B sem Ollama: a API em `--reproducao`. Ao vivo, na CPU, o artefato leva ~2 min
+  por pergunta.
+- **`verificar.py`** ganhou o nível 4 (o teste da plataforma; a parte da API precisa do `requirements.txt` e, sem ele,
+  é pulada com aviso). Os quatro níveis passaram em ~20 s.
+- **Entrega:** o computador estava desligado da conversa; foi tudo num zip pela conversa (a pasta `plataforma`, o
+  README da raiz, o `verificar.py` e este doc). O `TCC_14_com_glossario.docx` da revisão 1 continua para regravar.
+
+## Andamento de 17/10 (madrugada): scripts no lugar dos artefatos e a pasta reorganizada
+
+- **Neo4j Desktop:** `python test_extras.py --neo4j-senha ...` deu "tudo ok" no Neo4j 2026.09.0 (carga duas vezes, sem
+  duplicar, e as 16 consultas). Era só iniciar a instância.
+- **Pedido do Daniel:** o explorador e a conferência do gabarito como scripts Python, e não como artefatos; e entender a
+  arquitetura do código, dos testes e das etapas.
+- **Scripts novos em `extras\`:**
+  - `explorar.py`: resumo, etapas (a linhagem por arquivo, com os comandos), fontes, o caminho de uma pergunta (busca,
+    contexto, 7 chamadas, controles, decisão e os trechos com «gabarito» e [resposta]), uma unidade e a lista com filtros;
+  - `conferir_gabarito.py`: a mesa de revisão de 14/10 no terminal; grava as decisões em `conferencias\<nome>.jsonl` e
+    retoma de onde parou; serve ao segundo conferente proposto como continuidade. O gabarito congelado não muda.
+  - O `test_extras.py` testa os dois (inclusive com um conferente falso) e deixou de testar a página HTML, que foi para
+    `arquivo\explorador-html` (o Daniel escolheu ficar só com o script).
+- **Pasta reorganizada** (escolha do Daniel: arrumar sem renomear): `README.md` na raiz com o mapa (as quatro partes, a
+  regra do sentido único, as 13 etapas com os comandos, os três níveis de teste e o `base.py` por camada, com as linhas);
+  `verificar.py` roda os três níveis (test_base, test_extras e os cadernos) em menos de 1 minuto. Os cadernos de
+  `estudo\` ganharam `assert` contra os números oficiais, e viraram o nível 3. Tudo passou na pasta reorganizada.
+- **Os artefatos antigos** (Explorador da Linhagem e Conferência do Gabarito) continuam publicados no claude.ai; apagar só
+  se o Daniel pedir.
+
+## Andamento de 16/10 (noite) e 17/10: revisão 1 do texto e material de estudo
+
+- **Revisão 1 do Daniel aplicada** por troca exata e idempotente (`edicoes_revisao1.py`):
+  - Resumo e *Abstract*: conector "Para consultá-las, o setor usa..."; unidades "(perguntas, artigos e seções)"; busca
+    "por palavras e por sentido"; os dois controles descritos (o C1 exige que as amostras repitam o valor da gulosa; o C2
+    confere o formato, a existência do trecho citado e a presença do valor nele); "o sistema responde que não a
+    encontrou"; "os dois controles juntos"; "risco de resposta errada"; "acertos de erros"; "No teste (74 perguntas)".
+    As palavras-chave vêm logo abaixo do resumo, sem a linha em branco (NBR 6028), para a p. 1 caber (98%).
+  - Organização **fictícia** na Introdução, na 3.1 e no glossário.
+  - Glossário com 72 termos (+ Alíquota, + bge-m3).
+  - 2.3: o exemplo de normalização passou a "“2 dias úteis”, “dois dias úteis” e “D+2” são o mesmo prazo", porque o
+    `base.valores` não reconhece "dezessete e meio por cento" (o texto prometia mais do que o código faz).
+  - Continua com 15 páginas. DOCX, PDF e `tcc14-fonte` atualizados no computador; o DOCX com glossário estava aberto
+    no Word e ficou para regravar.
+- **Achado de qualidade de dados:** a página do Tesouro diz "acima de 721 dias" na faixa de 15% (a Lei 11.033/2004 diz
+  acima de 720): pela página, 721 dias não cabe em nenhuma faixa. Candidato a uma frase na 4.3, se couber.
+- **`estudo/` (novo, na pasta TCC):** 5 cadernos (`.ipynb` executado + `.py`) com as explicações pedidas na revisão e
+  exemplos que rodam. Refazem os números oficiais a partir de `extras/linhagem.json`: BM25 da p076 (19,142), RRF,
+  entropias, VP/FP/FN, AURC 0,3765, *G* 0,0463, permutação *p* = 0,3219, *bootstrap* de H1 (Δ = 0,0778; IC 0,0020 a
+  0,1650; *p* = 0,0227), os IC da Tabela 1 e o empate da F1 em τ = 0,2 e 0,4. Para repetir os sorteios, a ordem do
+  teste é a do `divisao.json`: estrato A e depois C, cada um por id.
+- **Neo4j Desktop:** o ConnectionRefused era a instância parada. O `carregar.py` agora diz isso em português (clicar
+  em Start e esperar "Running"; `neo4j://127.0.0.1:7687` também serve) e trata a senha errada.
+- **Entrega ao computador:** `device_commit_files` com `stagedPath` em `/mnt/user-data/outputs` grava também DOCX e
+  PDF, sem cartão na conversa.
+
+## Andamento de 16/10 (tarde): explorador, Neo4j e GPU
+
+Tudo numa pasta nova, `TCC\extras\`, **ao lado** do `codigo-base` (nunca dentro, porque ele é o protocolo congelado). Nada ali altera os dados; o autoteste `python test_extras.py` confere no fim que a pasta `dados` não mudou nenhum byte. Entregue em `tcc-extras.zip`, com o `LEIA-ME.md` passo a passo.
+
+- **Um modelo de dados único, `linhagem.json`** (`exportar_linhagem.py`). O exportador refaz, com as próprias funções do experimento, o caminho de cada pergunta (termos e IDF, BM25 com as parcelas, listas, RRF, contexto, as 7 chamadas, C1, V1–V3, decisão, juiz e tipologia). Só grava se 7 conferências passarem:
+  1. o SHA-256 da landing bate com o manifesto;
+  2. silver = gold + quarentena;
+  3. a BM25 recalculada é a gravada (106/106);
+  4. a RRF das listas gravadas é a híbrida gravada (106/106);
+  5. o contexto recalculado é o gravado (106/106);
+  6. a mensagem remontada tem o hash gravado (106/106): o texto mostrado é o que o modelo leu;
+  7. as contas do teste batem com `resultados_teste.json`.
+
+  A tipologia sai igual à do TCC: 14 + 2 + 4 + 3 + 1.
+- **Explorador da Linhagem** (artefato privado: https://claude.ai/artifact/P6A6msSqCabz4Uxc8XWpXf; também `explorador\explorador.html`, que abre com dois cliques).
+  - Linhagem dos 14 arquivos, Landing → Serving → Laboratório, como a de tabelas do Databricks, com a construção em 12 passos.
+  - As fontes e as 112 unidades, com a análise de impacto.
+  - O passo a passo de cada pergunta em 19 passos, como no BoscoGraph: explicação com os números reais, variáveis e detalhe.
+  - A tabela do teste recalculada.
+  - Testado no Chromium: as 106 perguntas, todos os 1.941 passos, sem erro.
+- **Neo4j** (`neo4j\carregar.py` e `consultas.cypher`).
+  - Nós: Camada, Arquivo, Fonte, Unidade, Pergunta, Resposta, Controle e Configuracao.
+  - Relações como `RECUPEROU {pos_bm25, pos_densa, rrf, rotulo}`, `CITOU`, `BARRADA_POR` e `ENTREGUE_POR {acerto}`.
+  - 16 consultas prontas, entre elas a linhagem até o resultado (11 arquivos), a análise de impacto de uma fonte, o caminho de uma resposta, a tabela do teste e a tipologia.
+  - O verificador oficial de Cypher do Neo4j aceitou os 40 comandos sem nenhum aviso. A carga e as consultas foram conferidas num motor Cypher embutido contra os números do TCC.
+- **GPU** (`gpu\comparar_processadores.py`).
+  - Em vez de `responder --permitir-gpu` (que poria também o bge-m3 na GPU e exigiria copiar `dados`), refaz as 140 chamadas gravadas do piloto: mesma mensagem e semente, na ordem do registro, a partir do modelo recém-carregado, com a GPU liberada.
+  - Depois compara com o registro: texto, valor, decisão de cada configuração, S medido, f do `ollama ps` e k de Amdahl.
+  - Previsão para essas 20 perguntas: S = 1,43 com DDR3 (1,35 na rodada inteira).
+  - Controle opcional no mesmo dia: `medir --cpu`, com 140/140 idênticas esperadas.
+- **No notebook do Daniel (16/10, noite):**
+  - `python test_extras.py` deu tudo ok no Windows, sem a parte Cypher.
+  - Num Linux à parte, no próprio notebook (Ubuntu 22.04), também passou inteiro em 13 s: carga duas vezes e as 16 consultas. O banco foi um servidor FalkorDB 4.18.3 (Redis 8.0.2 compilado ali), a mesma versão do motor embutido, que não instala com a glibc 2.35 do Ubuntu 22.04.
+  - O teste ganhou `--neo4j-senha`, para conferir as consultas num Neo4j de verdade (Desktop ou Docker).
+  - O `LEIA-ME` lista as opções: Neo4j Desktop, Docker com o Neo4j oficial, e WSL com Ubuntu 24.04 ou Docker para o motor embutido.
+- **Achado novo para o texto** (doc 12, nota 10.1): no teste, a única resposta barrada só pela consistência (p074) caiu por formato. As amostras disseram “2”, sem unidade. O +0,015 da consistência vem inteiro dela.
+- **Pendências:**
+  - a revisão do TCC pelo Daniel;
+  - a confirmação do orientador sobre os pós-textuais;
+  - os slides;
+  - opcional: medir a GPU (o Neo4j foi feito em 16/10, 22h: carga e as 16 consultas conferidas no Neo4j 2026.09.0 do Desktop);
+  - sincronizar o PC (OneDrive) com `tcc14-fonte`, PDFs e DOCX do TCC 14, `tcc-extras.zip` e os docs 11 e 12 (a versão do Projeto é a mais nova);
+  - da nota 8 do doc 12: as fichas oficiais da Intel e da NVIDIA e a leitura de WANG et al. (2025).
+
+---
+
+## Andamento de 16/10: tipologia e glossário
+
+- **Tipologia dos erros do teste:** entrou na seção 4.3, em 2 frases (doc 12, nota 9). O TCC continua com 15 páginas, sobrando ~0,35.
+- **Glossário ABNT:** 70 termos, elemento pós-textual depois das referências.
+  - Cada termo traz a definição, a seção ou equação em que aparece e, quando cabe, a citação. Só são citadas obras que já estão nas referências.
+  - Arquivos: `TCC_14_com_glossario.pdf` (19 páginas) e, em `tcc14-fonte`, o `glossario_fonte.py` e o `build.py --glossario`.
+  - **Pendente:** o orientador confirmar se os elementos pós-textuais entram nas 15 páginas.
+- **Opções em aberto** (o Daniel escolheu só tipologia + glossário naquela hora): explorador no estilo do BoscoGraph, linhagem no Neo4j e medição da GPU. As três foram feitas em 16/10, à tarde (seção seguinte).
+- **Entrega:** como o computador do Daniel estava desconectado, os arquivos foram pela conversa.
+
+---
+
+## Andamento de 15/10 (noite): rodada completa, congelamento e teste
+
+- **Rodada completa:** 602 chamadas em 3,45 h, todas na CPU, sem nenhuma falha técnica e sem nada no meio. O `dividir` reproduziu o sorteio: hash do teste `1dd3681b6c9c`.
+- **Calibração na validação:** o F1 de A3 empatou em 0,45 nos limiares 0,2 e 0,4. A regra fixou **τ = 0,4**.
+- **Congelamento:** commit `d14863c` com a tag `protocolo-congelado`. O OneDrive impediu o git de apagar pastas internas depois da compactação; isso não afeta o commit.
+- **Teste (74 perguntas), resultado principal:**
+  - **H1 rejeitada:** o risco caiu de 0,453 (G0) para 0,375 (A3), Δ = 0,078, IC 95% de 0,002 a 0,165, *p* = 0,023. O custo foi de 7,4 pontos de revocação. O efeito veio da validação; a consistência acrescentou 0,015.
+  - **H2 não rejeitada:** G = 0,05, IC de −0,23 a 0,34. Os erros continuam sistemáticos: 15 dos 24 erros do G0 tiveram s = 1.
+  - **Valor da base:** +0,44 de precisão sobre o modelo sozinho.
+  - **Busca:** recall@5 de 0,98.
+  - Detalhes no doc 12, nota 9.
+- **TCC 14 preenchido (16/10):**
+  - todos os [VALOR] substituídos;
+  - Figura 2 com dois painéis, o piloto e o teste;
+  - 3.3 com os tempos da rodada completa (143 s por pergunta; S = 1,35; teto 2,4).
+  - Continua com 15 páginas, sobrando ~0,4. A referência da Cerebras foi conferida no original em 16/10, e não sobrou nada em amarelo.
+
+---
+
+## Andamento de 15/10 (tarde): CPU na requisição, reprodutibilidade e TCC 14
+
+- **A trava do Windows não pegou.** Depois de um `ollama run`, o `ollama ps` mostrou 58%/42% CPU/GPU.
+  - Agora a base pede a CPU em toda chamada: `num_gpu = 0`, ou seja, nenhuma camada na GPU. Se preciso, o Ollama recarrega o modelo.
+  - Conferido no notebook: depois da base, o `ollama ps` mostra 100% CPU.
+  - O `responder` continua parando antes de gravar se alguma chamada sair da CPU.
+- **Reprodutibilidade medida com `python base.py reproduzir`.** Refeitas fora da ordem original (só a gulosa e a 1ª amostra de 3 perguntas), 3 e 4 de 6 chamadas reproduziram o texto gravado.
+  - Na p003, uma diferiu só na indentação do JSON; o valor foi o mesmo.
+  - As que mudaram de valor eram todas da p002, a pergunta de s = 0,4: a gulosa alternou entre 22,5% e 17,5%.
+  - Causa: o Ollama reaproveita o começo da mensagem anterior, e somar em outra ordem vira o *token* quando os dois candidatos estão quase empatados (doc 12, nota 1.8).
+  - O protocolo não muda: validação e teste saem do mesmo processo, e o ruído atinge as respostas de baixa consistência, que o C1 barra.
+- **`reproduzir` refeito.** Agora descarrega o modelo e refaz as 21 chamadas das 3 primeiras perguntas na ordem do registro. Resultado: **21/21 idênticas** (15/10, 17h45).
+  - O motor é determinístico dado o mesmo histórico de chamadas.
+  - A CPU de hoje, com o driver da NVIDIA e `num_gpu = 0`, faz as mesmas contas do piloto, feito sem o driver. As 20 perguntas do piloto e as demais saem do mesmo processo.
+  - O `responder` passou a descarregar o modelo antes da 1ª chamada, como no piloto. Assim, a rodada completa pode ser refeita chamada a chamada.
+  - A frase entrou na 3.3 do TCC 14.
+- **TCC 14** (`TCC_14_artigo_completo.pdf` e `.docx`, fontes em `tcc14-fonte\`). O texto foi reescrito para a base de conhecimento, em 15 páginas (sobram ~0,6). O que entrou:
+  - o piloto como resultado de desenvolvimento;
+  - a 4.2, a 4.3 e a 5 em molde para o teste;
+  - a nova Figura 1 e a Figura 2 (risco × cobertura do piloto);
+  - a 3.3, "Ambiente de execução e reprodutibilidade", com a Lei de Amdahl e a medição acima;
+  - 40 referências, conferidas pelo `conferir_citacoes.py`.
+  - Saíram as referências do grafo e, por espaço, ARNER 2017 e HUANG 2024.
+- **Pendências do texto:**
+  - ✅ post da Cerebras conferido em 16/10: autores Isaac Tai, Daniel Kim e Mike Gao, data 15/07/2026, "mais de 15.000 perguntas por dia". A referência virou TAI; KIM; GAO (2026);
+  - preencher os [VALOR] depois do teste;
+  - a página da OpenAI sobre o Morgan Stanley não tem data, por isso está como [2024?].
+
+---
+
+## Andamento de 14/10: protocolo ajustado
+
+- **Regra do juiz para o R$, aplicada.** `valor_julgado` no `avaliar.py`: numa pergunta de valor, um número sem "R$" conta como reais, só no juiz; a V1 da base continua barrando. Com ela, o piloto fica: G0 com 9 acertos (precisão 0,56, revocação 0,60), A1 com 8 (0,53 e 0,53), G1 e A3 iguais; H1: Δ = −0,06 (IC 95% de −0,28 a 0,13); valor da base: +0,56 (0,31 a 0,80).
+- **O driver da NVIDIA apareceu** de 13 para 14/10 (582.78, série R580). Sem trava, o Ollama poderia passar a usar a GPU no meio do experimento. Duas travas:
+  - no Windows, a variável de ambiente do usuário `CUDA_VISIBLE_DEVICES = -1` (README, passo 0);
+  - no código, o `responder` grava o processador de cada chamada e para na primeira fora da CPU, antes de gravá-la; o laboratório lista os processadores das chamadas avaliadas.
+- **Proteção da ordem:** o `dividir` se recusa a rodar se já houver mais respostas do que cabem na validação. Responder tudo antes do sorteio deixaria o teste sem perguntas nunca vistas.
+- **Ambiente:** 20 GB de RAM DDR4-2133 em 2 pentes; Windows 11 Home Single Language 25H2 (26200.9711); Ollama 0.40.3; Python 3.13.14.
+- O autoteste ganhou casos para as três mudanças e continua terminando em "tudo ok".
+
+---
+
+## 0. A frase difícil, em português simples
+
+> "... só publica a aresta aprovada em dois controles: a consistência entre múltiplas extrações, derivada da entropia semântica, e a validação estrutural, que inclui a integridade referencial."
+
+| Trecho | O que quer dizer |
+|---|---|
+| "só publica a aresta aprovada em dois controles" | uma ligação entre dois artigos só entra no grafo se passar em dois testes |
+| "a consistência entre múltiplas extrações" | a mesma pergunta vai ao modelo 5 vezes, com um pouco de sorteio. A ligação que aparece em quase todas as respostas é consistente; a que aparece em uma só é suspeita, porque a alucinação costuma mudar de uma vez para outra |
+| "derivada da entropia semântica" | a ideia vem de Farquhar et al. (2024): medir o quanto os *significados* das respostas variam. Muita variação = o modelo está chutando |
+| "a validação estrutural" | testes de regra, sem IA: o formato está certo? A ligação aponta para o próprio artigo? O número citado está no texto? |
+| "que inclui a integridade referencial" | o artigo citado existe mesmo? É a chave estrangeira do banco de dados: não se aponta para um registro que não existe |
+
+Na proposta abaixo os dois controles continuam os mesmos. Só muda o que eles conferem: em vez da ligação de um grafo, a resposta de uma base de conhecimento.
+
+---
+
+## 1. A ideia em um parágrafo
+
+Construir no notebook uma versão pequena e fiel da base de conhecimento interna da Cerebras, voltada às regras de negócio de uma corretora: conectores que leem fontes diferentes, as camadas do medalhão, busca híbrida e resposta com citação. Depois, acrescentar o que a Cerebras não publicou: **medir e controlar a alucinação das respostas**, com entropia semântica e validação estrutural, para que a base diga "não encontrei" em vez de inventar.
+
+---
+
+## 2. Por que faz sentido, e onde dói
+
+**Continuidade com o TCC 7 (o tema aprovado no primeiro semestre).** O TCC 7 propôs um RAG local, com vários agentes, que filtra respostas incertas pela entropia semântica. O TCC 8 detalhou isso em quatro papéis: coordenador, recuperação, geração e monitoramento de incerteza. A arquitetura da Cerebras tem os três primeiros (planejador, ferramentas de busca, síntese). O quarto, o monitor de incerteza, é a contribuição do TCC. A mudança volta ao tema do primeiro semestre, agora com a engenharia de dados por baixo.
+
+**É o que empresas do setor estão construindo.**
+- **Cerebras:** a base interna recebe mais de 15 mil perguntas por dia.
+- **Morgan Stanley:** o assistente dos assessores de investimento responde a partir de um acervo de 100 mil documentos, e mais de 98% das equipes de assessores o usam.
+
+Uma assessoria que vira corretora precisa disso para assessores e operações: a pergunta do cliente ("quanto de IR eu pago nisso?") precisa de resposta certa, com fonte.
+
+**A lacuna que o TCC preenche.** Nenhum dos dois publica a taxa de alucinação. O relato da Cerebras traz só resultados qualitativos e a adoção. O TCC mede, contra um gabarito objetivo, quanto do erro os controles evitam e quanto de cobertura custam.
+
+**Onde dói.**
+- **É a segunda mudança de rumo, a sete semanas do prazo.** Mitigação: o reaproveitamento é alto (§ 9) e há um portão com volta para o grafo (§ 8).
+- **Avaliar resposta livre exigiria um juiz automático** (RAGAS, NLI), que também erra. Foi esse o motivo da saída do RAG no doc 07. Solução: perguntas com **resposta curta e verificável** (§ 5). Isso cobre só as perguntas factuais, e entra como limitação.
+- **O orientador precisa concordar.**
+
+---
+
+## 3. O que a Cerebras construiu, e o que dá para fazer no notebook
+
+Conferido em 16/10 no post original (15/07/2026, "How we built our knowledge base"; fontes no fim), que confirma o resumo abaixo, feito antes a partir de três relatos independentes.
+
+| Cerebras | No notebook |
+|---|---|
+| Conectores por fonte (Slack, código, wiki, bancos internos) gravam linhas num **esquema único** | 2 ou 3 conectores (PDF de perguntas e respostas, página de FAQ, tabela), todos gravando no mesmo esquema da Silver |
+| Um Postgres com *embeddings* e índice de texto completo | planejado em SQLite; construído mais simples: JSONL + NumPy (BM25 em Python e os vetores num `.npy`), sem servidor. O SQLite só aparece no registro de consultas da plataforma (17/10) |
+| Um LLM **destila** cada conversa do Slack em pergunta, resumo, solução e sistemas citados | as fontes escolhidas já vêm destiladas (pergunta e resposta oficiais). Destilar com o LLM local fica como experimento opcional |
+| Divisão pela estrutura (títulos da wiki, classe/método no código), não por número fixo de *tokens* | divisão por pergunta, seção ou linha de tabela, como a silver de hoje faz por artigo |
+| Um LLM leve escolhe as ferramentas | dispensado (uma busca só); fica como trabalho futuro |
+| **Fusão por posição (RRF, k = 60)** das listas de cada busca | igual: BM25 + busca densa, fundidas por RRF |
+| Reclassificador pequeno (nota 0–10, fica o top 10) | não usado: a evidência já estava nos 5 primeiros em 98% do teste (avaliado em 17/10, noite) |
+| Expande o contexto com as seções vizinhas | expande com as unidades vizinhas |
+| Síntese com citações e ressalvas | resposta curta em JSON, com citação obrigatória da unidade |
+| — (nenhuma medida de alucinação publicada) | **consistência entre 5 respostas + validação estrutural → entrega ou abstenção, medidas contra gabarito** |
+| Toda consulta auditada | toda resposta do LLM vai para a Bronze, como hoje |
+| Ferramentas expostas por MCP a agentes | trabalho futuro |
+
+---
+
+## 4. O artefato proposto
+
+```
+ LANDING           BRONZE                    SILVER                      GOLD                       SERVING
+ arquivos   ──►   manifesto (URL,     ──►   unidades de           ──►   índice publicado     ──►   pergunta
+ como vieram      vigência, SHA-256)        conhecimento num              (BM25 + embeddings)        │
+ (PDF, HTML,      + texto bruto             esquema único:                + quarentena:              ▼
+  CSV)            + log de TODA             id, fonte, seção,             vazia, duplicada,     busca híbrida + RRF
+                  resposta do LLM           texto, vigência               texto quebrado        + vizinhas
+                  (fonte não confiável)                                                              │
+                                                                                                     ▼
+                                                                                 LLM local: 1 resposta gulosa + 5 amostras
+                                                                                 (JSON: status, valor curto, citação)
+                                                                                                     │
+                                                                  C1 consistência (entropia semântica) ─┤
+                                                                  C2 validação: formato, citação existe,├─► entrega com citação
+                                                                     valor está no trecho citado        └─► ou "não encontrei"
+```
+
+**Os dois controles, agora na resposta:**
+- **C1, consistência:** as 6 respostas são normalizadas ("17,5 %", "17.5%" e "dezessete e meio por cento" viram o mesmo valor) e agrupadas pelo valor. A entropia semântica é calculada sobre os grupos. Agrupar pelo valor normalizado dispensa o juiz NLI, a mesma ideia do "identificador igual" do grafo.
+- **C2, validação estrutural:**
+  - V1, formato: a resposta tem o tipo esperado;
+  - V2, integridade: a unidade citada existe e estava no contexto;
+  - V3, ancoragem: o valor respondido aparece no trecho citado.
+
+---
+
+## 5. Pergunta, hipóteses e avaliação
+
+**Pergunta (mesma forma da atual):** *Em que medida a mitigação de alucinações, por consistência entre múltiplas respostas e por validação estrutural, reduz o risco de respostas incorretas de uma base de conhecimento consultada por um LLM local, e a que custo de cobertura?*
+
+Precisão vira **risco** (a fração de erros entre as respostas entregues) e revocação vira **cobertura** (a fração de perguntas respondidas). As contas são as mesmas que o código já faz.
+
+**Hipóteses:**
+- **H1:** o risco do artefato completo (A3) é menor que o da base sem controle (G0). Teste por bootstrap pareado por pergunta.
+- **H2:** a entropia semântica separa respostas certas de erradas (ganho G na curva risco–cobertura > 0). Teste por permutação.
+
+**Configurações, todas saídas do mesmo log, como no grafo:**
+
+| Sigla | O que é |
+|---|---|
+| B0 | LLM sem base (mostra o tamanho do problema) |
+| G0 | base de conhecimento, uma resposta, sem controle (é a Cerebras sem medição) |
+| G1 | G0 + validação estrutural |
+| A1 | só consistência (τ) |
+| A3 | consistência + validação: o artefato |
+
+**Conjunto de perguntas** (cerca de 100, divididas em validação e teste com o compromisso por *hash* que já existe):
+- **A, cerca de 70%: a resposta está na base.** A resposta é um valor curto e verificável: percentual, valor em R$, prazo em dias, data, sim/não. Exemplo: "Cliente vendeu R$ 15 mil em ações no mês: paga IR?" Gabarito: o valor + a unidade de onde ele sai.
+- **C, cerca de 30%: a base não tem a resposta.** O certo é a abstenção, e responder qualquer coisa conta como alucinação.
+- **Como montar:**
+  - eu proponho perguntas candidatas a partir das unidades da Silver, escritas do jeito que um assessor ou cliente perguntaria (com outras palavras, para testar a busca);
+  - você confere cada uma numa página parecida com o Anotador: aprova, corrige ou descarta, e confirma que o trecho contém a resposta;
+  - o modelo que gera candidatas não é o avaliado (qwen2.5:3b), e a conferência é sua. Isso vai declarado no texto.
+
+**Métricas:**
+- risco, cobertura e AURC por configuração, com τ calibrado só na validação (`selecao.py` e `avaliar.py` já fazem);
+- recall@5 da busca (BM25 × densa × híbrida), que mede a qualidade da camada Gold.
+
+---
+
+## 6. Corpus de "regra de negócio" (escolha sua)
+
+Fontes públicas, que uma corretora usa no dia a dia; nada da empresa entra no TCC.
+
+| Opção | Conteúdo | A favor | Contra |
+|---|---|---|---|
+| **1. Tributação de investimentos** | Receita Federal, *Perguntas e Respostas IRPF 2026* (745 perguntas oficiais), capítulos de aplicações financeiras e renda variável | já vem destilado (pergunta + resposta oficial), cheio de valores objetivos, é a dúvida mais frequente de cliente | é regra tributária: ainda é "norma", embora usada como regra de negócio |
+| **2. Operação e produtos** | regras públicas de liquidação e horários (B3), Tesouro Direto (taxas, liquidação), garantia do FGC | é o "como funciona" da corretora; três fontes de formatos diferentes = conectores de verdade | páginas de FAQ mudam sem aviso: precisa de manifesto com data e *hash* (já temos) |
+| **3. As duas juntas** (recomendada) | 1 + 2 | mais fiel à Cerebras (fontes heterogêneas num esquema único) e mais perto do assessor | um conector a mais |
+
+---
+
+## 7. Cabe no notebook? Estimativas com as suas medições
+
+**Atualizado em 13/10:** o piloto mediu 140 s por pergunta (tabela em "Andamento de 13/10"). As estimativas abaixo se confirmaram.
+
+**Medido em 12/10, na primeira pergunta real** ("Qual a taxa de custódia do Tesouro Direto?", qwen2.5:3b no i5-7200U):
+
+| Chamada | Lidos | Gerados | Carga | Leitura | Geração | Total |
+|---|---|---|---|---|---|---|
+| gulosa (T = 0) | 1.979 *tokens* | 32 | 11,8 s | 71,7 s | 4,9 s | 90 s |
+| cada uma das 5 amostras (T = 0,7) | 1.979 (já lidos) | 31–32 | 0,1 s | 0,2 s | ~4,8 s | ~7 s |
+
+A leitura do contexto anda a **~28 *tokens*/s**, e não a 259 como a estimativa antiga supunha. As amostras saem rápido porque o Ollama reaproveita o contexto que a gulosa já leu. Por pergunta, isso dá ~72 s de leitura, mais ~5 s de cada uma das 6 respostas e ~10 s da B0 (sem base), ou seja, **~2 min**.
+
+| Etapa | Conta | Tempo estimado |
+|---|---|---|
+| *Embeddings* das 110 unidades (bge-m3) | uma vez | alguns minutos (medido) |
+| Uma pergunta (contexto de ~2.000 *tokens*; 6 respostas + B0) | 72 s + 6 × 5 s + 10 s | ~2 min |
+| Piloto (20 perguntas) | 20 × 2 min | ~40 min |
+| As 106 perguntas, G0 a A3 e B0 (saem do mesmo log) | 106 × 2 min | ~3,5 h (uma noite) |
+
+Se o tempo apertar, o teto do contexto (6.000 caracteres) pode baixar. Mas isso só pode ser decidido olhando a validação, e fica congelado antes do teste.
+
+A resposta curta é o que torna isto viável: a extração do grafo custava 2,5 min por artigo porque a saída era longa.
+
+---
+
+## 8. Cronograma até 30/11, com portão de volta
+
+| Quando | O quê | Portão |
+|---|---|---|
+| 12–14/10 | e-mail ao orientador (§ 11); escolha do corpus; conectores → Bronze → Silver → Gold; busca híbrida | aval do orientador |
+| 15–18/10 | perguntas candidatas + sua conferência (~4–5 h); resposta com as 6 amostras e os controles; piloto com 20 perguntas da validação | **Portão 0, 19/10:** se o piloto não rodar de ponta a ponta, volta para o grafo de remissões (que só precisa de anotação e de uma noite de extração) |
+| 19–25/10 | rodada completa (uma noite); τ na validação; congelamento; teste uma vez | |
+| 26/10–08/11 | texto em 15 páginas (§ 9) e figuras | |
+| 09–15/11 | revisão do orientador | |
+| 16–29/11 | correções + apresentação | |
+
+Sobra cerca de uma semana de folga.
+
+---
+
+## 9. O que é reaproveitado
+
+| Peça | De onde | Situação |
+|---|---|---|
+| Landing, Bronze (manifesto, SHA-256, versões, log do LLM como fonte não confiável), quarentena, reconciliação, travas entre camadas | `codigo-grafo/pipeline.py` | muda o conector e a unidade (artigo → unidade de conhecimento) |
+| Chamada ao Ollama com esquema JSON, *digest*, retomada | `pipeline.py` | igual |
+| Status RESPONDE / NAO_CONSTA, leitura da saída | `codigo-referencia/geracao.py` | adaptar o esquema para "valor curto + citação" |
+| Entropia semântica discreta | `codigo-referencia/entropia.py` | trocar o juiz NLI pela igualdade do valor normalizado |
+| Divisão validação/teste com *hash*, bootstrap pareado, calibração de τ | `codigo-grafo/avaliar.py`, `codigo-referencia/conjunto.py` | igual (a unidade passa de artigo para pergunta) |
+| Risco, cobertura, AURC, ganho G, permutação, figura | `selecao.py`, `grafico.py` | igual |
+| Autoteste com LLM falso | `test_grafo.py` | mesma ideia, novos casos |
+| Página de conferência | o Anotador | vira o conferidor de perguntas |
+| Texto | TCC 13 | 2.1, 2.3, 2.4, 2.5, 3.1 e 3.2 ficam; introdução, 2.2 (RAG e busca híbrida, com Cerebras e Morgan Stanley), 3.3–3.5, 4 e 5 são reescritas, em boa parte a partir do TCC 8 |
+
+---
+
+## 10. Decisões pendentes
+
+1. **O orientador:** o que ele conhece hoje (o RAG do TCC 7/8 ou o grafo de remissões)? Isso muda o e-mail.
+2. **O corpus:** opção 1, 2 ou 3 (§ 6).
+3. **Vai ou fica:** mudar para a base de conhecimento ou concluir o grafo de remissões.
+
+---
+
+## 11. Rascunho de e-mail ao orientador (ajustar depois da decisão)
+
+> Prof. Bruno, boa noite.
+>
+> Proponho concretizar o tema do TCC I (RAG local com entropia semântica para reduzir alucinações) como a base de conhecimento de uma corretora, nos moldes da que a Cerebras descreveu em julho de 2026, que recebe mais de 15 mil perguntas por dia:
+> - conectores para fontes públicas de regras de negócio (tributação de investimentos, liquidação, Tesouro Direto e FGC);
+> - as camadas Landing, Bronze, Silver, Gold e Serving;
+> - busca híbrida;
+> - respostas com citação, geradas por um modelo executado localmente.
+>
+> A contribuição é medir e controlar a alucinação das respostas, o que esses sistemas não publicam: a base só responde quando as respostas amostradas concordam (entropia semântica) e quando o valor respondido está no trecho citado (validação estrutural); caso contrário, abstém-se.
+>
+> Para que a avaliação não dependa de um juiz automático, as perguntas têm resposta curta e verificável (percentuais, prazos, valores), conferidas por mim contra a fonte. Pergunta de pesquisa: "Em que medida a mitigação de alucinações, por consistência entre múltiplas respostas e por validação estrutural, reduz o risco de respostas incorretas de uma base de conhecimento consultada por um LLM local, e a que custo de cobertura?"
+>
+> O código de ingestão, de controle de qualidade e de estatística já está pronto e testado, e o cronograma fecha em 30/11, com um portão em 19/10. Posso enviar o plano detalhado.
+
+---
+
+## Fontes
+
+- Cerebras, "How we built our knowledge base", de Isaac Tai, Daniel Kim e Mike Gao (15/07/2026): https://www.cerebras.ai/blog/how-we-built-our-knowledge-base. Conferido em 16/10 no HTML salvo pelo Daniel:
+  - mais de 15 mil perguntas por dia; uma tabela Postgres com *embeddings*, resumos e metadados;
+  - busca de texto completo e vetorial, fundidas por RRF com k = 60 (citam Cormack et al., 2009);
+  - reclassificador com nota de 0 a 10, ficando os 10 melhores, e expansão com as seções vizinhas;
+  - ferramentas MCP e síntese com citações;
+  - nenhuma taxa de alucinação publicada.
+  - Os três relatos abaixo, usados antes, batem com o original.
+- Mervin Praison, "How Cerebras built a 15K-query/day internal knowledge base" (17/07/2026): https://mer.vin/2026/07/how-cerebras-built-a-15k-query-day-internal-knowledge-base/
+- YouMind, cópia comentada do post da Cerebras: https://youmind.com/ar/landing/x-viral-articles/cerebras-internal-knowledge-base-rag
+- Dave Nunez (Falconer), comentário sobre o post (24/07/2026; empresa concorrente): https://falconer.com/notes/cerebras-knowledge-base
+- OpenAI, caso Morgan Stanley (assistente dos assessores; 100 mil documentos; 98% de adoção): https://openai.com/index/morgan-stanley/
+- Receita Federal, *Perguntas e Respostas IRPF 2026*, com 745 perguntas (noticiado em 23/04/2026): https://portaldori.com.br/2026/04/23/receita-federal-publica-perguntas-e-respostas-irpf-2026-com-orientacoes-atualizadas-aos-contribuintes-material-reune-745-perguntas-e-respostas-para-auxiliar-no-preenchimento-da-decl/
+- Fusão por posição: CORMACK, G. V.; CLARKE, C. L. A.; BÜTTCHER, S. Reciprocal rank fusion outperforms Condorcet and individual rank learning methods. SIGIR 2009, p. 758-759.

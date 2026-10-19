@@ -1,0 +1,395 @@
+# Conteúdo do TCC 14 — marcação: **negrito**, *itálico*, ~subscrito~, ^sobrescrito^, {{realce amarelo}}, \ escapa.
+# [VALOR] e [VALUE] recebem realce automaticamente. Linhas iniciadas por # são comentários.
+# Limite: 15 páginas, do título às referências.
+# Números do piloto: doc 12, nota 4 (com a regra do juiz de 14/10). Números do teste: resultados_teste.json (15/10, depois da tag protocolo-congelado).
+
+@titulo
+Mitigação de Alucinações como Controle de Qualidade em uma Base de Conhecimento Consultada por Modelo de Linguagem: Um *Pipeline* de Engenharia de Dados para as Regras de Negócio de uma Nova Corretora de Valores
+
+@autor
+Aluno: | Daniel Marton Barbosa
+
+@autor
+Orientador: | Prof. Dr. Bruno Bustamante Ferreira Leonor
+
+@autor
+Coorientador: | Prof. Dr. Benedito Manoel de Almeida
+
+@vazio
+
+@resumo-titulo
+Resumo
+
+@resumo
+Ao tornar-se corretora de valores, uma assessoria de investimentos passa a responder por regras de negócio dispersas em fontes heterogêneas, como as de tributação, do Fundo Garantidor de Créditos e do Tesouro Direto. Para consultá-las, o setor usa bases de conhecimento com Modelos de Linguagem de Grande Escala (LLMs), que respondem a partir de trechos recuperados, mas seguem sujeitas a alucinações, inclusive com citação. Este trabalho trata a mitigação de alucinações como controle de qualidade de dados. Sob a *Design Science Research*, desenvolveu-se um *pipeline* em cinco camadas que divide quatro fontes públicas em unidades de conhecimento (perguntas, artigos e seções), recupera trechos por busca híbrida, por palavras e por sentido, e responde com um LLM executado na CPU de um computador comum. A resposta só é entregue se aprovada em dois controles: a consistência entre amostras, derivada da entropia semântica, que exige que respostas sorteadas repitam o valor da resposta principal, e a validação estrutural, que confere o formato do valor, a existência do trecho citado e a presença do valor nele; do contrário, o sistema responde que não a encontrou. Contra gabarito de 106 perguntas de resposta curta, 28 sem resposta na base, avaliaram-se configurações que isolam cada controle. No teste (74 perguntas), a base elevou a precisão do LLM de 0,11 para 0,55, e os dois controles juntos reduziram o risco de resposta errada de 0,45 para 0,38 (IC 95% da diferença: 0,00 a 0,16), ao custo de 7 pontos de revocação, efeito da validação; a consistência não separou acertos de erros melhor que o acaso (*G* = 0,05), pois a maioria dos erros, induzidos pelo contexto recuperado, repetiu-se em todas as amostras. Controlar esse erro sistemático exige conferir o papel do valor citado, não só sua presença.
+
+@palavras
+Palavras-chave: | geração aumentada por recuperação; engenharia de dados; qualidade de dados; alucinação em modelos de linguagem; corretora de valores.
+
+@vazio
+
+@abstract-titulo
+Abstract
+
+@abstract
+When an investment advisory firm turns into a securities brokerage, it becomes accountable for business rules scattered across heterogeneous sources, such as those on taxation, the Brazilian Credit Guarantee Fund and the Treasury Direct program. To query them, the sector uses knowledge bases built on Large Language Models (LLMs), which answer from retrieved passages but remain exposed to hallucinations, even when they cite a source. This work frames hallucination mitigation as data quality control. Following Design Science Research, a five-layer pipeline was developed. It splits four public sources into knowledge units (questions, articles and sections), retrieves passages through hybrid search, by words and by meaning, and answers with an LLM executed on the CPU of a commodity computer. An answer is delivered only if it passes two controls: consistency across samples, derived from semantic entropy, which requires sampled answers to repeat the value of the main answer, and structural validation, which checks the format of the value, the existence of the cited passage and the presence of the value in it; otherwise, the system reports that it found no answer. Against a reference set of 106 short-answer questions, 28 of them unanswerable from the knowledge base, configurations that isolate each control were evaluated. In the test, with 74 questions, the knowledge base raised the LLM's precision from 0.11 to 0.55, and both controls together reduced the risk of a wrong answer from 0.45 to 0.38 (95% CI of the difference: 0.00 to 0.16), at a cost of 7 points of recall, an effect of validation; consistency did not separate correct from wrong answers better than chance (G = 0.05), because most errors, induced by the retrieved context, recurred in every sample. Controlling this systematic error requires checking the role of the cited value, not only its presence.
+
+@keywords
+Keywords: | retrieval-augmented generation; data engineering; data quality; language model hallucination; securities brokerage.
+
+# ======================================================================
+@secao-nova-pagina
+1 INTRODUÇÃO
+
+@p
+A organização fictícia que contextualiza este trabalho, uma assessoria de investimentos de grande porte, obtém do Banco Central autorização para constituir corretora de valores, e seus assessores passam a responder, com exatidão e com fonte, a perguntas como “quanto de imposto incide neste resgate?”. As regras que as respondem estão dispersas em fontes heterogêneas e mutáveis, como as perguntas e respostas da Receita Federal (RECEITA FEDERAL, 2026), o regulamento do Fundo Garantidor de Créditos (FUNDO GARANTIDOR DE CRÉDITOS, 2026) e as regras e tarifas do Tesouro Direto (TESOURO NACIONAL, 2026; B3, 2026).
+
+@p
+Bases de conhecimento consultadas por Modelos de Linguagem de Grande Escala (LLMs) já cumprem esse papel no setor: o assistente dos assessores do Morgan Stanley responde a partir de 100 mil documentos e é usado por mais de 98% das equipes (OPENAI, 2024), e a base interna da Cerebras, que funde buscas lexical e vetorial, recebe mais de 15 mil perguntas por dia (TAI; KIM; GAO, 2026). Nelas, o modelo responde a partir de trechos recuperados (LEWIS et al., 2020), mas continua sujeito a alucinações, saídas fluentes e aparentemente confiáveis que a fonte não sustenta (JI et al., 2023; ALANSARI; LUQMAN, 2026), e nenhum dos dois relatos publica sua taxa. Numa corretora, a alíquota errada entregue com citação é mais grave que a abstenção, que devolve o assessor à fonte.
+
+@p
+Sob a ótica da engenharia de dados, a resposta alucinada é um defeito de exatidão (WANG; STRONG, 1996), que *pipelines* maduros tratam com verificações automatizadas antes da publicação e com a retenção dos registros reprovados (SCHELTER et al., 2018). Este trabalho aplica essa disciplina à resposta do LLM por dois controles externos e auditáveis, a consistência entre amostras (FARQUHAR et al., 2024) e a validação estrutural, análogos algorítmicos do monitoramento metacognitivo, pelo qual se avalia o próprio conhecimento antes de afirmar algo (FLAVELL, 1979; ALMEIDA, 2018).
+
+@p
+Sob a *Design Science Research* (DSR), voltada à construção e à avaliação de artefatos que resolvem problemas práticos (HEVNER et al., 2004), o artefato é uma versão pequena e fiel dessas bases, em cinco camadas e com modelo local, acrescida da medição e do controle da alucinação e avaliada em perguntas de resposta curta e verificável, sem juiz automático.
+
+@subsecao
+1.1 Pergunta, Objetivos e Hipóteses
+
+@p
+A pergunta de pesquisa é: em que medida a mitigação de alucinações, por consistência entre múltiplas respostas e por validação estrutural, reduz o risco de respostas incorretas de uma base de conhecimento consultada por um LLM local, e a que custo de revocação? O objetivo geral é projetar, implementar e avaliar um *pipeline* de engenharia de dados que construa essa base a partir de fontes públicas, responda com citação e só entregue a resposta aprovada em controles de qualidade, abstendo-se nos demais casos. São objetivos específicos:
+
+@alinea
+a) constituir corpus auditável de quatro fontes públicas, com proveniência registrada, em unidades de conhecimento de esquema único;
+
+@alinea
+b) elaborar gabarito de perguntas de resposta curta, com um estrato sem resposta na base, conferido nos documentos originais;
+
+@alinea
+c) implementar a busca híbrida, a resposta com citação, os dois controles e a abstenção;
+
+@alinea
+d) avaliar risco, revocação e poder discriminativo da consistência contra configurações que isolam cada controle, com limiar calibrado em subconjunto disjunto do de teste.
+
+@p
+Formulam-se duas hipóteses, testadas em sequência fixa, a segunda só se a primeira for rejeitada, o que mantém em 5% a taxa de erro do tipo I do conjunto:
+
+@hipotese
+**H~0~:** o risco do artefato com ambos os controles não é inferior ao da resposta única sem controle; **H~1~:** é inferior.
+
+@hipotese
+**H~0~′:** a consistência entre amostras não discrimina respostas corretas de erradas, isto é, seu ganho normalizado não supera o da ordenação aleatória; **H~1~′:** discrimina.
+
+# ======================================================================
+@secao
+2 REFERENCIAL TEÓRICO
+
+@subsecao
+2.1 Alucinação em Modelos de Linguagem
+
+@p
+Os LLMs geram texto *token* a *token*, escolhendo a cada passo o mais provável (decodificação gulosa, ou temperatura zero) ou uma amostra, cuja dispersão a temperatura controla; motores como o Ollama (OLLAMA, 2026) executam-nos em equipamento pessoal, com pesos quantizados em cerca de quatro *bits*. A alucinação é intrínseca quando contradiz a fonte e extrínseca quando acrescenta o que ela não permite verificar (JI et al., 2023; ALANSARI; LUQMAN, 2026); as confabulações, subconjunto delimitado por Farquhar et al. (2024), variam quando a pergunta é repetida e, por isso, são detectáveis pela dispersão entre amostras. Em uma base de perguntas e respostas, a alucinação é a resposta entregue que a base não sustenta, inclusive a dada a uma pergunta cuja resposta ela não contém, e a omissão é a abstenção quando a contém.
+
+@subsecao
+2.2 Geração Aumentada por Recuperação e Busca Híbrida
+
+@p
+Na geração aumentada por recuperação (RAG), trechos recuperados de uma base externa são acrescentados à entrada do modelo, o que atualiza seu conhecimento sem retreiná-lo e permite citar a origem da resposta (LEWIS et al., 2020), mas não elimina a alucinação: um trecho irrelevante pode desviar o modelo (SHI et al., 2023). A busca lexical ordena os trechos pelos termos em comum com a pergunta, ponderados pela raridade e pelo tamanho do trecho, como no BM25 (ROBERTSON; ZARAGOZA, 2009); a densa representa pergunta e trechos como vetores e os ordena pelo cosseno, que, com vetores de norma 1, é o produto interno, e acha o mesmo sentido em outras palavras (KARPUKHIN et al., 2020), como no modelo multilíngue bge-m3 (CHEN et al., 2024). Como as notas dos dois métodos têm escalas diferentes, a busca híbrida funde as listas pela posição (Equação 1), em que *r*~ℓ~(*d*) é a posição do trecho *d* na lista ℓ ∈ ℒ e *k* = 60 atenua o peso das primeiras posições (CORMACK; CLARKE; BÜTTCHER, 2009).
+
+@equacao
+1 | Fusão recíproca de posições. | eq1.png | Cormack, Clarke e Büttcher (2009, p. 758). | RRF(d) = sum over lists l of 1/(k + r_l(d))
+
+
+@subsecao
+2.3 Consistência entre Amostras e Entropia Semântica
+
+@p
+A entropia de Shannon (Equação 2) mede a incerteza de uma variável discreta com *J* resultados de probabilidades *p*~*j*~; *K* fixa a unidade, e o sinal negativo torna a grandeza não negativa (SHANNON, 1948). Com o logaritmo natural, a unidade é o *nat*.
+
+@equacao
+2 | Entropia de Shannon. | eq2.png | Adaptado de Shannon (1948, p. 393). | H = -K \sum_{j=1}^{J} p_j \log p_j
+
+@p
+A entropia semântica (KUHN; GAL; FARQUHAR, 2023; FARQUHAR et al., 2024) aplica-a aos significados: amostram-se *M* respostas para a mesma entrada *x*, agrupam-se as equivalentes e toma-se a entropia sobre os agrupamentos *C*~*i*~ (Equação 3), sendo *P*(*C*~*i*~ | *x*), na variante discreta, para modelos de caixa-preta, a fração das amostras em *C*~*i*~.
+
+@equacao
+3 | Entropia semântica. | eq3.png | Farquhar et al. (2024, p. 627). | SE(x) = -\sum_{i=1}^{|C|} P(C_i \mid x) \log P(C_i \mid x)
+
+@p
+Com respostas curtas, a equivalência é a igualdade dos valores normalizados: “2 dias úteis” e “D+2” são o mesmo prazo. Sendo *v*(·) o valor normalizado, ou a abstenção, *y*~0~ a resposta gulosa e *y*~1~, …, *y*~*M*~ as amostras, o escore de consistência é a fração das amostras com o valor da gulosa (Equação 4), em que a indicadora vale 1 se os valores coincidem e 0 do contrário.
+
+@equacao
+4 | Escore de consistência. | eq4.png | Adaptado de Farquhar et al. (2024). | s(x) = (1/M) sum_{j=1}^{M} I[v(y_j) = v(y_0)]
+
+@p
+Diferentemente da entropia, que mede a dispersão das amostras, *s*(*x*) mede se elas confirmam a resposta gulosa, que só é entregue se *s*(*x*) ≥ τ, sendo τ (tau) o limiar: com *M* = 5, τ = 0,4 exige ao menos duas amostras iguais à gulosa. O princípio fundamenta também a detecção de alucinações por amostragem em caixa-preta (MANAKUL; LIUSIE; GALES, 2023) e traz sua limitação: a consistência mede estabilidade, e não veracidade, e o erro repetido em todas as amostras recebe escore máximo.
+
+@subsecao
+2.4 Engenharia e Qualidade de Dados
+
+@p
+Em plataformas *lakehouse* (ARMBRUST et al., 2021), a arquitetura medalhão organiza os dados em camadas, dos brutos (*Bronze*) aos validados e enriquecidos (*Silver*) e às visões refinadas para aplicações (*Gold*) (DATABRICKS, 2026); modelos de referência antepõem a elas uma zona de pouso (*Landing*), que recebe os dados como chegam (GIEBLER et al., 2020), e arquiteturas de larga escala terminam numa camada de servimento (*Serving*), que os indexa para consulta (MARZ; WARREN, 2015). Cada passagem é um ponto de controle, e, em ambientes regulados, a procedência precisa ser rastreável (BUNEMAN; KHANNA; TAN, 2001): o SHA-256 registrado na captura prova qual versão de um arquivo foi processada.
+
+@p
+Das dimensões de qualidade de Wang e Strong (1996), exatidão e completude correspondem aos dois modos de falha da base, a resposta errada e a abstenção indevida. Em produção, são verificadas por restrições declarativas sobre cada lote antes da publicação, como testes unitários de dados (SCHELTER et al., 2018); entre elas, a integridade referencial exige que toda chave estrangeira aponte para uma chave primária existente (ELMASRI; NAVATHE, 2011), e a citação de uma resposta é uma chave estrangeira para um trecho que precisa existir. A quarentena, que retém o reprovado com o motivo, e a reconciliação, que confere se tudo o que entra sai publicado ou retido, tornam visíveis as falhas silenciosas.
+
+@subsecao
+2.5 Métricas de Avaliação
+
+@p
+Contra um gabarito, a resposta entregue com o valor correto é verdadeiro positivo (VP); a entregue com valor errado, inclusive a dada a uma pergunta sem resposta na base, falso positivo (FP), isto é, alucinação; e a pergunta respondível sem acerto entregue, falso negativo (FN). Daí decorrem precisão (*P*), revocação (*R*) e F1 (Equação 5), sendo o risco 1 − *P* (MANNING; RAGHAVAN; SCHÜTZE, 2008); como os controles que barram respostas tendem a reduzir o risco à custa da revocação, as duas são reportadas juntas.
+
+@equacao
+5 | Precisão, revocação e medida F1. | eq5.png | Manning, Raghavan e Schütze (2008). | P = VP/(VP+FP); R = VP/(VP+FN); F_1 = 2PR/(P+R)
+
+@p
+Para avaliar a consistência sem fixar limiar, usa-se a predição seletiva (EL-YANIV; WIENER, 2010): sobre *n* respostas com escores *s*~*i*~ e indicadores *e*~*i*~ (1 se errada), a cobertura *c*(τ) é a fração com *s*~*i*~ ≥ τ, e o risco *r*(τ), a fração de erradas entre elas. A área sob a curva de risco e cobertura (AURC) resume o sinal (GEIFMAN; UZIEL; EL-YANIV, 2019), sendo *r*~(*k*)~ o risco esperado entre as *k* respostas de maior escore, sob desempate aleatório; ela vale ε, a taxa de erro, sob ordenação aleatória e AURC^\*^ sob a ideal, com as *n*~c~ corretas à frente, e o ganho *G* (Equação 6) vale 0 no acaso e 1 no ideal, negativo quando o escore ordena pior que o acaso.
+
+@equacao
+6 | Área sob a curva de risco e cobertura, seu valor ideal e ganho normalizado. | eq6.png | Elaborada pelo autor a partir de Geifman, Uziel e El-Yaniv (2019). | AURC = (1/n) sum r_(k); AURC* = (1/n) sum_{k=n_c+1}^{n} (k - n_c)/k; G = (AURC_aleat - AURC)/(AURC_aleat - AURC*)
+
+@p
+Os intervalos de confiança de 95% vêm do *bootstrap* (EFRON; TIBSHIRANI, 1993): reamostram-se as perguntas com reposição e tomam-se os percentis 2,5 e 97,5 da métrica.
+
+# ======================================================================
+@secao
+3 MÉTODO E MATERIAIS
+
+@subsecao
+3.1 Delineamento, Corpus e Gabarito
+
+@p
+Trata-se de pesquisa aplicada sob a DSR, que, diferentemente do estudo de caso e da pesquisa-ação, produz como resultado um artefato prescritivo e sua avaliação (DRESCH; LACERDA; MIGUEL, 2015). Os requisitos decorrem da exatidão e da completude das respostas e do ambiente regulado: proveniência das fontes, auditabilidade de cada resposta, retenção do que foi barrado e processamento local. O ciclo tem duas etapas: desenvolvimento e calibração na validação, e avaliação confirmatória, executada uma única vez no teste, com os parâmetros congelados.
+
+@p
+O corpus reúne quatro fontes públicas, de quatro instituições e em três formatos, salvas em 11 de outubro de 2026, data que fixa sua vigência: as 42 perguntas da Receita sobre aplicações financeiras e renda variável (704 a 745) (RECEITA FEDERAL, 2026); o regulamento do FGC, com as revogações de 2026 (FUNDO GARANTIDOR DE CRÉDITOS, 2026); e as páginas de regras do Tesouro Direto (TESOURO NACIONAL, 2026) e de suas tarifas na B3 (B3, 2026). A organização é fictícia, e nenhum dado de empresa é usado.
+
+@p
+O gabarito tem 106 perguntas de resposta curta: 78 do estrato A, cuja resposta a base contém (24 de sim ou não, 17 percentuais, 15 prazos, 10 valores, 7 números e 5 horários), e 28 do estrato C, em que o correto é a abstenção, 9 delas sobre assuntos presentes nos originais, mas fora do recorte da base. Propostas por um LLM distinto do avaliado, com as palavras de um assessor ou cliente, as perguntas foram conferidas pelo autor no documento original, e não no texto da base, o que seria circular. Uma segunda conferência, automática e com extratores independentes, concordou com a humana nas 82 perguntas verificáveis: achou o valor esperado no trecho original nas 54 de valor do estrato A e, no recorte, a ausência dos termos das 28 do C. A divisão, por estrato e com semente registrada, pôs 32 perguntas na validação, entre elas as 20 do piloto, e 74 no teste, com a lista selada por SHA-256 antes das respostas.
+
+@subsecao
+3.2 Implementação do Artefato
+
+@p
+A Figura 1 sintetiza o artefato. A *Landing* guarda os arquivos como salvos; a *Bronze*, apenas acrescida, registra o manifesto de cada fonte (endereço, vigência, SHA-256 e filtro), o texto bruto e toda busca e resposta do LLM, tratadas como dado não confiável. A *Silver* converte as fontes em unidades de conhecimento de esquema único, uma por pergunta oficial, artigo ou seção: a linha de tabela vira texto “rótulo: valor”, que se sustenta fora da tabela; o dispositivo revogado vira marca de revogação; e a unidade com mais de 1.200 caracteres é dividida no fim de bloco ou de frase, com título e seção. A *Gold* publica 110 das 112 unidades, retém em quarentena o artigo revogado do FGC e uma seção curta da B3, reconcilia as contagens e indexa as unidades. A *Serving* recupera as cinco unidades mais bem posicionadas pela busca híbrida, acrescenta vizinhas da mesma seção até 6.000 caracteres e as apresenta ao modelo rotuladas T1, T2…, com o cabeçalho “fonte · seção”.
+
+@figura
+1 | Arquitetura do artefato e do laboratório de avaliação. | fig1.png | 15.2 | Elaborada pelo autor (2026). | Diagrama da base de conhecimento em cinco camadas: Landing com as quatro fontes públicas; Bronze com manifesto SHA-256, texto bruto e o registro de buscas e respostas; Silver com 112 unidades num esquema único; Gold, que publica 110 unidades, envia 2 à quarentena e constrói os índices BM25 e vetorial; Serving, que faz a busca híbrida. Acima, o LLM local, que lê a pergunta e os trechos, devolve a resposta gulosa e as amostras e grava as respostas brutas na Bronze, e o controle de qualidade da resposta, com consistência e validação V1 a V3, que entrega a resposta com citação ou responde que não encontrou. Abaixo, o laboratório de avaliação com conferência dupla, gabarito, avaliação e calibração do limiar tau, único valor devolvido ao artefato.
+
+@p
+O modelo, o Qwen2.5-3B-Instruct em quatro *bits* (YANG et al., 2024), no Ollama, devolve, sob esquema JSON imposto pelo motor, o estado (responde ou não consta), a resposta, com até 60 caracteres, e o rótulo do trecho citado, uma vez com temperatura zero e em *M* = 5 amostras com temperatura 0,7, com sementes, instrução e pesos registrados. A resposta gulosa é entregue se aprovada nos dois controles; senão, a base responde que não encontrou. A consistência (C) exige *s*(*x*) ≥ τ. A validação estrutural (V) reprova pela primeira regra violada: V1, formato, se a resposta não expressa valor do tipo da pergunta (número sem “R$” não vale como reais); V2, integridade, se o trecho citado não está no contexto; V3, ancoragem, se o valor normalizado não figura no trecho citado, regra inaplicável a sim ou não. As regras são necessárias, e não suficientes: o valor que está no trecho, mas responde a outra coisa, passa, e cabe à consistência barrá-lo.
+
+@subsecao
+3.3 Ambiente de Execução e Reprodutibilidade
+
+@p
+As chamadas aos modelos rodaram só na CPU de um computador portátil (Intel Core i5-7200U, dois núcleos, 20 GB de memória; Ollama 0.40.3), com o processador fixado na requisição, que põe zero camadas na GPU, e registrado em cada resposta, pois o objetivo é avaliar o artefato em equipamento comum, onde as demandas de computação e de memória dos LLMs pesam (WANG et al., 2025). Nas 106 perguntas, cada uma levou em média 143 s, 57% deles na leitura do contexto. A GPU disponível (GeForce 940MX, 2 GB) comportaria cerca de 59% do modelo e, como as camadas são processadas em sequência, o ganho da divisão é limitado pela Lei de Amdahl, *S* = 1/[(1 − *f*) + *f*/*k*] ≤ 1/(1 − *f*) ≈ 2,4, com *f* a fração levada à GPU e *k* sua aceleração (AMDAHL, 1967); com as medições da rodada, estimou-se 1,35 vez. O ganho não compensa o custo para a validade: a soma em ponto flutuante não é associativa, e CPU e GPU somam em ordens diferentes (COLLANGE et al., 2015), o que pode mudar respostas e faria calibração e teste medirem processos diferentes. O efeito existe também na CPU, pois o motor reaproveita o início da mensagem anterior e soma o restante em outra ordem: refeitas fora da ordem original, 3 e 4 de 6 chamadas do piloto reproduziram o texto gravado, e só mudaram de valor as da pergunta de menor consistência (*s* = 0,4), de candidatos quase empatados; refeitas na ordem original, a partir do modelo recém-carregado, as 21 chamadas de três perguntas foram idênticas. O motor é, portanto, determinístico dado o mesmo histórico de chamadas, e por isso cada rodada começa com o modelo recém-carregado e toda pergunta segue a mesma sequência, sem outras chamadas no meio.
+
+@subsecao
+3.4 Desenho Experimental
+
+@p
+Comparam-se cinco configurações, derivadas do mesmo registro de respostas, o que atribui as diferenças aos controles, e cujos nomes dizem o que cada uma usa: LLM, o modelo sem a base, que dimensiona o problema; RAG, a base com a resposta gulosa sem controle, o uso usual; RAG+V, com a validação; RAG+C, com a consistência; e RAG+C+V, com ambas, o artefato. O limiar τ é o valor de {1/*M*, …, 1} que maximiza a F1 do artefato na validação (no empate, o maior), congelado com instrução, modelo, busca e fontes, por uma marca no controle de versões, antes do acesso ao teste.
+
+@p
+Para H~1~, a diferença Δ = *P*(RAG+C+V) − *P*(RAG) no teste, igual à redução do risco, é estimada por *bootstrap* pareado, com *B* = 10.000 reamostras de perguntas; H~0~ é rejeitada ao nível de 5% se o percentil 5 de Δ for positivo, teste unilateral (MONTGOMERY; RUNGER, 2012), e a relevância prática é julgada contra uma diferença mínima de cinco pontos percentuais. Rejeitada H~0~, H~0~′ é testada pelo ganho *G* entre as respostas aprovadas na validação estrutural, com o mesmo critério, complementado pelo teste de permutação. São exploratórios o risco por estrato, as demais comparações entre configurações, o *recall*@5 de cada busca e a tipologia dos erros. Depois do piloto, com as 20 primeiras perguntas da validação, só se corrigiram defeitos de medição, como a regra, igual para todas as configurações, pela qual um número sem “R$” conta como reais no avaliador.
+
+# ======================================================================
+@secao
+4 RESULTADOS E DISCUSSÃO
+
+@subsecao
+4.1 Piloto
+
+@p
+O piloto executou as 140 chamadas previstas, sete por pergunta (a resposta gulosa, as cinco amostras e a resposta sem a base), em 45 minutos, sem falhas técnicas (Tabela 1). Sem a base (LLM), o modelo absteve-se em 14 das 20 perguntas, só uma corretamente, e errou as 6 que respondeu; com a base (RAG), as abstenções indevidas caíram de 13 para 3, e a precisão subiu 0,56 (IC 95%: 0,31 a 0,80; *p* < 0,001). Os controles, porém, não reduziram o risco: 0,50 no artefato (RAG+C+V), contra 0,44 em RAG (Δ = −0,06; IC 95%: −0,28 a 0,13), e, entre as 11 respostas validadas, 5 erradas, a consistência ordenou pior que o acaso: o ganho *G*, que vale 0 no acaso e 1 na ordenação ideal, foi de −0,28 (IC 95%: −0,71 a 0,00; Figura 2a).
+
+@tabela
+tabela | 1 | Resultado das perguntas por configuração no piloto e no teste. | 2050,760c,900c,950c,1050c,1680c,1680c | Elaborada pelo autor (2026). | cab=2
+Configuração | Entregues | << | Abstenções | << | Risco | Revocação
+^^ | certas | erradas | corretas | indevidas | (IC 95%) | (IC 95%)
+*Piloto: 20 perguntas, 15 do estrato A e 5 do C; τ = 0,6* | << | << | << | << | << | <<
+LLM (sem a base) | 0 | 6 | 1 | 13 | 1,00 | 0,00
+RAG (sem controle) | 9 | 7 | 1 | 3 | 0,44 | 0,60
+RAG+V (validação) | 6 | 5 | 3 | 6 | 0,45 | 0,40
+RAG+C (consistência) | 8 | 7 | 1 | 4 | 0,47 | 0,53
+RAG+C+V (artefato) | 5 | 5 | 3 | 7 | 0,50 | 0,33
+*Teste: 74 perguntas, 54 do estrato A e 20 do C; τ = 0,4* | << | << | << | << | << | <<
+LLM (sem a base) | 3 | 25 | 13 | 33 | 0,89 (0,76–1,00) | 0,06 (0,00–0,12)
+RAG (sem controle) | 29 | 24 | 11 | 10 | 0,45 (0,32–0,59) | 0,54 (0,40–0,67)
+RAG+V (validação) | 25 | 16 | 14 | 19 | 0,39 (0,24–0,54) | 0,46 (0,33–0,60)
+RAG+C (consistência) | 29 | 23 | 11 | 11 | 0,44 (0,31–0,58) | 0,54 (0,40–0,67)
+RAG+C+V (artefato) | 25 | 15 | 14 | 20 | 0,38 (0,23–0,53) | 0,46 (0,33–0,60)
+
+@nota
+Abstenção: a base responde que não encontrou (o modelo não respondeu ou os controles barraram a resposta), o que é correto no estrato C e indevido no A. Risco = erradas ÷ entregues; revocação = certas ÷ perguntas do A. No piloto, τ antecede a calibração; IC de 95% por *bootstrap* de perguntas (*B* = 10.000).
+
+@p
+Dos 7 erros entregues por RAG, 6 tiveram consistência máxima, *s* = 1,0: as cinco amostras repetiram o valor errado da resposta gulosa, que estava no contexto recuperado. Com o trecho “das 5h às 9h30”, a pergunta “a partir de que horas” recebeu “9h30”; ao imposto sobre juros sobre capital próprio, ausente da base, coube 17,5%, da tabela do Tesouro Direto. Entre as validadas, as únicas com *s* < 1, em que alguma amostra divergiu da gulosa, estavam certas: ordenar pela consistência, da maior para a menor, pôs erradas à frente de certas, daí *G* < 0. É o limite apontado por Farquhar et al. (2024): a entropia semântica detecta a confabulação, que varia entre amostras, e não o erro sistemático, induzido pelo contexto (SHI et al., 2023).
+
+@figura
+2 | Risco e cobertura da consistência nas respostas validadas: (a) piloto; (b) teste. | fig2.png | 13.5 | Elaborada pelo autor (2026). | Dois gráficos de risco contra cobertura. Em (a), as 11 respostas validadas do piloto, 5 erradas: a curva da consistência fica em 56% de risco até 82% de cobertura e desce a 45% na cobertura total, sempre acima da linha tracejada do acaso, em 45%, com G igual a menos 0,28; o ponto de tau igual a 0,6 tem cobertura de 91% e risco de 50%. Em (b), as 41 respostas validadas do teste, 16 erradas: a curva fica em torno de 38%, quase sobre a linha do acaso, em 39%, com G igual a 0,05; o ponto de tau igual a 0,4 tem cobertura de 98% e risco de 38%. Em ambos, a curva pontilhada do ordenador ideal fica em zero até a fração de respostas certas.
+
+@p
+A validação teve efeito oposto nos estratos: no C, barrou 2 das 4 respostas inventadas; no A, nenhuma das 3 erradas e 3 certas, 2 com citação do trecho vizinho e 1 sem “R$”, e o risco nesse estrato subiu de 0,25 em RAG para 0,33 em RAG+V e 0,38 em RAG+C+V.
+
+@subsecao
+4.2 Avaliação Confirmatória
+
+@p
+Na validação, a F1 do artefato empatou em 0,45 nos limiares 0,2 e 0,4, e a regra fixou τ = 0,4 (ao menos duas das cinco amostras iguais à gulosa). A escolha resiste ao critério: minimizando o custo esperado, com a errada valendo de 1 a 10 abstenções, o limiar seria o mesmo, pois na validação nenhum limiar barrou erradas. A rodada completa, com as 86 perguntas restantes (12 da validação e as 74 do teste) e as mesmas sete chamadas por pergunta, somou 602 chamadas em 3,4 h, sem falhas técnicas. No teste, a base sem controle (RAG) entregou 53 respostas, 24 erradas (risco de 0,453); o artefato (RAG+C+V) entregou 40, 15 erradas (0,375), uma redução de 0,078 (IC 95%: 0,002 a 0,165; *p* unilateral = 0,023), o que permite rejeitar H~0~, ao custo de 7,4 pontos de revocação (IC 95%: 1,8 a 15,4); a estimativa pontual supera a diferença mínima de interesse, mas o limite inferior unilateral, de 0,01, não. Os controles barraram 9 respostas erradas e 4 certas, e o efeito veio da validação, que reduziu o risco em 0,067 sobre RAG+C (*p* = 0,038), contra 0,015 da consistência sobre RAG+V (*p* = 0,38). Diferentemente do piloto, a validação ajudou nos dois estratos: as respostas a perguntas sem resposta na base caíram de 9 para 6 das 20, e o risco no estrato A, de 0,34 para 0,26. Entre as 41 respostas validadas, 16 erradas, a consistência teve ganho *G* = 0,05 (IC 95%: −0,23 a 0,34; permutação: *p* = 0,32), o que não permite rejeitar H~0~′, com a curva quase sobre a linha do acaso (Figura 2b). A base elevou a precisão em 0,44 sobre o modelo sozinho (LLM; IC 95%: 0,27 a 0,60), que errou 25 das 28 que deu e se absteve nas outras 46, 13 corretamente.
+
+@subsecao
+4.3 Discussão
+
+@p
+Se a resposta errada com citação custa mais que a abstenção, a troca foi favorável: para cada resposta certa perdida, os controles barraram 2,25 erradas. O achado central do piloto, que o teste confirma, é que, com contexto recuperado, os erros de um modelo pequeno deixam de ser confabulações e tornam-se sistemáticos: 15 dos 24 erros de RAG repetiram-se em todas as amostras, e, entre as validadas, *s* = 1 ocorreu em 72% das certas e em 69% das erradas. Como a evidência esteve nos cinco primeiros trechos em 98% das perguntas (*recall*@5), o elo fraco é a leitura do modelo, e a tipologia dos 24 erros o confirma: em todas as perguntas respondíveis erradas, a evidência estava no contexto; 14 erros traziam um valor do trecho citado que responde a outra pergunta (8 com resposta na base e 6 sem) e passaram pela validação; 2 inverteram sim e não; e os 8 restantes foram barrados (V3: 4; V1: 3; V2: 1). Contra esse erro dominante, a consistência é cega por construção, e a validação só o barra se o valor não estiver no trecho citado; barrá-lo exige conferir o papel do valor na frase da fonte. Regras não bastam em geral: decidir se um enunciado de primeira ordem decorre de premissas é indecidível (CHURCH, 1936; TURING, 1937), e a alucinação de um LLM não pode ser eliminada (XU; JAIN; KANKANHALLI, 2024); daí as respostas curtas, de conferência decidível.
+
+@p
+A construção da base expôs defeitos de qualidade de dados que independem do modelo: o regulamento do FGC conserva o texto revogado, que o tratamento ingênuo serviria como vigente; a Receita se contradiz sobre a alíquota do IR das aplicações resgatadas entre 181 e 360 dias depois de feitas: 20% na pergunta 734 e 22% na 736, contradição invisível a controles que medem fidelidade à fonte, e não verdade; e há respostas em dois saltos, como o prazo da garantia ordinária do FGC, que está no artigo ao qual o da garantia apenas remete.
+
+@p
+Para a organização, a saída de qualquer LLM deve ser tratada como dado não confiável, registrada e verificada como as demais fontes, e a abstenção, como resultado legítimo. Os resultados valem para um modelo de 3 bilhões de parâmetros em quatro *bits*, na CPU, perguntas de resposta curta, fontes datadas e gabarito de um só conferente, e pedem replicação.
+
+# ======================================================================
+@secao
+5 CONSIDERAÇÕES FINAIS
+
+@p
+Este trabalho investigou em que medida controles por consistência e por validação estrutural mitigam alucinações em uma base de conhecimento das regras de negócio de uma corretora, consultada por um LLM local. A base elevou a precisão do modelo de 0,11 para 0,55; os controles levaram o risco de 0,45 para 0,38, ao custo de 7 pontos de revocação, e a consistência não discriminou respostas corretas de erradas (*G* = 0,05). Responde-se, assim, à pergunta de pesquisa: os controles reduzem o risco de forma estatisticamente significativa, mas modesta, quase toda pela validação estrutural e a um custo de revocação da mesma ordem, e a consistência entre amostras pouco acrescenta quando os erros são induzidos pelo contexto.
+
+@p
+As contribuições são um *pipeline* reprodutível em cinco camadas, que trata cada resposta do modelo como registro sujeito a verificação, quarentena e rastreabilidade; um protocolo com perguntas verificáveis, estrato sem resposta e configurações que isolam cada controle; e a evidência de que, com contexto recuperado, os erros de um modelo pequeno são sistemáticos e escapam à consistência. Como continuidade, propõem-se a ancoragem pelo papel do valor, o seguimento de remissões entre unidades, modelos maiores e um segundo conferente.
+
+# ======================================================================
+@secao-ref
+REFERÊNCIAS
+
+@ref
+ALANSARI, Aisha; LUQMAN, Hamzah. Large language models hallucination: a comprehensive survey. **Computer Science Review**, [*S. l.*], v. 61, p. 100970, 2026. Disponível em: https://www.sciencedirect.com/science/article/abs/pii/S157401372600078X. Acesso em: 28 abr. 2026.
+
+@ref
+ALMEIDA, Benedito Manoel de. **Sistemática metacognitiva de educação em engenharia**. 2018. 113 f. Tese (Doutorado em Engenharia Mecânica) – Faculdade de Engenharia, Universidade Estadual Paulista, Guaratinguetá, 2018. Disponível em: https://repositorio.unesp.br/entities/publication/bd680a05-858d-4b2c-b40f-1728caaded5e. Acesso em: 26 maio 2026.
+
+@ref
+AMDAHL, Gene M. Validity of the single processor approach to achieving large scale computing capabilities. *In*: SPRING JOINT COMPUTER CONFERENCE, 1967, Atlantic City. **Proceedings** [...]. New York: ACM, 1967. p. 483-485. DOI: 10.1145/1465482.1465560.
+
+@ref
+ARMBRUST, Michael; GHODSI, Ali; XIN, Reynold; ZAHARIA, Matei. Lakehouse: a new generation of open platforms that unify data warehousing and advanced analytics. *In*: CONFERENCE ON INNOVATIVE DATA SYSTEMS RESEARCH, 11., 2021. **Proceedings** [...]. [*S. l.*]: CIDR, 2021. Disponível em: https://vldb.org/cidrdb/2021/lakehouse-a-new-generation-of-open-platforms-that-unify-data-warehousing-and-advanced-analytics.html. Acesso em: 9 out. 2026.
+
+@ref
+B3. **Tarifas de Tesouro Direto**. São Paulo: B3 S.A. – Brasil, Bolsa, Balcão, 2026. Disponível em: https://www.b3.com.br/pt_br/produtos-e-servicos/tarifas/tarifas-de-tesouro-direto/. Acesso em: 11 out. 2026.
+
+@ref
+BUNEMAN, Peter; KHANNA, Sanjeev; TAN, Wang-Chiew. Why and where: a characterization of data provenance. *In*: INTERNATIONAL CONFERENCE ON DATABASE THEORY, 8., 2001, London. **Proceedings** [...]. Berlin: Springer, 2001. p. 316-330. (Lecture Notes in Computer Science, v. 1973). DOI: 10.1007/3-540-44503-X_20.
+
+@ref
+CHEN, Jianlv; XIAO, Shitao; ZHANG, Peitian; LUO, Kun; LIAN, Defu; LIU, Zheng. M3-Embedding: multi-linguality, multi-functionality, multi-granularity text embeddings through self-knowledge distillation. *In*: FINDINGS OF THE ASSOCIATION FOR COMPUTATIONAL LINGUISTICS: ACL 2024, Bangkok. **Proceedings** [...]. [*S. l.*]: ACL, 2024. p. 2318-2335. DOI: 10.18653/v1/2024.findings-acl.137.
+
+@ref
+CHURCH, Alonzo. A note on the *Entscheidungsproblem*. **The Journal of Symbolic Logic**, v. 1, n. 1, p. 40-41, 1936.
+
+@ref
+COLLANGE, Sylvain; DEFOUR, David; GRAILLAT, Stef; IAKYMCHUK, Roman. Numerical reproducibility for the parallel reduction on multi- and many-core architectures. **Parallel Computing**, v. 49, p. 83-97, 2015. DOI: 10.1016/j.parco.2015.09.001.
+
+@ref
+CORMACK, Gordon V.; CLARKE, Charles L. A.; BÜTTCHER, Stefan. Reciprocal rank fusion outperforms Condorcet and individual rank learning methods. *In*: INTERNATIONAL ACM SIGIR CONFERENCE ON RESEARCH AND DEVELOPMENT IN INFORMATION RETRIEVAL, 32., 2009, Boston. **Proceedings** [...]. New York: ACM, 2009. p. 758-759. DOI: 10.1145/1571941.1572114.
+
+@ref
+DATABRICKS. **What is the medallion lakehouse architecture?** [*S. l.*]: Databricks, 2026. Disponível em: https://docs.databricks.com/aws/en/lakehouse/medallion. Acesso em: 10 out. 2026.
+
+@ref
+DRESCH, Aline; LACERDA, Daniel Pacheco; MIGUEL, Paulo Augusto Cauchick. Uma análise distintiva entre o estudo de caso, a pesquisa-ação e a design science research. **Revista Brasileira de Gestão de Negócios**, v. 17, n. 56, p. 1116-1133, 2015. Disponível em: https://doi.org/10.7819/rbgn.v17i56.2069. Acesso em: 15 maio 2026.
+
+@ref
+EFRON, Bradley; TIBSHIRANI, Robert J. **An introduction to the bootstrap**. New York: Chapman & Hall, 1993.
+
+@ref
+ELMASRI, Ramez; NAVATHE, Shamkant B. **Sistemas de banco de dados**. Tradução de Daniel Vieira. 6. ed. São Paulo: Pearson, 2011.
+
+@ref
+EL-YANIV, Ran; WIENER, Yair. On the foundations of noise-free selective classification. **Journal of Machine Learning Research**, v. 11, p. 1605-1641, 2010. Disponível em: https://www.jmlr.org/papers/v11/el-yaniv10a.html. Acesso em: 16 set. 2026.
+
+@ref
+FARQUHAR, Sebastian *et al.* Detecting hallucinations in large language models using semantic entropy. **Nature**, [*S. l.*], v. 630, p. 625-630, 2024. Disponível em: https://www.nature.com/articles/s41586-024-07421-0. Acesso em: 28 abr. 2026.
+
+@ref
+FLAVELL, John H. Metacognition and cognitive monitoring: a new area of cognitive-developmental inquiry. **American Psychologist**, v. 34, n. 10, p. 906-911, 1979. DOI: 10.1037/0003-066X.34.10.906.
+
+@ref
+FUNDO GARANTIDOR DE CRÉDITOS. **Regulamento do FGC**. Atualizado pela Resolução CMN nº 5.279, de 2026. São Paulo: FGC, 2026. Disponível em: https://fgc.org.br/documents/d/asset-library-52554/regulamento-fgc. Acesso em: 11 out. 2026.
+
+@ref
+GEIFMAN, Yonatan; UZIEL, Guy; EL-YANIV, Ran. Bias-reduced uncertainty estimation for deep neural classifiers. *In*: INTERNATIONAL CONFERENCE ON LEARNING REPRESENTATIONS, 7., 2019, New Orleans. **Proceedings** [...]. [*S. l.*]: ICLR, 2019. Disponível em: https://arxiv.org/abs/1805.08206. Acesso em: 9 out. 2026.
+
+@ref
+GIEBLER, Corinna; GRÖGER, Christoph; HOOS, Eva; SCHWARZ, Holger; MITSCHANG, Bernhard. A zone reference model for enterprise-grade data lake management. *In*: IEEE INTERNATIONAL ENTERPRISE DISTRIBUTED OBJECT COMPUTING CONFERENCE, 24., 2020, Eindhoven. **Proceedings** [...]. [*S. l.*]: IEEE, 2020. p. 57-66. DOI: 10.1109/EDOC49727.2020.00017.
+
+@ref
+HEVNER, Alan R. *et al.* Design science in information systems research. **MIS Quarterly**, v. 28, n. 1, p. 75-105, 2004. DOI: 10.2307/25148625.
+
+@ref
+JI, Ziwei *et al.* Survey of hallucination in natural language generation. **ACM Computing Surveys**, v. 55, n. 12, art. 248, p. 1-38, 2023. DOI: 10.1145/3571730.
+
+@ref
+KARPUKHIN, Vladimir *et al.* Dense passage retrieval for open-domain question answering. *In*: CONFERENCE ON EMPIRICAL METHODS IN NATURAL LANGUAGE PROCESSING, 2020, [*S. l.*]. **Proceedings** [...]. [*S. l.*]: ACL, 2020. p. 6769-6781. DOI: 10.18653/v1/2020.emnlp-main.550.
+
+@ref
+KUHN, Lorenz; GAL, Yarin; FARQUHAR, Sebastian. Semantic uncertainty: linguistic invariances for uncertainty estimation in natural language generation. *In*: INTERNATIONAL CONFERENCE ON LEARNING REPRESENTATIONS, 11., 2023, Kigali. **Proceedings** [...]. [*S. l.*]: ICLR, 2023. Disponível em: https://arxiv.org/abs/2302.09664. Acesso em: 9 out. 2026.
+
+@ref
+LEWIS, Patrick *et al.* Retrieval-augmented generation for knowledge-intensive NLP tasks. **Advances in Neural Information Processing Systems**, v. 33, p. 9459-9474, 2020. Disponível em: https://arxiv.org/abs/2005.11401. Acesso em: 15 out. 2026.
+
+@ref
+MANAKUL, Potsawee; LIUSIE, Adian; GALES, Mark J. F. SelfCheckGPT: zero-resource black-box hallucination detection for generative large language models. *In*: CONFERENCE ON EMPIRICAL METHODS IN NATURAL LANGUAGE PROCESSING, 2023, Singapore. **Proceedings** [...]. [*S. l.*]: ACL, 2023. p. 9004-9017. Disponível em: https://aclanthology.org/2023.emnlp-main.557/. Acesso em: 9 out. 2026.
+
+@ref
+MANNING, Christopher D.; RAGHAVAN, Prabhakar; SCHÜTZE, Hinrich. **Introduction to information retrieval**. Cambridge: Cambridge University Press, 2008.
+
+@ref
+MARZ, Nathan; WARREN, James. **Big data**: principles and best practices of scalable real-time data systems. Shelter Island: Manning, 2015.
+
+@ref
+MONTGOMERY, Douglas C.; RUNGER, George C. **Estatística aplicada e probabilidade para engenheiros**. 5. ed. Rio de Janeiro: LTC, 2012.
+
+@ref
+OLLAMA. **Ollama**. Versão 0.40.3. [*S. l.*]: GitHub, 2026. Disponível em: https://github.com/ollama/ollama. Acesso em: 14 out. 2026.
+
+@ref
+OPENAI. **Morgan Stanley uses AI evals to shape the future of financial services**. San Francisco: OpenAI, 3 dez. 2024. Disponível em: https://openai.com/index/morgan-stanley/. Acesso em: 15 out. 2026.
+
+@ref
+RECEITA FEDERAL (Brasil). **Perguntas e respostas**: imposto sobre a renda da pessoa física: exercício 2026, ano-calendário 2025. Brasília, DF: Receita Federal, 2026. Disponível em: https://www.gov.br/receitafederal/pt-br/centrais-de-conteudo/publicacoes/perguntas-e-respostas/dirpf. Acesso em: 11 out. 2026.
+
+@ref
+ROBERTSON, Stephen; ZARAGOZA, Hugo. The probabilistic relevance framework: BM25 and beyond. **Foundations and Trends in Information Retrieval**, v. 3, n. 4, p. 333-389, 2009. DOI: 10.1561/1500000019.
+
+@ref
+SCHELTER, Sebastian *et al.* Automating large-scale data quality verification. **Proceedings of the VLDB Endowment**, v. 11, n. 12, p. 1781-1794, 2018. DOI: 10.14778/3229863.3229867.
+
+@ref
+SHANNON, Claude Elwood. A mathematical theory of communication. **The Bell System Technical Journal**, v. 27, n. 3, p. 379-423, 1948. Disponível em: https://people.math.harvard.edu/\~ctm/home/text/others/shannon/entropy/entropy.pdf. Acesso em: 4 maio 2026.
+
+@ref
+SHI, Freda *et al.* Large language models can be easily distracted by irrelevant context. *In*: INTERNATIONAL CONFERENCE ON MACHINE LEARNING, 40., 2023, Honolulu. **Proceedings** [...]. [*S. l.*]: PMLR, 2023. p. 31210-31227. (Proceedings of Machine Learning Research, v. 202).
+
+@ref
+TAI, Isaac; KIM, Daniel; GAO, Mike. **How we built our knowledge base**. [*S. l.*]: Cerebras Systems, 15 jul. 2026. Disponível em: https://www.cerebras.ai/blog/how-we-built-our-knowledge-base. Acesso em: 16 out. 2026.
+
+@ref
+TESOURO NACIONAL (Brasil). **Regras do Tesouro Direto**. Brasília, DF: Tesouro Nacional, 2026. Disponível em: https://www.tesourodireto.com.br/conheca/regras.htm. Acesso em: 11 out. 2026.
+
+@ref
+TURING, Alan M. On computable numbers, with an application to the *Entscheidungsproblem*. **Proceedings of the London Mathematical Society**, v. s2-42, n. 1, p. 230-265, 1937. DOI: 10.1112/plms/s2-42.1.230.
+
+@ref
+WANG, Richard Y.; STRONG, Diane M. Beyond accuracy: what data quality means to data consumers. **Journal of Management Information Systems**, v. 12, n. 4, p. 5-33, 1996. DOI: 10.1080/07421222.1996.11518099.
+
+@ref
+WANG, Ruiyang; GAO, Zhiyuan; ZHANG, Lei; YUE, Shaohui; GAO, Ziyang. Empowering large language models to edge intelligence: a survey of edge efficient LLMs and techniques. **Computer Science Review**, v. 57, art. 100755, 2025. DOI: 10.1016/j.cosrev.2025.100755.
+
+@ref
+XU, Ziwei; JAIN, Sanjay; KANKANHALLI, Mohan. Hallucination is inevitable: an innate limitation of large language models. **arXiv**, 2401.11817, 2024. Disponível em: https://arxiv.org/abs/2401.11817. Acesso em: 18 out. 2026.
+
+@ref
+YANG, An *et al.* Qwen2.5 technical report. **arXiv**, 2412.15115, 2024. Disponível em: https://arxiv.org/abs/2412.15115. Acesso em: 9 out. 2026.

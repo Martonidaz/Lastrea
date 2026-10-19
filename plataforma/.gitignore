@@ -1,0 +1,7 @@
+# segredos (a chave da API, o segredo das sessões, o OAuth) e o registro das consultas (dados pessoais)
+.env
+interface_usuario/.env
+dados/
+__pycache__/
+# os pacotes para instalar sem internet (README, seção 2): baixáveis de novo a qualquer hora
+pacotes/
