@@ -15,3 +15,7 @@ __pycache__/
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# a saída do build.py do texto (as cópias que valem ficam na raiz: TCC_14_*.docx e .pdf)
+tcc14-fonte/build/
+tcc14-fonte/modelo11/

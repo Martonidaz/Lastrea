@@ -386,7 +386,7 @@ TURING, Alan M. On computable numbers, with an application to the *Entscheidungs
 WANG, Richard Y.; STRONG, Diane M. Beyond accuracy: what data quality means to data consumers. **Journal of Management Information Systems**, v. 12, n. 4, p. 5-33, 1996. DOI: 10.1080/07421222.1996.11518099.
 
 @ref
-WANG, Ruiyang; GAO, Zhiyuan; ZHANG, Lei; YUE, Shaohui; GAO, Ziyang. Empowering large language models to edge intelligence: a survey of edge efficient LLMs and techniques. **Computer Science Review**, v. 57, art. 100755, 2025. DOI: 10.1016/j.cosrev.2025.100755.
+WANG, Rui; GAO, Zhiyong; ZHANG, Liuyang; YUE, Shuaibing; GAO, Ziyi. Empowering large language models to edge intelligence: a survey of edge efficient LLMs and techniques. **Computer Science Review**, v. 57, art. 100755, 2025. DOI: 10.1016/j.cosrev.2025.100755.
 
 @ref
 XU, Ziwei; JAIN, Sanjay; KANKANHALLI, Mohan. Hallucination is inevitable: an innate limitation of large language models. **arXiv**, 2401.11817, 2024. Disponível em: https://arxiv.org/abs/2401.11817. Acesso em: 18 out. 2026.

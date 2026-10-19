@@ -1,6 +1,6 @@
 # 11 — Proposta: uma base de conhecimento no estilo da Cerebras, com controle de alucinação
 
-**Data:** 11/10/2026, atualizado em 18/10 · **Situação:** piloto rodado em 13/10 (portão 0 cumprido); protocolo ajustado em 14/10; gabarito completo conferido em 15/10 (106 perguntas); CPU fixada na requisição e TCC 14 entregue em 15/10; rodada completa, congelamento (tag `protocolo-congelado`) e teste em 15/10; TCC 14 preenchido em 16/10; extras (explorador, Neo4j e medição da GPU) em 16/10; plataforma de demonstração (chat com login e API sobre o código congelado) em 17/10; revisão 2 do texto e as ideias da Cerebras avaliadas em 17/10 (noite); revisão 3 (PO e computabilidade), o controle do papel do valor (TDD) e a divisão de trabalho com o Claude Code em 18/10; o nome **Lastrea**, o painel do administrador (só leitura) e o repositório no GitHub em 18/10 (noite) · **Plano B:** o grafo de remissões (docs 07 a 10) fica arquivado, porque o critério do portão foi cumprido
+**Data:** 11/10/2026, atualizado em 19/10 · **Situação:** piloto rodado em 13/10 (portão 0 cumprido); protocolo ajustado em 14/10; gabarito completo conferido em 15/10 (106 perguntas); CPU fixada na requisição e TCC 14 entregue em 15/10; rodada completa, congelamento (tag `protocolo-congelado`) e teste em 15/10; TCC 14 preenchido em 16/10; extras (explorador, Neo4j e medição da GPU) em 16/10; plataforma de demonstração (chat com login e API sobre o código congelado) em 17/10; revisão 2 do texto e as ideias da Cerebras avaliadas em 17/10 (noite); revisão 3 (PO e computabilidade), o controle do papel do valor (TDD) e a divisão de trabalho com o Claude Code em 18/10; o nome **Lastrea**, o painel do administrador (só leitura) e o repositório no GitHub em 18/10 (noite); a prova do congelamento no Lastrea, a referência WANG corrigida, o fluxograma, o doc 13 e os slides em 19/10 · **Plano B:** o grafo de remissões (docs 07 a 10) fica arquivado, porque o critério do portão foi cumprido
 
 ---
 
@@ -17,7 +17,7 @@
 | Nomes das configurações (17/10) | no texto, pelo que cada uma usa: LLM, RAG, RAG+V, RAG+C e RAG+C+V (o artefato); no código congelado, nos resultados e nos cadernos, B0, G0, G1, A1 e A3. A tabela de correspondência está no README da raiz, seção 3 |
 | Ideias da Cerebras (17/10) | nenhuma entra no experimento: o protocolo está congelado e o teste já foi usado. Viram hipóteses para depois da defesa, medidas num conjunto novo de perguntas (análise e ordem em "Andamento de 17/10 (noite)") |
 | Nome do sistema (18/10) | **Lastrea**, de *lastrear* (dar lastro): cada resposta entregue tem lastro numa fonte citada; sem lastro, "Não encontrei". Escolha do Daniel. Aparece na API, no topo do chat ("Lastrea (Open WebUI)"), no painel do administrador, nos READMEs e no `CLAUDE.md`. O título do TCC não muda |
-| Repositório (18/10) | github.com/Martonidaz/Lastrea, privado, ramo `main`, começando do estado da pasta TCC em 18/10. A história anterior e a tag `protocolo-congelado` (commit `d14863c`) ficam no repositório Faculdade. Fora do Git: `.env`, `plataforma\dados\`, `plataforma\pacotes\` e os caches |
+| Repositório (18/10) | github.com/Martonidaz/Lastrea, privado, ramo `main`, começando do estado da pasta TCC em 18/10. A história anterior e a tag `protocolo-congelado` (commit `d14863c`) ficam no repositório Faculdade, e a tag só no disco: o GitHub recusa o histórico dela (19/10), e a prova do congelamento está em `extras\congelamento.json`, conferida pelo nível 0 do `verificar.py`. Fora do Git: `.env`, `plataforma\dados\`, `plataforma\pacotes\`, os caches e a saída do build do texto |
 | Organização da pasta TCC (17/10) | README na raiz com o mapa e `verificar.py` (testes em três níveis, quatro desde a plataforma); documentos em `docs\`; pivôs e versões antigas em `arquivo\` (nada apagado); `codigo-base`, `extras`, `estudo` e `tcc14-fonte` com os nomes de sempre. Ferramentas novas são scripts Python de terminal, não artefatos |
 
 **Requisitos da documentação (formulário da banca).** Os critérios textuais são: relevância e atualidade do tema, coesão, objetivos, revisão bibliográfica, metodologia, resultados e discussão, conclusões, normas e referências. Nada no formulário impede trocar o artefato; o critério 3.2 (evolução do trabalho e qualidade das entregas) pesa a favor de manter o orientador informado. O limite de 15 páginas continua valendo.
@@ -56,13 +56,14 @@
 16. opcional: medir a GPU no notebook (~1 h com o controle na CPU) e carregar o grafo no Neo4j Desktop;
 17. o orientador confirmar se os elementos pós-textuais (o glossário) contam nas 15 páginas;
 18. envio ao orientador (o cronograma previa a revisão de 09 a 15/11: estamos adiantados);
-19. apresentação: os slides (a parte oral pesa ~metade da nota); o explorador serve para a demonstração.
+19. ✅ (19/10) apresentação: a 1ª versão dos slides, com notas do apresentador; falta o Daniel revisar e ensaiar (o explorador serve para a demonstração).
 20. ✅ plataforma de demonstração: chat com login, API, equivalência com o experimento e teste de ponta a ponta com o Open WebUI (17/10, abaixo);
 21. ✅ (18/10): a plataforma no Windows de ponta a ponta: pacotes, teste ok, chave, API em reprodução e o chat (Open WebUI 0.12.3 em 127.0.0.1:3000) respondendo com a fonte; falta, se quiser, a API ao vivo com o Ollama e o OAuth do Google e da Microsoft;
 22. começada (18/10): o painel do administrador, só leitura, em `/admin` (`plataforma\servico\admin.py`), com testes; o resto (linhagem, grafo, OIDC e o pedido de 17/10) fica para depois da defesa (README da plataforma, seção 7);
 23. começado (18/10): o controle do papel do valor (`plataforma\algoritmos\controles\papel.py`, experimental); as outras ideias da Cerebras, na ordem do "Andamento de 17/10 (noite)", e a medição de todas num conjunto novo de perguntas, selado antes de rodar;
-24. a apresentação (a parte oral pesa ~metade da nota) está no caminho crítico até a defesa: começar pelos slides antes da interface do administrador;
-25. ✅ o nome do sistema (Lastrea) e o repositório privado no GitHub, com o primeiro commit (18/10, noite, abaixo); falta o Daniel ligar a pasta TCC ao repositório e dar push do Faculdade com as tags (comandos na entrada de 18/10, noite).
+24. ✅ (19/10) a apresentação, no caminho crítico até a defesa: a 1ª versão dos slides está pronta (ver 19);
+25. ✅ o nome do sistema (Lastrea) e o repositório privado no GitHub, com o primeiro commit (18/10, noite, abaixo); falta o Daniel corrigir o push do Faculdade e ligar a pasta TCC ao repositório (comandos na entrada de 19/10; a tag não sobe: fica só no disco);
+26. ✅ (19/10) a prova do congelamento no Lastrea (nível 0 do `verificar.py`), a referência WANG et al. corrigida, o fluxograma e o doc 13 (Onde estamos).
 
 ---
 
@@ -189,6 +190,42 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 19/10: o Git do Faculdade, a prova do congelamento, a referência corrigida, o fluxograma e os slides
+
+**O push do Faculdade.** Com `git push origin --tags`, o GitHub recusou a tag: o histórico dela, que nunca tinha subido, tem três `.zip` do BoscoGraph (Teoria dos Grafos) acima do limite, de 274 MB, 126 MB e 63 MB. O diagnóstico, lendo o repositório sem gravar nada:
+- o `main` tinha 4 commits locais (05/10 a 15/10), e o último é o próprio `d14863c`;
+- os `.zip` entraram em 05/10 e 08/10;
+- o `origin/main` está todo dentro do `main`.
+
+Tirar os `.zip` reescrevendo o histórico mudaria o hash `d14863c`, que os documentos de 15/10 citam. Por isso a correção junta os 4 commits num só, sem os `.zip` grandes (que ficam no disco) e sem a pasta TCC (1.117 arquivos, 17,8 MB, o maior com 0,9 MB). A tag continua no `d14863c` original, só no disco e no OneDrive, e no Faculdade nunca mais se roda `git push --tags`. Os comandos foram passados na conversa de 19/10.
+
+```powershell
+cd "C:\Users\zakin\OneDrive\Documentos\GitHub\Faculdade"
+git fetch origin
+git status -sb | Select-Object -First 1        # ## main...origin/main [ahead 4]
+git reset --soft origin/main
+git rm --cached -q "8º Periodo/Teoria dos Grafos/BoscoGraph_v7_3 (2).zip" "8º Periodo/Teoria dos Grafos/BoscoGraph v5.zip" "8º Periodo/Teoria dos Grafos/BoscoGraph.zip" "8º Periodo/Teoria dos Grafos/BoscoGraph v5/BoscoGraph.zip"
+git rm -r --cached -q "8º Periodo/TCC"
+Set-Content -Encoding ascii "8º Periodo\Teoria dos Grafos\.gitignore" "/BoscoGraph_v7_3 (2).zip","/BoscoGraph v5.zip","/BoscoGraph.zip","/BoscoGraph v5/BoscoGraph.zip"
+Set-Content -Encoding ascii "8º Periodo\.gitignore" "/TCC/"
+git add "8º Periodo/.gitignore" "8º Periodo/Teoria dos Grafos/.gitignore"
+git commit -m "Commits de 05 a 15/10 num so, sem os .zip acima do limite do GitHub; o TCC passa ao repositorio Lastrea"
+git push
+```
+
+**O `git diff` da tag.** Saiu só `__pycache__/grafico.cpython-313.pyc`: o *bytecode* que o Python regera, versionado por engano no Faculdade. O código e os dados não mudaram.
+
+**A prova do congelamento, agora no Lastrea.** Cada arquivo do `codigo-base` na tag (lido com `git ls-tree`) foi comparado com o do Lastrea pelo hash do Git. Os 31 batem: 16 byte a byte e 15 depois de trocar CRLF por LF, porque o Git do Windows gravou no Faculdade os arquivos de texto com LF. Os 3 arquivos que não estão na tag são os do teste (`resultados_teste.json`, `.md` e o gráfico), gerados depois dela. O resultado está em `extras\congelamento.json`, com o SHA-256 de cada arquivo, e o `extras\conferir_congelamento.py` o confere como nível 0 do `verificar.py`; com `--faculdade <pasta>`, refaz a comparação com a própria tag. O teste foi feito nos dois sentidos: um byte a mais no `base.py` ou um arquivo novo nos dados faz falhar, e `desktop.ini` e `__pycache__` não.
+
+**A referência corrigida.** A WANG et al. (2025) estava com os prenomes errados ("Ruiyang", "Zhiyuan", "Lei", "Shaohui", "Ziyang"). Os autores são Rui Wang, Zhiyong Gao, Liuyang Zhang, Shuaibing Yue e Ziyi Gao, conferidos na prévia (ChinaXiv 202411.00258), na página do primeiro autor na USTB e nos registros do periódico. As notas de 13/10 tinham só as iniciais, e os prenomes foram completados errado depois. As outras referências com prenome pouco conhecido também foram conferidas: Giebler et al. (2020), Alansari e Luqman (2026) e a da Cerebras (já em 16/10). O texto continua com 15 páginas, a última com 92%, e 43 citações para 43 referências. As duas pendências do doc 12, seção 8, foram resolvidas sem mudar mais nada no texto, e a frase opcional da nota 10.1 ficou fora, porque não cabe, e vai para a apresentação.
+
+**Os documentos novos.**
+- O fluxograma da Lastrea, de cima para baixo, da pergunta no chat à engenharia de dados (`docs\fluxograma_lastrea.html`, também publicado como página).
+- O doc 13, "Onde estamos": os números, o que está pronto, o que falta e de quem, o roteiro de revisão do texto e de estudo, e as perguntas prováveis da banca.
+- A 1ª versão dos slides da defesa: 18 slides, "Defesa da Lastrea", com notas do apresentador (pendências 19 e 24).
+
+**O que falta.** Do Daniel: corrigir o Faculdade e ligar a pasta TCC ao Lastrea (README, seção 8), revisar o texto e os slides, a pendência 17 com o orientador e o envio (18). Opcionais, no PC: a 16 (GPU e Neo4j) e a 21 (Ollama ao vivo e OAuth). Depois da defesa: a 22 e a 23.
+
 ## Andamento de 18/10 (noite): o nome Lastrea, o painel do administrador e o repositório
 
 **O nome.** O sistema passa a se chamar **Lastrea**, de *lastrear*, dar lastro: a resposta entregue tem lastro numa fonte citada, e o que não tem lastro vira "Não encontrei". O nome está no título e na raiz (`/`) da API, no topo do chat, no painel do administrador, nos READMEs e no `CLAUDE.md`. No chat aparece "Lastrea (Open WebUI)": o Open WebUI acrescenta o nome dele quando o nome muda, como pede a licença. O padrão `WEBUI_NAME=Lastrea` está no `iniciar_webui.ps1` e no `docker-compose.yml` (conferido com `docker compose config`); um `WEBUI_NAME` no `.env` vence. O título do TCC não muda.
@@ -196,6 +233,8 @@ As 86 que faltam levam ~3,4 h.
 **O painel do administrador (pendência 22, primeira parte).** Com a API no ar, `http://127.0.0.1:8000/admin`, com a chave da API (a `OPENAI_API_KEY` do `.env` da interface). Mostra os parâmetros congelados, as variantes, as buscas e os controles registrados, as camadas (110 publicadas e 2 na quarentena, com o motivo), as fontes e as últimas consultas, inclusive o valor que um controle barrou, que o usuário comum nunca vê. É só leitura. A segurança: a página em si não traz dado nenhum; os dados vêm de `/admin/estado` e `/admin/consultas`, que exigem a chave; a chave fica só na aba do navegador (`sessionStorage`); as perguntas, digitadas por usuários, aparecem como texto (`textContent`), e uma política de conteúdo (CSP) com o hash SHA-256 do script impede que um script injetado rode. Os testes: no `test_plataforma.py` (a página sem dados e com a CSP; 401 sem a chave; o estado com as 110 publicadas; o valor barrado só ali) e num Chromium de verdade (a CSP deixa o script da página rodar; uma pergunta com `<img onerror>` aparece como texto e não executa; sem rolagem lateral no celular).
 
 **O repositório.** github.com/Martonidaz/Lastrea, privado, ramo `main`. O primeiro commit é a pasta TCC de 18/10, sem os segredos (`.env`), o registro de consultas (`plataforma\dados\`, com e-mails), os pacotes offline (`plataforma\pacotes\`) e os caches. O `.gitattributes` desliga a conversão de fim de linha, porque o manifesto da bronze guarda o SHA-256 de cada original. A tag `protocolo-congelado` (commit `d14863c`) continua no repositório Faculdade, onde está a história até aqui. O que falta, do lado do Daniel: conferir no Faculdade que o `codigo-base` não mudou desde a tag, dar push do Faculdade com as tags e ligar a pasta TCC ao repositório novo. No PowerShell, na ordem (no primeiro `git fetch`, o Git pede o login do GitHub no navegador):
+
+(19/10: os passos 1 e 2 abaixo foram substituídos pelos da entrada de 19/10, porque o GitHub recusa a tag; o passo 3 continua valendo.)
 
 ```powershell
 # 1. no Faculdade, de dentro da pasta TCC: o congelamento continua valendo? e a tag vai para o GitHub
@@ -668,6 +707,8 @@ Sobra cerca de uma semana de folga.
 ---
 
 ## 10. Decisões pendentes
+
+✅ As três foram resolvidas em 11/10, na tabela do início ("Decisões de 11/10 e onde estamos"): o caminho é a base de conhecimento, o corpus é a opção 3 e o orientador recebeu a mudança como evolução do TCC 7. A lista abaixo fica como registro de 11/10.
 
 1. **O orientador:** o que ele conhece hoje (o RAG do TCC 7/8 ou o grafo de remissões)? Isso muda o e-mail.
 2. **O corpus:** opção 1, 2 ou 3 (§ 6).
