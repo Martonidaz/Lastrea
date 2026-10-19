@@ -1,0 +1,11 @@
+# Testado com estas versões (python test_referencia.py, Python 3.11)
+numpy==2.4.6
+scipy==1.17.1
+langgraph==1.2.12
+matplotlib==3.11.2
+
+# Dependem de modelo; fixe a versão que você validar no piloto:
+# ollama            (cliente Python do gerador)
+# sentence-transformers, transformers, torch   (embeddings e juiz NLI na CPU)
+# pypdf             (extração de texto dos normativos)
+# ragas             (laboratório de avaliação; a API muda entre versões)

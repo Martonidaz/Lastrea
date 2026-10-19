@@ -1,0 +1,17 @@
+# Lastrea: o que não vai para o Git (README, seção 8)
+
+# segredos: a chave da API, o segredo das sessões do chat e o OAuth (os modelos .env.exemplo vão)
+.env
+# o registro das consultas (perguntas e e-mails: LGPD) e os pacotes para instalar sem internet
+plataforma/dados/
+plataforma/pacotes/
+
+# o que o Python, o Jupyter e o sistema geram sozinhos
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+~$*
+Thumbs.db
+desktop.ini
+.DS_Store

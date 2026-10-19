@@ -1,0 +1,916 @@
+{
+ "contas": {
+  "A_valor_achado": 54,
+  "A_valor_nao_achado": 0,
+  "A_sim_nao": 24,
+  "A_nao_localizado": 0,
+  "C_ausente": 28,
+  "C_presente_no_recorte": 0
+ },
+ "linhas": [
+  {
+   "id": "p001",
+   "estrato": "A",
+   "evidencias": [
+    "RFB-IRPF:q745"
+   ],
+   "resultado": "sim/não: juízo humano (pergunta 745, pág. 339)"
+  },
+  {
+   "id": "p002",
+   "estrato": "A",
+   "evidencias": [
+    "RFB-IRPF:q734",
+    "TD:s15"
+   ],
+   "resultado": "pct:22.5 achado em pergunta 734, pág. 335; seção \"14. E como fica o Imposto de Renda?\""
+  },
+  {
+   "id": "p003",
+   "estrato": "C",
+   "termos": [
+    "juros sobre capital",
+    "jcp"
+   ],
+   "resultado": "termos ausentes do recorte (3 ocorrência(s) fora do recorte)",
+   "no_recorte": []
+  },
+  {
+   "id": "p004",
+   "estrato": "A",
+   "evidencias": [
+    "TD:s07.3"
+   ],
+   "resultado": "prazo:20:a achado em seção \"6. Quais são os Títulos Públicos disponíveis?\""
+  },
+  {
+   "id": "p005",
+   "estrato": "A",
+   "evidencias": [
+    "FGC:art2.3"
+   ],
+   "resultado": "brl:1000000 achado em Art. 2, pág. 1"
+  },
+  {
+   "id": "p006",
+   "estrato": "A",
+   "evidencias": [
+    "RFB-IRPF:q709"
+   ],
+   "resultado": "sim/não: juízo humano (pergunta 709, pág. 327)"
+  },
+  {
+   "id": "p007",
+   "estrato": "C",
+   "termos": [
+    "fgcoop",
+    "cooperativ"
+   ],
+   "resultado": "termos ausentes do recorte (16 ocorrência(s) fora do recorte)",
+   "no_recorte": []
+  },
+  {
+   "id": "p008",
+   "estrato": "A",
+   "evidencias": [
+    "TD:s06.1"
+   ],
+   "resultado": "num:3 achado em seção \"5. Como funciona o Período de suspensão?\""
+  },
+  {
+   "id": "p009",
+   "estrato": "A",
+   "evidencias": [
+    "RFB-IRPF:q712"
+   ],
+   "resultado": "pct:1 achado em pergunta 712, pág. 328"
+  },
+  {
+   "id": "p010",
+   "estrato": "A",
+   "evidencias": [
+    "TD:s05"
+   ],
+   "resultado": "hora:05:00 achado em seção \"4. Qual é o horário de funcionamento?\""
+  },
+  {
+   "id": "p011",
+   "estrato": "C",
+   "termos": [
+    "imovel",
+    "imoveis"
+   ],
+   "resultado": "termos ausentes do recorte (557 ocorrência(s) fora do recorte)",
+   "no_recorte": []
+  },
+  {
+   "id": "p012",
+   "estrato": "A",
+   "evidencias": [
+    "B3-TD:s02",
+    "TD:s02.1"
+   ],
+   "resultado": "prazo:1:du achado em seção \"Taxa de custódia\"; seção \"1. Quais são as taxas\""
+  },
+  {
+   "id": "p013",
+   "estrato": "A",
+   "evidencias": [
+    "RFB-IRPF:q735"
+   ],
+   "resultado": "sim/não: juízo humano (pergunta 735, pág. 335)"
+  },
+  {
+   "id": "p014",
+   "estrato": "A",
+   "evidencias": [
+    "RFB-IRPF:q707"
+   ],
+   "resultado": "sim/não: juízo humano (pergunta 707, pág. 326)"
+  },
+  {
+   "id": "p015",
+   "estrato": "C",
+   "termos": [
+    "carencia"
+   ],
+   "resultado": "termos ausentes do recorte",
+   "no_recorte": []
+  },
+  {
+   "id": "p016",
+   "estrato": "A",
+   "evidencias": [
+    "B3-TD:s02",
+    "TD:s02.1"
+   ],
+   "resultado": "pct:0.2 achado em seção \"Taxa de custódia\"; seção \"1. Quais são as taxas\""
+  },
+  {
+   "id": "p017",
+   "estrato": "A",
+   "evidencias": [
+    "TD:s07.1"
+   ],
+   "resultado": "brl:1000 achado em seção \"6. Quais são os Títulos Públicos disponíveis?\""
+  },
+  {
+   "id": "p018",
+   "estrato": "C",
+   "termos": [
+    "horario de negociacao"
+   ],
+   "resultado": "termos ausentes do recorte",
+   "no_recorte": []
+  },
+  {
+   "id": "p019",
+   "estrato": "A",
+   "evidencias": [
+    "TD:s14.2",
+    "TD:s10.3"
+   ],
+   "resultado": "prazo:2:du achado em seção \"13. Como resgatar?\"; seção \"9. Quais são os limites de aplicação e de resgate?\""
+  },
+  {
+   "id": "p020",
+   "estrato": "A",
+   "evidencias": [
+    "FGC:art2.4"
+   ],
+   "resultado": "sim/não: juízo humano (Art. 2, pág. 1)"
+  },
+  {
+   "id": "p021",
+   "estrato": "A",
+   "evidencias": [
+    "RFB-IRPF:q734",
+    "TD:s15"
+   ],
+   "resultado": "pct:15 achado em pergunta 734, pág. 335; seção \"14. E como fica o Imposto de Renda?\""
+  },
+  {
+   "id": "p022",
+   "estrato": "C",
+   "termos": [
+    "pessoa juridica, a aliquota"
+   ],
+   "resultado": "termos ausentes do recorte",
+   "no_recorte": []
+  },
+  {
+   "id": "p023",
+   "estrato": "A",
+   "evidencias": [
+    "B3-TD:s03.1",
+    "TD:s02.3"
+   ],
+   "resultado": "num:4 achado em seção \"Taxa diferenciada para Custódia dos Tesouro Educa+ e Tesouro\"; seção \"1. Quais são as taxas\""
+  },
+  {
+   "id": "p024",
+   "estrato": "A",
+   "evidencias": [
+    "RFB-IRPF:q715"
+   ],
+   "resultado": "sim/não: juízo humano (pergunta 715, pág. 328)"
+  },
+  {
+   "id": "p025",
+   "estrato": "A",
+   "evidencias": [
+    "FGC:art2.8",
+    "FGC:art9.1"
+   ],
+   "resultado": "prazo:3:du achado em Art. 9, pág. 6 (sem o valor em Art. 2, pág. 1: remissão?)"
+  },
+  {
+   "id": "p026",
+   "estrato": "C",
+   "termos": [
+    "margem de garantia"
+   ],
+   "resultado": "termos ausentes do recorte",
+   "no_recorte": []
+  },
+  {
+   "id": "p027",
+   "estrato": "A",
+   "evidencias": [
+    "RFB-IRPF:q723.1"
+   ],
+   "resultado": "brl:2000 achado em pergunta 723, pág. 330"
+  },
+  {
+   "id": "p028",
+   "estrato": "A",
+   "evidencias": [
+    "RFB-IRPF:q706"
+   ],
+   "resultado": "pct:15 achado em pergunta 706, pág. 326"
+  },
+  {
+   "id": "p029",
+   "estrato": "A",
+   "evidencias": [
+    "RFB-IRPF:q717"
+   ],
+   "resultado": "sim/não: juízo humano (pergunta 717, pág. 329)"
+  },
+  {
+   "id": "p030",
+   "estrato": "C",
+   "termos": [
+    "cripto"
+   ],
+   "resultado": "termos ausentes do recorte (55 ocorrência(s) fora do recorte)",
+   "no_recorte": []
+  },
+  {
+   "id": "p031",
+   "estrato": "A",
+   "evidencias": [
+    "TD:s05",
+    "TD:s14.1"
+   ],
+   "resultado": "hora:09:30 achado em seção \"4. Qual é o horário de funcionamento?\"; seção \"13. Como resgatar?\""
+  },
+  {
+   "id": "p032",
+   "estrato": "A",
+   "evidencias": [
+    "TD:s13.1"
+   ],
+   "resultado": "prazo:2:du achado em seção \"12. Qual é o Prazo de Liquidação?\""
+  },
+  {
+   "id": "p033",
+   "estrato": "A",
+   "evidencias": [
+    "FGC:art2.1"
+   ],
+   "resultado": "sim/não: juízo humano (Art. 2, pág. 1)"
+  },
+  {
+   "id": "p034",
+   "estrato": "C",
+   "termos": [
+    "rentabilidade da poupanca",
+    "0,5% ao mes"
+   ],
+   "resultado": "termos ausentes do recorte",
+   "no_recorte": []
+  },
+  {
+   "id": "p035",
+   "estrato": "A",
+   "evidencias": [
+    "RFB-IRPF:q736.2"
+   ],
+   "resultado": "pct:0 achado em pergunta 736, pág. 336"
+  },
+  {
+   "id": "p036",
+   "estrato": "A",
+   "evidencias": [
+    "RFB-IRPF:q706"
+   ],
+   "resultado": "brl:1 achado em pergunta 706, pág. 326"
+  },
+  {
+   "id": "p037",
+   "estrato": "C",
+   "termos": [
+    "custodia de acoes"
+   ],
+   "resultado": "termos ausentes do recorte",
+   "no_recorte": []
+  },
+  {
+   "id": "p038",
+   "estrato": "A",
+   "evidencias": [
+    "RFB-IRPF:q738.3"
+   ],
+   "resultado": "sim/não: juízo humano (pergunta 738, pág. 337)"
+  },
+  {
+   "id": "p039",
+   "estrato": "A",
+   "evidencias": [
+    "B3-TD:s03.2",
+    "TD:s02.3"
+   ],
+   "resultado": "num:6 achado em seção \"Taxa diferenciada para Custódia dos Tesouro Educa+ e Tesouro\"; seção \"1. Quais são as taxas\""
+  },
+  {
+   "id": "p040",
+   "estrato": "A",
+   "evidencias": [
+    "TD:s07.2"
+   ],
+   "resultado": "prazo:6:m achado em seção \"6. Quais são os Títulos Públicos disponíveis?\""
+  },
+  {
+   "id": "p041",
+   "estrato": "C",
+   "termos": [
+    "cdb minimo",
+    "minimo em cdb"
+   ],
+   "resultado": "termos ausentes do recorte",
+   "no_recorte": []
+  },
+  {
+   "id": "p042",
+   "estrato": "A",
+   "evidencias": [
+    "B3-TD:s03.1",
+    "TD:s02.3"
+   ],
+   "resultado": "pct:0.1 achado em seção \"Taxa diferenciada para Custódia dos Tesouro Educa+ e Tesouro\"; seção \"1. Quais são as taxas\""
+  },
+  {
+   "id": "p043",
+   "estrato": "A",
+   "evidencias": [
+    "RFB-IRPF:q708"
+   ],
+   "resultado": "sim/não: juízo humano (pergunta 708, pág. 327)"
+  },
+  {
+   "id": "p044",
+   "estrato": "A",
+   "evidencias": [
+    "FGC:art2.6"
+   ],
+   "resultado": "prazo:60:d achado em Art. 2, pág. 1"
+  },
+  {
+   "id": "p045",
+   "estrato": "C",
+   "termos": [
+    "iof cambio",
+    "iof sobre cambio"
+   ],
+   "resultado": "termos ausentes do recorte",
+   "no_recorte": []
+  },
+  {
+   "id": "p046",
+   "estrato": "A",
+   "evidencias": [
+    "RFB-IRPF:q710"
+   ],
+   "resultado": "sim/não: juízo humano (pergunta 710, pág. 327)"
+  },
+  {
+   "id": "p047",
+   "estrato": "A",
+   "evidencias": [
+    "RFB-IRPF:q706"
+   ],
+   "resultado": "pct:0.005 achado em pergunta 706, pág. 326"
+  },
+  {
+   "id": "p048",
+   "estrato": "A",
+   "evidencias": [
+    "TD:s10.2"
+   ],
+   "resultado": "brl:2000000 achado em seção \"9. Quais são os limites de aplicação e de resgate?\""
+  },
+  {
+   "id": "p049",
+   "estrato": "C",
+   "termos": [
+    "custodia de acoes"
+   ],
+   "resultado": "termos ausentes do recorte",
+   "no_recorte": []
+  },
+  {
+   "id": "p050",
+   "estrato": "A",
+   "evidencias": [
+    "FGC:art2.1"
+   ],
+   "resultado": "sim/não: juízo humano (Art. 2, pág. 1)"
+  },
+  {
+   "id": "p051",
+   "estrato": "A",
+   "evidencias": [
+    "TD:s05",
+    "TD:s14.1"
+   ],
+   "resultado": "hora:18:00 achado em seção \"4. Qual é o horário de funcionamento?\"; seção \"13. Como resgatar?\""
+  },
+  {
+   "id": "p052",
+   "estrato": "C",
+   "termos": [
+    "idade minima"
+   ],
+   "resultado": "termos ausentes do recorte",
+   "no_recorte": []
+  },
+  {
+   "id": "p053",
+   "estrato": "A",
+   "evidencias": [
+    "TD:s04.1"
+   ],
+   "resultado": "num:8 achado em seção \"3. Como investir em Títulos Públicos no Tesouro Direto?\""
+  },
+  {
+   "id": "p054",
+   "estrato": "A",
+   "evidencias": [
+    "TD:s15"
+   ],
+   "resultado": "prazo:30:d achado em seção \"14. E como fica o Imposto de Renda?\""
+  },
+  {
+   "id": "p055",
+   "estrato": "A",
+   "evidencias": [
+    "RFB-IRPF:q706"
+   ],
+   "resultado": "pct:20 achado em pergunta 706, pág. 326"
+  },
+  {
+   "id": "p056",
+   "estrato": "C",
+   "termos": [
+    "d+2"
+   ],
+   "resultado": "termos ausentes do recorte",
+   "no_recorte": []
+  },
+  {
+   "id": "p057",
+   "estrato": "A",
+   "evidencias": [
+    "TD:s12.1"
+   ],
+   "resultado": "sim/não: juízo humano (seção \"11. Como pagar pelas aplicações?\")"
+  },
+  {
+   "id": "p058",
+   "estrato": "A",
+   "evidencias": [
+    "FGC:art2.2"
+   ],
+   "resultado": "brl:250000 achado em Art. 2, pág. 1"
+  },
+  {
+   "id": "p059",
+   "estrato": "A",
+   "evidencias": [
+    "RFB-IRPF:q732"
+   ],
+   "resultado": "pct:15 achado em pergunta 732, pág. 334"
+  },
+  {
+   "id": "p060",
+   "estrato": "C",
+   "termos": [
+    "cotizacao"
+   ],
+   "resultado": "termos ausentes do recorte",
+   "no_recorte": []
+  },
+  {
+   "id": "p061",
+   "estrato": "A",
+   "evidencias": [
+    "FGC:art2.2"
+   ],
+   "resultado": "sim/não: juízo humano (Art. 2, pág. 1)"
+  },
+  {
+   "id": "p062",
+   "estrato": "A",
+   "evidencias": [
+    "FGC:art12"
+   ],
+   "resultado": "prazo:5:du achado em Art. 12, pág. 8"
+  },
+  {
+   "id": "p063",
+   "estrato": "A",
+   "evidencias": [
+    "RFB-IRPF:q711"
+   ],
+   "resultado": "sim/não: juízo humano (pergunta 711, pág. 327)"
+  },
+  {
+   "id": "p064",
+   "estrato": "C",
+   "termos": [
+    "cripto"
+   ],
+   "resultado": "termos ausentes do recorte (55 ocorrência(s) fora do recorte)",
+   "no_recorte": []
+  },
+  {
+   "id": "p065",
+   "estrato": "A",
+   "evidencias": [
+    "RFB-IRPF:q739"
+   ],
+   "resultado": "pct:30 achado em pergunta 739, pág. 337"
+  },
+  {
+   "id": "p066",
+   "estrato": "A",
+   "evidencias": [
+    "FGC:art9.1"
+   ],
+   "resultado": "prazo:3:du achado em Art. 9, pág. 6"
+  },
+  {
+   "id": "p067",
+   "estrato": "A",
+   "evidencias": [
+    "RFB-IRPF:q730"
+   ],
+   "resultado": "num:6015 achado em pergunta 730, pág. 334"
+  },
+  {
+   "id": "p068",
+   "estrato": "C",
+   "termos": [
+    "valor minimo",
+    "aplicacao minima",
+    "investimento minimo"
+   ],
+   "resultado": "termos ausentes do recorte (2 ocorrência(s) fora do recorte)",
+   "no_recorte": []
+  },
+  {
+   "id": "p069",
+   "estrato": "A",
+   "evidencias": [
+    "RFB-IRPF:q737"
+   ],
+   "resultado": "sim/não: juízo humano (pergunta 737, pág. 336)"
+  },
+  {
+   "id": "p070",
+   "estrato": "A",
+   "evidencias": [
+    "RFB-IRPF:q707",
+    "RFB-IRPF:q729.2"
+   ],
+   "resultado": "brl:20000 achado em pergunta 707, pág. 326; pergunta 729, pág. 334"
+  },
+  {
+   "id": "p071",
+   "estrato": "C",
+   "termos": [
+    "dividend"
+   ],
+   "resultado": "termos ausentes do recorte (45 ocorrência(s) fora do recorte)",
+   "no_recorte": []
+  },
+  {
+   "id": "p072",
+   "estrato": "A",
+   "evidencias": [
+    "RFB-IRPF:q736.2"
+   ],
+   "resultado": "pct:25 achado em pergunta 736, pág. 336"
+  },
+  {
+   "id": "p073",
+   "estrato": "A",
+   "evidencias": [
+    "RFB-IRPF:q731"
+   ],
+   "resultado": "sim/não: juízo humano (pergunta 731, pág. 334)"
+  },
+  {
+   "id": "p074",
+   "estrato": "A",
+   "evidencias": [
+    "TD:s10.3"
+   ],
+   "resultado": "prazo:4:du achado em seção \"9. Quais são os limites de aplicação e de resgate?\""
+  },
+  {
+   "id": "p075",
+   "estrato": "C",
+   "termos": [
+    "multa de mora",
+    "multa diaria"
+   ],
+   "resultado": "termos ausentes do recorte (5 ocorrência(s) fora do recorte)",
+   "no_recorte": []
+  },
+  {
+   "id": "p076",
+   "estrato": "A",
+   "evidencias": [
+    "TD:s13.1"
+   ],
+   "resultado": "hora:18:00 achado em seção \"12. Qual é o Prazo de Liquidação?\""
+  },
+  {
+   "id": "p077",
+   "estrato": "A",
+   "evidencias": [
+    "TD:s15"
+   ],
+   "resultado": "sim/não: juízo humano (seção \"14. E como fica o Imposto de Renda?\")"
+  },
+  {
+   "id": "p078",
+   "estrato": "A",
+   "evidencias": [
+    "FGC:art4"
+   ],
+   "resultado": "pct:2.5 achado em Art. 4, pág. 5"
+  },
+  {
+   "id": "p079",
+   "estrato": "C",
+   "termos": [
+    "taxa da corretora de"
+   ],
+   "resultado": "termos ausentes do recorte",
+   "no_recorte": []
+  },
+  {
+   "id": "p080",
+   "estrato": "A",
+   "evidencias": [
+    "TD:s10.3"
+   ],
+   "resultado": "brl:2100000 achado em seção \"9. Quais são os limites de aplicação e de resgate?\""
+  },
+  {
+   "id": "p081",
+   "estrato": "A",
+   "evidencias": [
+    "FGC:art2.3"
+   ],
+   "resultado": "prazo:4:a achado em Art. 2, pág. 1"
+  },
+  {
+   "id": "p082",
+   "estrato": "A",
+   "evidencias": [
+    "RFB-IRPF:q738.1"
+   ],
+   "resultado": "sim/não: juízo humano (pergunta 738, pág. 337)"
+  },
+  {
+   "id": "p083",
+   "estrato": "C",
+   "termos": [
+    "corretagem de r$",
+    "corretagem e de"
+   ],
+   "resultado": "termos ausentes do recorte",
+   "no_recorte": []
+  },
+  {
+   "id": "p084",
+   "estrato": "A",
+   "evidencias": [
+    "RFB-IRPF:q722"
+   ],
+   "resultado": "num:0 achado em pergunta 722, pág. 330"
+  },
+  {
+   "id": "p085",
+   "estrato": "A",
+   "evidencias": [
+    "RFB-IRPF:q733.1"
+   ],
+   "resultado": "pct:10 achado em pergunta 733, pág. 335"
+  },
+  {
+   "id": "p086",
+   "estrato": "A",
+   "evidencias": [
+    "FGC:art10-A"
+   ],
+   "resultado": "sim/não: juízo humano (Art. 10-A, pág. 7)"
+  },
+  {
+   "id": "p087",
+   "estrato": "C",
+   "termos": [
+    "tabela regressiva do iof"
+   ],
+   "resultado": "termos ausentes do recorte",
+   "no_recorte": []
+  },
+  {
+   "id": "p088",
+   "estrato": "A",
+   "evidencias": [
+    "TD:s07.3"
+   ],
+   "resultado": "prazo:5:a achado em seção \"6. Quais são os Títulos Públicos disponíveis?\""
+  },
+  {
+   "id": "p089",
+   "estrato": "A",
+   "evidencias": [
+    "B3-TD:s02",
+    "TD:s02.2"
+   ],
+   "resultado": "brl:10000 achado em seção \"Taxa de custódia\"; seção \"1. Quais são as taxas\""
+  },
+  {
+   "id": "p090",
+   "estrato": "C",
+   "termos": [
+    "fundo di"
+   ],
+   "resultado": "termos ausentes do recorte",
+   "no_recorte": []
+  },
+  {
+   "id": "p091",
+   "estrato": "A",
+   "evidencias": [
+    "RFB-IRPF:q734",
+    "TD:s15"
+   ],
+   "resultado": "pct:17.5 achado em pergunta 734, pág. 335; seção \"14. E como fica o Imposto de Renda?\""
+  },
+  {
+   "id": "p092",
+   "estrato": "A",
+   "evidencias": [
+    "RFB-IRPF:q741"
+   ],
+   "resultado": "sim/não: juízo humano (pergunta 741, pág. 338)"
+  },
+  {
+   "id": "p093",
+   "estrato": "A",
+   "evidencias": [
+    "TD:s12.2"
+   ],
+   "resultado": "sim/não: juízo humano (seção \"11. Como pagar pelas aplicações?\")"
+  },
+  {
+   "id": "p094",
+   "estrato": "C",
+   "termos": [
+    "abertura do pregao"
+   ],
+   "resultado": "termos ausentes do recorte",
+   "no_recorte": []
+  },
+  {
+   "id": "p095",
+   "estrato": "A",
+   "evidencias": [
+    "TD:s13.2"
+   ],
+   "resultado": "hora:13:00 achado em seção \"12. Qual é o Prazo de Liquidação?\""
+  },
+  {
+   "id": "p096",
+   "estrato": "A",
+   "evidencias": [
+    "TD:s12.2"
+   ],
+   "resultado": "prazo:15:d achado em seção \"11. Como pagar pelas aplicações?\""
+  },
+  {
+   "id": "p097",
+   "estrato": "A",
+   "evidencias": [
+    "RFB-IRPF:q736.1"
+   ],
+   "resultado": "pct:20 achado em pergunta 736, pág. 336"
+  },
+  {
+   "id": "p098",
+   "estrato": "C",
+   "termos": [
+    "pgbl",
+    "regime regressivo"
+   ],
+   "resultado": "termos ausentes do recorte (7 ocorrência(s) fora do recorte)",
+   "no_recorte": []
+  },
+  {
+   "id": "p099",
+   "estrato": "A",
+   "evidencias": [
+    "TD:s10.1"
+   ],
+   "resultado": "num:0.01 achado em seção \"9. Quais são os limites de aplicação e de resgate?\""
+  },
+  {
+   "id": "p100",
+   "estrato": "A",
+   "evidencias": [
+    "FGC:art9.2"
+   ],
+   "resultado": "sim/não: juízo humano (Art. 9, pág. 6)"
+  },
+  {
+   "id": "p101",
+   "estrato": "A",
+   "evidencias": [
+    "FGC:art10.1"
+   ],
+   "resultado": "brl:40000000 achado em Art. 10, pág. 7"
+  },
+  {
+   "id": "p102",
+   "estrato": "C",
+   "termos": [
+    "contribuicao maxima",
+    "aporte maximo"
+   ],
+   "resultado": "termos ausentes do recorte",
+   "no_recorte": []
+  },
+  {
+   "id": "p103",
+   "estrato": "A",
+   "evidencias": [
+    "TD:s12.2"
+   ],
+   "resultado": "prazo:60:d achado em seção \"11. Como pagar pelas aplicações?\""
+  },
+  {
+   "id": "p104",
+   "estrato": "A",
+   "evidencias": [
+    "TD:s15",
+    "RFB-IRPF:q734"
+   ],
+   "resultado": "pct:20 achado em seção \"14. E como fica o Imposto de Renda?\"; pergunta 734, pág. 335"
+  },
+  {
+   "id": "p105",
+   "estrato": "C",
+   "termos": [
+    "come-cotas",
+    "come cotas"
+   ],
+   "resultado": "termos ausentes do recorte",
+   "no_recorte": []
+  },
+  {
+   "id": "p106",
+   "estrato": "A",
+   "evidencias": [
+    "RFB-IRPF:q707"
+   ],
+   "resultado": "sim/não: juízo humano (pergunta 707, pág. 326)"
+  }
+ ]
+}
