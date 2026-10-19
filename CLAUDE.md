@@ -46,7 +46,9 @@ Aqui ficam as tarefas que precisam do Windows, do Ollama, da GPU, do Neo4j Deskt
    em "tudo ok" antes de cada push. Nunca commitar `.env`, `plataforma\dados\` nem `plataforma\pacotes\` (o
    `.gitignore` já os ignora; confira o `git status` antes do commit). Nunca mover nem reescrever a tag
    `protocolo-congelado`, que fica só no repositório Faculdade do disco: o GitHub recusa o histórico dela (.zip
-   de outra disciplina acima de 100 MB), então nunca rode `git push --tags` no Faculdade.
+   de outra disciplina acima de 100 MB), então nunca rode `git push --tags` no Faculdade. O chat do Claude também
+   faz commits no GitHub: comece cada sessão com `git pull` e termine com `git push`, para os dois lados não
+   divergirem.
 
 O texto do TCC, a estatística, as análises e os documentos (`docs\`) ficam com o chat do Claude. Ao terminar
 uma tarefa aqui, registre no doc 11 uma entrada "Andamento de <data> (Claude Code)", com o que mudou e os

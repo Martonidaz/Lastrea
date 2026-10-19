@@ -185,6 +185,9 @@ resultado, com o SHA-256 de cada arquivo, está em `extras\congelamento.json`, e
 confere a cada rodada. Para refazer a comparação com a própria tag:
 `python extras\conferir_congelamento.py --faculdade "<a pasta do repositório Faculdade>"`.
 
+**Quem escreve no repositório.** O Daniel e o Claude Code, nesta pasta; o chat do Claude, pelo GitHub. Por isso: `git pull` antes de mexer e
+`git push` depois, com `python verificar.py` em "tudo ok" antes de cada push.
+
 Ficam fora do Git (`.gitignore`): os segredos (`.env`), o registro de consultas (`plataforma\dados\`, que tem
 e-mails e perguntas), os pacotes para instalar sem internet (`plataforma\pacotes\`, baixáveis de novo) e os
 caches do Python. O `.gitattributes` desliga a conversão de fim de linha: cada arquivo vai para o Git byte a
