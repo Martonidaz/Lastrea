@@ -1,6 +1,6 @@
 # 12 — Notas para o texto final do TCC
 
-**Data:** 13/10/2026, atualizado em 16/10 (tipologia, glossário e extras) · **Origem:** conversas de 11 a 15/10, doc 11 e Guia do TCC · **Como usar:** cada nota diz em que seção do TCC entra, o que afirmar, a evidência (medição ou arquivo) e a referência. O que está marcado **[pendente]** espera uma decisão ou um dado.
+**Data:** 13/10/2026, atualizado em 16/10 (tipologia, glossário e extras) e em 19/10 (pendências da seção 8 resolvidas) · **Origem:** conversas de 11 a 15/10, doc 11 e Guia do TCC · **Como usar:** cada nota diz em que seção do TCC entra, o que afirmar, a evidência (medição ou arquivo) e a referência. O que está marcado **[pendente]** espera uma decisão ou um dado.
 
 ## Mapa das notas
 
@@ -13,9 +13,9 @@
 | 5 | Discussão | Erros confiantes, validação por estrato, busca, sobreajuste, qualidade de dados | pronta |
 | 6 | Limitações | O que o desenho não cobre | pronta |
 | 7 | Trabalhos futuros | O que fica para depois | pronta |
-| 8 | — | Dados que faltam coletar | quase tudo coletado em 14/10 |
+| 8 | — | Dados que faltam coletar | resolvida em 19/10 (as duas pendências, sem mudar o texto além da referência WANG corrigida) |
 | 9 | Resultados | Teste confirmatório (74 perguntas, τ = 0,4) | pronta (15/10, depois da tag) |
-| 10 | Discussão e material complementar | Achados da linhagem (a única barrada só pela C1 no teste caiu por formato) e os extras | pronta (16/10); a frase da 10.1 espera a revisão |
+| 10 | Discussão e material complementar | Achados da linhagem (a única barrada só pela C1 no teste caiu por formato) e os extras | pronta (16/10); a frase da 10.1 ficou fora do texto (19/10: a última página está com 92%) e vai para a apresentação |
 | — | Referências | Lista em ABNT | conferir antes de citar (ver 1.7) |
 
 ---
@@ -144,7 +144,7 @@ ou seja, quando os dois melhores candidatos estão mais próximos que o ruído n
 
 ### 1.7 O que ler antes de citar
 
-- **WANG et al. (2025)**, a referência de estado da arte (Elsevier, *Computer Science Review*, no ScienceDirect). Título, autores, volume e DOI foram conferidos no registro do DOI, e o resumo na versão pré-publicação (ChinaXiv). O texto completo no ScienceDirect não abriu daqui. Antes da versão final, leia pelo Portal de Periódicos CAPES e escolha a seção sobre as restrições de computação e memória para citar com página.
+- **WANG et al. (2025)**, a referência de estado da arte (Elsevier, *Computer Science Review*, no ScienceDirect). Título, autores, volume e DOI foram conferidos no registro do DOI, e o resumo na versão pré-publicação (ChinaXiv). O texto completo no ScienceDirect não abriu daqui. Antes da versão final, leia pelo Portal de Periódicos CAPES e escolha a seção sobre as restrições de computação e memória para citar com página. (19/10: dispensado, porque a citação é indireta; e os prenomes dos autores foram corrigidos: seção 8.)
 - **COLLANGE et al. (2015)** (Elsevier, *Parallel Computing*, no ScienceDirect). Volume, páginas e DOI conferidos no registro do DOI; autores, na página de publicações do coautor S. Graillat. O resumo da versão pré-publicação diz que as reduções paralelas são "non-reproducible mainly due to non-associativity of floating-point operations", com testes em CPUs Intel, Xeon Phi e GPUs AMD e NVIDIA.
 - **AMDAHL (1967)**, **WILLIAMS; WATERMAN; PATTERSON (2009)** e **HIGHAM (2002)** são as fontes clássicas das fórmulas (5), (2)–(3) e (6). Não são da Elsevier.
 
@@ -340,8 +340,8 @@ Entre as respostas que passaram na validação, as únicas com s < 1 estavam cer
 ## 8. Dados que faltam coletar
 
 - ✅ RAM, Windows, Ollama e Python (14/10, na tabela 1.1).
-- **[pendente]** Para a citação final: as fichas oficiais da Intel (i5-7200U) e da NVIDIA (940MX) e o aviso oficial da NVIDIA sobre o fim do suporte a Maxwell.
-- **[pendente]** Ler WANG et al. (2025) inteiro (1.7).
+- ✅ (19/10) As fichas da Intel e da NVIDIA: decidido não citar. O texto só descreve o equipamento em que o experimento rodou, com os números das medições (tabela 1.1), e o fim do suporte a Maxwell não entrou no texto. Duas referências a mais custariam linhas que a última página (92%) não tem.
+- ✅ (19/10) WANG et al. (2025): a citação é indireta, e na NBR 10520:2023 a página é opcional nesse caso (o artigo é eletrônico, art. 100755). O resumo sustenta a frase do texto: a implantação de LLMs em dispositivos de borda é "fortemente limitada por suas grandes exigências computacionais e de memória". A conferência achou um erro na referência: os prenomes dos autores. Os certos, conferidos na prévia (ChinaXiv 202411.00258), na página do primeiro autor na USTB e nos registros do periódico, são Rui Wang, Zhiyong Gao, Liuyang Zhang, Shuaibing Yue e Ziyi Gao; o texto foi corrigido. Ler o artigo inteiro fica como preparo para a banca, não como pendência.
 - Opcional: o tamanho de cada pente de memória (comando em 1.2), só para explicar a banda medida.
 
 ---

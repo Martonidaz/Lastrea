@@ -11,6 +11,7 @@ TCC\
     test_extras.py             autoteste: termina em "tudo ok"
     explorar.py                o explorador, no terminal: resumo, etapas, fontes, pergunta, unidade, perguntas
     conferir_gabarito.py       a conferência humana do gabarito, no terminal -> conferencias\<nome>.jsonl
+    conferir_congelamento.py   o codigo-base igual ao da tag (nível 0 do verificar.py), com congelamento.json
     neo4j\                     carregar.py (carga no Neo4j) e consultas.cypher (16 consultas prontas)
     gpu\                       comparar_processadores.py e, depois de medir, medicoes\
 ```

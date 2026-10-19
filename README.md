@@ -12,7 +12,7 @@ dado anda, em que ordem as etapas rodaram e como conferir que tudo continua de p
 TCC\                       (o repositório Lastrea: seção 8)
 ├── README.md              este mapa
 ├── CLAUDE.md              as regras para o Claude Code, que trabalha nesta pasta
-├── verificar.py           roda os testes dos quatro níveis (seção 4)
+├── verificar.py           confere o congelamento e roda os testes dos quatro níveis (seção 4)
 ├── codigo-base\           1. o experimento: o artefato e o laboratório, CONGELADO
 ├── extras\                2. ferramentas que só leem o que o experimento gravou
 ├── estudo\                3. cadernos que refazem as contas do texto com os dados reais
@@ -99,16 +99,17 @@ A mesma linhagem, com os arquivos reais, o que cada um lê e o comando que o gra
 | RAG+C | A1 | + consistência: ao menos τ·5 das 5 amostras repetem o valor da gulosa |
 | RAG+C+V | A3 | os dois controles: o artefato |
 
-## 4. Os testes: quatro níveis
+## 4. Os testes: o congelamento e quatro níveis
 
 | Nível | Arquivo | O que confere | Precisa de |
 |---|---|---|---|
+| 0. o congelamento | `extras\conferir_congelamento.py` | o SHA-256 de cada arquivo do `codigo-base` contra o `extras\congelamento.json`: os 31 da tag `protocolo-congelado` e os 3 do teste; um arquivo mudado, apagado ou novo faz falhar (seção 8) | nada além do Python |
 | 1. o artefato, com dublês | `codigo-base\test_base.py` | a normalização dos valores, cada camada e cada controle, com um LLM falso que planta alucinações conhecidas e um *embedder* falso | numpy |
 | 2. os dados reais | `extras\test_extras.py` | recalcula, com as funções congeladas, a BM25, a RRF, o contexto e a mensagem das 106 perguntas e compara com o gravado; as contas do teste e a tipologia dos erros; os dois scripts de terminal; a carga do Neo4j e as 16 consultas; a medição da GPU, simulada; e que a pasta `dados` não mudou | numpy; o Neo4j é opcional |
 | 3. as contas do texto | `estudo\0*.py` | refazem, a partir da linhagem, BM25, RRF, entropias, risco, revocação, AURC, *G*, permutação, *bootstrap* e a calibração do τ, e param se algum número divergir do oficial | numpy; matplotlib é opcional |
 | 4. a plataforma | `plataforma\testes\test_plataforma.py` e `test_papel.py` | as 106 perguntas pelo pipeline da demonstração, com as respostas gravadas: o mesmo contexto, a mesma mensagem e a mesma decisão do experimento nas quatro combinações de controles; a chave da API; a API (resposta com fonte, "não encontrei" sem o valor barrado, streaming) e o painel do administrador; e o controle experimental do papel do valor, com os erros reais do TCC (escrito antes do controle, TDD) | numpy; fastapi e httpx para a parte da API |
 
-`python verificar.py`, nesta pasta, roda os quatro níveis em ordem, em cerca de 1 minuto, e para na primeira falha. Com
+`python verificar.py`, nesta pasta, roda os cinco em ordem, em cerca de 1 minuto, e para na primeira falha. Com
 `--neo4j-senha SENHA`, o nível 2 confere também as consultas no Neo4j Desktop (com a instância iniciada).
 
 O texto tem as suas checagens em `tcc14-fonte`: `medir.py` (as 15 páginas, pelo LibreOffice) e `conferir_citacoes.py`
@@ -173,9 +174,16 @@ python -m plataforma.servico --reproducao        # ou, sem o Ollama, com as resp
 
 O Git deste projeto é o **github.com/Martonidaz/Lastrea** (privado, ramo `main`). Ele começa do estado da pasta
 TCC em 18/10/2026. A história anterior, com o congelamento do protocolo, continua no repositório Faculdade, onde
-o TCC morou até essa data: a tag `protocolo-congelado` aponta para o commit `d14863c` de lá. A conferência de que
-o `codigo-base\` não mudou desde o congelamento se faz no Faculdade, dentro da pasta TCC e antes de ela virar
-repositório próprio: `git diff --stat protocolo-congelado -- codigo-base` tem de sair vazio.
+o TCC morou até essa data: a tag `protocolo-congelado` aponta para o commit `d14863c` de lá (15/10, 23:15).
+
+**A tag fica só no disco (e no OneDrive).** O GitHub recusa o histórico dela, que tem três `.zip` de outra
+disciplina acima de 100 MB, e tirá-los de lá mudaria o hash `d14863c`, que os documentos de 15/10 citam. Por isso a
+prova do congelamento mora também aqui: em 19/10, cada arquivo do `codigo-base` na tag foi comparado com o deste
+repositório pelo hash do Git, e os 31 batem (15 depois de trocar CRLF por LF, porque o Git do Windows guardou no
+Faculdade os arquivos de texto com LF). Os 3 que não estão na tag são os do teste, gerados depois dela. O
+resultado, com o SHA-256 de cada arquivo, está em `extras\congelamento.json`, e o nível 0 do `verificar.py` o
+confere a cada rodada. Para refazer a comparação com a própria tag:
+`python extras\conferir_congelamento.py --faculdade "<a pasta do repositório Faculdade>"`.
 
 Ficam fora do Git (`.gitignore`): os segredos (`.env`), o registro de consultas (`plataforma\dados\`, que tem
 e-mails e perguntas), os pacotes para instalar sem internet (`plataforma\pacotes\`, baixáveis de novo) e os
