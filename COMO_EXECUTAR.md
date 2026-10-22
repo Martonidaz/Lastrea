@@ -1,0 +1,222 @@
+# Como executar a Lastrea, do zero
+
+Este é o guia único para pôr a Lastrea de pé no Windows: o ambiente Python, o Ollama, o chat, o painel, a senha e os
+testes. Cada passo diz **o comando**, **o que ele faz** e **por que é assim**. No fim, os comandos que não se usam
+mais e os problemas comuns. Vale para a pasta oficial do repositório:
+`C:\Users\zakin\OneDrive\Documentos\GitHub\Lastrea`.
+
+Resumo, para quem já fez a primeira vez:
+
+```powershell
+C:\venvs\tcc\Scripts\Activate.ps1       # o ambiente do TCC
+cd C:\Users\zakin\OneDrive\Documentos\GitHub\Lastrea
+git pull                                 # o que o chat do Claude enviou
+python -m sistema.iniciar                # a API, o chat e o painel; Ctrl+C fecha tudo
+```
+
+## 0. O que precisa estar instalado
+
+| Programa | Para quê | Onde |
+|---|---|---|
+| Python 3.13 | o ambiente do TCC (o experimento, o sistema, os testes, os cadernos) | python.org; na instalação, marque "Add python.exe to PATH" e o "py launcher" |
+| Git | puxar e enviar o repositório | git-scm.com |
+| Ollama | rodar o modelo (qwen2.5:3b) e os embeddings (bge-m3) neste computador | ollama.com/download |
+| uns 12 GB livres | os dois modelos (~3 GB), o ambiente do chat (~4 GB) e o do TCC (~1 GB) | — |
+
+Opcionais: o VS Code com as extensões Python e Jupyter (os cadernos), o LibreOffice (contar as 15 páginas do texto),
+uma distribuição LaTeX com `pdflatex` e o `pdftoppm` (só para refazer as imagens das equações), o Neo4j Desktop (a
+linhagem em grafo) e o Docker Desktop (outro jeito de subir o chat).
+
+## 1. O repositório
+
+Na primeira vez, num computador novo: `git clone https://github.com/Martonidaz/Lastrea.git`. Depois, sempre:
+
+```powershell
+cd C:\Users\zakin\OneDrive\Documentos\GitHub\Lastrea
+git pull
+```
+
+**Por que `git pull` antes de mexer:** o chat do Claude também envia commits para o GitHub. Puxar antes evita que as
+duas cópias andem para lados diferentes. Depois de mudar alguma coisa: `python testes\verificar.py` em "tudo ok",
+`git add`, `git commit` e `git push`.
+
+**O OneDrive e a pasta `.git`.** O repositório mora dentro do OneDrive, que às vezes prende arquivos da pasta `.git`
+enquanto sincroniza. Se o Git disser `Unlink of file ... failed. Should I try again? (y/n)`, responda `n` (nada se
+perde) e pause o OneDrive (ícone da nuvem perto do relógio › Pausar sincronização › 2 horas) antes do próximo comando.
+
+## 2. O ambiente Python (uma vez)
+
+```powershell
+py -3.13 -m venv C:\venvs\tcc                    # só se ele ainda não existir
+C:\venvs\tcc\Scripts\Activate.ps1                # o terminal passa a mostrar (tcc) no começo da linha
+cd C:\Users\zakin\OneDrive\Documentos\GitHub\Lastrea
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt        # tudo: experimento, sistema, cadernos, texto e Neo4j
+```
+
+- **Por que o ambiente fica em `C:\venvs\tcc`, fora do repositório:** um ambiente tem milhares de arquivos, que o
+  OneDrive ficaria sincronizando; ele guarda caminhos absolutos (não pode ser movido); e não faz parte do projeto.
+- **Por que `python -m pip` e não só `pip`:** garante o pip do Python que está ativo (o do ambiente). Um `pip` solto
+  pode ser o de outro Python do computador e instalar no lugar errado.
+- **Ativar a cada terminal novo:** `C:\venvs\tcc\Scripts\Activate.ps1`. Sem o `(tcc)` no começo da linha, o
+  `python` é o do sistema, que não tem as bibliotecas.
+- **Se o Windows recusar o `Activate.ps1`** ("a execução de scripts foi desabilitada neste sistema"), rode uma vez:
+  `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`. Vale só para o seu usuário e continua barrando scripts
+  baixados sem assinatura; por isso não use `Unrestricted`, nem para a máquina toda.
+- **Se o pip disser `from versions: none`:** ele não está enxergando o PyPI. Um `pip.ini` (de outro trabalho, por
+  exemplo) pode apontar para outro índice. `python -m pip config debug` mostra qual vale; para ignorá-lo:
+  `python -m pip install --isolated --index-url https://pypi.org/simple -r requirements.txt`.
+- **Sem internet:** num computador com internet, `python -m pip download -r requirements.txt -d pacotes`; leve a
+  pasta `pacotes` e rode `python -m pip install --no-index --find-links pacotes -r requirements.txt`. A pasta
+  `pacotes` fica fora do Git.
+
+## 3. O Ollama e os dois modelos (uma vez)
+
+```powershell
+ollama pull qwen2.5:3b       # o modelo que responde (~1,9 GB)
+ollama pull bge-m3           # o modelo de embeddings da busca densa (~1,2 GB)
+ollama list                  # confere: os dois aparecem
+```
+
+- **Por que esses dois e nenhum outro:** são os do experimento congelado. Outro modelo daria outras respostas, e o
+  sistema deixaria de ser o que o TCC mediu.
+- **Precisa de `ollama serve`?** Em geral, não. Depois de instalado, o Ollama roda sozinho em segundo plano (o ícone
+  da lhama perto do relógio) e atende em `http://localhost:11434`. Se ele estiver fechado, o `python -m
+  sistema.iniciar` roda o `ollama serve` sozinho. Se você rodar `ollama serve` com ele já aberto, aparece
+  `bind: Only one usage of each socket address`: quer dizer que ele já estava de pé, e nada quebrou.
+- **Só na CPU:** o sistema pede, em cada chamada, que nenhuma camada do modelo vá para a GPU (como no experimento,
+  seção 3.3 do TCC). Não há nada a configurar no Ollama.
+
+## 4. Subir tudo: a API, o chat e o painel
+
+```powershell
+python -m sistema.iniciar
+```
+
+O que ele faz, dizendo cada passo no terminal:
+
+1. confere as bibliotecas e cria as chaves na primeira vez (o `sistema\.env` e o `sistema\chat\.env`, fora do Git);
+2. confere o Ollama e os dois modelos (abre o Ollama se preciso; se faltar um modelo, pergunta se pode baixá-lo);
+3. sobe a API em `http://127.0.0.1:8000` e espera ela carregar o índice;
+4. sobe o chat em `http://127.0.0.1:3000`. **Na primeira vez**, instala o Open WebUI num ambiente próprio, com o
+   Python 3.12, em `%LOCALAPPDATA%\tcc-open-webui` (alguns minutos e alguns GB, uma vez só), e o Open WebUI prepara o
+   banco dele (mais um ou dois minutos);
+5. abre o navegador no chat e no painel do administrador.
+
+Depois:
+
+- **No chat** (`http://127.0.0.1:3000`): a **primeira conta criada vira a do administrador**. Crie a sua logo. As
+  três variantes da base aparecem no seletor de modelos.
+- **No painel** (`http://127.0.0.1:8000/admin`): ele abre já dentro, por um link que vale uma vez, por 10 minutos.
+  Depois, entre com a mesma conta de administrador do chat. O painel mostra o sistema agora (o que está de pé, o
+  fluxo de cada pergunta, as consultas, os usuários), a base de conhecimento e o experimento do TCC.
+- **Para parar:** Ctrl+C no terminal do `iniciar`. Ele fecha tudo o que abriu.
+- O que a API, o chat e o Ollama escrevem fica em `sistema\dados\api.log`, `chat.log` e `ollama.log`.
+
+Outros jeitos:
+
+```powershell
+python -m sistema.iniciar --reproducao              # sem o Ollama: as 106 perguntas do gabarito, com as respostas gravadas
+python -m sistema.iniciar --reproducao --sem-chat   # só a API e o painel: para estudar a linhagem e o experimento
+python -m sistema.iniciar --sem-navegador           # não abre o navegador
+python -m sistema.api                               # só a API (--reproducao também vale)
+python -m sistema.chat.iniciar_chat                 # só o chat (a API precisa estar no ar)
+```
+
+**Por que o chat tem um ambiente próprio:** o Open WebUI 0.12.3 ainda não roda no Python 3.13 e traz centenas de
+dependências com versões fixas, que brigariam com as do TCC. Quem cria esse ambiente é o `uv` (ele vem no
+`requirements.txt`): baixa um Python 3.12 só para o chat, sem instalar nada no sistema. As contas e as conversas
+ficam em `%LOCALAPPDATA%\tcc-open-webui\dados\webui.db`, fora do OneDrive e fora do Git, porque têm os hashes das
+senhas.
+
+## 5. Esqueci a senha do chat
+
+| Quem esqueceu | Como |
+|---|---|
+| um usuário comum | no painel da Lastrea › Usuários › **Senha provisória**; ou no painel do chat › Usuários › editar a conta › Senha |
+| o administrador (os dois painéis ficam trancados) | `python -m sistema.acesso.senha`, num terminal, na raiz do repositório |
+
+O comando lista as contas, pergunta qual e pede a senha nova duas vezes, sem mostrá-la. Ele copia o banco do chat
+antes, grava o hash bcrypt da senha nova e derruba as sessões abertas daquela conta. Funciona com o chat aberto ou
+fechado. Detalhes, inclusive com o Docker: `sistema\chat\LEIA-ME.md`, seção 5.
+
+## 6. Conferir que tudo está de pé
+
+```powershell
+python testes\verificar.py       # cerca de 1 minuto, sem o Ollama: tem de terminar em "tudo ok"
+```
+
+Ele roda, em ordem: o congelamento (a pasta `experimento` igual à da tag `protocolo-congelado`), o artefato com
+dublês, os dados reais, as contas de cada caderno de estudo, o sistema (a equivalência com o experimento, a API e o
+painel), o controle do papel do valor, o "esqueci a senha" e, se o Playwright estiver instalado, o painel num
+navegador. O que cada um confere: `testes\LEIA-ME.md`.
+
+## 7. Estudar
+
+- **Os cadernos** (`estudo\*.ipynb`): abra no VS Code, escolha o ambiente `C:\venvs\tcc` como *kernel* (canto de
+  cima, à direita) e clique em *Run All*. Sem o VS Code: `python testes\rodar_caderno.py estudo\05_metricas.ipynb`.
+- **As equações, para lápis e papel:** `estudo\EQUACOES.md`, com exemplos resolvidos e exercícios.
+- **O caminho de cada pergunta:** o painel (parte "Passo a passo") ou, no terminal,
+  `python ferramentas\linhagem\explorar.py pergunta p076`.
+
+## 8. O texto do TCC
+
+```powershell
+cd tcc\fonte
+python build.py                  # conteudo.txt -> build\TCC_15_artigo.docx e as cópias tcc\TCC_15.docx
+python medir.py                  # o PDF pelo LibreOffice e quanto cada página ocupa (limite: 15)
+python conferir_citacoes.py      # toda citação tem referência, e toda referência é citada
+cd ..\..
+```
+
+Edite só o `tcc\fonte\conteudo.txt` (a marcação está na primeira linha dele) e gere de novo. **Nunca edite o .docx
+à mão**: a próxima geração apaga a mudança. O passo a passo completo está em `tcc\LEIA-ME.md`.
+
+## 9. Ferramentas opcionais
+
+O explorador e a conferência do gabarito no terminal, a linhagem no Neo4j e a medição da GPU:
+`ferramentas\LEIA-ME.md`.
+
+## 10. O que não usar, e por quê
+
+| Não use | Por quê | Use |
+|---|---|---|
+| `pip install open-webui` no ambiente do TCC | o Open WebUI não roda no Python 3.13 e quebraria as versões do TCC | `python -m sistema.iniciar`, que cria o ambiente do chat |
+| `uv venv ...` e `uv pip install open-webui` à mão | o `iniciar_chat.py` faz isso no lugar e na versão certos (0.12.3); feito à mão, pode ir para outro lugar ou outra versão | `python -m sistema.iniciar` |
+| `ollama run qwen2.5:3b` | abre um chat no terminal, com as opções padrão do Ollama (inclusive a GPU), que não são as do sistema; não serve para nada aqui | nada: o sistema chama o modelo sozinho |
+| `ollama serve` com o Ollama já aberto | dá erro de porta ocupada (inofensivo, mas confunde) | nada, ou `ollama list` para ver se ele responde |
+| `python base.py responder` (na pasta experimento) | refaria o experimento e acrescentaria respostas novas à bronze: o protocolo está congelado | `python -m sistema.iniciar` para perguntar; os resultados do TCC já estão gravados |
+| editar o `.docx` ou o `.pdf` do TCC | a próxima geração apaga a mudança | `tcc\fonte\conteudo.txt` e `python build.py` |
+| `git push --tags` no repositório Faculdade | a tag `protocolo-congelado` mora só no disco: o GitHub recusa o histórico dela | nada; ela já está conferida no Lastrea (`testes\congelamento.json`) |
+| `Set-ExecutionPolicy Unrestricted` | libera qualquer script, inclusive baixado e sem assinatura | `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` |
+| o ambiente dentro do OneDrive | milhares de arquivos sincronizando e caminhos absolutos que quebram | `C:\venvs\tcc` |
+
+**Os comandos antigos** (antes de 22/10/2026), para quem tiver anotações:
+
+| Antes | Agora |
+|---|---|
+| `python -m plataforma.servico` | `python -m sistema.api` (ou o `iniciar`) |
+| `python -m plataforma.autenticacao` | `python -m sistema.acesso` (o `iniciar` roda sozinho na primeira vez) |
+| `powershell -ExecutionPolicy Bypass -File .\iniciar_webui.ps1` | `python -m sistema.iniciar` (ou `python -m sistema.chat.iniciar_chat`) |
+| `python verificar.py` | `python testes\verificar.py` |
+| `cd extras` e `python explorar.py ...` | `python ferramentas\linhagem\explorar.py ...` |
+| `cd codigo-base` e `python test_base.py` | `python experimento\test_base.py` |
+| `cd tcc14-fonte` e `python build.py` | `cd tcc\fonte` e `python build.py` |
+| as anotações de `docs\Comandos` | os passos 2 (ativar o ambiente) e 3 (o Ollama) deste guia |
+
+## 11. Problemas comuns
+
+| O que aparece | Por quê | O que fazer |
+|---|---|---|
+| `No module named fastapi` (ou numpy, bcrypt...) | o ambiente do TCC não está ativo, ou faltou o passo 2 | `C:\venvs\tcc\Scripts\Activate.ps1` e `python -m pip install -r requirements.txt` |
+| `No module named sistema` | o terminal não está na raiz do repositório | `cd C:\Users\zakin\OneDrive\Documentos\GitHub\Lastrea` |
+| "o Ollama não respondeu" | o Ollama está fechado e o `ollama` não está no PATH | abra o Ollama pelo menu Iniciar; ou use `--reproducao` |
+| "faltam modelos no Ollama" | o passo 3 não foi feito | `ollama pull qwen2.5:3b` e `ollama pull bge-m3` |
+| "a porta 8000 (ou 3000) já está ocupada" | a Lastrea já está aberta em outro terminal | feche-a lá (Ctrl+C) e rode de novo |
+| o chat não mostra nenhum modelo | a API não está no ar, ou a chave mudou | `python -m sistema.iniciar` sobe as duas com a mesma chave; a chave: `python -m sistema.acesso` |
+| "A base não conseguiu consultar o modelo" | o Ollama foi fechado depois de a API subir | abra o Ollama de novo |
+| a resposta do artefato demora ~2 min | é a CPU: 6 chamadas ao modelo | normal; a variante só com validação leva ~20 s |
+| o painel diz "a sessão terminou" | a API foi reiniciada, ou passaram 12 horas | entre de novo, com a conta de administrador do chat |
+| o painel diz "muitas tentativas erradas" | 5 senhas erradas em um minuto | espere o tempo que ele mostra; esqueceu a senha: passo 5 |
+| `Should I try again? (y/n)` no Git | o OneDrive prendeu um arquivo da `.git` | `n`, pause o OneDrive e repita o comando |
+| o `verificar` falha no nível 0 (congelamento) | um arquivo da pasta `experimento` mudou | `git status` mostra qual; `git restore experimento` desfaz |

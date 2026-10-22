@@ -1,55 +1,87 @@
-# CLAUDE.md: a Lastrea, o TCC do Daniel (Engenharia de Computação, entrega até 30/11/2026)
+# CLAUDE.md: as instruções do Claude para o repositório Lastrea
 
-A **Lastrea** é uma base de conhecimento de uma corretora (organização fictícia), consultada por um LLM local, com
-controles de alucinação medidos contra um gabarito: cada resposta entregue tem lastro numa fonte citada. O mapa
-completo da pasta está no `README.md`; o histórico e as decisões, em `docs\11_PIVO_BASE_DE_CONHECIMENTO.md`. O Git
-é o github.com/Martonidaz/Lastrea (privado, ramo `main`; README, seção 8).
+Este arquivo **não é documentação do TCC**: é o que o Claude Code lê sozinho ao abrir esta pasta (e o que o chat do
+Claude segue ao trabalhar no repositório). Para o Daniel, o mapa é o `README.md`, e o passo a passo, o
+`COMO_EXECUTAR.md`.
+
+## O projeto
+
+O TCC do Daniel Marton Barbosa (Engenharia de Computação, último semestre): **Mitigação de Alucinações como Controle
+de Qualidade em uma Base de Conhecimento Consultada por Modelo de Linguagem**. A documentação é entregue **até
+17/11/2026**. O sistema se chama **Lastrea**: a base de conhecimento das regras de negócio de uma corretora
+(fictícia), consultada por um LLM local, em que cada resposta entregue tem lastro numa fonte citada, com controles de
+alucinação medidos contra um gabarito.
+
+- O mapa das pastas e de como tudo se conecta: `README.md`. O que está pronto e o que falta: `docs\13_ONDE_ESTAMOS.md`.
+- O diário e as decisões: `docs\11_PIVO_BASE_DE_CONHECIMENTO.md`.
+- O Git: github.com/Martonidaz/Lastrea (privado, ramo `main`); a pasta oficial é
+  `C:\Users\zakin\OneDrive\Documentos\GitHub\Lastrea`.
 
 ## Regras que não mudam
 
-- **O protocolo está congelado** (tag `protocolo-congelado`, commit `d14863c` do repositório Faculdade; o nível 0
-  do `verificar.py` confere cada arquivo contra o `extras\congelamento.json`): nunca altere `codigo-base\`
-  (código, instrução, modelo, busca, τ) nem `codigo-base\dados\`, e não rode o experimento de novo.
-- Os números do texto vêm de `codigo-base\dados\laboratorio\resultados_teste.json` (teste) e do doc 12 (piloto).
-- O texto tem no máximo 15 páginas, do título às referências. Edite só `tcc14-fonte\conteudo.txt` (a marcação
-  está na 1ª linha; os sinais matemáticos têm espaço não separável em volta) e regenere. Nunca edite o .docx à mão.
+- **O protocolo está congelado** na tag `protocolo-congelado` (commit `d14863c` do repositório Faculdade, 15/10/2026).
+  Nunca altere nada na pasta `experimento\` (código, instrução, modelo, busca, τ, dados), nem acrescente um arquivo
+  nela, e não rode o experimento de novo (`base.py responder`, `avaliar.py avaliar`). O nível 0 do
+  `testes\verificar.py` confere o SHA-256 de cada arquivo contra o `testes\congelamento.json`.
+- Os números do texto vêm de `experimento\dados\laboratorio\resultados_teste.json` (o teste) e do doc 12 (o piloto).
+- O texto tem **no máximo 15 páginas**, do título às referências. Edite só o `tcc\fonte\conteudo.txt` (a marcação
+  está na 1ª linha; os sinais matemáticos têm espaço não separável em volta) e regenere (`tcc\LEIA-ME.md`). Nunca
+  edite o `.docx` nem o `.pdf` à mão.
+- O sistema não pode decidir diferente do experimento: o `testes\test_sistema.py` confere, nas 106 perguntas.
 - A organização é fictícia: nenhum dado de empresa. Nada vai para o Google Drive. Databricks, se um dia, só num
   workspace pessoal (Free Edition).
+- Segredos ficam fora do Git: `.env`, `sistema\dados\` (perguntas e e-mails), `pacotes\`. Não crie contas nem digite
+  senhas pelo Daniel: a primeira conta do chat, a do administrador, é ele quem cria.
 - Explique em português e em detalhe, linha a linha: o Daniel quer aprender, e a base de matemática é fraca.
-- Antes de dizer que terminou, rode `python verificar.py`: tem de terminar em "tudo ok".
+- Antes de dizer que terminou, rode `python testes\verificar.py`: tem de terminar em **"tudo ok"**.
 
-## Comandos (na pasta TCC, com o ambiente `C:\venvs\tcc` ativo, Python 3.13)
+## Comandos (na raiz do repositório, com o ambiente `C:\venvs\tcc` ativo, Python 3.13)
 
 ```powershell
-python verificar.py                                          # o congelamento e os quatro níveis, ~1 min, sem Ollama
-python -m plataforma.servico --reproducao                     # a API sem Ollama (respostas gravadas)
-python -m plataforma.servico                                  # com o Ollama aberto (qwen2.5:3b e bge-m3)
-powershell -ExecutionPolicy Bypass -File plataforma\interface_usuario\iniciar_webui.ps1   # o chat, porta 3000
-cd tcc14-fonte; python build.py; python medir.py; python conferir_citacoes.py            # o texto (LEIA-ME de lá)
+python -m pip install -r requirements.txt           # tudo o que o TCC usa (o chat tem um ambiente próprio)
+python testes\verificar.py                          # o congelamento e os quatro níveis, ~1 min, sem o Ollama
+python -m sistema.iniciar                           # a API, o chat e o painel; Ctrl+C fecha tudo
+python -m sistema.iniciar --reproducao --sem-chat   # só a API e o painel, sem o Ollama (respostas gravadas)
+python -m sistema.acesso.senha                      # "esqueci a senha" do chat
+python ferramentas\linhagem\explorar.py pergunta p076
+cd tcc\fonte; python build.py; python medir.py; python conferir_citacoes.py; cd ..\..   # o texto
 ```
+
+## Onde mexer
+
+| Pasta | Pode mudar? |
+|---|---|
+| `experimento\` | **nunca** (congelada) |
+| `sistema\` | sim, com teste antes (como o `testes\test_papel.py`); o `test_sistema.py` não pode quebrar |
+| `ferramentas\` | sim; elas só leem o experimento e nunca gravam nele |
+| `estudo\` | os cadernos (`.ipynb`) e o `EQUACOES.md`; cada caderno confere os números oficiais com `assert` |
+| `testes\` | sim; um teste novo entra na lista do nível 4 do `verificar.py` |
+| `tcc\fonte\` | só o `conteudo.txt` (e as figuras e equações, com os scripts de lá) |
+| `docs\` | o chat do Claude cuida; o Claude Code só acrescenta o "Andamento" no doc 11 |
+| `historico\` | não: é o registro do que veio antes |
 
 ## Quem faz o quê
 
-O Claude Code roda neste computador; o chat do Claude roda na nuvem e grava na pasta pela ponte com o app.
-Aqui ficam as tarefas que precisam do Windows, do Ollama, da GPU, do Neo4j Desktop ou do Git:
+O Claude Code roda no computador do Daniel; o chat do Claude roda na nuvem e grava no repositório pelo GitHub (ou
+na pasta, pela ponte com o app). Ficam com o **Claude Code** as tarefas que precisam do Windows, do Ollama, da GPU,
+do Neo4j Desktop ou do Git local:
 
-1. **GPU** (pendência 16): `python extras\gpu\comparar_processadores.py medir` (~35 a 50 min) e depois
-   `... comparar extras\gpu\medicoes\gpu_AAAAMMDD-HHMM.jsonl`. Só mede; o TCC continua com os números da CPU.
-2. **Neo4j** (pendência 16): instância local no Neo4j Desktop, `pip install neo4j`, depois
-   `python extras\neo4j\carregar.py --senha SUA_SENHA` e as consultas de `extras\neo4j\consultas.cypher`.
-3. **A plataforma com o modelo de verdade e o chat** (pendência 21): `plataforma\interface_usuario\LEIA-ME.md`.
-4. **A interface do administrador** (pendência 22): a primeira parte, só leitura, já está em
-   `plataforma\servico\admin.py` (`http://127.0.0.1:8000/admin`). O resto (linhagem, grafo, OIDC) está no
-   `plataforma\README.md`, seção 7. Testes primeiro, como o `plataforma\testes\test_papel.py`; o pipeline não
-   pode mudar de decisão (o `test_plataforma.py` confere).
-5. **Git** (github.com/Martonidaz/Lastrea): commits pequenos, com mensagem em português, e `python verificar.py`
-   em "tudo ok" antes de cada push. Nunca commitar `.env`, `plataforma\dados\` nem `plataforma\pacotes\` (o
-   `.gitignore` já os ignora; confira o `git status` antes do commit). Nunca mover nem reescrever a tag
-   `protocolo-congelado`, que fica só no repositório Faculdade do disco: o GitHub recusa o histórico dela (.zip
-   de outra disciplina acima de 100 MB), então nunca rode `git push --tags` no Faculdade. O chat do Claude também
-   faz commits no GitHub: comece cada sessão com `git pull` e termine com `git push`, para os dois lados não
-   divergirem.
+1. **A Lastrea no Windows, com o modelo de verdade** (pendência 21): `python -m sistema.iniciar`, seguindo o
+   `COMO_EXECUTAR.md`; o Daniel cria a conta de administrador no chat. Se algo falhar, o log está em
+   `sistema\dados\api.log`, `chat.log` e `ollama.log`.
+2. **GPU** (pendência 16, opcional): `python ferramentas\gpu\comparar_processadores.py medir` (~35 a 50 min) e depois
+   `... comparar ferramentas\gpu\medicoes\gpu_AAAAMMDD-HHMM.jsonl`. Só mede; o TCC continua com os números da CPU.
+3. **Neo4j** (pendência 16, opcional): instância local no Neo4j Desktop, depois
+   `python ferramentas\neo4j\carregar.py --senha SUA_SENHA` e as consultas de `ferramentas\neo4j\consultas.cypher`.
+4. **O painel do administrador** (pendência 22): pronto em 22/10 (`sistema\painel\`, em `http://127.0.0.1:8000/admin`).
+   O que pode vir depois da defesa (o grafo, o login por Google ou Microsoft, as fontes pelo painel) está no
+   `sistema\LEIA-ME.md`, seção 6. Testes primeiro.
+5. **Git**: commits pequenos, com mensagem em português, e `python testes\verificar.py` em "tudo ok" antes de cada
+   push. Confira o `git status` antes do commit (nada de `.env`, `sistema\dados\`, `pacotes\`). Comece cada sessão com
+   `git pull` e termine com `git push`: o chat do Claude também faz commits. Nunca mova nem reescreva a tag
+   `protocolo-congelado`, que fica só no repositório Faculdade do disco: o GitHub recusa o histórico dela (.zip de
+   outra disciplina acima de 100 MB), então nunca rode `git push --tags` no Faculdade.
 
-O texto do TCC, a estatística, as análises e os documentos (`docs\`) ficam com o chat do Claude. Ao terminar
-uma tarefa aqui, registre no doc 11 uma entrada "Andamento de <data> (Claude Code)", com o que mudou e os
-resultados, para o outro lado saber.
+O texto do TCC, a estatística, as análises e os documentos (`docs\`) ficam com o chat do Claude. Ao terminar uma
+tarefa, registre no doc 11 uma entrada "Andamento de \<data\> (Claude Code)", com o que mudou e os resultados, para o
+outro lado saber.

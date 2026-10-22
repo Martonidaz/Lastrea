@@ -4,19 +4,22 @@
   python testes/test_sistema.py --codigo C:\\...\\experimento --dados C:\\...\\experimento\\dados
 
 1. Equivalência: as 106 perguntas passam pelo caminho de resposta do sistema com as respostas GRAVADAS do
-   modelo (o modo reprodução, sistema/modelos/gravado.py, devolve para cada mensagem, temperatura e semente o texto gravado na
-   bronze) e com as listas gravadas da busca densa (vetorizar a pergunta pediria o Ollama). O sistema tem de
-   montar exatamente o contexto e a mensagem gravados e decidir igual ao `avaliar.julgar` do experimento nas
-   quatro combinações de controles: RAG (nenhum), RAG+V (validação), RAG+C (consistência) e RAG+C+V (os dois),
-   que no código do experimento se chamam G0, G1, A1 e A3. E, sem o
-   gabarito, com o tipo pedido tirado da pergunta, como no chat.
+   modelo (o modo reprodução, sistema/modelos/gravado.py, devolve para cada mensagem, temperatura e semente o
+   texto gravado na bronze) e com as listas gravadas da busca densa (vetorizar a pergunta pediria o Ollama). O
+   sistema tem de montar exatamente o contexto e a mensagem gravados e decidir igual ao `avaliar.julgar` do
+   experimento nas quatro combinações de controles: RAG (nenhum), RAG+V (validação), RAG+C (consistência) e
+   RAG+C+V (os dois), que no código do experimento se chamam G0, G1, A1 e A3. E, sem o gabarito, com o tipo
+   pedido tirado da pergunta, como no chat.
 2. Contratos: as buscas e os controles dos registros cumprem o contrato; uma busca nova entra sem mudar o
    caminho de resposta; as variantes só usam nomes que existem.
-3. Chave: geração, hash, comparação e o comando que grava os dois .env.
+3. Chave e configuração: geração, hash, comparação e o comando que grava os dois .env; os nomes LASTREA_ e os
+   antigos (PLATAFORMA_), que ainda valem; o ambiente que o iniciar_chat.py passa ao Open WebUI.
 4. API (precisa de fastapi e httpx: pip install -r requirements.txt): a chave é exigida; os modelos;
    a resposta com a citação; o "não encontrei" sem o valor barrado; o streaming com sinal de vida; as tarefas
-   do Open WebUI sem chamar o LLM; o Ollama fora do ar; o modo reprodução; o registro no SQLite; o painel do
-   administrador (só leitura, com a chave).
+   do Open WebUI sem chamar o LLM; o Ollama fora do ar; o modo reprodução; o registro no SQLite.
+5. Painel do administrador, pela API, com um banco do chat falso: a entrada (conta de administrador, chave,
+   link de uso único), a trava depois de 5 erros, a sessão de 12 horas e o sair; os números do fluxo de cada
+   variante; uma consulta passo a passo; os usuários e a senha provisória; a linhagem comprimida.
 
 Termina em "tudo ok"; qualquer falha para com AssertionError. Confere no fim que a pasta dados não mudou.
 """

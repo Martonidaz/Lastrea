@@ -1,95 +1,150 @@
-# Lastrea: mapa do repositório
+# Lastrea
 
-**Lastrea** é o sistema construído no TCC **Mitigação de alucinações como controle de qualidade numa base de
-conhecimento consultada por LLM** (Daniel Marton Barbosa, Engenharia de Computação, 2026): uma base de conhecimento
-consultada por um LLM local em que cada resposta entregue tem lastro numa fonte citada, e o que não tem lastro vira
-"Não encontrei" (o nome vem de *lastrear*, dar lastro). Este arquivo é o mapa: o que mora em cada pasta, por onde o
-dado anda, em que ordem as etapas rodaram e como conferir que tudo continua de pé.
+**Lastrea** é o sistema construído no TCC **Mitigação de Alucinações como Controle de Qualidade em uma Base de
+Conhecimento Consultada por Modelo de Linguagem** (Daniel Marton Barbosa, Engenharia de Computação, 2026). É uma base
+de conhecimento das regras de negócio de uma corretora (fictícia), consultada por um modelo de linguagem local, em
+que cada resposta entregue tem lastro numa fonte citada; a resposta sem lastro vira "Não encontrei". O nome vem de
+*lastrear*, dar lastro. A documentação do TCC é entregue até **17/11/2026**.
 
-## 1. O que há aqui
+## Por onde começar
 
-```
-TCC\                       (o repositório Lastrea: seção 8)
-├── README.md              este mapa
-├── CLAUDE.md              as regras para o Claude Code, que trabalha nesta pasta
-├── verificar.py           confere o congelamento e roda os testes dos quatro níveis (seção 4)
-├── codigo-base\           1. o experimento: o artefato e o laboratório, CONGELADO
-├── extras\                2. ferramentas que só leem o que o experimento gravou
-├── estudo\                3. cadernos que refazem as contas do texto com os dados reais
-├── tcc14-fonte\           4. o texto: conteudo.txt -> build.py -> .docx
-├── plataforma\            5. a Lastrea em uso: o chat (Open WebUI), a API e o painel do administrador
-├── TCC_14_artigo_completo.docx e .pdf     o TCC atual (15 páginas)
-├── TCC_14_com_glossario.docx e .pdf       o mesmo, com o glossário depois das referências
-├── docs\                  o diário do projeto e os documentos de apoio
-└── arquivo\               o que não se usa mais: pivôs e versões anteriores (nada foi apagado)
-```
+| Quero... | Vá para |
+|---|---|
+| ler o TCC | `tcc/TCC_15.pdf` (15 páginas); a fonte que o gera está em `tcc/fonte/` |
+| pôr a Lastrea de pé (o chat, a API e o painel) | `COMO_EXECUTAR.md` |
+| entender como cada parte se liga às outras | a seção 2 deste arquivo |
+| ver o sistema por dentro | o painel: `python -m sistema.iniciar` abre `http://127.0.0.1:8000/admin` |
+| estudar as contas, com lápis e papel | `estudo/EQUACOES.md` e os cadernos de `estudo/` |
+| saber o que está pronto e o que falta | `docs/13_ONDE_ESTAMOS.md` |
 
-## 2. A arquitetura: o dado anda num sentido só
+## 1. As pastas
 
 ```
- 4 sites públicos (Receita, FGC, Tesouro Direto, B3)
-        |  os arquivos foram salvos em 11/10
-        v
- codigo-base\   O EXPERIMENTO (congelado na tag protocolo-congelado: seção 8)
-   base.py        o artefato:    landing -> bronze -> silver -> gold -> serving (busca, LLM, controles)
-   avaliar.py     o laboratório: gabarito -> divisão -> tau na validação -> resultados no teste
-   conferir.py    a conferência automática do gabarito, direto nos originais
-   dados\         o que cada etapa gravou: landing\ bronze\ silver\ gold\ laboratorio\
-        |  só leitura
-        v
- extras\        AS FERRAMENTAS DE INSPEÇÃO
-   exportar_linhagem.py    dados\ -> linhagem.json, conferindo 7 coisas antes de gravar
-   explorar.py, conferir_gabarito.py, neo4j\    leem o linhagem.json
-   gpu\                    lê dados\ e grava só em gpu\medicoes\
-        |  só leitura
-        v
- estudo\        OS CADERNOS: as contas do texto refeitas a partir do linhagem.json
-
- tcc14-fonte\   O TEXTO: conteudo.txt -> build.py -> TCC_14_*.docx
-                os números vieram de codigo-base\dados\laboratorio\resultados_teste.json
-
- plataforma\    A LASTREA EM USO: importa o base.py e lê dados\gold (só leitura); grava só no próprio
-                plataforma\dados\consultas.sqlite. O chat (Open WebUI) conversa com a API dela, e o
-                administrador vê o estado da base em /admin.
+Lastrea/
+├── README.md            este mapa
+├── COMO_EXECUTAR.md     o guia único: do zero até o chat, o painel, a senha e os testes
+├── requirements.txt     todas as bibliotecas Python, num pip install só
+├── CLAUDE.md            as instruções que o Claude Code lê sozinho ao abrir a pasta (não é documentação do TCC)
+├── tcc/                 O TEXTO: o TCC 15 (.pdf e .docx) e a fonte que o gera
+├── experimento/         O EXPERIMENTO, CONGELADO: o artefato, o laboratório e os dados de cada camada (seção 4)
+├── sistema/             A LASTREA EM USO: a API, o chat do usuário, o painel do administrador
+├── ferramentas/         as ferramentas que só leem o experimento: a linhagem, o explorador, o Neo4j, a GPU
+├── estudo/              os cadernos que refazem as contas do texto e as equações para o caderno
+├── testes/              todas as conferências: python testes/verificar.py
+├── docs/                o diário do projeto, as notas do texto e onde estamos
+└── historico/           as versões anteriores do texto e do código (nada foi apagado)
 ```
 
-Quatro regras dão forma ao repositório:
+| Pasta | O que é | Você roda alguma coisa aqui? | Explicação de cada arquivo |
+|---|---|---|---|
+| `tcc/` | o documento entregue e a fonte dele | `python build.py`, na `tcc/fonte`, para gerar o texto de novo | `tcc/LEIA-ME.md` |
+| `experimento/` | o código e os dados que produziram os resultados do TCC; congelado na tag `protocolo-congelado` | não: só se lê (o `verificar` roda o autoteste dele) | a seção 4 deste arquivo |
+| `sistema/` | a base servida a quem vai usá-la: o chat (Open WebUI), a API e o painel | `python -m sistema.iniciar` | `sistema/LEIA-ME.md` e `sistema/chat/LEIA-ME.md` |
+| `ferramentas/` | a linhagem do experimento (de onde veio cada número) e o que a lê | o explorador e a conferência do gabarito, se quiser | `ferramentas/LEIA-ME.md` |
+| `estudo/` | 7 cadernos (`.ipynb`) e o `EQUACOES.md` | os cadernos, no VS Code | `estudo/LEIA-ME.md` |
+| `testes/` | as conferências de tudo, do congelamento ao painel | `python testes/verificar.py` | `testes/LEIA-ME.md` |
+| `docs/` | o diário (doc 11), as notas do texto (doc 12), onde estamos (doc 13) e o Guia do TCC de 13/10 | não | `docs/LEIA-ME.md` |
+| `historico/` | o que não se usa mais: as versões 12, 13 e 14 do texto, o código antigo, os planos | não | `historico/LEIA-ME.md` |
 
-1. **Um sentido só.** Cada parte lê a de cima e nunca escreve nela. O `test_extras.py` e o `test_plataforma.py`
-   conferem, byte a byte, que a pasta `dados` não mudou.
-2. **Separação dentro do experimento.** A base (`base.py`) não lê o gabarito, e o laboratório (`avaliar.py`) não chama
-   o LLM. O único valor que passa do laboratório para a base é o τ.
-3. **Congelamento.** O `codigo-base` não muda desde a tag `protocolo-congelado`. Tudo o que veio depois (linhagem,
-   scripts, Neo4j, GPU, cadernos, plataforma) mora fora dele, para não haver dúvida sobre qual código produziu os
-   resultados.
-4. **Cada parte se testa sozinha, sem o Ollama** (seção 4).
+Ficam fora do Git, e por isso não aparecem no GitHub: os segredos (`sistema/.env` e `sistema/chat/.env`), o registro
+das consultas (`sistema/dados/`, com e-mails e perguntas), a saída do build do texto e o ambiente do chat (em
+`%LOCALAPPDATA%\tcc-open-webui`, fora do repositório).
+
+## 2. Como tudo se conecta
+
+O dado anda num sentido só, de cima para baixo. Cada parte lê a de cima e nunca escreve nela:
+
+```
+ 4 sites públicos (Receita, FGC, Tesouro Direto, B3), salvos em 11/10/2026
+        │
+        ▼
+ experimento/  ── O EXPERIMENTO (congelado) ───────────────────────────────────────────────────────────
+   base.py        o artefato: landing → bronze → silver → gold → serving (busca, modelo, controles)
+   avaliar.py     o laboratório: gabarito → divisão → τ na validação → resultado no teste
+   dados/         o que cada etapa gravou: landing/ bronze/ silver/ gold/ laboratorio/
+        │                                   │                                    │
+        │ os números do teste               │ a gold (só leitura)                │ tudo (só leitura)
+        ▼                                   ▼                                    ▼
+ tcc/  O TEXTO                     sistema/  A LASTREA EM USO              ferramentas/linhagem/
+   conteudo.txt → build.py →         chat (Open WebUI, porta 3000)            exportar_linhagem.py → linhagem.json
+   TCC_15.docx e .pdf                  → API (porta 8000) → resposta/              │
+   os números vêm de                   → busca → modelo → controles               ├──► estudo/ (os cadernos)
+   resultados_teste.json             painel do administrador (/admin) ◄───────────┼──► o painel: a base e o experimento
+                                       grava só em sistema/dados/                 └──► ferramentas/neo4j (o grafo)
+
+ testes/  confere tudo isso, do congelamento ao painel: python testes/verificar.py → "tudo ok"
+```
+
+E cada seção do TCC tem o seu lugar no código, nos dados, nos cadernos e no painel:
+
+| Seção do TCC | O que ela diz | No código | Nos dados | Para estudar | No painel |
+|---|---|---|---|---|---|
+| Resumo, 1 e 1.1 | o problema, a pergunta, os objetivos e as hipóteses | — | — | `estudo/01` | — |
+| 2.1 Alucinação | gulosa e amostras; alucinação e abstenção | `experimento/base.py` (`montar_chamada`) | — | `estudo/01` e `02` | Fluxo › 5 |
+| 2.2 RAG e busca híbrida (Equação 1) | BM25, busca densa e a fusão RRF | `base.py` (`Indice`: `bm25`, `densa`, `buscar`; `rrf`); `sistema/busca/` | `gold/` (índice e vetores), `bronze/buscas.jsonl` | `estudo/02`; `EQUACOES.md` §1 | Fluxo › 3; Passo a passo › BM25, densa, RRF |
+| 2.3 Consistência e entropia (Equações 2 a 4) | a entropia de Shannon, a semântica e o escore s(x) | `base.py` (`consistencia`, `entropia_semantica`); `sistema/controles/consistencia.py` | `bronze/respostas.jsonl` | `estudo/03`; `EQUACOES.md` §2 | Fluxo › 7; Passo a passo › C1 |
+| 2.4 Engenharia e qualidade de dados | medalhão, SHA-256, quarentena, reconciliação, integridade | `base.py` (`ingerir`, `construir_silver`, `publicar_gold`); `sistema/camadas.py` | `landing/`, `bronze/`, `silver/`, `gold/` | `estudo/04` | Linhagem dos arquivos; Fontes e unidades |
+| 2.5 Métricas (Equações 5 e 6) | P, R, F1, risco, AURC, G e *bootstrap* | `experimento/avaliar.py` e `selecao.py` | `laboratorio/resultados_teste.json` | `estudo/05`; `EQUACOES.md` §3 e §4 | Perguntas e resultado |
+| 3.1 Corpus e gabarito | as 4 fontes, as 106 perguntas, a conferência dupla, a divisão | `base.py bronze`, `experimento/conferir.py`, `avaliar.py dividir` | `landing/`, `laboratorio/perguntas.jsonl` e `divisao.json` | `estudo/01` e `04` | Fontes e unidades; Conferências |
+| 3.2 Implementação (Figura 1) | as cinco camadas, o modelo, a validação V1 a V3 e a decisão | `base.py`; `sistema/resposta/responder.py` (as mesmas funções) | `gold/`, `bronze/respostas.jsonl` | `estudo/02` a `04` | Fluxo de uma pergunta (todas as caixas) |
+| 3.3 Ambiente e reprodutibilidade | só CPU, a Lei de Amdahl, a soma não associativa | `experimento/tempos.py`; `ferramentas/gpu/` | os tempos em `bronze/respostas.jsonl` | `estudo/07` (fila M/M/1); `EQUACOES.md` §6 | — |
+| 3.4 Desenho experimental | as 5 configurações, o τ, H1 e H2 | `avaliar.py` (`calibrar`, `avaliar`), `selecao.py` | `laboratorio/tau.json` | `estudo/05` e `06` | Perguntas e resultado |
+| 4.1 Piloto (Tabela 1, Figura 2a) | 20 perguntas: os controles ainda não ajudam | `avaliar.py`, `experimento/grafico.py` | `laboratorio/resultados_piloto.json` | `estudo/05` | — |
+| 4.2 Avaliação confirmatória (Tabela 1, Figura 2b) | risco 0,45 → 0,38; H1 rejeitada; G = 0,05 | `avaliar.py`, `selecao.py`, `grafico.py` | `laboratorio/resultados_teste.json` | `estudo/05`; `EQUACOES.md` §4 e §5 | Perguntas e resultado |
+| 4.3 Discussão | o erro sistemático, a tipologia dos 24 erros, os limites das regras | `ferramentas/linhagem/` (a tipologia); `sistema/controles/papel.py` (o passo seguinte) | `ferramentas/linhagem/linhagem.json` | `estudo/07` (TDD e Turing) | Passo a passo (p076, p104) |
+| 5 Considerações finais | a resposta à pergunta e a continuidade | `sistema/` (a Lastrea em uso) | — | `estudo/06` (o tamanho de um teste novo) | o painel inteiro |
+
+**O caminho de uma pergunta**, do chat à resposta: o chat manda a pergunta à API; a busca híbrida devolve 20
+unidades; as 5 primeiras e as vizinhas viram o contexto; o modelo responde (a gulosa, com temperatura 0); a validação
+confere o formato, a citação e o valor no trecho; se ela aprovou, 5 amostras medem a consistência; se tudo passou, o
+usuário recebe o valor com a fonte, e senão "Não encontrei". O desenho, com os números de verdade de cada caixa, está
+no painel (parte 2, "Fluxo de uma pergunta"); o mesmo desenho, para imprimir: `ferramentas/fluxograma/fluxograma.html`.
+
+## 3. As regras do repositório
+
+1. **Um sentido só.** Cada parte lê a de cima e nunca escreve nela. Os testes conferem, byte a byte, que a pasta
+   `experimento/dados` não mudou.
+2. **Congelamento.** A pasta `experimento` não muda desde a tag `protocolo-congelado` (15/10/2026, antes do teste).
+   Tudo o que veio depois (a linhagem, o sistema, o painel, os cadernos) mora fora dela, para não haver dúvida sobre
+   qual código produziu os resultados. O nível 0 do `verificar` confere o SHA-256 de cada arquivo dela.
+3. **Os números do texto** vêm de `experimento/dados/laboratorio/resultados_teste.json` (o teste) e do doc 12 (o
+   piloto). Os cadernos de `estudo/` refazem as contas e param se algum número divergir.
+4. **Separação dentro do experimento.** A base (`base.py`) não lê o gabarito, e o laboratório (`avaliar.py`) não chama
+   o modelo. O único valor que passa do laboratório para a base é o τ.
+5. **Cada parte se testa sozinha, sem o Ollama:** `python testes/verificar.py`, em cerca de 1 minuto.
 
 São as ideias da arquitetura medalhão aplicadas ao repositório inteiro: camadas lidas num sentido só, verificação em
 cada passagem e o original preservado.
 
-## 3. As etapas, na ordem em que rodaram
+## 4. A pasta experimento (congelada)
 
-| # | Etapa | Comando (na pasta indicada) | Grava |
+Ela se chamava `codigo-base` até 22/10/2026; só o nome da pasta mudou, e os bytes de cada arquivo são os da tag. Por
+isso nenhum arquivo foi acrescentado a ela (nem um LEIA-ME), e o `README.md` de dentro, congelado, ainda diz
+`codigo-base`. O que é cada arquivo:
+
+| Arquivo | O que é | Quem chama | Rodar? |
 |---|---|---|---|
-| 0 | autoteste, antes de tudo | `codigo-base> python test_base.py` | nada |
-| 1 | ingerir as 4 fontes | `codigo-base> python base.py bronze ...`, uma vez por fonte (os 4 comandos estão no README do `codigo-base`) | `dados\bronze\manifesto.jsonl` e `paginas.jsonl` |
-| 2 | unidades de conhecimento | `python base.py silver` | `dados\silver\unidades.jsonl` (112) |
-| 3 | quarentena e índices | `python base.py gold` | `dados\gold\` (110 publicadas, 2 retidas, embeddings, índice) |
-| 4 | gabarito | o Claude propôs; você conferiu (a mesa de 14/10, hoje `extras\conferir_gabarito.py`); `python conferir.py gabarito` conferiu nos originais | `dados\laboratorio\perguntas.jsonl` (106) |
-| 5 | sorteio validação/teste | `python avaliar.py dividir` | `divisao.json` (32 + 74, com o hash do teste) |
-| 6 | piloto | `python base.py responder --limite 20` e `python avaliar.py avaliar --conjunto piloto --tau 0.6` | `bronze\buscas.jsonl` e `respostas.jsonl` |
-| 7 | rodada completa | `python base.py responder` (3,4 h) | as respostas de todas as 742 chamadas |
-| 8 | calibrar τ | `python avaliar.py calibrar` (olha só a validação) | `laboratorio\tau.json` (τ = 0,4) |
-| 9 | congelar | `git tag protocolo-congelado` | — |
-| 10 | avaliar o teste, uma vez | `python avaliar.py avaliar --conjunto teste --tau 0.4` | `laboratorio\resultados_teste.json` |
-| 11 | tempos | `python tempos.py` | — |
-| 12 | linhagem | `extras> python exportar_linhagem.py` | `extras\linhagem.json` |
-| 13 | texto | `tcc14-fonte> python build.py` (o passo a passo está no LEIA-ME de lá) | `TCC_14_*.docx` |
+| `base.py` | o artefato inteiro, por camada: ingestão (landing e bronze), unidades (silver), quarentena e índice (gold), busca, resposta e controles | o sistema (`sistema/congelado.py`), as ferramentas e os testes importam as funções dele | não: as etapas já rodaram; rodar `responder` de novo refaria o experimento |
+| `avaliar.py` | o laboratório: julgar contra o gabarito, métricas, *bootstrap*, dividir, calibrar o τ, avaliar o teste | o modo reprodução do sistema e os testes | não |
+| `selecao.py` | as contas da predição seletiva: AURC, *G* e o teste de permutação | `avaliar.py` | não |
+| `conferir.py` | a conferência **automática** do gabarito, direto nos originais da landing | rodou em 15/10 | não |
+| `grafico.py` | a Figura 2 (risco e cobertura) | rodou em 15/10; o texto usa `tcc/fonte/fig/figura2.py` | não |
+| `tempos.py` | os tempos da rodada e a Lei de Amdahl (seção 3.3) | o doc 12, nota 1 | pode: só lê e imprime |
+| `test_base.py` | o autoteste do artefato, com um LLM falso que planta alucinações conhecidas | o `verificar` (nível 1) | pelo `verificar` |
+| `README.md` | os comandos de 11 a 15/10, com o nome antigo da pasta | — | não |
+| `requirements.txt` | as bibliotecas do experimento em 15/10 (o `requirements.txt` da raiz já as tem) | — | não |
+| `dados/landing/` | os 4 arquivos como vieram dos sites | a bronze | — |
+| `dados/bronze/` | o manifesto (com o SHA-256), o texto bruto, e toda busca e resposta do modelo | a silver, o laboratório, a linhagem | — |
+| `dados/silver/` | as 112 unidades de conhecimento | a gold | — |
+| `dados/gold/` | as 110 publicadas, as 2 da quarentena, os vetores e a identidade do índice | o sistema (a busca) | — |
+| `dados/laboratorio/` | o gabarito, a divisão, o τ e os resultados do piloto e do teste | o texto, os cadernos, a linhagem | — |
 
-A mesma linhagem, com os arquivos reais, o que cada um lê e o comando que o gravou: `extras> python explorar.py etapas`.
+**Dois nomes parecidos:** o `experimento/conferir.py` é a conferência **automática** do gabarito nos originais; o
+`ferramentas/linhagem/conferir_gabarito.py` é a conferência **humana**, pergunta por pergunta. E `laboratorio` (os
+dados da avaliação, congelados) não é `testes` (as conferências do código, que rodam a cada mudança).
 
-**Nomes no texto e no código.** Desde a revisão de 17/10, o texto chama cada configuração pelo que ela usa. O
-`codigo-base` (congelado), seus resultados e os cadernos de `estudo\` mantêm os códigos do experimento:
+**Nomes no texto e no código.** Desde 17/10, o texto chama cada configuração pelo que ela usa; o código congelado, os
+resultados e os cadernos mantêm os códigos do experimento:
 
 | No texto | No código | O que usa |
 |---|---|---|
@@ -99,97 +154,43 @@ A mesma linhagem, com os arquivos reais, o que cada um lê e o comando que o gra
 | RAG+C | A1 | + consistência: ao menos τ·5 das 5 amostras repetem o valor da gulosa |
 | RAG+C+V | A3 | os dois controles: o artefato |
 
-## 4. Os testes: o congelamento e quatro níveis
+## 5. As etapas, na ordem em que rodaram
 
-| Nível | Arquivo | O que confere | Precisa de |
+| # | Etapa | Comando (na pasta do experimento, que então se chamava `codigo-base`) | Gravou |
 |---|---|---|---|
-| 0. o congelamento | `extras\conferir_congelamento.py` | o SHA-256 de cada arquivo do `codigo-base` contra o `extras\congelamento.json`: os 31 da tag `protocolo-congelado` e os 3 do teste; um arquivo mudado, apagado ou novo faz falhar (seção 8) | nada além do Python |
-| 1. o artefato, com dublês | `codigo-base\test_base.py` | a normalização dos valores, cada camada e cada controle, com um LLM falso que planta alucinações conhecidas e um *embedder* falso | numpy |
-| 2. os dados reais | `extras\test_extras.py` | recalcula, com as funções congeladas, a BM25, a RRF, o contexto e a mensagem das 106 perguntas e compara com o gravado; as contas do teste e a tipologia dos erros; os dois scripts de terminal; a carga do Neo4j e as 16 consultas; a medição da GPU, simulada; e que a pasta `dados` não mudou | numpy; o Neo4j é opcional |
-| 3. as contas do texto | `estudo\0*.py` | refazem, a partir da linhagem, BM25, RRF, entropias, risco, revocação, AURC, *G*, permutação, *bootstrap* e a calibração do τ, e param se algum número divergir do oficial | numpy; matplotlib é opcional |
-| 4. a plataforma | `plataforma\testes\test_plataforma.py` e `test_papel.py` | as 106 perguntas pelo pipeline da demonstração, com as respostas gravadas: o mesmo contexto, a mesma mensagem e a mesma decisão do experimento nas quatro combinações de controles; a chave da API; a API (resposta com fonte, "não encontrei" sem o valor barrado, streaming) e o painel do administrador; e o controle experimental do papel do valor, com os erros reais do TCC (escrito antes do controle, TDD) | numpy; fastapi e httpx para a parte da API |
+| 0 | autoteste, antes de tudo | `python test_base.py` | nada |
+| 1 | ingerir as 4 fontes | `python base.py bronze ...`, uma vez por fonte | `bronze/manifesto.jsonl` e `paginas.jsonl` |
+| 2 | unidades de conhecimento | `python base.py silver` | `silver/unidades.jsonl` (112) |
+| 3 | quarentena e índices | `python base.py gold` | `gold/` (110 publicadas, 2 retidas, embeddings, índice) |
+| 4 | gabarito | o Claude propôs; o Daniel conferiu; `python conferir.py gabarito` conferiu nos originais | `laboratorio/perguntas.jsonl` (106) |
+| 5 | sorteio validação/teste | `python avaliar.py dividir` | `divisao.json` (32 + 74, com o hash do teste) |
+| 6 | piloto | `python base.py responder --limite 20` e `python avaliar.py avaliar --conjunto piloto --tau 0.6` | `bronze/buscas.jsonl` e `respostas.jsonl` |
+| 7 | rodada completa | `python base.py responder` (3,4 h) | as respostas de todas as 742 chamadas |
+| 8 | calibrar o τ | `python avaliar.py calibrar` (olha só a validação) | `laboratorio/tau.json` (τ = 0,4) |
+| 9 | congelar | `git tag protocolo-congelado` | — |
+| 10 | avaliar o teste, uma vez | `python avaliar.py avaliar --conjunto teste --tau 0.4` | `laboratorio/resultados_teste.json` |
+| 11 | tempos | `python tempos.py` | — |
+| 12 | linhagem | `python ferramentas/linhagem/exportar_linhagem.py` | `ferramentas/linhagem/linhagem.json` |
+| 13 | texto | `python build.py`, na `tcc/fonte` | `tcc/TCC_15.docx` |
 
-`python verificar.py`, nesta pasta, roda os cinco em ordem, em cerca de 1 minuto, e para na primeira falha. Com
-`--neo4j-senha SENHA`, o nível 2 confere também as consultas no Neo4j Desktop (com a instância iniciada).
+## 6. O repositório
 
-O texto tem as suas checagens em `tcc14-fonte`: `medir.py` (as 15 páginas, pelo LibreOffice) e `conferir_citacoes.py`
-(toda citação tem referência, e toda referência é citada).
+O Git deste projeto é o **github.com/Martonidaz/Lastrea** (privado, ramo `main`). Ele começa do estado da pasta TCC em
+18/10/2026. A história anterior, com o congelamento do protocolo, continua no repositório Faculdade, onde o TCC morou
+até essa data: a tag `protocolo-congelado` aponta para o commit `d14863c` de lá (15/10, 23:15).
 
-**Dois nomes parecidos:** o `codigo-base\conferir.py` é a conferência **automática** do gabarito nos originais; o
-`extras\conferir_gabarito.py` é a conferência **humana**, pergunta por pergunta.
-
-## 5. O base.py por dentro
-
-É um arquivo só, mas dividido por camada. As linhas não mudam, porque o arquivo está congelado.
-
-| Linhas | Parte | O que faz | Funções principais |
-|---|---|---|---|
-| 1–74 | utilidades | ler e gravar JSONL, SHA-256, normalizar texto | `ler_jsonl`, `sha256_arquivo`, `normalizar` |
-| 75–165 | Landing + Bronze | guarda o arquivo como veio, o manifesto e o texto bruto | `ingerir`, `ler_paginas` |
-| 166–452 | Silver | um conector por formato; todos gravam a mesma unidade | `unidades_pdf_qa`, `unidades_pdf_artigos`, `unidades_html`, `partir`, `construir_silver` |
-| 453–554 | Gold | quarentena, *embeddings* (só CPU) e publicação | `motivo_quarentena`, `montar_embedder`, `publicar_gold` |
-| 555–650 | Serving 1: busca | BM25, densa, RRF e as unidades vizinhas | `Indice` (`bm25`, `densa`, `buscar`, `expandir`), `rrf` |
-| 651–837 | Serving 2: resposta | a instrução, a chamada ao Ollama, a gulosa e as amostras | `mensagem`, `montar_chamada`, `responder`, `reproduzir` |
-| 838–988 | Controles | valores normalizados, C1, C2 (V1 a V3) e a decisão | `valores`, `consistencia`, `entropia_semantica`, `validar`, `decidir` |
-| 989–1099 | linha de comando | as etapas `bronze`, `silver`, `gold`, `perguntar`, `responder` e `reproduzir` | `main` |
-
-Os outros arquivos do `codigo-base`: `avaliar.py` (julgar, métricas, *bootstrap*, dividir, calibrar, avaliar),
-`selecao.py` (AURC, *G* e permutação), `grafico.py` (a Figura 2), `tempos.py` (os tempos e a Lei de Amdahl) e
-`conferir.py` (a conferência automática).
-
-## 6. docs\ e arquivo\
-
-| Em `docs\` | O que é |
-|---|---|
-| `11_PIVO_BASE_DE_CONHECIMENTO.md` | o diário do projeto desde o pivô de 11/10: decisões, andamento e pendências |
-| `12_NOTAS_PARA_O_TEXTO_FINAL.md` | as notas que sustentam o texto (CPU, reprodutibilidade, p074 e outras) |
-| `glossaário_referencia.md` | as definições, com fonte, usadas no glossário |
-| `Guia do TCC.pdf` | o guia do TCC |
-| `Comandos\` | as suas anotações de comandos |
-
-| Em `arquivo\` | O que foi |
-|---|---|
-| `codigo-grafo\` | o artefato das versões 12 e 13: o grafo de remissões normativas |
-| `codigo-referencia\` | o código de referência das versões até a 11 |
-| `tcc12-fonte\`, `tcc13-fonte\`, `TCC_12_*`, `TCC_13_*` | as versões 12 e 13 do texto |
-| `07_...` a `10_...`, `guia-execucao-pratica.md`, `revisao-artigo-tcc.md` | planos, guias e revisões das versões anteriores |
-| `explorador-html\` | o explorador em página (16/10), trocado pelo `extras\explorar.py` |
-
-## 7. Comandos de todo dia
-
-```powershell
-C:\venvs\tcc\Scripts\Activate.ps1
-cd "...\TCC"
-python verificar.py                              # tudo de pé?
-cd extras
-python explorar.py pergunta p104                 # o caminho completo de uma pergunta
-python conferir_gabarito.py --conferente daniel  # a conferência humana do gabarito
-cd ..
-python -m plataforma.servico                     # a API da Lastrea (o chat: plataforma\interface_usuario)
-python -m plataforma.servico --reproducao        # ou, sem o Ollama, com as respostas gravadas
-# com a API no ar: o painel do administrador em http://127.0.0.1:8000/admin (com a chave da API)
-```
-
-## 8. O repositório
-
-O Git deste projeto é o **github.com/Martonidaz/Lastrea** (privado, ramo `main`). Ele começa do estado da pasta
-TCC em 18/10/2026. A história anterior, com o congelamento do protocolo, continua no repositório Faculdade, onde
-o TCC morou até essa data: a tag `protocolo-congelado` aponta para o commit `d14863c` de lá (15/10, 23:15).
-
-**A tag fica só no disco (e no OneDrive).** O GitHub recusa o histórico dela, que tem três `.zip` de outra
-disciplina acima de 100 MB, e tirá-los de lá mudaria o hash `d14863c`, que os documentos de 15/10 citam. Por isso a
-prova do congelamento mora também aqui: em 19/10, cada arquivo do `codigo-base` na tag foi comparado com o deste
+**A tag fica só no disco (e no OneDrive).** O GitHub recusa o histórico dela, que tem três `.zip` de outra disciplina
+acima de 100 MB, e tirá-los de lá mudaria o hash `d14863c`, que os documentos de 15/10 citam. Por isso a prova do
+congelamento mora também aqui: em 19/10, cada arquivo da pasta do experimento na tag foi comparado com o deste
 repositório pelo hash do Git, e os 31 batem (15 depois de trocar CRLF por LF, porque o Git do Windows guardou no
-Faculdade os arquivos de texto com LF). Os 3 que não estão na tag são os do teste, gerados depois dela. O
-resultado, com o SHA-256 de cada arquivo, está em `extras\congelamento.json`, e o nível 0 do `verificar.py` o
-confere a cada rodada. Para refazer a comparação com a própria tag:
-`python extras\conferir_congelamento.py --faculdade "<a pasta do repositório Faculdade>"`.
+Faculdade os arquivos de texto com LF). Os 3 que não estão na tag são os do teste, gerados depois dela. O resultado,
+com o SHA-256 de cada arquivo, está em `testes/congelamento.json`, e o nível 0 do `verificar` o confere a cada rodada.
+Para refazer a comparação com a própria tag:
+`python testes/conferir_congelamento.py --faculdade "<a pasta do repositório Faculdade>"`.
 
-**Quem escreve no repositório.** O Daniel e o Claude Code, nesta pasta; o chat do Claude, pelo GitHub. Por isso: `git pull` antes de mexer e
-`git push` depois, com `python verificar.py` em "tudo ok" antes de cada push.
+**Quem escreve no repositório:** o Daniel e o Claude Code, na pasta oficial (`C:\Users\zakin\OneDrive\Documentos\GitHub\Lastrea`);
+o chat do Claude, pelo GitHub. Por isso: `git pull` antes de mexer e `git push` depois, com `python testes/verificar.py`
+em "tudo ok" antes de cada push.
 
-Ficam fora do Git (`.gitignore`): os segredos (`.env`), o registro de consultas (`plataforma\dados\`, que tem
-e-mails e perguntas), os pacotes para instalar sem internet (`plataforma\pacotes\`, baixáveis de novo) e os
-caches do Python. O `.gitattributes` desliga a conversão de fim de linha: cada arquivo vai para o Git byte a
-byte, como está nesta pasta: o manifesto da bronze guarda o SHA-256 de cada original, e um fim de linha
-trocado mudaria o hash.
+O `.gitattributes` desliga a conversão de fim de linha: cada arquivo vai para o Git byte a byte, como está na pasta,
+porque o manifesto da bronze guarda o SHA-256 de cada original, e um fim de linha trocado mudaria o hash.

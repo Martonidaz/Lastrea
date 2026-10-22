@@ -4,7 +4,7 @@
   python ferramentas\\neo4j\\carregar.py --senha SUA_SENHA                 bolt://localhost:7687, usuário neo4j, banco neo4j
   python ferramentas\\neo4j\\carregar.py --senha SUA_SENHA --limpar        apaga antes os nós deste modelo (recarga do zero)
 
-O modelo (detalhes no LEIA-ME):
+O modelo (detalhes no ferramentas\\LEIA-ME.md, seção 5):
 
   (:Camada)<-[:NA_CAMADA]-(:Arquivo)-[:ALIMENTA {etapa, comando}]->(:Arquivo)        linhagem dos arquivos
   (:Fonte)-[:VEIO_DE]->(:Arquivo {id: 'landing'})

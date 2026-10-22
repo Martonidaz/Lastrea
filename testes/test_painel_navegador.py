@@ -31,7 +31,9 @@ from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[1]
 try:
-    from playwright.sync_api import sync_playwright
+    # Para esperar, só `expect` e seletores, nunca wait_for_function("..."): ele avalia o texto com eval a cada
+    # tentativa, e a CSP do painel (sem 'unsafe-eval') o barra, como barraria um script injetado.
+    from playwright.sync_api import expect, sync_playwright
 except ImportError:
     print("navegador: pulada (sem o Playwright: pip install playwright e python -m playwright install chromium)")
     print("tudo ok")
@@ -116,7 +118,7 @@ with sync_playwright() as pw:
     p.fill("#email", "admin@exemplo.com")
     p.fill("#senha", "errada")
     p.click("#form-conta button")
-    p.wait_for_function("document.querySelector('#erro-entrada').textContent.includes('errados')")
+    expect(p.locator("#erro-entrada")).to_contain_text("errados")
     p.fill("#senha", "senha-do-teste")
     p.click("#form-conta button")
     p.wait_for_selector("#app:not([hidden])")
@@ -124,7 +126,7 @@ with sync_playwright() as pw:
 
     # 2. a visão geral
     p.click("button[data-parte=visao]")
-    p.wait_for_function("document.querySelectorAll('#componentes .componente').length === 5")
+    expect(p.locator("#componentes .componente")).to_have_count(5)
     assert "6" in p.inner_text("#numeros-visao") and p.locator("#grafico-dias svg path.s1").count() >= 1
     assert "V3" in p.inner_text("#motivos") and p.locator("#tempos tbody tr").count() == 3
     assert "chat fora do ar" in p.inner_text("#saude") and "respostas gravadas" in p.inner_text("#saude")
@@ -212,7 +214,7 @@ with sync_playwright() as pw:
     p.goto(f"{BASE}/admin#entrada={LINK}")
     p.wait_for_selector("#app:not([hidden])")
     assert "entrada=" not in p.url
-    p.wait_for_function("document.querySelectorAll('#componentes .componente').length === 5")
+    expect(p.locator("#componentes .componente")).to_have_count(5)
     largura = p.evaluate("document.documentElement.scrollWidth")
     assert largura <= 390, f"a página rola de lado no celular ({largura} px)"
     if TELAS:

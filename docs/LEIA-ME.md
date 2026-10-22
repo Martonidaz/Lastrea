@@ -1,0 +1,23 @@
+# docs: o diário, as notas do texto e onde estamos
+
+Os documentos de trabalho do TCC: o que foi decidido, por quê, e o que falta. Não são o TCC (ele está em `tcc/`) nem
+a documentação do código (cada pasta tem o seu `LEIA-ME.md`). Os mesmos documentos estão no Projeto do Claude
+("TCC de Engenharia de Computação"), em `claude/`; quando um muda aqui, a cópia de lá é atualizada também.
+
+| Documento | O que é | Quando ler | Quem escreve |
+|---|---|---|---|
+| `13_ONDE_ESTAMOS.md` | **o ponto de partida**: o TCC em um parágrafo, os números que você precisa saber, o que está pronto, o que falta (e de quem), como revisar o texto, o roteiro de estudo e as perguntas prováveis da banca | antes de revisar o texto e de estudar para a defesa | o chat do Claude, a cada etapa |
+| `11_PIVO_BASE_DE_CONHECIMENTO.md` | **o diário do projeto**: as decisões (no alto, com as pendências numeradas) e um "Andamento de \<data\>" para cada dia de trabalho, com o que mudou e os resultados; no fim, a proposta original de 11/10 (a base de conhecimento no estilo da Cerebras) | para saber por que algo é como é, ou o que aconteceu num dia | o chat do Claude e o Claude Code, ao terminar cada tarefa |
+| `12_NOTAS_PARA_O_TEXTO_FINAL.md` | **as notas do texto**: cada nota diz em que seção do TCC entra, o que afirmar, a evidência (a medição ou o arquivo) e a referência; inclui os números do piloto (que o texto usa) e os achados da linhagem | ao mexer no texto: os números do piloto vêm daqui | o chat do Claude |
+| `Guia do TCC.pdf` | o guia de 13/10, de antes do experimento: o TCC em uma página, a arquitetura, uma pergunta do começo ao fim, por que cada ferramenta e as 8 etapas do plano | para uma explicação curta e visual do começo do projeto; o plano dele já foi cumprido | — (é um retrato de 13/10) |
+
+**Os nomes antigos nos documentos.** O diário registra cada dia como ele foi, com os nomes daquele dia. Até 22/10/2026
+a pasta do experimento se chamava `codigo-base`, a do sistema `plataforma`, a das ferramentas `extras`, a do texto
+`tcc14-fonte`, e o histórico `arquivo`. A tabela de nomes antigos e novos, com os comandos, está no
+`COMO_EXECUTAR.md`, seção 10.
+
+**De onde vêm os números do texto:** os do teste, de `experimento/dados/laboratorio/resultados_teste.json`; os do
+piloto, do doc 12 (nota 4). Os cadernos de `estudo/` refazem as contas e conferem os dois.
+
+**Os documentos 01 a 10** (a auditoria, o escopo, os planos e as versões 11 a 13 do texto, de antes da base de
+conhecimento) estão no Projeto do Claude; os de 07 a 10 têm cópia em `historico/documentos/`.

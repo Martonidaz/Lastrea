@@ -11,6 +11,8 @@ pacotes/
 __pycache__/
 *.pyc
 .ipynb_checkpoints/
+# os gráficos que os cadernos gravam quando rodam fora do Jupyter (testes/rodar_caderno.py)
+fig_*.png
 .venv/
 ~$*
 Thumbs.db
