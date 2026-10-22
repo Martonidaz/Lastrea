@@ -1,4 +1,4 @@
-# Glossário do TCC 14 (gerado por glossario_fonte.py; edite lá, não aqui).
+# Glossário do TCC 15 (gerado por glossario_fonte.py; edite lá, não aqui).
 
 @secao-nova-pagina
 GLOSSÁRIO

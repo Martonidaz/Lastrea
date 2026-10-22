@@ -1,26 +1,48 @@
-# tcc14-fonte: como regenerar o TCC 14
+# tcc/fonte: o que gera o TCC
 
-O texto fica em `conteudo.txt` (marcação na 1ª linha do arquivo). O `build.py` monta o .docx sobre o modelo do TCC 11 (`modelo/`), com a mesma formatação.
+O texto inteiro mora num arquivo de texto, o `conteudo.txt`. O `build.py` o transforma no `.docx`, copiando a
+formatação do TCC 11 (o modelo que a faculdade aceitou), e o `medir.py` gera o PDF e confere as 15 páginas. Por isso
+**nunca se edita o `.docx` à mão**: a próxima geração apagaria a mudança. Rode tudo **nesta pasta** (`cd tcc\fonte`),
+com o ambiente do TCC ativo.
+
+| Arquivo ou pasta | O que é | Rodar? |
+|---|---|---|
+| `conteudo.txt` | **o texto do TCC**, do título às referências, numa marcação simples (descrita na 1ª linha: `**negrito**`, `*itálico*`, `~subscrito~`, `^sobrescrito^`; cada bloco começa com `@`, como `@p`, `@subsecao`, `@equacao`, `@figura`, `@tabela`, `@ref`) | é o único que se edita |
+| `build.py` | monta o `.docx`: lê o `conteudo.txt`, põe cada bloco no estilo do TCC 11, as equações e as figuras, e grava `build\TCC_15_artigo.docx` e a cópia `..\TCC_15.docx`. Com `--glossario`, acrescenta o glossário depois das referências | `python build.py` |
+| `medir.py` | gera o PDF pelo LibreOffice e mede quanto de cada página está ocupado; grava a cópia `..\TCC_15.pdf` e avisa se passar de 15 páginas | `python medir.py` (depois do build) |
+| `conferir_citacoes.py` | confere que toda citação do texto tem referência e toda referência é citada | `python conferir_citacoes.py` |
+| `glossario_fonte.py` | a lista dos 75 termos do glossário (edite os termos aqui) | `python glossario_fonte.py` regrava o `glossario.txt` |
+| `glossario.txt` | o glossário na marcação do `conteudo.txt`, gerado pelo script acima | não edite |
+| `equacoes.py` | gera as imagens das 6 equações (`eq\eq1.png` a `eq6.png`) com LaTeX, no padrão do TCC 11 | só se mudar uma equação; precisa do `pdflatex` e do `pdftoppm` |
+| `eq\` | as imagens das equações e o `equacoes.tex` com as seis | — |
+| `fig\figura1.py` e `fig\figura2.py` | geram a Figura 1 (a arquitetura) e a Figura 2 (risco e cobertura do piloto e do teste), em PNG e PDF | só se mudar uma figura |
+| `fig\` | as figuras prontas (`fig1.png`, `fig2.png` e os PDFs vetoriais) | — |
+| `modelo\TCC_11_artigo_completo.docx` | o TCC 11, de onde vêm a formatação, as margens e o cabeçalho | — |
+| `modelo11\` | o mesmo `.docx` desempacotado, criado pelo `build.py` na primeira vez (fora do Git) | — |
+| `build\` | a saída dos scripts (fora do Git); as cópias que valem ficam em `tcc\` | — |
+
+## O ciclo de uma correção
 
 ```powershell
-python fig\figura1.py          # Figura 1 (arquitetura) -> fig\fig1.png e fig1.pdf
-python fig\figura2.py          # Figura 2 (risco x cobertura do piloto) -> fig\fig2.png e fig2.pdf
-python equacoes.py             # equações 1 a 6 (precisa de LaTeX: pdflatex e pdftoppm)
-python build.py                # -> build\TCC_14_artigo.docx
-python medir.py                # PDF pelo LibreOffice + quanto cada página ocupa (limite: 15)
-python conferir_citacoes.py    # toda citação tem referência, e toda referência é citada
-python glossario_fonte.py      # glossario.txt: os 75 termos, em ordem alfabética (edite os termos neste .py)
-python build.py --glossario    # -> build\TCC_14_com_glossario.docx: o TCC com o GLOSSÁRIO depois das referências
+cd tcc\fonte
+# 1. edite o conteudo.txt (no VS Code, por exemplo)
+python build.py                 # 2. o .docx
+python medir.py                 # 3. o PDF e as páginas: tem de dar 15
+python conferir_citacoes.py     # 4. citações = referências
+cd ..\..
+python testes\verificar.py      # 5. o resto do repositório continua "tudo ok"
 ```
 
-O glossário é elemento pós-textual (NBR 14724). Se o orientador disser que ele não entra nas 15 páginas, imprima o `TCC_14_com_glossario`; se entrar, imprima o TCC de 15 páginas e o glossário (páginas 16 a 19 do outro arquivo) como material de apoio. As citações do glossário usam só obras que já estão nas referências.
+Se o `medir.py` disser que passou de 15 páginas, o `p1: 98% | p2: 100% | ...` mostra onde cada página termina.
+Um parágrafo que termina rente ao fim da linha ganha uma linha inteira com uma palavra a mais, e uma linha a mais
+numa página cheia pode empurrar um título ou uma figura para a página seguinte: foi o que aconteceu na versão 15
+(`tcc\LEIA-ME.md`, seção 1). O ajuste mais barato costuma ser trocar uma expressão longa por uma curta no mesmo
+parágrafo, ou reduzir a largura da Figura 2 (o 4º campo da linha `2 | Risco e cobertura`, hoje 13,5 cm).
 
-Situação (16/10): os valores do teste já estão no texto, tirados de `codigo-base\dados\laboratorio\resultados_teste.json` (gerado uma vez, depois da tag `protocolo-congelado`). A Figura 2 tem dois painéis, o piloto e o teste.
+**Os números do texto** vêm de `experimento\dados\laboratorio\resultados_teste.json` (o teste) e do doc 12, nota 4
+(o piloto); os cadernos de `estudo\` os refazem. **Os sinais matemáticos** no `conteudo.txt` têm espaço não separável
+em volta (para não quebrar a linha entre o número e o sinal): ao editar perto deles, copie um que já existe.
 
-Revisão de 17/10: as configurações passaram a se chamar LLM, RAG, RAG+V, RAG+C e RAG+C+V (B0, G0, G1, A1 e A3 no código; tabela no README da raiz, seção 3); a Tabela 1 mostra, por configuração, as entregues certas e erradas e as abstenções corretas e indevidas; τ, *s* e *G* são explicados onde aparecem; a referência da OpenAI ganhou a data (3 dez. 2024).
-
-Revisão de 18/10 (PO e computabilidade): na 4.2, a análise de sensibilidade do τ (minimizando o custo esperado, com a resposta errada valendo de 1 a 10 abstenções, o limiar seria o mesmo); na 4.3, por que regras não bastam em geral (Church, 1936; Turing, 1937: o problema da decisão é indecidível; Xu, Jain e Kankanhalli, 2024: a alucinação não pode ser eliminada) e daí as respostas curtas, de conferência decidível. Para caber, a Figura 1 passou a 15,2 cm, a Figura 2 a 13,5 cm, e algumas frases foram enxugadas (a revocação@5 de cada busca saiu da 4.2). Três termos novos no glossário: análise de sensibilidade, cálculo lambda e problema da decisão.
-
-Revisão de 19/10 (referências): a WANG et al. (2025) estava com os prenomes errados. Os autores são Rui Wang, Zhiyong Gao, Liuyang Zhang, Shuaibing Yue e Ziyi Gao (conferidos na prévia do ChinaXiv, 202411.00258, na página do primeiro autor na USTB e nos registros do periódico); as notas de 13/10 tinham só as iniciais, e os prenomes por extenso foram completados errado depois. As outras referências com prenome por extenso pouco conhecido foram conferidas também (Giebler et al., 2020; Alansari e Luqman, 2026; Cerebras, já em 16/10). Continuam 15 páginas, a última com 92%, e 43 citações para 43 referências.
-
-Antes de entregar: exporte o PDF pelo Word e confira as 15 páginas. No LibreOffice, a última ocupa 92% (sobra menos de 0,1 página); se o Word passar de 15, o `medir.py` mostra onde cada página termina, e o ajuste mais barato é a largura da Figura 2 (hoje 13,5 cm: o 4º campo da linha que começa com `2 | Risco e cobertura` no `conteudo.txt`). A referência da Cerebras foi conferida no post original em 16/10 (autores, data de 15/07/2026 e as 15 mil perguntas por dia).
+**O glossário** é elemento pós-textual (NBR 14724): as citações dele usam só obras que já estão nas referências. Se o
+orientador disser que ele não entra nas 15 páginas, a versão com glossário (`python build.py --glossario` e
+`python medir.py --glossario`) é a que se entrega; se entrar, ele vira material de apoio.

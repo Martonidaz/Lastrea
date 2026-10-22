@@ -1,4 +1,4 @@
-"""Figura 1 do TCC 14: a base de conhecimento em cinco camadas (Landing, Bronze, Silver, Gold, Serving),
+"""Figura 1 do TCC (desde a versão 14): a base de conhecimento em cinco camadas (Landing, Bronze, Silver, Gold, Serving),
 o LLM local com o controle de qualidade da resposta e o laboratório de avaliação. Tons de cinza (imprime bem em P&B), texto com desenho de Times
 (TeX Gyre Termes; símbolos em STIX), 15,8 cm de largura.
 Uso: python figura1.py  ->  fig1.png (600 dpi) e fig1.pdf (vetorial, para reedição).

@@ -1,6 +1,6 @@
 """Gera glossario.txt (elemento pós-textual da NBR 14724) em ordem alfabética, ignorando acentos e a
 marcação de itálico. Cada termo: definição curta, a seção ou equação do TCC em que aparece e, quando a
-definição vem de uma obra, a citação (só obras que já estão nas REFERÊNCIAS do TCC 14).
+definição vem de uma obra, a citação (só obras que já estão nas REFERÊNCIAS do TCC).
 Uso: python glossario_fonte.py  ->  glossario.txt;  python build.py --glossario  ->  TCC com glossário."""
 import unicodedata
 from pathlib import Path
@@ -92,7 +92,7 @@ def chave(termo: str) -> str:
 if __name__ == "__main__":
     nomes = [t for t, _ in TERMOS]
     assert len(nomes) == len(set(nomes)), "termo repetido"
-    linhas = ["# Glossário do TCC 14 (gerado por glossario_fonte.py; edite lá, não aqui).", "",
+    linhas = ["# Glossário do TCC 15 (gerado por glossario_fonte.py; edite lá, não aqui).", "",
               "@secao-nova-pagina", "GLOSSÁRIO", "",
               "@p", "Termos e siglas usados no trabalho, em ordem alfabética, com a seção ou a equação em que aparecem.", ""]
     for termo, definicao in sorted(TERMOS, key=lambda x: chave(x[0])):
