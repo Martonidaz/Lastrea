@@ -1,4 +1,4 @@
-"""Figura 2 do TCC 14: curva de risco e cobertura da consistência entre as respostas validadas,
+"""Figura 2 do TCC (desde a versão 14): curva de risco e cobertura da consistência entre as respostas validadas,
 (a) no piloto e (b) no teste. Mesmo cálculo do laboratório (selecao.curva_esperada: risco esperado sob
 desempate aleatório), no estilo das figuras do texto: tons de cinza, Times (TeX Gyre Termes), 15,8 cm.
 Uso: python figura2.py  ->  fig2.png (600 dpi) e fig2.pdf.

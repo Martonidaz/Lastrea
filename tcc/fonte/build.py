@@ -1,7 +1,9 @@
-"""Monta o TCC 14 (.docx) sobre o pacote do TCC 11, copiando a formatação de cada tipo de bloco.
+"""Monta o TCC 15 (.docx) sobre o pacote do TCC 11, copiando a formatação de cada tipo de bloco.
 
-Entrada: conteudo.txt (marcação descrita no cabeçalho do arquivo), eq/*.png, fig/fig1.png.
-Saída:   build/TCC_14_artigo.docx
+Entrada: conteudo.txt (marcação descrita no cabeçalho do arquivo), eq/*.png, fig/fig1.png e fig/fig2.png.
+Saída:   build/TCC_15_artigo.docx e a cópia que vale, ../TCC_15.docx (na pasta tcc)
+         com --glossario: build/TCC_15_com_glossario.docx e ../TCC_15_com_glossario.docx
+Depois:  python medir.py (o PDF e as 15 páginas) e python conferir_citacoes.py
 """
 from __future__ import annotations
 
@@ -18,9 +20,11 @@ from PIL import Image
 BASE = Path(__file__).resolve().parent
 MODELO = BASE / "modelo11"
 PKG = BASE / "build" / "pkg"
+VERSAO = 15                                                  # o número do TCC: muda o nome dos arquivos gerados
 # python build.py --glossario  -> o mesmo documento com o GLOSSÁRIO (glossario.txt) depois das referências
 COM_GLOSSARIO = "--glossario" in sys.argv
-SAIDA = BASE / "build" / ("TCC_14_com_glossario.docx" if COM_GLOSSARIO else "TCC_14_artigo.docx")
+SAIDA = BASE / "build" / f"TCC_{VERSAO}_{'com_glossario' if COM_GLOSSARIO else 'artigo'}.docx"
+COPIA = BASE.parent / (f"TCC_{VERSAO}_com_glossario.docx" if COM_GLOSSARIO else f"TCC_{VERSAO}.docx")
 SE_MEDIA = "e3b30ddc761f65986e96b389afc75a27a4e920fe.png"   # Eq. da entropia semântica do TCC 11 (reaproveitada)
 EMU_POR_PX_600DPI = 1524                                    # mesma escala das equações do TCC 11
 TITULO_DOC = ("MITIGAÇÃO DE ALUCINAÇÕES COMO CONTROLE DE QUALIDADE EM UMA BASE DE CONHECIMENTO "
@@ -429,7 +433,7 @@ def montar():
             f'xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" '
             f'xmlns:dcmitype="http://purl.org/dc/dcmitype/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">'
             f"<dc:title>{esc(TITULO_DOC)}</dc:title><dc:creator>{AUTOR}</dc:creator>"
-            f"<cp:lastModifiedBy>{AUTOR}</cp:lastModifiedBy><cp:revision>14</cp:revision>"
+            f"<cp:lastModifiedBy>{AUTOR}</cp:lastModifiedBy><cp:revision>{VERSAO}</cp:revision>"
             f'<dc:language>pt-BR</dc:language>'
             f'<dcterms:created xsi:type="dcterms:W3CDTF">{agora}</dcterms:created>'
             f'<dcterms:modified xsi:type="dcterms:W3CDTF">{agora}</dcterms:modified></cp:coreProperties>')
@@ -449,6 +453,8 @@ def montar():
             if f.is_file() and f.name != "[Content_Types].xml":
                 z.write(f, f.relative_to(PKG).as_posix())
     print(f"ok: {SAIDA} ({SAIDA.stat().st_size // 1024} KB, {len(midia.rels)} imagens)")
+    shutil.copy(SAIDA, COPIA)                     # a cópia que vale fica na pasta tcc, fora de build (que o Git ignora)
+    print(f"cópia: {COPIA}")
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-"""Gera as imagens das equações do TCC 14 no mesmo padrão do TCC 11:
+"""Gera as imagens das equações do TCC (desde a versão 14) no mesmo padrão do TCC 11:
 LaTeX, classe standalone 12 pt, mathptmx (matemática em Times), estilo de exibição,
 borda de 3 pt, rasterização a 600 dpi. A fonte LaTeX de cada uma fica em eq/src/ para reedição."""
 import subprocess
