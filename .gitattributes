@@ -1,3 +1,3 @@
 # Sem conversão de fim de linha: cada arquivo vai para o Git byte a byte, como está na pasta. O manifesto da
-# bronze guarda o SHA-256 de cada original, e um CRLF trocado por LF mudaria o hash (README, seção 8).
+# bronze guarda o SHA-256 de cada original, e um CRLF trocado por LF mudaria o hash (README, seção 6).
 * -text

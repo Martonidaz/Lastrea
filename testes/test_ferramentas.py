@@ -8,7 +8,7 @@ medição da GPU.
 
 As consultas Cypher rodam num Neo4j de verdade (com --neo4j-senha) ou, sem ele, no motor Cypher embutido
 (falkordblite, que só instala em Linux com glibc 2.39 ou mais nova: WSL com Ubuntu 24.04, ou Docker). Sem
-nenhum dos dois, o teste confere só as linhas da carga. Ver LEIA-ME, seção 0.
+nenhum dos dois, o teste confere só as linhas da carga. Ver ferramentas\\LEIA-ME.md, seção 1.
 
 Termina em "tudo ok"; qualquer falha para com AssertionError. Confere no fim que a pasta dados não mudou.
 """
@@ -225,7 +225,7 @@ elif FalkorDB is not None:
         db.close()
     print("neo4j: carga (2×, sem duplicar) e as 16 consultas conferidas num motor Cypher embutido")
 else:
-    print("neo4j: linhas da carga ok; as 16 consultas pedem um Neo4j (--neo4j-senha) ou o motor embutido em Linux (LEIA-ME, seção 0)")
+    print("neo4j: linhas da carga ok; as 16 consultas puladas: pedem um Neo4j (--neo4j-senha) ou o motor embutido em Linux (ferramentas/LEIA-ME.md, seção 1)")
 
 # ---------------------------------------------------------------- 4. GPU: seleção, medição simulada e comparação
 import comparar_processadores as cp  # noqa: E402

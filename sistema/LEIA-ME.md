@@ -1,174 +1,157 @@
-# Lastrea: a plataforma
+# sistema: a Lastrea em uso
 
-**Lastrea** é o nome do sistema (de *lastrear*, dar lastro: cada resposta entregue tem lastro numa fonte
-citada; sem lastro, a resposta é "Não encontrei"). É a base do TCC servida a quem vai usá-la: o usuário comum
-pergunta num chat (Open WebUI, com login) e recebe a resposta com a fonte, ou "Não encontrei" com o motivo. A
-plataforma **não reimplementa nada do experimento**: chama as funções congeladas do `codigo-base` (busca,
-mensagem, controles), e um teste prova, pergunta por pergunta, que ela decide igual ao experimento. Não faz
-parte das 15 páginas; é a demonstração da defesa e o começo do que vem depois dela (seção 7).
+É a base do TCC servida a quem vai usá-la. O usuário comum pergunta num chat (o Open WebUI, com login) e recebe a
+resposta com a fonte, ou "Não encontrei" com o motivo. O administrador acompanha tudo no painel. O sistema **não
+reimplementa nada do experimento**: chama as funções congeladas de `experimento/base.py` (a busca, a mensagem, os
+controles), e o `testes/test_sistema.py` prova, pergunta por pergunta, que ele decide igual ao experimento. Não faz
+parte das 15 páginas: é a demonstração da defesa e o começo do que vem depois dela (seção 6).
+
+Para subir: `python -m sistema.iniciar`, na raiz do repositório (o passo a passo: `COMO_EXECUTAR.md`).
 
 ```
-navegador ──► Open WebUI (contas: senha bcrypt, Google, Microsoft; aprovação do administrador)
-                 │  pedido no padrão OpenAI + chave da API
+navegador ──► chat/ (Open WebUI, 127.0.0.1:3000): contas com senha bcrypt, Google ou Microsoft
+                 │  a pergunta, no padrão da OpenAI, com a chave da API
                  ▼
-              servico/app.py (FastAPI, 127.0.0.1:8000) ── confere a chave (só o hash fica gravado)
+              api/app.py (FastAPI, 127.0.0.1:8000): confere a chave (só o hash fica gravado)
                  │
                  ▼
-              pipelines/consulta.py: busca ─► contexto ─► LLM ─► controles ─► decisão ──► registro (SQLite)
-                 │                    │                    │        │
-          algoritmos/recuperacao   banco/camadas    modelos/ollama  algoritmos/controles
-                 └─────────── todos chamam o código congelado (nucleo/congelado.py ─► codigo-base/base.py)
+              resposta/responder.py: busca ─► contexto ─► modelo ─► controles ─► decisão ──► registro.py (SQLite)
+                 │                    │          │          │
+              busca/            camadas.py   modelos/    controles/
+                 └───── todos chamam o código congelado (congelado.py ─► experimento/base.py)
 
-navegador ──► /admin (servico/admin.py): o painel do administrador, só leitura, com a chave da API
+navegador ──► painel/ (127.0.0.1:8000/admin): o administrador vê o sistema agora, a base e o experimento
 ```
 
-## 1. Mapa: uma pasta por módulo
+## 1. Cada arquivo
 
-| Pasta | Arquivo | Papel |
-|---|---|---|
-| `nucleo/` | `congelado.py` | importa o `codigo-base/base.py` sem copiar nada |
-| | `contratos.py` | o que uma busca e um controle precisam ter para entrar na plataforma |
-| `configuracao.py` | | os padrões (os do experimento), o `.env` e as três variantes do chat |
-| `fontes/` | `catalogo.py` | o que a base cobre: a última ingestão de cada fonte e quantas unidades ela tem |
-| `algoritmos/recuperacao/` | `hibrida_rrf.py`, `bm25.py`, `densa.py` | as buscas, uma por arquivo, e o `REGISTRO` |
-| `algoritmos/controles/` | `validacao.py`, `consistencia.py`, `papel.py` | os controles C2 e C1 do TCC, o C3 experimental (papel do valor) e o `REGISTRO` |
-| `algoritmos/` | `tipo_pedido.py` | que tipo de valor a pergunta pede (no chat não há gabarito) |
-| `modelos/` | `ollama.py` | o LLM e o modelo de embeddings, com as opções do experimento (só CPU) |
-| | `gravado.py` | o modo reprodução: as respostas que o experimento gravou, sem Ollama |
-| `pipelines/` | `consulta.py` | o caminho de uma pergunta, do texto à decisão |
-| `banco/` | `camadas.py` | a leitura das camadas, atrás de uma interface (pronta para o Databricks) |
-| | `registro.py` | o registro das consultas (SQLite em `dados/`, fora do Git) |
-| `autenticacao/` | `chave_api.py`, `__main__.py` | a chave da API: gerada, guardada como hash, conferida |
-| `servico/` | `app.py`, `formato.py`, `__main__.py` | a API no padrão OpenAI e o texto que o usuário lê |
-| | `admin.py`, `admin.html` | o painel do administrador em `/admin`: parâmetros, camadas, quarentena, fontes e as últimas consultas (só leitura) |
-| `interface_usuario/` | `LEIA-ME.md` e configuração | o chat (Open WebUI): como subir, contas, OAuth, defesa |
-| `testes/` | `test_plataforma.py` | a equivalência com o experimento, os contratos, a chave e a API |
-| | `test_papel.py` | o controle experimental do papel do valor, com os erros reais do TCC (escrito antes do controle) |
+| Arquivo ou pasta | O que é | Quem chama | Rodar? |
+|---|---|---|---|
+| `iniciar.py` | sobe a API, o chat e o painel juntos, confere o Ollama e as chaves, abre o navegador; Ctrl+C fecha tudo | você | `python -m sistema.iniciar` (`--reproducao`, `--sem-chat`, `--sem-navegador`) |
+| `configuracao.py` | os padrões (os do experimento), a leitura do `.env` e as três variantes do chat | todos | não |
+| `congelado.py` | a ponte para `experimento/base.py`: importa as funções congeladas, sem copiar nada | busca, controles, modelos, resposta, camadas | não |
+| `contratos.py` | o que uma busca e um controle precisam ter para entrar no sistema | quem escreve uma busca ou um controle novo | não |
+| `camadas.py` | a leitura das camadas do medalhão (gold, quarentena, manifesto) e o catálogo das fontes | a API e o painel | não |
+| `registro.py` | o registro das consultas, em `sistema/dados/consultas.sqlite` (fora do Git: tem e-mails e perguntas) | a API e o painel | não |
+| `.env.exemplo` | o modelo do `.env` da API (o `.env` de verdade guarda o hash da chave e fica fora do Git) | o `python -m sistema.acesso` | não |
+| `api/app.py` | as rotas: `/saude`, `/v1/models`, `/v1/chat/completions`, `/perguntar`, `/fontes` | o chat, os testes | pelo `iniciar` |
+| `api/formato.py` | o texto que o usuário lê: o valor, a fonte com o link e a frase do trecho, ou "Não encontrei" | `api/app.py` | não |
+| `api/__main__.py` | sobe só a API | você, se quiser | `python -m sistema.api` (ou `--reproducao`) |
+| `resposta/responder.py` | o caminho de uma pergunta, em seis passos (seção 2) | `api/app.py` | não |
+| `resposta/tipo_pedido.py` | que tipo de valor a pergunta pede (percentual, valor em reais, prazo...), para a regra V1 | `responder.py` | não |
+| `busca/` | as buscas, uma por arquivo: `hibrida_rrf.py` (a do TCC), `bm25.py`, `densa.py`, e o `REGISTRO` | `api/app.py` | não |
+| `controles/` | os controles, um por arquivo: `validacao.py` (C2), `consistencia.py` (C1), `papel.py` (C3, experimental) | `responder.py` | não |
+| `modelos/ollama.py` | o modelo e os embeddings pelo Ollama, com as opções do experimento (só CPU) | `api/app.py` | não |
+| `modelos/gravado.py` | o modo reprodução: as respostas que o experimento gravou, sem Ollama | `api/app.py`, os testes | não |
+| `acesso/chave_api.py` | a chave da API: aleatória, guardada só como hash, comparada em tempo constante | `api/app.py`, o painel | não |
+| `acesso/__main__.py` | gera a chave e a grava nos dois `.env` | o `iniciar` (na primeira vez) | `python -m sistema.acesso` troca a chave |
+| `acesso/senha.py` | "esqueci a senha": redefine a senha de uma conta do chat no banco do Open WebUI | você; o painel (senha provisória) | `python -m sistema.acesso.senha` |
+| `painel/rotas.py` | as rotas do painel: a página, a entrada e os dados (`/admin/...`) | `api/app.py` | não |
+| `painel/sessoes.py` | quem entra no painel e por quanto tempo; 5 tentativas erradas travam 1 minuto | `rotas.py` | não |
+| `painel/metricas.py` | as contas sobre o registro: o fluxo ao vivo, os motivos, os tempos, os dias, os usuários | `rotas.py` | não |
+| `painel/estatico/` | a página do painel: `painel.html`, `painel.css` e `painel.js` (o explorador da linhagem mora dentro dele) | o navegador | não |
+| `chat/` | o Open WebUI: `iniciar_chat.py`, o `.env.exemplo`, o `docker-compose.yml` e as telas da demonstração | o `iniciar` | `sistema/chat/LEIA-ME.md` |
+| `dados/` | criada na primeira vez: o registro das consultas e os logs (`api.log`, `chat.log`, `ollama.log`); fora do Git | — | não |
+| `__init__.py` (em cada pasta) | fazem de cada pasta um pacote Python; o de cima resume o sistema | o Python | não |
 
-A regra das dependências é a mesma do repositório: as setas só descem. A API conhece o pipeline; o pipeline
+A regra das dependências é a mesma do repositório: as setas só descem. A API conhece o caminho de resposta; o caminho
 conhece os contratos, não os algoritmos; os algoritmos conhecem o código congelado; ninguém importa a API.
 
-## 2. Como rodar (na pasta TCC)
+## 2. O caminho de uma pergunta
 
-```powershell
-pip install -r plataforma\requirements.txt          # uma vez: FastAPI, Uvicorn e httpx
-python -m plataforma.autenticacao                   # uma vez (e sempre que quiser trocar a chave)
-python -m plataforma.servico                        # a API, com o Ollama aberto (qwen2.5:3b e bge-m3)
-python -m plataforma.servico --reproducao           # ou: sem Ollama, com as respostas gravadas
-```
+`resposta/responder.py`, em seis passos:
 
-Se o `pip` responder "Could not find a version that satisfies the requirement fastapi (from versions: none)", ele
-não está enxergando o PyPI: ou um `pip.ini` aponta para outro índice, ou a rede bloqueia. Primeiro, force o PyPI e
-ignore as configurações; se a rede for o problema, instale da pasta `pacotes\` (Python 3.13, Windows), sem internet:
+1. a busca da variante devolve até 20 unidades;
+2. as 5 primeiras (as achadas) e as vizinhas da mesma seção formam o contexto, até 6.000 caracteres
+   (`Indice.expandir`);
+3. a resposta gulosa: temperatura 0, semente 2026;
+4. os controles que só olham a gulosa (a validação); se um barrar, a decisão está tomada;
+5. só se algum controle ligado precisar delas, as 5 amostras (temperatura 0,7, sementes 2027 a 2031);
+6. entrega se a gulosa respondeu e todos os controles ligados aprovaram.
 
-```powershell
-python -m pip install --isolated --index-url https://pypi.org/simple -r plataforma\requirements.txt
-python -m pip install --no-index --find-links plataforma\pacotes -r plataforma\requirements.txt
-python -m pip config debug                          # mostra qual pip.ini está valendo
-```
+É a regra do `base.decidir`. A diferença é só de custo: o experimento fazia sempre as 6 chamadas, porque media tudo;
+aqui, uma abstenção ou uma resposta já barrada pela validação não espera as amostras. Nas 106 perguntas, o artefato
+faz 396 chamadas em vez de 636 (o curto-circuito; a conta está no `estudo/07`).
 
-Depois, o chat: `plataforma\interface_usuario\LEIA-ME.md`. Sem o chat, a API também responde em JSON, com os
-detalhes dos controles, em `POST /perguntar` (`{"pergunta": "...", "variante": "base-com-controles"}`, com o
-cabeçalho `Authorization: Bearer <chave>`; exemplos no teste). `GET /saude` mostra, sem chave, se a API e o
-Ollama estão de pé.
+**O tipo pedido.** A V1 confere se a resposta é um valor do tipo que a pergunta pede ("1.000.000,00" sem "R$" não é um
+valor em reais). No experimento, o tipo vinha do gabarito; no chat, vem das regras de `resposta/tipo_pedido.py` sobre a
+pergunta (a palavra interrogativa e o substantivo depois dela: "qual a ALÍQUOTA", "quantos DIAS"). Sem elas, tirando o
+tipo da própria resposta, a V1 ficaria quase vazia: o chat teria entregado 7 respostas que o experimento barrou, 2
+delas inventadas para perguntas que a base não cobre.
 
-**O painel do administrador:** com a API no ar, abra `http://127.0.0.1:8000/admin` e entre com a chave da API
-(a `OPENAI_API_KEY` de `plataforma\interface_usuario\.env`). Ele mostra os parâmetros congelados, as variantes,
-as buscas e os controles registrados, as camadas (110 publicadas e 2 na quarentena, com o motivo), as fontes e
-as últimas consultas, inclusive o valor que um controle barrou (o usuário comum nunca o vê). É só leitura: não
-muda nada na base. A chave fica só na aba do navegador (some ao fechá-la), e a página tem uma política de
-conteúdo (CSP) que só deixa rodar o script dela.
+**As três variantes do chat** (`configuracao.py`): "Base com controles" (RAG+C+V, o artefato), "Base só com validação"
+(RAG+V) e "Base sem controle" (RAG). Escolher duas no seletor do chat põe as respostas lado a lado.
 
-A pasta `pacotes\` não vai para o Git (é grande e baixável de novo). Para recriá-la, com internet:
-`python -m pip download -r plataforma\requirements.txt -d plataforma\pacotes`.
+## 3. O painel do administrador
 
-## 3. O caminho de uma pergunta
+`http://127.0.0.1:8000/admin`. O `iniciar` abre o painel já dentro, por um link de uso único; depois, entra-se com a
+conta de **administrador** do chat (a senha é conferida no banco do Open WebUI, com o mesmo bcrypt) ou, sem o chat,
+com a chave da API (`OPENAI_API_KEY` de `sistema/chat/.env`). As partes:
 
-`pipelines/consulta.py`, em seis passos: (1) a busca da variante devolve até 20 unidades; (2) as 5 primeiras e
-as vizinhas da mesma seção formam o contexto (até 6.000 caracteres, `Indice.expandir`); (3) a resposta gulosa
-(T = 0, semente 2026); (4) os controles que só olham a gulosa (a validação), e se um barrar, a decisão está
-tomada; (5) só se algum controle ligado precisar delas, as 5 amostras (T = 0,7, sementes 2027 a 2031); (6)
-entrega se a gulosa respondeu e todos os controles ligados aprovaram.
+| Parte | O que mostra |
+|---|---|
+| 1. Visão geral | quem está de pé (API, modelo, chat, registro, linhagem), os números do registro, os gráficos, as camadas, os parâmetros, as variantes e os algoritmos |
+| 2. Fluxo de uma pergunta | o fluxograma, de cima para baixo, com o número de consultas em cada caixa, por variante; clicando numa caixa, o que ela faz e onde está no código; escolhendo uma consulta, o caminho dela passo a passo: a busca, os trechos, a gulosa, cada controle, o valor barrado e o texto que o usuário leu |
+| 3. Consultas | todas as consultas, com filtros, ao vivo (o painel pergunta a cada 8 s o que chegou) |
+| 4. Usuários | as contas do chat, o que cada uma perguntou e a **senha provisória** para quem esqueceu a sua |
+| 5. Linhagem dos arquivos | os arquivos do experimento e as etapas que os ligam, passo a passo |
+| 6. Fontes e unidades | as 4 fontes, com o SHA-256, e as 112 unidades, com o texto de cada uma |
+| 7. Passo a passo | as 106 perguntas do gabarito, como o experimento as respondeu, até o juiz |
+| 8. Perguntas e resultado | os números do teste, recalculados pergunta a pergunta, e a tipologia dos erros |
+| 9. Conferências | as sete conferências do exportador da linhagem, os parâmetros e os hashes |
+| ? Como usar | os comandos e onde está cada coisa |
 
-É a regra do `base.decidir`. A diferença é só de custo: o experimento fazia sempre as 6 chamadas, porque
-media tudo; aqui, uma abstenção ou uma resposta já barrada pela validação não espera as amostras. Nas 106
-perguntas, o artefato faz 396 chamadas em vez de 636.
+As partes 5 a 9 são o explorador da linhagem de 16/10 (`historico/explorador-html`), agora dentro do painel e lendo o
+`ferramentas/linhagem/linhagem.json` pela API.
 
-**O tipo pedido.** A V1 confere se a resposta é um valor do tipo que a pergunta pede ("1.000.000,00" sem "R$"
-não é um valor em reais). No experimento, o tipo vinha do gabarito; no chat, vem das regras de
-`algoritmos/tipo_pedido.py` sobre a pergunta (a palavra interrogativa e o substantivo depois dela: "qual a
-ALÍQUOTA", "quantos DIAS"). Sem elas, tirando o tipo da própria resposta, a V1 ficaria quase vazia: o chat teria
-entregado 7 respostas que o experimento barrou, 2 delas inventadas para perguntas que a base não cobre.
+**Segurança.** Só leitura, menos a senha provisória (que muda só o banco do chat). A página só roda o `painel.js`
+servido pela API (a CSP não deixa rodar script embutido nem `eval`) e escreve como texto tudo o que vem do registro:
+uma pergunta com `<script>` aparece como texto (o `testes/test_painel_navegador.py` confere isso num Chromium). O valor
+que um controle barrou aparece só aqui, nunca para o usuário comum.
 
-## 4. Como acrescentar uma busca ou um controle
+## 4. O teste
 
-Uma busca nova (um reranqueador, por exemplo) é um arquivo em `algoritmos/recuperacao/` com uma classe que
-recebe o índice e tem `nome`, `descricao` e `buscar(pergunta, n)`:
+`python testes/test_sistema.py` (nível 4 do `verificar`, poucos segundos, sem Ollama):
 
-```python
-class Reranqueada:
-    nome = "hibrida-reranqueada"
-    descricao = "híbrida + reordenação das 20 primeiras por um cross-encoder"
+1. **Equivalência.** As 106 perguntas passam pelo caminho de resposta do sistema com as respostas gravadas do modelo
+   (`modelos/gravado.py`): o sistema tem de montar exatamente o contexto e a mensagem gravados e decidir igual ao
+   `avaliar.julgar` do experimento, nas quatro combinações de controles. Sem o gabarito, com o tipo tirado da
+   pergunta como no chat, o artefato decide igual em 105 de 106 (a exceção é a p084, "qual o CUSTO de aquisição", em
+   que as regras pedem um valor em reais e o gabarito, o número 0). As regras foram escritas olhando estas mesmas
+   perguntas: o número é otimista e serve para notar se uma mudança nelas piora algo.
+2. **Contratos** das buscas e dos controles; uma busca nova entra sem mudar o caminho de resposta.
+3. **Chave:** aleatória, guardada só como hash, comparada em tempo constante; os dois `.env` gravados e regravados;
+   os nomes antigos das variáveis (`PLATAFORMA_...`) ainda valem.
+4. **API:** a chave é exigida; a resposta vem com a fonte; o "não encontrei" não mostra o valor barrado; o streaming
+   manda sinais de vida enquanto o modelo pensa; as tarefas de fundo do Open WebUI não chamam o modelo; o Ollama fora
+   do ar vira uma mensagem clara; tudo fica no registro.
+5. **Painel:** a entrada (conta de administrador, chave, link de uso único, a trava depois de 5 erros, a sessão de 12
+   horas, sair), os números do fluxo de cada variante, a consulta passo a passo, os usuários e a senha provisória.
 
-    def __init__(self, indice):
-        self.indice = indice
+O "esqueci a senha" tem o seu teste (`testes/test_senha.py`), e o painel num navegador de verdade também
+(`testes/test_painel_navegador.py`, opcional).
 
-    def buscar(self, pergunta, n=20):
-        candidatas = self.indice.buscar(pergunta, n=n)["hibrida"]
-        return sorted(candidatas, key=lambda i: -nota_do_cross_encoder(pergunta, i))   # a sua função
-```
-
-Depois, uma linha no `REGISTRO` de `algoritmos/recuperacao/__init__.py` e uma variante em `configuracao.py`
-(`Variante("base-reranqueada", "Base reranqueada", "...", recuperador="hibrida-reranqueada")`): ela aparece no
-seletor do chat. Um controle novo segue o contrato `Controle` (`nucleo/contratos.py`): `avaliar(gulosa,
-amostras, tipo, contexto, tau)` devolve `(aprovou, detalhes)`, e `detalhes["explicacao"]` é a frase que o
-usuário lê. O pipeline não muda em nenhum dos dois casos (o teste tem uma busca de brinquedo que prova isso).
-
-## 5. O teste
-
-`python plataforma\testes\test_plataforma.py` (nível 4 do `verificar.py`, menos de 5 s, sem Ollama):
-
-1. **Equivalência.** As 106 perguntas passam pelo pipeline da plataforma com as respostas gravadas do modelo
-   (`modelos/gravado.py`): a plataforma tem de montar exatamente o contexto e a mensagem gravados (senão não há
-   resposta gravada para devolver) e decidir igual ao `avaliar.julgar` do experimento, nas quatro combinações
-   de controles (RAG, RAG+V, RAG+C e RAG+C+V; no código do experimento, G0, G1, A1 e A3). Sem o gabarito, com o tipo tirado da pergunta como no chat, o artefato
-   decide igual em 105 de 106 (a exceção é a p084, "qual o CUSTO de aquisição", em que as regras pedem um
-   valor em reais e o gabarito, o número 0). As regras foram escritas olhando estas mesmas perguntas: o número
-   é otimista e serve para notar se uma mudança nelas piora algo.
-2. **Contratos** das buscas e dos controles; uma busca nova entra sem mudar o pipeline.
-3. **Chave:** aleatória, guardada só como hash, comparada em tempo constante; os dois `.env` gravados e
-   regravados sem perder as outras linhas.
-4. **API:** a chave é exigida; a resposta vem com a fonte; o "não encontrei" não mostra o valor barrado; o
-   streaming manda sinais de vida enquanto o modelo pensa; as tarefas de fundo do Open WebUI não chamam o
-   modelo; o Ollama fora do ar vira uma mensagem clara; tudo fica no registro.
-5. **Painel do administrador:** a página abre sem chave e não traz dado nenhum; `/admin/estado` e
-   `/admin/consultas` exigem a chave; o valor barrado aparece só ali. A página foi aberta também num Chromium
-   de verdade: a CSP deixa o script dela rodar, e uma pergunta com HTML aparece como texto (sem XSS).
-
-No fim, o teste confere que a pasta `dados` do experimento não mudou. O Open WebUI foi testado à parte, de
-ponta a ponta (roteiro na seção 9 do LEIA-ME da interface).
-
-## 6. Limites (o que dizer se perguntarem)
+## 5. Limites (o que dizer se perguntarem)
 
 - **Tempo:** na CPU, o artefato leva ~2 min por pergunta (6 chamadas); a variante só com validação, ~20 s. Uma
   consulta roda por vez (uma trava na API), porque o Ollama na CPU atende uma chamada por vez.
-- **Ao vivo ≠ gravado:** com a mesma mensagem, temperatura e semente, o Ollama pode devolver um texto diferente
-  do gravado (o cache e a ordem das somas em ponto flutuante: doc 12, nota 1). A regra de decisão é a mesma; a
-  resposta pode não ser.
-- **Uma pergunta por vez, sem histórico:** a base responde à última mensagem; "e no Tesouro Selic?" não
-  funciona sozinha.
-- **Perguntas de resposta curta:** percentual, valor em reais, prazo, horário, número ou sim/não, sobre as
-  quatro fontes. "Como funciona o come-cotas?" tende a acabar em "Não encontrei".
-- **Os controles são os do TCC**, com as mesmas falhas: a V3 confere a presença do valor no trecho citado, não o
-  papel dele (a p074 lado a lado mostra isso).
+- **Ao vivo ≠ gravado:** com a mesma mensagem, temperatura e semente, o Ollama pode devolver um texto diferente do
+  gravado (o cache e a ordem das somas em ponto flutuante: doc 12, nota 1). A regra de decisão é a mesma; a resposta
+  pode não ser.
+- **Uma pergunta por vez, sem histórico:** a base responde à última mensagem; "e no Tesouro Selic?" não funciona
+  sozinha.
+- **Perguntas de resposta curta:** percentual, valor em reais, prazo, horário, número ou sim/não, sobre as quatro
+  fontes. "Como funciona o come-cotas?" tende a acabar em "Não encontrei".
+- **Os controles são os do TCC**, com as mesmas falhas: a V3 confere a presença do valor no trecho citado, não o papel
+  dele (a p074 lado a lado mostra isso).
 
-## 7. Depois da defesa: onde entra cada ideia
+## 6. Depois da defesa: onde entra cada ideia
 
 | Ideia | Onde entra |
 |---|---|
-| Interface do administrador: linhagem, fluxos, grafo, testes | **começada (18/10):** `servico/admin.py`, só leitura (parâmetros, camadas, quarentena, fontes e as últimas consultas). Depois: a linhagem (`extras/linhagem.json`), o grafo (Neo4j, `extras/neo4j`) e os testes, com login por OIDC (Google ou Microsoft) no lugar da chave |
-| Ver, incluir e retirar fontes | `fontes/` chamando as etapas `bronze`, `silver` e `gold` do `codigo-base` |
-| Criar, alterar e excluir camadas | `pipelines/camadas.py` (novo), com as camadas como etapas declaradas |
-| Escolher os algoritmos de busca | um arquivo por busca em `algoritmos/recuperacao/` (reranqueador cross-encoder, SPLADE, ColBERT) e uma variante em `configuracao.py` |
-| Um controle melhor | **começado (18/10):** `algoritmos/controles/papel.py`, o papel do valor da conclusão do TCC, com três regras auditáveis (extremo, faixa e assunto) e os testes escritos antes (`testes/test_papel.py`). Nas 106 perguntas, que agora são material de desenvolvimento, barra 16 dos 20 erros do tipo "valor de outra pergunta" sem barrar nenhuma das 34 respostas certas; o efeito de verdade só se mede num conjunto novo (`estudo/06_tamanho_da_amostra`). Depois: um modelo de NLI para os casos que as regras não pegam. Para mostrar no chat, uma variante em `configuracao.py` com `controles=("validacao", "papel", "consistencia")` |
-| Databricks | `banco/camadas.py`: uma classe com os mesmos cinco métodos lendo tabelas Delta no Unity Catalog, num workspace pessoal (Free Edition), nunca no da empresa |
+| Uma busca nova (um reranqueador, SPLADE, ColBERT) | um arquivo em `busca/` com uma classe que tenha `nome`, `descricao` e `buscar(pergunta, n)`, uma linha no `REGISTRO` de `busca/__init__.py` e uma variante em `configuracao.py` (`Variante("base-reranqueada", "Base reranqueada", "...", recuperador="hibrida-reranqueada")`): ela aparece no seletor do chat |
+| Um controle melhor | começado: `controles/papel.py`, o papel do valor da conclusão do TCC, com três regras auditáveis e os testes escritos antes (`testes/test_papel.py`); nas 106 perguntas, barra 16 dos 20 erros do tipo "valor de outra pergunta" sem barrar nenhuma das 34 respostas certas, mas o efeito de verdade só se mede num conjunto novo (`estudo/06`). Um controle segue o contrato `Controle` (`contratos.py`): `avaliar(gulosa, amostras, tipo, contexto, tau)` devolve `(aprovou, detalhes)`, e `detalhes["explicacao"]` é a frase que o usuário lê |
+| Ver, incluir e retirar fontes pelo painel | chamar as etapas `bronze`, `silver` e `gold` do experimento a partir do painel, com uma cópia da base (o experimento continua congelado) |
+| A linhagem em grafo no painel | o Neo4j (`ferramentas/neo4j`) atrás de uma rota do painel |
+| Login do painel por Google ou Microsoft | o OIDC no lugar da senha do chat |
+| Databricks | `camadas.py`: uma classe com os mesmos cinco métodos lendo tabelas Delta no Unity Catalog, num workspace pessoal (Free Edition), nunca no da empresa |

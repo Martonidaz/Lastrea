@@ -1,0 +1,88 @@
+# testes: as conferências de tudo
+
+Um comando confere o repositório inteiro, do congelamento do experimento ao painel no navegador:
+
+```powershell
+python testes\verificar.py        # na raiz, com o ambiente do TCC ativo; ~1 minuto, sem o Ollama
+```
+
+Tem de terminar em **"tudo ok"**. Ele roda cada conferência em ordem e **para na primeira que falhar**, mostrando as
+últimas 15 linhas do erro. Rode antes de cada commit (é a regra do repositório), depois de qualquer mudança no código
+e na véspera da defesa.
+
+## 1. O que é conferido, em cinco níveis
+
+A ordem vai do mais básico ao mais completo: se o nível 0 falha, não adianta olhar os outros.
+
+| Nível | Arquivo | O que confere | Por que importa |
+|---|---|---|---|
+| 0 | `testes/conferir_congelamento.py` | o SHA-256 de cada arquivo da pasta `experimento` é o do `congelamento.json`: nenhum arquivo mudado, apagado ou novo | é a prova de que o código e os dados que produziram os números do TCC são os da tag `protocolo-congelado` (15/10) |
+| 1 | `experimento/test_base.py` | o artefato inteiro (landing → serving, a busca, os controles, a decisão) com **dublês**: um LLM falso, que planta alucinações conhecidas, e embeddings falsos | os controles barram o que deveriam barrar; esse teste é parte do experimento e está congelado com ele |
+| 2 | `testes/test_ferramentas.py` | os dados reais: o exportador da linhagem (as 7 conferências), o explorador, a conferência do gabarito, a carga do Neo4j e a medição da GPU simulada; no fim, que `experimento/dados` não mudou um byte | os números do TCC saem iguais quando recalculados por outro caminho |
+| 3 | `estudo/0*.ipynb`, por `testes/rodar_caderno.py` | cada caderno refaz as contas do texto com os dados gravados e confere com `assert` os números oficiais | o que o texto diz bate com os dados (o BM25 da p076, o AURC, o *G*, o *bootstrap*, os IC da Tabela 1...) |
+| 4 | `testes/test_sistema.py` | o sistema decide igual ao experimento nas 106 perguntas; os contratos; a chave; a API; o painel pela API | a Lastrea em uso é o artefato que o TCC mediu, e não outra coisa |
+| 4 | `testes/test_papel.py` | o controle experimental do papel do valor (`sistema/controles/papel.py`) | escrito **antes** do controle (TDD): o teste define o que o controle tem de fazer |
+| 4 | `testes/test_senha.py` | o "esqueci a senha": a redefinição no banco do chat, com bcrypt, sem tocar nas outras contas | uma senha mal gravada trancaria o administrador fora do chat |
+| 4 | `testes/test_painel_navegador.py` | o painel num Chromium de verdade: as 10 partes, nenhum erro no console, nenhuma violação da CSP, nenhum XSS, o celular no escuro | só um navegador mostra o que o usuário vê e o que a política de segurança barra |
+
+**Palavras que aparecem aqui:**
+
+- **Dublê** (*test double*): uma peça falsa que ocupa o lugar de uma de verdade durante o teste. O LLM falso do nível 1
+  devolve respostas escolhidas, inclusive erradas de propósito, para ver se os controles as barram, sem precisar do
+  Ollama e sempre do mesmo jeito.
+- **Equivalência** (nível 4): o sistema chama as funções congeladas do experimento; o teste prova que, com as mesmas
+  respostas gravadas do modelo, ele monta o mesmo contexto, a mesma mensagem e toma a mesma decisão, pergunta por
+  pergunta.
+- **TDD** (*test-driven development*): escrever o teste primeiro, vê-lo falhar (vermelho), escrever o mínimo de código
+  para ele passar (verde) e só então melhorar o código. O `test_papel.py` foi escrito assim (`estudo/07`).
+- **SHA-256**: uma "impressão digital" de 64 caracteres calculada a partir de todos os bytes de um arquivo. Mudar um
+  único byte muda a impressão inteira; por isso compará-la prova que o arquivo não mudou.
+- **XSS** (*cross-site scripting*): fazer o navegador rodar um código escondido num dado (uma pergunta com
+  `<script>`, por exemplo). O teste do navegador planta esses dados e confere que aparecem só como texto.
+
+## 2. Cada arquivo
+
+| Arquivo | O que é | Quem chama | Rodar sozinho? |
+|---|---|---|---|
+| `verificar.py` | roda todos os níveis em ordem e para na primeira falha | você | **sim**: `python testes\verificar.py` |
+| `conferir_congelamento.py` | o nível 0; com `--faculdade "<pasta do repositório Faculdade>"`, refaz também a comparação com a própria tag, lendo o Git de lá (só leitura) | o `verificar` | pode |
+| `congelamento.json` | o SHA-256 de cada arquivo da pasta `experimento`, conferido contra a tag em 19/10 | o `conferir_congelamento.py` | — |
+| `rodar_caderno.py` | roda as células de código de um `.ipynb` como um script, sem o Jupyter | o `verificar` (nível 3); você, sem o VS Code | `python testes\rodar_caderno.py estudo\05_metricas.ipynb` |
+| `test_ferramentas.py` | o nível 2; com `--neo4j-senha SENHA`, confere também as 16 consultas num Neo4j aberto | o `verificar` | pode |
+| `test_sistema.py` | o nível 4: equivalência, contratos, chave, API e painel | o `verificar` | pode |
+| `test_papel.py` | o controle do papel do valor | o `verificar` | pode |
+| `test_senha.py` | o "esqueci a senha" | o `verificar` | pode |
+| `test_painel_navegador.py` | o painel no navegador; com `LASTREA_TELAS=<pasta>`, grava as telas (claro e escuro, computador e celular) | o `verificar` | pode |
+
+Todos rodam **na raiz do repositório** e terminam em "tudo ok". O `experimento/test_base.py` (nível 1) mora na pasta do
+experimento porque faz parte dela desde antes do congelamento; ele não é copiado para cá.
+
+## 3. O que pode ser pulado (e é avisado)
+
+O `verificar` mostra, logo abaixo do "ok", toda linha com a palavra "pulada": nada é pulado em silêncio.
+
+| Aviso | Por quê | Para não pular |
+|---|---|---|
+| `neo4j: ... as 16 consultas puladas` | não há banco de grafos à mão; as linhas da carga são conferidas assim mesmo | `python testes\verificar.py --neo4j-senha SUA_SENHA`, com o Neo4j Desktop aberto (`ferramentas\LEIA-ME.md`, seção 1) |
+| `navegador: pulada (sem o Playwright ...)` | o Playwright é opcional (não está no `requirements.txt`) | `python -m pip install playwright` e `python -m playwright install chromium` |
+| `API: pulada` | faltam o FastAPI ou o httpx | `python -m pip install -r requirements.txt` |
+
+## 4. Se falhar
+
+A linha `FALHOU` diz qual nível e qual arquivo; as linhas de baixo, o erro. Os casos mais prováveis:
+
+| Onde | Causa provável | O que fazer |
+|---|---|---|
+| nível 0 | um arquivo da pasta `experimento` mudou (até um fim de linha trocado pelo editor) | `git status` mostra qual; `git restore experimento` desfaz |
+| nível 0, "arquivo novo" | alguém criou um arquivo dentro de `experimento` (um gráfico, um `.csv`) | apague o arquivo novo: nada se cria dentro do experimento |
+| níveis 1 a 4, `No module named ...` | o ambiente do TCC não está ativo, ou faltou instalar | `C:\venvs\tcc\Scripts\Activate.ps1` e `python -m pip install -r requirements.txt` |
+| nível 3, `AssertionError` num caderno | um número recalculado não bate com o oficial | o erro aponta a célula (`[célula N]`); compare com o `resultados_teste.json` |
+| nível 4, equivalência | uma mudança no `sistema/` mudou uma decisão | desfaça a mudança ou explique a diferença: o sistema não pode decidir diferente do experimento |
+| `test_painel_navegador.py` | uma mudança no painel quebrou uma parte, ou criou um erro no console | rode só ele, com `LASTREA_TELAS=C:\temp\telas`, e olhe as telas |
+
+## 5. Para escrever um teste novo
+
+Siga o padrão dos que existem: um arquivo `test_<assunto>.py` aqui, que roda sozinho na raiz, usa `assert` com uma
+mensagem que diga o que se esperava, não precisa do Ollama nem da internet e termina com `print("tudo ok")`. Depois,
+acrescente o nome dele na lista do nível 4, no fim do `verificar.py`. Se o teste criar arquivos, use uma pasta
+temporária (`tempfile.TemporaryDirectory()`), nunca a pasta `experimento`.
