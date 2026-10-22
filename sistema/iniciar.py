@@ -14,13 +14,15 @@ O que ele faz, na ordem, dizendo no terminal cada passo:
      pergunta se pode baixá-lo (ollama pull);
   3. sobe a API (python -m sistema.api) e espera ela responder em /saude;
   4. sobe o chat (sistema/chat/iniciar_chat.py: na primeira vez, instala o Open WebUI, alguns minutos) e espera;
-  5. abre o navegador no chat (http://127.0.0.1:3000) e no painel (http://127.0.0.1:8000/admin);
+  5. abre o navegador no chat (http://127.0.0.1:3000) e no painel (http://127.0.0.1:8000/admin), este já dentro,
+     por um link de uso único (vale uma vez, por 10 minutos; depois, o painel pede a conta de administrador do chat);
   6. fica de pé, mostrando o que a API escreve ([api] na frente) e os avisos do chat ([chat]), até o Ctrl+C, que
      fecha tudo o que ele abriu. O registro completo do chat fica em sistema/dados/chat.log.
 """
 import argparse
 import json
 import os
+import secrets
 import shutil
 import socket
 import subprocess
@@ -193,8 +195,10 @@ def main() -> None:
             conferir_ollama(cfg, processos)
 
         passo(f"3. a API em {url_api}")
+        # o link de uso único do painel: o navegador entra sem digitar a senha, uma vez só, nos próximos 10 minutos
+        link = secrets.token_urlsafe(24)
         processos.append(Processo("api", [sys.executable, "-m", "sistema.api", *(["--reproducao"] if a.reproducao else [])],
-                                  AMBIENTE, arquivo=LOGS / "api.log"))
+                                  {**AMBIENTE, "LASTREA_PAINEL_LINK": link}, arquivo=LOGS / "api.log"))
         esperar("a API", f"{url_api}/saude", processos[-1], 180, " (carregando o índice)")
         saude = json.loads(urllib.request.urlopen(f"{url_api}/saude", timeout=5).read())
         print(f"  API no ar: {saude['unidades']} unidades publicadas, modo {saude['modo']}")
@@ -212,7 +216,7 @@ def main() -> None:
             print("  chat no ar")
 
         passo("5. pronto")
-        print(f"  Painel do administrador: {url_api}/admin   (entre com a conta de administrador do chat)")
+        print(f"  Painel do administrador: {url_api}/admin   (abre já dentro; depois, entre com a conta de administrador do chat)")
         if not a.sem_chat:
             print(f"  Chat do usuário comum:   {URL_CHAT}   (a primeira conta criada vira a do administrador)")
         print("  Esqueceu a senha do chat? Em outro terminal: python -m sistema.acesso.senha\n"
@@ -220,7 +224,7 @@ def main() -> None:
         if not a.sem_navegador:
             if not a.sem_chat:
                 webbrowser.open_new_tab(URL_CHAT)
-            webbrowser.open_new_tab(f"{url_api}/admin")
+            webbrowser.open_new_tab(f"{url_api}/admin#entrada={link}")
         while all(proc.vivo() for proc in processos):
             time.sleep(1)
         parado = next(proc for proc in processos if not proc.vivo())

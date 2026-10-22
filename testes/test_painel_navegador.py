@@ -1,0 +1,236 @@
+"""O painel do administrador num navegador de verdade (Chromium, pelo Playwright), sem Ollama e sem rede.
+
+    python testes/test_painel_navegador.py          (na raiz do repositório; ~30 s)
+
+Opcional: precisa do Playwright com o Chromium (pip install playwright; python -m playwright install chromium).
+Sem eles, o teste avisa que foi pulado e termina em "tudo ok"; o testes/test_sistema.py já confere os dados
+do painel pela API. Aqui se confere o que só um navegador mostra:
+
+  1. a página abre sem nenhum erro no console e sem nenhuma violação da política de conteúdo (CSP);
+  2. a entrada pela conta de administrador do chat e pelo link de uso único do iniciar.py;
+  3. cada parte desenha o que deve: a visão geral, o fluxo (e uma consulta passo a passo, pelo teclado), as
+     consultas, os usuários (e a senha provisória, com a confirmação), a linhagem, as fontes, o passo a passo do
+     experimento, o resultado e as conferências;
+  4. XSS: uma pergunta, um valor e um nome com HTML aparecem como texto, e nenhum elemento é criado a partir deles.
+
+Com LASTREA_TELAS=<pasta>, grava as telas (claro e escuro, computador e celular) nessa pasta, para olhar.
+"""
+import contextlib
+import hashlib
+import json
+import os
+import re
+import socket
+import sqlite3
+import sys
+import tempfile
+import threading
+import time
+import urllib.request
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parents[1]
+try:
+    from playwright.sync_api import sync_playwright
+except ImportError:
+    print("navegador: pulada (sem o Playwright: pip install playwright e python -m playwright install chromium)")
+    print("tudo ok")
+    sys.exit(0)
+
+import bcrypt  # noqa: E402
+
+TMP = Path(tempfile.mkdtemp(prefix="painel-navegador-"))
+CHAVE = "tcc-chave-do-teste-do-navegador"
+LINK = "link-de-uso-unico-do-teste"
+os.environ.update({"LASTREA_BANCO": str(TMP / "consultas.sqlite"), "LASTREA_WEBUI_DB": str(TMP / "webui.db"),
+                   "LASTREA_OLLAMA": "http://127.0.0.1:9", "LASTREA_PAINEL_LINK": LINK,
+                   "LASTREA_CHAVE_API_SHA256": hashlib.sha256(CHAVE.encode()).hexdigest()})
+sys.path.insert(0, str(RAIZ))
+
+import uvicorn  # noqa: E402
+
+from sistema.api import app as modulo_app  # noqa: E402
+from sistema.configuracao import carregar  # noqa: E402
+
+XSS = '<img src=x onerror="window.__xss=1">'
+MAL = '<b onmouseover="window.__xss=1">Mallory</b>'
+
+# o banco do chat, falso, com o administrador e uma conta de nome malicioso
+with contextlib.closing(sqlite3.connect(TMP / "webui.db")) as con, con:
+    con.executescript('CREATE TABLE "user" (id VARCHAR, name VARCHAR, email VARCHAR, role VARCHAR, created_at BIGINT, '
+                      'last_active_at BIGINT); CREATE TABLE auth (id VARCHAR, email VARCHAR, password TEXT, active BOOLEAN, '
+                      'mfa JSON, session_stamp TEXT);')
+    for uid, nome, email, papel in (("u1", "Daniel", "admin@exemplo.com", "admin"), ("u2", MAL, "mal@exemplo.com", "user")):
+        con.execute('INSERT INTO "user" VALUES (?,?,?,?,?,?)', (uid, nome, email, papel, 1760000000, 1760000000))
+        con.execute("INSERT INTO auth VALUES (?,?,?,1,NULL,?)",
+                    (uid, email, bcrypt.hashpw(b"senha-do-teste", bcrypt.gensalt(rounds=4)).decode(), "c-" + uid))
+
+# a API de verdade, em modo reprodução, numa porta livre
+with socket.socket() as s:
+    s.bind(("127.0.0.1", 0))
+    PORTA = s.getsockname()[1]
+estado = modulo_app.montar_estado(carregar(), reproducao=True)
+servidor = uvicorn.Server(uvicorn.Config(modulo_app.criar_app(estado), host="127.0.0.1", port=PORTA, log_level="warning"))
+threading.Thread(target=servidor.run, daemon=True).start()
+while not servidor.started:
+    time.sleep(0.05)
+BASE = f"http://127.0.0.1:{PORTA}"
+
+
+def perguntar(pergunta, variante, email):
+    pedido = urllib.request.Request(f"{BASE}/v1/chat/completions", method="POST", headers={
+        "Authorization": f"Bearer {CHAVE}", "Content-Type": "application/json", "X-OpenWebUI-User-Email": email},
+        data=json.dumps({"model": variante, "messages": [{"role": "user", "content": pergunta}]}).encode())
+    return json.loads(urllib.request.urlopen(pedido, timeout=60).read())["choices"][0]["message"]["content"]
+
+
+gabarito = {q["id"]: q["pergunta"] for q in map(json.loads, (RAIZ / "experimento/dados/laboratorio/perguntas.jsonl").read_text(encoding="utf-8").splitlines())}
+for pid, variante in (("p016", "base-com-controles"), ("p074", "base-com-controles"), ("p076", "base-so-validacao"),
+                      ("p007", "base-sem-controles"), ("p012", "base-com-controles")):
+    perguntar(gabarito[pid], variante, "admin@exemplo.com")
+with contextlib.closing(sqlite3.connect(TMP / "consultas.sqlite")) as con, con:   # uma consulta com HTML em tudo
+    con.execute("INSERT INTO consultas (em, usuario, variante, pergunta, entregou, resposta, citacao, motivo, s, chamadas, "
+                "segundos, detalhes) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                ("2026-10-22T12:00:00+00:00", "mal@exemplo.com", "base-com-controles", "Qual " + XSS + "?", 0, None, None,
+                 "validacao:sem_ancoragem", None, 1, 1.0, json.dumps({"tipo": "valor", "contexto": [], "busca": [],
+                 "controles": {"validacao": {"aprovou": False, "motivo": "sem_ancoragem", "explicacao": XSS}},
+                 "gulosa": {"status": "RESPONDE", "resposta": XSS, "citacao": "T9"}, "explicacao": XSS, "texto": XSS})))
+
+TELAS = Path(os.environ["LASTREA_TELAS"]) if os.environ.get("LASTREA_TELAS") else None
+problemas = []
+with sync_playwright() as pw:
+    navegador = pw.chromium.launch()
+
+    def nova_pagina(**opcoes):
+        pagina = navegador.new_context(**opcoes).new_page()
+        pagina.on("console", lambda m: problemas.append(f"console: {m.text}") if m.type in ("error", "warning") else None)
+        pagina.on("pageerror", lambda e: problemas.append(f"erro: {e}"))
+        pagina.on("dialog", lambda d: (problemas.append(f"diálogo: {d.message}"), d.dismiss()))
+        return pagina
+
+    # 1. sem entrar: só o formulário
+    p = nova_pagina(viewport={"width": 1366, "height": 900})
+    p.goto(f"{BASE}/admin")
+    p.wait_for_selector("#entrada:not([hidden])")
+    assert p.is_hidden("#app") and "Consultas" not in p.inner_text("body")
+    p.fill("#email", "admin@exemplo.com")
+    p.fill("#senha", "errada")
+    p.click("#form-conta button")
+    p.wait_for_function("document.querySelector('#erro-entrada').textContent.includes('errados')")
+    p.fill("#senha", "senha-do-teste")
+    p.click("#form-conta button")
+    p.wait_for_selector("#app:not([hidden])")
+    assert p.inner_text("#quem") == "admin@exemplo.com"
+
+    # 2. a visão geral
+    p.click("button[data-parte=visao]")
+    p.wait_for_function("document.querySelectorAll('#componentes .componente').length === 5")
+    assert "6" in p.inner_text("#numeros-visao") and p.locator("#grafico-dias svg path.s1").count() >= 1
+    assert "V3" in p.inner_text("#motivos") and p.locator("#tempos tbody tr").count() == 3
+    assert "chat fora do ar" in p.inner_text("#saude") and "respostas gravadas" in p.inner_text("#saude")
+    if TELAS:
+        p.screenshot(path=str(TELAS / "1_visao.png"), full_page=True)
+
+    # 3. o fluxo: os números e uma consulta passo a passo, pelo teclado
+    p.click("button[data-parte=fluxo]")
+    p.wait_for_selector("#tela-fluxo svg .cx[data-caixa=gulosa]")
+    assert p.locator("#tela-fluxo svg .cx").count() == 15
+    p.click("#tela-fluxo .cx[data-caixa=validacao]")
+    assert "V1, formato" in p.inner_text("#exp-fluxo") and "barradas pela V1" in p.inner_text("#det-fluxo")
+    if TELAS:
+        p.screenshot(path=str(TELAS / "2a_fluxo_numeros.png"), full_page=True)
+    p.click("button[data-fv=base-sem-controles]")
+    assert "não ligada" in p.inner_text("#tela-fluxo")
+    id074 = p.evaluate("[...document.querySelectorAll('#sel-consulta option')].find(o => o.textContent.includes('Quantos dias úteis antes')).value")
+    p.select_option("#sel-consulta", id074)
+    p.wait_for_selector("#toc-fluxo:not([hidden])")
+    p.locator("#tela-fluxo").click(position={"x": 5, "y": 5})
+    for _ in range(6):
+        p.keyboard.press("ArrowRight")
+    assert "consistência" in p.inner_text("#exp-fluxo").lower() and "0 de 5" in p.inner_text("#exp-fluxo")
+    p.keyboard.press("End")
+    assert "Gravada no registro" in p.inner_text("#exp-fluxo")
+    p.keyboard.press("ArrowLeft")
+    assert "2 dias úteis" in p.inner_text("#exp-fluxo")                       # o valor barrado, só para o administrador
+    assert p.locator("#tela-fluxo .cx.nao[data-caixa=naoencontrei]").count() == 1
+    if TELAS:
+        p.screenshot(path=str(TELAS / "2_fluxo.png"), full_page=True)
+
+    # 4. as consultas: a linha com HTML vira texto; clicar numa linha abre o fluxo
+    p.click("button[data-parte=consultas]")
+    p.wait_for_selector("#tabela-consultas tr.linha-c")
+    assert p.locator("#tabela-consultas tr.linha-c").count() == 6
+    assert XSS in p.inner_text("#tabela-consultas") and p.locator("img[src=x]").count() == 0
+    p.click("#tabela-consultas tr.linha-c >> nth=0")                             # a mais nova: a do HTML
+    p.wait_for_selector("#parte-fluxo:not([hidden]) #toc-fluxo:not([hidden])")
+    p.keyboard.press("End")
+    p.keyboard.press("ArrowLeft")
+    assert XSS in p.inner_text("#exp-fluxo") and p.locator("img[src=x]").count() == 0
+    p.click("button[data-fc=decisao][data-v=entregou]") if p.is_visible("button[data-fc=decisao][data-v=entregou]") else None
+
+    # 5. os usuários: o nome com HTML vira texto; a senha provisória pede confirmação e aparece uma vez
+    p.click("button[data-parte=usuarios]")
+    p.wait_for_selector("#tabela-usuarios button[data-senha]")
+    assert MAL in p.inner_text("#tabela-usuarios") and p.locator("#tabela-usuarios b").count() == 0
+    p.click("#tabela-usuarios button[data-senha='mal@exemplo.com']")
+    p.click("#tabela-usuarios button[data-senha-sim='mal@exemplo.com']")
+    p.wait_for_selector("#senha-gerada code")
+    provisoria = p.inner_text("#senha-gerada code")
+    assert re.fullmatch(r"[A-Za-z2-9]{4}-[A-Za-z2-9]{4}-[A-Za-z2-9]{4}", provisoria), provisoria
+    from sistema.acesso import senha as contas_do_chat
+    assert contas_do_chat.conferir(TMP / "webui.db", "mal@exemplo.com", provisoria)
+    if TELAS:
+        p.screenshot(path=str(TELAS / "4_usuarios.png"), full_page=True)
+
+    # 6. a base e o experimento (o explorador, com a linhagem que veio da API)
+    p.click("button[data-parte=linhagem]")
+    p.wait_for_selector("#tela-linhagem svg [data-arquivo]")
+    p.click("#tela-linhagem [data-arquivo='gold/unidades.jsonl']")
+    assert "unidades" in p.inner_text("#ficha-arquivo")
+    p.click("button[data-parte=fontes]")
+    assert p.locator("#cartoes-fontes .fonte").count() == 4 and p.locator("#grade-unidades .un").count() == 112
+    p.click("#grade-unidades [data-un='TD:s13.1']")
+    assert "TD:s13.1" in p.inner_text("#ficha-unidade")
+    p.click("button[data-parte=passos]")
+    p.select_option("#sel-pergunta", "p076")
+    p.wait_for_selector("#tela-passos svg")
+    p.keyboard.press("End")
+    assert "juiz" in p.inner_text("#exp-passos").lower()
+    if TELAS:
+        p.screenshot(path=str(TELAS / "7_passos.png"), full_page=True)
+    p.click("button[data-parte=perguntas]")
+    assert p.locator("#tabela-perguntas tr.linha-p").count() == 74 and "0,08" in p.inner_text("#resultado")
+    p.click("button[data-parte=sobre]")
+    assert "sete conferências" in p.inner_text("#sobre").lower()
+    p.click("button[data-parte=ajuda]")
+    assert "python -m sistema.iniciar" in p.inner_text("#parte-ajuda")
+    p.click("#sair")
+    p.wait_for_selector("#entrada:not([hidden])")
+
+    # 7. o link de uso único do iniciar.py entra sem formulário, uma vez só; e o celular, no escuro
+    p = nova_pagina(viewport={"width": 390, "height": 860}, color_scheme="dark")
+    p.goto(f"{BASE}/admin#entrada={LINK}")
+    p.wait_for_selector("#app:not([hidden])")
+    assert "entrada=" not in p.url
+    p.wait_for_function("document.querySelectorAll('#componentes .componente').length === 5")
+    largura = p.evaluate("document.documentElement.scrollWidth")
+    assert largura <= 390, f"a página rola de lado no celular ({largura} px)"
+    if TELAS:
+        p.screenshot(path=str(TELAS / "8_celular_escuro.png"), full_page=True)
+        p.click("button[data-parte=fluxo]")
+        p.wait_for_selector("#tela-fluxo svg")
+        p.screenshot(path=str(TELAS / "9_fluxo_celular_escuro.png"), full_page=True)
+    p2 = nova_pagina(viewport={"width": 1000, "height": 700})
+    p2.goto(f"{BASE}/admin#entrada={LINK}")
+    p2.wait_for_selector("#entrada:not([hidden])")
+    assert "já foi usado" in p2.inner_text("#erro-entrada")
+    assert p.evaluate("window.__xss") is None and p2.evaluate("window.__xss") is None
+    navegador.close()
+
+servidor.should_exit = True
+esperados = [x for x in problemas if "401" in x or "Unauthorized" in x]       # o link usado de novo responde 401: esperado
+outros = [x for x in problemas if x not in esperados]
+assert not outros, "\n".join(outros)
+print("navegador: a página, a entrada (conta e link de uso único), as 10 partes, o passo a passo pelo teclado, a "
+      "senha provisória, o celular no escuro sem rolar de lado; nenhum erro no console, nenhuma violação da CSP, nenhum XSS")
+print("tudo ok")

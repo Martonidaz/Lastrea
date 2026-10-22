@@ -345,31 +345,162 @@ else:
     print(f"api: chave exigida, 3 variantes, resposta com fonte, 'não encontrei' sem o valor barrado, streaming, "
           f"tarefas sem LLM, Ollama fora do ar, modo reprodução e {len(linhas)} consultas no SQLite")
 
-    # o painel do administrador (sistema/painel/): a página abre sem chave e não traz dado nenhum; os dados
-    # vêm de /admin/estado e /admin/consultas, que exigem a chave
+    # ------------------------------------------------------------ 5. o painel do administrador (sistema/painel/)
+    import dataclasses
+    import gzip
+    import re
+    import sqlite3
+
+    import bcrypt
+
+    from sistema.acesso import senha as contas_do_chat
+    from sistema.painel import sessoes as modulo_sessoes
+
+    # a página: abre sem entrar e sem dado nenhum; só roda o script dela, servido pela própria API
     pagina = cliente.get("/admin")
-    assert pagina.status_code == 200 and "<title>Lastrea · administrador</title>" in pagina.text, pagina.text[:200]
-    assert "{{NOME}}" not in pagina.text and texto_de["p074"] not in pagina.text
+    assert pagina.status_code == 200 and "<title>Lastrea · painel do administrador</title>" in pagina.text, pagina.text[:200]
+    assert texto_de["p074"] not in pagina.text and "usuaria@exemplo.com" not in pagina.text
+    assert re.findall(r"<script[^>]*>", pagina.text) == ['<script src="/admin/estatico/painel.js" defer>'], "script embutido na página"
     csp = pagina.headers["content-security-policy"]
-    assert "script-src 'sha256-" in csp and "unsafe-inline" not in csp and "frame-ancestors 'none'" in csp, csp
-    for caminho in ("/admin/estado", "/admin/consultas"):
-        for cabecalho in ({}, {"Authorization": "Bearer errada"}):
-            assert cliente.get(caminho, headers=cabecalho).status_code == 401
+    politica = dict(p.strip().split(" ", 1) for p in csp.split(";"))
+    assert politica["script-src"] == "'self'" and politica["default-src"] == "'none'" and politica["frame-ancestors"] == "'none'", csp
+    assert politica["connect-src"] == "'self'" and "unsafe" not in politica["style-src"], csp
+    for nome, tipo in (("painel.js", "javascript"), ("painel.css", "css")):
+        r = cliente.get(f"/admin/estatico/{nome}")
+        assert r.status_code == 200 and tipo in r.headers["content-type"] and "script-src 'self'" in r.headers["content-security-policy"]
+    for ruim in ("rotas.py", "..%2Frotas.py", "painel.html", "x.js"):
+        assert cliente.get(f"/admin/estatico/{ruim}").status_code == 404, ruim
+
+    # sem entrar, nenhum dado; a chave da API vale no cabeçalho, como no resto da API
+    DADOS_ADMIN = ("/admin/estado", "/admin/componentes", "/admin/metricas", "/admin/consultas", "/admin/consultas/1",
+                   "/admin/usuarios", "/admin/linhagem")
+    for caminho in DADOS_ADMIN:
+        for cabecalho in ({}, {"Authorization": "Bearer errada"}, {"Authorization": f"Basic {CHAVE}"}):
+            assert cliente.get(caminho, headers=cabecalho).status_code == 401, (caminho, cabecalho)
+    assert cliente.post("/admin/usuarios/senha-provisoria", json={"email": "x@y"}).status_code == 401
     adm = cliente.get("/admin/estado", headers=H).json()
     camadas = adm["camadas"]
     assert adm["sistema"] == "Lastrea" and adm["modo"] == "reprodução" and adm["parametros"]["tau"] == TAU
     assert camadas["fontes"] == 4 and camadas["publicadas"] == 110 == sum(f["unidades"] for f in adm["fontes"])
     assert camadas["unidades"] == camadas["publicadas"] + camadas["quarentena"] == 110 + len(adm["quarentena"])
-    assert [v["id"] for v in adm["variantes"]] == [v.id for v in VARIANTES]
+    assert [v["id"] for v in adm["variantes"]] == [v.id for v in VARIANTES] and adm["quem"]["nome"] == "chave da API"
     assert set(adm["buscas"]) == set(registro_buscas.REGISTRO) and set(adm["controles"]) == set(registro_controles.REGISTRO)
-    assert cliente.get("/admin/consultas?n=0", headers=H).status_code == 422
-    consultas_adm = cliente.get("/admin/consultas?n=500", headers=H).json()["consultas"]
-    assert len(consultas_adm) == len(linhas) and all("detalhes" not in x for x in consultas_adm)
+
+    # o banco do chat, falso, com as tabelas do Open WebUI 0.12.3: um administrador e uma usuária comum
+    with contextlib.closing(sqlite3.connect(cfg.webui_db)) as con, con:
+        con.executescript('CREATE TABLE "user" (id VARCHAR, name VARCHAR, email VARCHAR, role VARCHAR, '
+                          'created_at BIGINT, last_active_at BIGINT); CREATE TABLE auth (id VARCHAR, email VARCHAR, '
+                          'password TEXT, active BOOLEAN, mfa JSON, session_stamp TEXT);')
+        for uid, nome, email, papel, texto in (("u1", "Daniel", "admin@exemplo.com", "admin", "senha-do-admin"),
+                                               ("u2", "Usuária", "usuaria@exemplo.com", "user", "senha-da-usuaria")):
+            con.execute('INSERT INTO "user" VALUES (?,?,?,?,?,?)', (uid, nome, email, papel, 1760000000, 1760000000))
+            con.execute("INSERT INTO auth VALUES (?,?,?,1,NULL,?)",
+                        (uid, email, bcrypt.hashpw(texto.encode(), bcrypt.gensalt(rounds=4)).decode(), "carimbo-" + uid))
+
+    # a entrada: a conta de administrador do chat; um usuário comum não entra; a senha errada conta como erro
+    relogio = [1000.0]
+    estado.sessoes.relogio = lambda: relogio[0]                 # um relógio que o teste faz andar
+    entrar = lambda corpo: cliente.post("/admin/entrar", json=corpo)           # noqa: E731
+    r = entrar({"email": "ADMIN@exemplo.com", "senha": "senha-do-admin"})
+    assert r.status_code == 200 and r.json()["email"] == "admin@exemplo.com" and len(r.json()["token"]) > 40, r.text
+    S = {"Authorization": f"Bearer {r.json()['token']}"}
+    assert cliente.get("/admin/estado", headers=S).json()["quem"] == {"nome": "Daniel", "email": "admin@exemplo.com", "como": "conta do chat"}
+    assert entrar({"email": "usuaria@exemplo.com", "senha": "senha-da-usuaria"}).status_code == 403
+    assert entrar({"email": "admin@exemplo.com", "senha": "errada"}).status_code == 401
+    assert entrar({"chave": "errada"}).status_code == 401
+    assert entrar({"link": "nao-existe"}).status_code == 401
+    assert entrar({"email": "x", "senha": "y"}).status_code == 401              # 5ª tentativa errada em menos de 1 min
+    r = entrar({"email": "admin@exemplo.com", "senha": "senha-do-admin"})      # travado: nem a senha certa entra
+    assert r.status_code == 429 and "espere" in r.json()["erro"] and 0 < int(r.headers["retry-after"]) <= 61
+    relogio[0] += 61                                                           # passou um minuto: destrava
+    assert entrar({"chave": CHAVE}).status_code == 200
+    estado.sessoes.aceitar_link("link-do-iniciar")                             # o link de uso único
+    assert entrar({"link": "link-do-iniciar"}).status_code == 200 and entrar({"link": "link-do-iniciar"}).status_code == 401
+    estado.sessoes.aceitar_link("link-velho")
+    relogio[0] += modulo_sessoes.DURACAO_LINK + 1
+    assert entrar({"link": "link-velho"}).status_code == 401                   # venceu em 10 minutos
+    assert entrar({}).status_code == 401 and cliente.post("/admin/entrar", content=b"x").status_code == 400
+    cfg_real = estado.cfg                                                      # sem o banco do chat: 503, e a dica da chave
+    estado.cfg = dataclasses.replace(cfg_real, webui_db=TMP / "nao-existe.db")
+    r = entrar({"email": "admin@exemplo.com", "senha": "senha-do-admin"})
+    assert r.status_code == 503 and "chave da API" in r.json()["erro"]
+    estado.cfg = cfg_real
+    relogio[0] = 1000.0 + modulo_sessoes.DURACAO + 100                         # a sessão do Daniel venceu (12 h)
+    assert cliente.get("/admin/estado", headers=S).status_code == 401
+    estado.sessoes.erros.clear()
+    S = {"Authorization": "Bearer " + entrar({"email": "admin@exemplo.com", "senha": "senha-do-admin"}).json()["token"]}
+    assert cliente.post("/admin/sair", headers=S).json() == {"ok": True}
+    assert cliente.get("/admin/estado", headers=S).status_code == 401          # saiu: a sessão acabou
+    S = {"Authorization": "Bearer " + entrar({"email": "admin@exemplo.com", "senha": "senha-do-admin"}).json()["token"]}
+    print("painel, entrada: conta de administrador do chat (comum recusada), chave, link de uso único, 5 erros travam "
+          "1 min, sessão de 12 h, sair; sem o banco do chat, a dica da chave")
+
+    # as consultas e uma consulta passo a passo
+    linhas = estado.registro.ultimas(1000)
+    assert cliente.get("/admin/consultas?n=0", headers=S).status_code == 422
+    consultas_adm = cliente.get("/admin/consultas?n=500", headers=S).json()["consultas"]
+    assert len(consultas_adm) == len(linhas) and all("detalhes" not in x and x["id"] for x in consultas_adm)
+    assert cliente.get(f"/admin/consultas?depois_de={consultas_adm[0]['id']}", headers=S).json() == {"consultas": []}
     barrada = next(x for x in consultas_adm if x["variante"] == "base-com-controles" and x["pergunta"] == texto_de["p074"])
     assert barrada["barrado"] == "2 dias úteis" and barrada["resposta"] is None and barrada["motivo"] == "consistencia"
     assert all(x["barrado"] is None for x in consultas_adm if x["entregou"])
-    print(f"admin: página sem dados e com CSP; estado e consultas só com a chave; {camadas['publicadas']} publicadas "
-          f"+ {camadas['quarentena']} na quarentena; o valor barrado aparece só aqui")
+    d = cliente.get(f"/admin/consultas/{barrada['id']}", headers=S).json()
+    assert d["barrado"] == "2 dias úteis" and d["controles"]["consistencia"]["s"] == 0.0 and d["texto"].startswith("Não encontrei")
+    assert "2 dias" not in d["texto"] and len(d["busca"]) == 20 and [t["rotulo"] for t in d["contexto"]] == [f"T{k}" for k in range(1, len(d["contexto"]) + 1)]
+    assert {t["papel"] for t in d["contexto"]} <= {"achada", "vizinha"} and sum(t["papel"] == "achada" for t in d["contexto"]) <= 5
+    assert all(t["conteudo"] for t in d["contexto"]) and d["citado"]["rotulo"] == d["gulosa"]["citacao"].strip("[]")
+    entregue = next(x for x in consultas_adm if x["variante"] == "base-com-controles" and x["pergunta"] == texto_de["p016"])
+    d = cliente.get(f"/admin/consultas/{entregue['id']}", headers=S).json()
+    assert d["entregou"] and "0,2%" in d["citado"]["frase"] and d["texto"].startswith("**0,20%**") and d["barrado"] is None
+    assert cliente.get("/admin/consultas/999999", headers=S).status_code == 404
+
+    # as contas do registro: cada caixa do fluxo e os totais, conferidos por invariantes
+    m = cliente.get("/admin/metricas", headers=S).json()
+    assert m["total"] == len(linhas) and m["entregues"] + m["nao_encontrei"] == m["total"] == m["fluxo"]["todas"]["perguntas"]
+    assert m["chamadas"] == sum(x["chamadas"] for x in linhas) and sum(m["motivos"].values()) == m["nao_encontrei"]
+    for v in VARIANTES:
+        f = m["fluxo"][v.id]
+        bv = f["barrou_V1"] + f["barrou_V2"] + f["barrou_V3"]
+        assert f["perguntas"] == f["respondeu"] + f["absteve"] + f["falha"] == m["por_variante"][v.id]["n"], (v.id, f)
+        assert f["validacao"] == (f["respondeu"] if "validacao" in v.controles else 0), (v.id, f)
+        assert f["amostras"] == (f["respondeu"] - bv if "consistencia" in v.controles else 0), (v.id, f)
+        assert f["entregues"] == f["respondeu"] - bv - f["barrou_consistencia"] == m["por_variante"][v.id]["entregues"], (v.id, f)
+    a3 = m["fluxo"]["base-com-controles"]
+    assert a3["absteve"] >= 1 and a3["barrou_V1"] >= 1 and a3["barrou_V3"] >= 1 and a3["barrou_consistencia"] >= 1, a3
+    assert m["chamadas_poupadas"] == sum(6 - x["chamadas"] for x in linhas if x["variante"] == "base-com-controles") > 0
+    assert sum(d["n"] for d in m["por_dia"]) == m["total"] and sum(u["n"] for u in m["por_usuario"]) == m["total"]
+    assert {u["usuario"] for u in m["por_usuario"]} == {x["usuario"] for x in linhas}
+    print(f"painel, dados: {len(linhas)} consultas; o fluxo de cada variante fecha (respondeu = conferidas + barradas; "
+          f"entregues = o que passou); a consulta passo a passo traz a busca, os trechos, a frase citada e o texto lido; "
+          f"o curto-circuito poupou {m['chamadas_poupadas']} chamadas")
+
+    # os usuários e a senha provisória
+    u = cliente.get("/admin/usuarios", headers=S).json()
+    assert u["acessivel"] and [c["email"] for c in u["contas"]] == ["admin@exemplo.com", "usuaria@exemplo.com"]
+    assert next(c for c in u["contas"] if c["email"] == "usuaria@exemplo.com")["perguntas"] == sum(x["usuario"] == "usuaria@exemplo.com" for x in linhas) >= 1
+    assert all(s["usuario"] != "usuaria@exemplo.com" for s in u["sem_conta"])
+    r = cliente.post("/admin/usuarios/senha-provisoria", headers=S, json={"email": "Usuaria@Exemplo.com"})
+    assert r.status_code == 200 and r.headers["cache-control"] == "no-store", r.text
+    nova = r.json()["senha"]
+    assert contas_do_chat.conferir(cfg.webui_db, "usuaria@exemplo.com", nova) and not contas_do_chat.conferir(cfg.webui_db, "usuaria@exemplo.com", "senha-da-usuaria")
+    assert Path(r.json()["copia"]).exists()
+    assert cliente.post("/admin/usuarios/senha-provisoria", headers=S, json={"email": "ninguem@x"}).status_code == 400
+    assert cliente.post("/admin/usuarios/senha-provisoria", headers=S, json={}).status_code == 400
+    estado.cfg = dataclasses.replace(cfg_real, webui_db=TMP / "nao-existe.db")
+    u = cliente.get("/admin/usuarios", headers=S).json()
+    assert not u["acessivel"] and "não achei o banco do chat" in u["erro"] and sum(s["n"] for s in u["sem_conta"]) == len(linhas)
+    estado.cfg = cfg_real
+
+    # quem está de pé, e a linhagem do experimento (comprimida quando o navegador aceita)
+    c = cliente.get("/admin/componentes", headers=S).json()
+    assert c["api"]["ok"] and c["modelo"]["ok"] and "reprodução" in c["modelo"]["nota"] and c["registro"]["consultas"] == len(linhas)
+    assert c["chat"]["banco_existe"] and c["chat"]["contas"] == 2 and c["linhagem"]["ok"]
+    r = cliente.get("/admin/linhagem", headers={**S, "Accept-Encoding": "gzip"})
+    assert r.status_code == 200 and len(r.json()["perguntas"]) == 106 and r.headers["cache-control"] == "no-store"
+    cru = cliente.get("/admin/linhagem", headers={**S, "Accept-Encoding": "identity"})
+    assert cru.json() == r.json() and len(gzip.compress(cru.content)) < len(cru.content) / 3
+    print("painel, usuários e componentes: as contas do chat com as perguntas de cada uma, a senha provisória (a "
+          "antiga deixa de valer, cópia do banco antes), quem está de pé e a linhagem comprimida")
 
 assert impressao(DADOS) == antes, "a pasta dados mudou durante o teste"
 print("pasta dados intacta")
