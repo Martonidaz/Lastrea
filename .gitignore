@@ -1,10 +1,11 @@
-# Lastrea: o que não vai para o Git (README, seção 8)
+# Lastrea: o que não vai para o Git (README, seção "O repositório")
 
 # segredos: a chave da API, o segredo das sessões do chat e o OAuth (os modelos .env.exemplo vão)
 .env
-# o registro das consultas (perguntas e e-mails: LGPD) e os pacotes para instalar sem internet
-plataforma/dados/
-plataforma/pacotes/
+# o registro das consultas (perguntas e e-mails: LGPD)
+sistema/dados/
+# os pacotes para instalar sem internet (COMO_EXECUTAR.md): baixáveis de novo a qualquer hora
+pacotes/
 
 # o que o Python, o Jupyter e o sistema geram sozinhos
 __pycache__/
@@ -16,6 +17,6 @@ Thumbs.db
 desktop.ini
 .DS_Store
 
-# a saída do build.py do texto (as cópias que valem ficam na raiz: TCC_14_*.docx e .pdf)
-tcc14-fonte/build/
-tcc14-fonte/modelo11/
+# a saída do build do texto (as cópias que valem ficam em tcc/: TCC_15.docx e .pdf)
+tcc/fonte/build/
+tcc/fonte/modelo11/
