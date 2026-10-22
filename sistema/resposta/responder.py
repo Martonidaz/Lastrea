@@ -41,6 +41,7 @@ class Resultado:
     s: float | None             # a consistência, se foi calculada
     controles: dict = field(default_factory=dict)      # nome do controle -> {"aprovou": ..., detalhes}
     contexto: list[str] = field(default_factory=list)  # ids das unidades lidas, na ordem T1, T2, ...
+    busca: list[str] = field(default_factory=list)     # os ids que a busca devolveu (até 20); as k primeiras são as achadas
     gulosa: dict | None = None  # a saída lida da gulosa: vai para o registro, não para o usuário
     chamadas: int = 0           # chamadas ao LLM
     segundos: float = 0.0
@@ -112,5 +113,5 @@ def responder(pergunta: str, indice, recuperador, controles: list, chamar, tau: 
     return Resultado(pergunta=pergunta, entregou=entregou, resposta=gulosa["resposta"] if entregou else None,
                      citacao=citado(gulosa, contexto) if entregou else None, motivo=motivo,
                      explicacao=explicacao, tipo=tipo, s=s, controles=resultados,
-                     contexto=[u["id"] for u in contexto], gulosa=gulosa, chamadas=chamadas,
+                     contexto=[u["id"] for u in contexto], busca=list(ids), gulosa=gulosa, chamadas=chamadas,
                      segundos=time.perf_counter() - inicio)

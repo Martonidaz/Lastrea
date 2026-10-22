@@ -56,6 +56,8 @@ class Estado:
     fontes: list
     modo: str = "ao vivo"           # ou "reprodução": as respostas gravadas pelo experimento, sem Ollama
     trava: threading.Lock = field(default_factory=threading.Lock)
+    sessoes: object = None          # as sessões do painel do administrador (painel/sessoes.py)
+    iniciado_em: str = ""           # quando a API subiu (o painel mostra)
 
 
 def montar_estado(cfg: Configuracao, reproducao: bool = False) -> Estado:
@@ -167,10 +169,11 @@ def criar_app(estado: Estado) -> FastAPI:
             return None, ("Modo reprodução: esta pergunta não está entre as 106 do experimento (ou foi escrita de "
                           "outro jeito), então não há resposta gravada. Use uma das sugestões do chat, ou suba a "
                           "API no modo ao vivo.")
-        estado.registro.registrar(r, variante.id, usuario)
+        texto = formato.texto(r, estado.fontes, com_controles=bool(variante.controles))
+        estado.registro.registrar(r, variante.id, usuario, texto)
         log.info("%s · %s · %s · %d chamadas · %.0f s", variante.id, "entregou" if r.entregou else r.motivo,
                  r.pergunta[:60], r.chamadas, r.segundos)
-        return r, formato.texto(r, estado.fontes, com_controles=bool(variante.controles))
+        return r, texto
 
     def seguro(trabalho):
         """Um erro inesperado vira uma mensagem no chat (e o detalhe vai para o terminal da API)."""

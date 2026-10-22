@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lastrea · painel do administrador</title>
+<link rel="stylesheet" href="/admin/estatico/painel.css">
+<script src="/admin/estatico/painel.js" defer></script>
+</head>
+<body>
+<!-- A página abre sem dado nenhum. O painel.js pede a entrada e só então busca os dados na API. -->
+
+<div id="entrada" class="entrada" hidden>
+  <div class="cartao-entrada painel">
+    <p class="chapeu">Lastrea</p>
+    <h1>Painel do administrador</h1>
+    <p class="suave">Entre com a mesma conta de <b>administrador</b> do chat (o e-mail e a senha do Open WebUI).</p>
+    <form id="form-conta" class="formulario" novalidate>
+      <label>E-mail <input id="email" type="email" autocomplete="username" spellcheck="false"></label>
+      <label>Senha <input id="senha" type="password" autocomplete="current-password"></label>
+      <button type="submit" class="b principal">Entrar</button>
+    </form>
+    <form id="form-chave" class="formulario" hidden novalidate>
+      <label>Chave da API <input id="chave" type="password" autocomplete="off" spellcheck="false" placeholder="a OPENAI_API_KEY de sistema\chat\.env"></label>
+      <button type="submit" class="b principal">Entrar com a chave</button>
+    </form>
+    <p class="erro" id="erro-entrada" role="alert"></p>
+    <p><button type="button" class="link" id="alternar-entrada">Entrar com a chave da API</button></p>
+    <details class="ajuda-entrada">
+      <summary>Esqueci a senha</summary>
+      <p>Num terminal, na raiz do repositório, com o ambiente do TCC ativo:</p>
+      <pre class="json">python -m sistema.acesso.senha</pre>
+      <p>Ele lista as contas do chat e pede a senha nova duas vezes. Funciona com o chat aberto ou fechado.</p>
+    </details>
+  </div>
+</div>
+
+<div class="app" id="app" hidden>
+  <header class="topo">
+    <div class="marca"><h1>Lastrea</h1><p>painel do administrador</p></div>
+    <div class="saude" id="saude" aria-live="polite"></div>
+    <div class="quem">
+      <label class="ao-vivo" title="A cada 8 segundos, o painel pergunta à API se chegaram consultas novas"><input type="checkbox" id="ao-vivo" checked> ao vivo</label>
+      <span id="quem" class="suave"></span>
+      <button class="b" id="sair" type="button">Sair</button>
+    </div>
+  </header>
+  <nav class="trilha" aria-label="Partes do painel">
+    <div class="grupo">O sistema agora</div>
+    <button data-parte="visao"><span class="num">1</span>Visão geral</button>
+    <button data-parte="fluxo"><span class="num">2</span>Fluxo de uma pergunta</button>
+    <button data-parte="consultas"><span class="num">3</span>Consultas</button>
+    <button data-parte="usuarios"><span class="num">4</span>Usuários</button>
+    <div class="grupo">A base de conhecimento</div>
+    <button data-parte="linhagem"><span class="num">5</span>Linhagem dos arquivos</button>
+    <button data-parte="fontes"><span class="num">6</span>Fontes e unidades</button>
+    <div class="grupo">O experimento do TCC</div>
+    <button data-parte="passos"><span class="num">7</span>Passo a passo</button>
+    <button data-parte="perguntas"><span class="num">8</span>Perguntas e resultado</button>
+    <button data-parte="sobre"><span class="num">9</span>Conferências</button>
+    <div class="grupo">Ajuda</div>
+    <button data-parte="ajuda"><span class="num">?</span>Como usar</button>
+  </nav>
+  <main>
+    <div class="aviso" id="aviso" hidden role="status"></div>
+
+    <!-- 1. VISÃO GERAL ----------------------------------------------------------------------------->
+    <section class="parte" id="parte-visao" hidden>
+      <div class="cabeca-parte">
+        <h2>Visão geral</h2>
+        <p>O que está de pé agora, o que a base está usando e como ela tem respondido. Os números vêm do registro das consultas; o painel só lê.</p>
+      </div>
+      <div class="componentes" id="componentes"></div>
+      <div class="numeros" id="numeros-visao"></div>
+      <div class="duas">
+        <div class="painel"><h3>Consultas por dia</h3><div class="corpo" id="grafico-dias"></div></div>
+        <div class="painel"><h3>Por que não encontrou</h3><div class="corpo" id="motivos"></div></div>
+      </div>
+      <div class="duas">
+        <div class="painel"><h3>Tempo e chamadas por variante</h3><div class="corpo rolagem" id="tempos"></div></div>
+        <div class="painel"><h3>A consistência s, entregues e barradas</h3><div class="corpo" id="grafico-s"></div></div>
+      </div>
+      <div class="painel"><h3>As camadas da base</h3><div class="corpo" id="camadas"></div></div>
+      <div class="duas">
+        <div class="painel"><h3>Parâmetros congelados</h3><div class="corpo rolagem" id="parametros"></div></div>
+        <div class="painel"><h3>Variantes no chat</h3><div class="corpo rolagem" id="variantes"></div></div>
+      </div>
+      <div class="painel"><h3>Algoritmos registrados</h3><div class="corpo rolagem" id="algoritmos"></div></div>
+    </section>
+
+    <!-- 2. FLUXO DE UMA PERGUNTA ----------------------------------------------------------------->
+    <section class="parte" id="parte-fluxo" hidden>
+      <div class="cabeca-parte">
+        <h2>Fluxo de uma pergunta</h2>
+        <p>De cima para baixo: o caminho de uma pergunta do chat até a resposta e, à esquerda, a engenharia de dados que montou a base que ela consulta. Os números nas caixas são as consultas do registro. Clique numa caixa para ver o que ela faz e onde está no código, ou escolha uma consulta para acompanhá-la passo a passo.</p>
+      </div>
+      <div class="painel">
+        <div class="filtros" id="filtro-variante"></div>
+        <div class="seletor">
+          <label for="sel-consulta" class="titulo-painel" style="padding:0">Acompanhar uma consulta</label>
+          <select id="sel-consulta"></select>
+          <button class="b" id="limpar-consulta" type="button">Só os números</button>
+        </div>
+        <div class="tocador" id="toc-fluxo" hidden></div>
+        <div class="tela" id="tela-fluxo"></div>
+        <div class="legenda" id="legenda-fluxo"></div>
+      </div>
+      <div class="duas">
+        <div class="painel"><h3 id="titulo-exp-fluxo">Explicação</h3><div class="corpo explicacao" id="exp-fluxo"></div></div>
+        <div class="painel"><h3 id="titulo-det-fluxo">Detalhe</h3><div class="corpo" id="det-fluxo"></div></div>
+      </div>
+    </section>
+
+    <!-- 3. CONSULTAS ------------------------------------------------------------------------------>
+    <section class="parte" id="parte-consultas" hidden>
+      <div class="cabeca-parte">
+        <h2>Consultas</h2>
+        <p>Cada pergunta feita ao sistema, a mais nova primeiro, com a decisão e o valor que um controle barrou (o usuário comum nunca o vê). Clique numa linha para acompanhá-la no fluxo, passo a passo.</p>
+      </div>
+      <div class="painel">
+        <div class="filtros" id="filtros-consultas"></div>
+        <div class="rolagem"><table id="tabela-consultas"></table></div>
+      </div>
+    </section>
+
+    <!-- 4. USUÁRIOS ------------------------------------------------------------------------------->
+    <section class="parte" id="parte-usuarios" hidden>
+      <div class="cabeca-parte">
+        <h2>Usuários</h2>
+        <p>As contas do chat (lidas do banco do Open WebUI, sem mudar nada) e o que cada uma perguntou. Daqui você gera uma senha provisória para quem esqueceu a sua.</p>
+      </div>
+      <div id="aviso-usuarios"></div>
+      <div class="painel"><div class="rolagem"><table id="tabela-usuarios"></table></div></div>
+      <div id="senha-gerada"></div>
+      <div class="duas">
+        <div class="painel"><h3>Esqueci a senha: três caminhos</h3><div class="corpo explicacao">
+          <p><b>Um usuário comum esqueceu:</b> o botão <b>Gerar senha provisória</b> acima, ou o painel do próprio chat (Painel do administrador › Usuários › editar a conta › Senha).</p>
+          <p><b>O administrador esqueceu</b> (os dois painéis ficam trancados): num terminal, na raiz do repositório:</p>
+          <div class="formula">python -m sistema.acesso.senha</div>
+          <p>Nos três caminhos, o banco do chat é copiado antes, a senha nova vira um hash bcrypt e as sessões abertas daquela conta caem. O passo a passo está em <code>sistema/acesso/senha.py</code>.</p>
+        </div></div>
+        <div class="painel"><h3>Dar acesso a alguém</h3><div class="corpo explicacao">
+          <p>Depois da primeira conta (a do administrador), o chat fecha o cadastro. Para dar acesso: no chat, Painel do administrador › Usuários › <b>+</b>, com uma senha provisória.</p>
+          <p>Quem entra pelo Google ou pela Microsoft chega como <b>pendente</b> e só vê alguma coisa depois que o administrador troca o papel para "user".</p>
+          <p>O chat: <a href="http://127.0.0.1:3000/admin/users" target="_blank" rel="noopener noreferrer">http://127.0.0.1:3000/admin/users</a></p>
+        </div></div>
+      </div>
+    </section>
+
+    <!-- 5. LINHAGEM DOS ARQUIVOS --------------------------------------------------------------------->
+    <section class="parte" id="parte-linhagem" hidden>
+      <div class="cabeca-parte">
+        <h2>Linhagem dos arquivos</h2>
+        <p>Cada caixa é um arquivo do experimento; cada seta, uma etapa que lê um arquivo e grava outro, como a linhagem de tabelas do Databricks. Reproduza a construção passo a passo ou clique num arquivo para ver de onde ele vem e para onde vai.</p>
+      </div>
+      <div class="painel">
+        <div class="tocador" id="toc-linhagem"></div>
+        <div class="tela" id="tela-linhagem"></div>
+        <div class="legenda" id="legenda-linhagem"></div>
+      </div>
+      <div class="duas">
+        <div class="painel"><h3>Explicação</h3><div class="corpo explicacao" id="exp-linhagem"></div></div>
+        <div class="painel ficha"><h3>Ficha do arquivo</h3><div class="corpo" id="ficha-arquivo"></div></div>
+      </div>
+    </section>
+
+    <!-- 6. FONTES E UNIDADES ----------------------------------------------------------------------->
+    <section class="parte" id="parte-fontes" hidden>
+      <div class="cabeca-parte">
+        <h2>Fontes e unidades</h2>
+        <p>As 4 fontes públicas, cada uma com o SHA-256 conferido, e as unidades de conhecimento que saíram delas: quem foi publicado na gold, quem ficou na quarentena e quantas perguntas dependeram de cada unidade.</p>
+      </div>
+      <div class="fontes" id="cartoes-fontes"></div>
+      <div class="lado">
+        <div class="painel">
+          <div class="metricas" id="metricas" role="radiogroup" aria-label="Colorir as unidades por">
+            <label><input type="radio" name="metrica" value="contexto" id="m-contexto" checked> no contexto de quantas perguntas</label>
+            <label><input type="radio" name="metrica" value="citada" id="m-citada"> citada pela resposta gulosa</label>
+            <label><input type="radio" name="metrica" value="evidencia" id="m-evidencia"> evidência do gabarito</label>
+          </div>
+          <div class="grade-unidades" id="grade-unidades"></div>
+        </div>
+        <div class="painel ficha"><h3>Unidade</h3><div class="corpo" id="ficha-unidade"></div></div>
+      </div>
+    </section>
+
+    <!-- 7. PASSO A PASSO (o experimento) ------------------------------------------------------------>
+    <section class="parte" id="parte-passos" hidden>
+      <div class="cabeca-parte">
+        <h2>Passo a passo de uma pergunta do experimento</h2>
+        <p>As 106 perguntas do gabarito, como o experimento congelado as respondeu: a busca, o contexto, as 7 chamadas ao modelo, os controles, a decisão de cada configuração e o juiz.</p>
+      </div>
+      <div class="painel">
+        <div class="seletor">
+          <label for="sel-pergunta" class="titulo-painel" style="padding:0">Pergunta</label>
+          <select id="sel-pergunta"></select>
+          <button class="b" id="p-ant" aria-label="Pergunta anterior" type="button"><svg viewBox="0 0 16 16"><path d="M10.5 2 4.5 8l6 6z"/></svg></button>
+          <button class="b" id="p-prox" aria-label="Próxima pergunta" type="button"><svg viewBox="0 0 16 16"><path d="m5.5 2 6 6-6 6z"/></svg></button>
+        </div>
+        <div class="enunciado" id="enunciado"></div>
+      </div>
+      <div class="painel">
+        <div class="tocador" id="toc-passos"></div>
+        <div class="tela" id="tela-passos"></div>
+        <div class="legenda" id="legenda-passos"></div>
+      </div>
+      <div class="duas">
+        <div class="painel"><h3>Explicação</h3><div class="corpo explicacao" id="exp-passos"></div></div>
+        <div class="painel"><h3>Variáveis</h3><div class="corpo"><div class="rolagem"><table class="vars" id="vars-passos"></table></div></div></div>
+      </div>
+      <div class="painel"><h3 id="titulo-detalhe">Detalhe</h3><div class="corpo" id="det-passos"></div></div>
+    </section>
+
+    <!-- 8. PERGUNTAS E RESULTADO ------------------------------------------------------------------>
+    <section class="parte" id="parte-perguntas" hidden>
+      <div class="cabeca-parte">
+        <h2>Perguntas e resultado</h2>
+        <p>Os números do teste confirmatório recalculados aqui, pergunta a pergunta, a partir do registro; batem com <code>resultados_teste.json</code>. Clique numa pergunta para reproduzi-la.</p>
+      </div>
+      <div id="resultado"></div>
+      <div class="painel">
+        <div class="filtros" id="filtros"></div>
+        <div class="rolagem"><table id="tabela-perguntas"></table></div>
+      </div>
+    </section>
+
+    <!-- 9. CONFERÊNCIAS --------------------------------------------------------------------------->
+    <section class="parte" id="parte-sobre" hidden>
+      <div class="cabeca-parte">
+        <h2>Conferências</h2>
+        <p>Tudo nas partes 5 a 9 vem de <code>ferramentas/linhagem/linhagem.json</code>, gerado pelo <code>exportar_linhagem.py</code> a partir da pasta <code>experimento/dados</code> congelada, com as mesmas funções do experimento. O exportador só grava se as sete conferências abaixo passarem.</p>
+      </div>
+      <div id="sobre"></div>
+    </section>
+
+    <!-- ? COMO USAR --------------------------------------------------------------------------------->
+    <section class="parte" id="parte-ajuda" hidden>
+      <div class="cabeca-parte">
+        <h2>Como usar o painel</h2>
+        <p>O painel é a janela do administrador para dentro da Lastrea. O usuário comum usa o chat; você usa as duas coisas.</p>
+      </div>
+      <div class="duas">
+        <div class="painel"><h3>As partes</h3><div class="corpo explicacao">
+          <p><b>O sistema agora</b> mostra o que está acontecendo: quem está de pé (API, modelo, chat), as consultas que chegam, o caminho de cada uma pelo fluxo e as contas do chat. Os números se atualizam sozinhos enquanto "ao vivo" estiver marcado.</p>
+          <p><b>A base de conhecimento</b> mostra de onde vem o que o modelo lê: as 4 fontes, as camadas do medalhão (landing, bronze, silver, gold) e as 112 unidades, com o SHA-256 de cada arquivo.</p>
+          <p><b>O experimento do TCC</b> é o explorador da linhagem: as 106 perguntas do gabarito, como o experimento congelado as respondeu, e os números do teste, que batem com o texto.</p>
+          <p>Teclado: nas partes com tocador, ← e → andam um passo, espaço reproduz ou pausa, Home e End vão ao início e ao fim.</p>
+        </div></div>
+        <div class="painel"><h3>Os comandos</h3><div class="corpo explicacao">
+          <p>Na raiz do repositório, com o ambiente do TCC ativo (o passo a passo completo está no <code>COMO_EXECUTAR.md</code>):</p>
+          <div class="formula">python -m sistema.iniciar                         # API, chat e este painel, ao vivo
+python -m sistema.iniciar --reproducao            # sem o Ollama: as respostas gravadas
+python -m sistema.iniciar --reproducao --sem-chat # só este painel, para estudar
+python -m sistema.acesso.senha                    # esqueci a senha do chat
+python testes/verificar.py                        # tudo de pé? (termina em "tudo ok")</div>
+          <p>Para entrar no painel, a conta de administrador do chat. Sem o chat, a chave da API (<code>OPENAI_API_KEY</code> em <code>sistema/chat/.env</code>).</p>
+        </div></div>
+      </div>
+      <div class="painel"><h3>Onde está cada coisa</h3><div class="corpo rolagem"><table>
+        <thead><tr><th>Neste painel</th><th>No repositório</th></tr></thead>
+        <tbody>
+          <tr><td>a resposta, caixa por caixa</td><td><code>sistema/resposta/responder.py</code>, com as funções congeladas de <code>experimento/base.py</code></td></tr>
+          <tr><td>as buscas e os controles</td><td><code>sistema/busca/</code> e <code>sistema/controles/</code></td></tr>
+          <tr><td>o registro das consultas</td><td><code>sistema/dados/consultas.sqlite</code> (fora do Git: tem e-mails e perguntas)</td></tr>
+          <tr><td>as contas do chat</td><td><code>%LOCALAPPDATA%\tcc-open-webui\dados\webui.db</code> (o banco do Open WebUI)</td></tr>
+          <tr><td>a linhagem e o experimento</td><td><code>ferramentas/linhagem/linhagem.json</code>, exportado de <code>experimento/dados</code></td></tr>
+          <tr><td>este painel</td><td><code>sistema/painel/</code>: <code>rotas.py</code> (os dados), <code>estatico/</code> (a página)</td></tr>
+        </tbody></table></div></div>
+    </section>
+  </main>
+</div>
+</body>
+</html>
