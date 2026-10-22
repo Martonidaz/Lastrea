@@ -1,6 +1,6 @@
 # 11 — Proposta: uma base de conhecimento no estilo da Cerebras, com controle de alucinação
 
-**Data:** 11/10/2026, atualizado em 19/10 · **Situação:** piloto rodado em 13/10 (portão 0 cumprido); protocolo ajustado em 14/10; gabarito completo conferido em 15/10 (106 perguntas); CPU fixada na requisição e TCC 14 entregue em 15/10; rodada completa, congelamento (tag `protocolo-congelado`) e teste em 15/10; TCC 14 preenchido em 16/10; extras (explorador, Neo4j e medição da GPU) em 16/10; plataforma de demonstração (chat com login e API sobre o código congelado) em 17/10; revisão 2 do texto e as ideias da Cerebras avaliadas em 17/10 (noite); revisão 3 (PO e computabilidade), o controle do papel do valor (TDD) e a divisão de trabalho com o Claude Code em 18/10; o nome **Lastrea**, o painel do administrador (só leitura) e o repositório no GitHub em 18/10 (noite); a prova do congelamento no Lastrea, a referência WANG corrigida, o fluxograma, o doc 13 e os slides em 19/10 · **Plano B:** o grafo de remissões (docs 07 a 10) fica arquivado, porque o critério do portão foi cumprido
+**Data:** 11/10/2026, atualizado em 22/10 · **Entrega da documentação:** até 17/11/2026 · **Situação:** piloto rodado em 13/10 (portão 0 cumprido); protocolo ajustado em 14/10; gabarito completo conferido em 15/10 (106 perguntas); CPU fixada na requisição e TCC 14 entregue em 15/10; rodada completa, congelamento (tag `protocolo-congelado`) e teste em 15/10; TCC 14 preenchido em 16/10; extras (explorador, Neo4j e medição da GPU) em 16/10; plataforma de demonstração (chat com login e API sobre o código congelado) em 17/10; revisão 2 do texto e as ideias da Cerebras avaliadas em 17/10 (noite); revisão 3 (PO e computabilidade), o controle do papel do valor (TDD) e a divisão de trabalho com o Claude Code em 18/10; o nome **Lastrea**, o painel do administrador (só leitura) e o repositório no GitHub em 18/10 (noite); a prova do congelamento no Lastrea, a referência WANG corrigida, o fluxograma, o doc 13 e os slides em 19/10; o repositório reorganizado (pastas com nomes claros e um LEIA-ME em cada), o comando único, o "esqueci a senha", o painel do administrador completo, o guia de execução, as equações para lápis e papel e o TCC 15 em 22/10 · **Plano B:** o grafo de remissões (docs 07 a 10) fica arquivado, porque o critério do portão foi cumprido
 
 ---
 
@@ -14,11 +14,13 @@
 | Glossário | completado: 26 termos novos, o RegTech preenchido e sugestões de troca de referência no fim. Nada do que o Daniel escreveu foi apagado |
 | Entrega dos arquivos (16/10) | só os arquivos novos ou alterados em cada interação, gravados direto na pasta TCC quando o computador estiver ligado à conversa; nada de reenviar tudo |
 | Plataforma (17/10) | demonstração na defesa: o TCC e as 15 páginas não mudam. O chat do usuário comum primeiro (Open WebUI com senha bcrypt, Google e Microsoft, falando com uma API sobre o código congelado); pacote novo `plataforma\` em módulos; Databricks e interface do administrador depois da defesa |
-| Nomes das configurações (17/10) | no texto, pelo que cada uma usa: LLM, RAG, RAG+V, RAG+C e RAG+C+V (o artefato); no código congelado, nos resultados e nos cadernos, B0, G0, G1, A1 e A3. A tabela de correspondência está no README da raiz, seção 3 |
+| Nomes das configurações (17/10) | no texto, pelo que cada uma usa: LLM, RAG, RAG+V, RAG+C e RAG+C+V (o artefato); no código congelado, nos resultados e nos cadernos, B0, G0, G1, A1 e A3. A tabela de correspondência está no README da raiz, seção 4 |
 | Ideias da Cerebras (17/10) | nenhuma entra no experimento: o protocolo está congelado e o teste já foi usado. Viram hipóteses para depois da defesa, medidas num conjunto novo de perguntas (análise e ordem em "Andamento de 17/10 (noite)") |
 | Nome do sistema (18/10) | **Lastrea**, de *lastrear* (dar lastro): cada resposta entregue tem lastro numa fonte citada; sem lastro, "Não encontrei". Escolha do Daniel. Aparece na API, no topo do chat ("Lastrea (Open WebUI)"), no painel do administrador, nos READMEs e no `CLAUDE.md`. O título do TCC não muda |
-| Repositório (18/10) | github.com/Martonidaz/Lastrea, privado, ramo `main`, começando do estado da pasta TCC em 18/10. A história anterior e a tag `protocolo-congelado` (commit `d14863c`) ficam no repositório Faculdade, e a tag só no disco: o GitHub recusa o histórico dela (19/10), e a prova do congelamento está em `extras\congelamento.json`, conferida pelo nível 0 do `verificar.py`. Fora do Git: `.env`, `plataforma\dados\`, `plataforma\pacotes\`, os caches e a saída do build do texto |
-| Organização da pasta TCC (17/10) | README na raiz com o mapa e `verificar.py` (testes em três níveis, quatro desde a plataforma); documentos em `docs\`; pivôs e versões antigas em `arquivo\` (nada apagado); `codigo-base`, `extras`, `estudo` e `tcc14-fonte` com os nomes de sempre. Ferramentas novas são scripts Python de terminal, não artefatos |
+| Repositório (18/10) | github.com/Martonidaz/Lastrea, privado, ramo `main`, começando do estado da pasta TCC em 18/10. A história anterior e a tag `protocolo-congelado` (commit `d14863c`) ficam no repositório Faculdade, e a tag só no disco: o GitHub recusa o histórico dela (19/10), e a prova do congelamento está em `testes\congelamento.json` (até 22/10, `extras\`), conferida pelo nível 0 do `testes\verificar.py`. A pasta oficial é `C:\Users\zakin\OneDrive\Documentos\GitHub\Lastrea`. Fora do Git: `.env`, `sistema\dados\`, `pacotes\`, os caches e a saída do build do texto |
+| Organização da pasta TCC (17/10) | README na raiz com o mapa e `verificar.py`; documentos em `docs\`; pivôs e versões antigas em `arquivo\` (nada apagado). Substituída em 22/10 (a linha abaixo) |
+| Organização do repositório (22/10) | cada pasta com um nome que diz o que ela é: `tcc\` (o texto), `experimento\` (era `codigo-base`; os bytes são os da tag), `sistema\` (era `plataforma`), `ferramentas\` (era `extras`), `estudo\` (só os cadernos e o `EQUACOES.md`), `testes\` (o `verificar.py` e todos os testes), `docs\` e `historico\` (era `arquivo`). Um `LEIA-ME.md` em cada pasta diz o que é cada arquivo, quem o chama e se deve ser rodado; o mapa e "como tudo se conecta" estão no `README.md`, e o passo a passo, no `COMO_EXECUTAR.md`. As entradas de antes de 22/10 usam os nomes antigos, como foram; a tabela de nomes e comandos antigos e novos está no `COMO_EXECUTAR.md`, seção 10 |
+| Esqueci a senha e o painel (22/10) | quem esqueceu a senha do chat recebe do administrador uma senha provisória, pelo painel; o próprio administrador redefine a sua pelo terminal (`python -m sistema.acesso.senha`). O painel do administrador junta o sistema agora (o que está de pé, o fluxo de cada pergunta com os números, as consultas ao vivo, os usuários) com a base e o experimento (o explorador e a linhagem), numa página servida pela API, que sobe junto com o chat (`python -m sistema.iniciar`). Escolha do Daniel |
 
 **Requisitos da documentação (formulário da banca).** Os critérios textuais são: relevância e atualidade do tema, coesão, objetivos, revisão bibliográfica, metodologia, resultados e discussão, conclusões, normas e referências. Nada no formulário impede trocar o artefato; o critério 3.2 (evolução do trabalho e qualidade das entregas) pesa a favor de manter o orientador informado. O limite de 15 páginas continua valendo.
 
@@ -55,15 +57,17 @@
 15. ✅ o Daniel revisou o TCC 14 inteiro (17/10); a revisão 2 foi aplicada (17/10, noite, abaixo);
 16. opcional: medir a GPU no notebook (~1 h com o controle na CPU) e carregar o grafo no Neo4j Desktop;
 17. o orientador confirmar se os elementos pós-textuais (o glossário) contam nas 15 páginas;
-18. envio ao orientador (o cronograma previa a revisão de 09 a 15/11: estamos adiantados);
+18. envio ao orientador (o cronograma previa a revisão de 09 a 15/11; a documentação é entregue até 17/11);
 19. ✅ (19/10) apresentação: a 1ª versão dos slides, com notas do apresentador; falta o Daniel revisar e ensaiar (o explorador serve para a demonstração).
 20. ✅ plataforma de demonstração: chat com login, API, equivalência com o experimento e teste de ponta a ponta com o Open WebUI (17/10, abaixo);
-21. ✅ (18/10): a plataforma no Windows de ponta a ponta: pacotes, teste ok, chave, API em reprodução e o chat (Open WebUI 0.12.3 em 127.0.0.1:3000) respondendo com a fonte; falta, se quiser, a API ao vivo com o Ollama e o OAuth do Google e da Microsoft;
-22. começada (18/10): o painel do administrador, só leitura, em `/admin` (`plataforma\servico\admin.py`), com testes; o resto (linhagem, grafo, OIDC e o pedido de 17/10) fica para depois da defesa (README da plataforma, seção 7);
-23. começado (18/10): o controle do papel do valor (`plataforma\algoritmos\controles\papel.py`, experimental); as outras ideias da Cerebras, na ordem do "Andamento de 17/10 (noite)", e a medição de todas num conjunto novo de perguntas, selado antes de rodar;
+21. ✅ (18/10): a plataforma no Windows de ponta a ponta: pacotes, teste ok, chave, API em reprodução e o chat (Open WebUI 0.12.3 em 127.0.0.1:3000) respondendo com a fonte. Desde 22/10, um comando sobe tudo (`python -m sistema.iniciar`, com o Ollama ao vivo ou `--reproducao`); falta rodá-lo no Windows na estrutura nova e, se quiser, o OAuth do Google e da Microsoft;
+22. ✅ (22/10) o painel do administrador: o sistema agora, o fluxo de cada pergunta, as consultas, os usuários (com a senha provisória), a linhagem, as fontes, o passo a passo do experimento e o resultado, em `/admin` (`sistema\painel\`), com testes pela API e num navegador. Para depois da defesa: o grafo no painel, o login por Google ou Microsoft e as fontes pelo painel (`sistema\LEIA-ME.md`, seção 6);
+23. começado (18/10): o controle do papel do valor (`sistema\controles\papel.py`, experimental); as outras ideias da Cerebras, na ordem do "Andamento de 17/10 (noite)", e a medição de todas num conjunto novo de perguntas, selado antes de rodar;
 24. ✅ (19/10) a apresentação, no caminho crítico até a defesa: a 1ª versão dos slides está pronta (ver 19);
 25. ✅ o nome do sistema (Lastrea) e o repositório privado no GitHub, com o primeiro commit (18/10, noite, abaixo); falta o Daniel corrigir o push do Faculdade e ligar a pasta TCC ao repositório (comandos na entrada de 19/10; a tag não sobe: fica só no disco);
-26. ✅ (19/10) a prova do congelamento no Lastrea (nível 0 do `verificar.py`), a referência WANG et al. corrigida, o fluxograma e o doc 13 (Onde estamos).
+26. ✅ (19/10) a prova do congelamento no Lastrea (nível 0 do `verificar.py`), a referência WANG et al. corrigida, o fluxograma e o doc 13 (Onde estamos);
+27. ✅ (22/10) o repositório reorganizado, com um LEIA-ME por pasta, o `COMO_EXECUTAR.md`, o `requirements.txt` da raiz, o "esqueci a senha", o `estudo\EQUACOES.md` e o TCC 15 (abaixo);
+28. o Daniel puxar a estrutura nova na pasta oficial e rodar `python -m sistema.iniciar` no Windows (os comandos da conversa de 22/10).
 
 ---
 
@@ -189,6 +193,66 @@ As 86 que faltam levam ~3,4 h.
 - **Divisão esperada:** validação com 32 perguntas (as 20 do piloto + 12 sorteadas; 24 do A e 8 do C) e teste com 74 (54 do A e 20 do C). O `dividir` deve mostrar o *hash* do teste começando em `1dd3681b6c9c`: é a conferência de que o sorteio se reproduziu.
 
 ---
+
+## Andamento de 22/10 (chat do Claude): o repositório reorganizado, um comando para tudo, o painel completo, as equações e o TCC 15
+
+**O pedido.** Todo nome de pasta e de arquivo tem de dizer o que é, com a explicação de cada um, de onde é chamado e se
+deve ser rodado; o "esqueci a senha"; um guia único de execução (Ollama, Open WebUI, uv, ambiente, pip), com os
+comandos certos e o porquê de não usar outros, no lugar de `docs\Comandos`; um `requirements.txt` na raiz; a pasta
+`estudo` só com cadernos `.ipynb` e um markdown com todas as equações e contas do TCC para fazer com lápis e papel;
+como tudo se conecta, inclusive o TCC 15; e o explorador e o fluxograma rodando no computador, sem o Claude Code.
+**As escolhas do Daniel:** a estrutura proposta, com os nomes propostos; o TCC 15 já com o nome Lastrea; a senha
+redefinida pelo administrador; e um painel do administrador mais intuitivo, que junte o explorador, o fluxograma e a
+linhagem e mostre o comportamento do sistema, do modelo e dos usuários, subindo junto com o chat.
+
+**O que mudou**, commit por commit (github.com/Martonidaz/Lastrea):
+
+1. **A reorganização** (`9d71f84`). `codigo-base` → `experimento` (só o nome da pasta: os bytes de cada arquivo são
+   os da tag, e o `congelamento.json` passou a guardar os caminhos relativos a ela); `plataforma` → `sistema`, com
+   `api\`, `resposta\`, `busca\`, `controles\`, `modelos\`, `acesso\`, `painel\` e `chat\`; `extras` →
+   `ferramentas\` (linhagem, fluxograma, Neo4j e GPU); `tcc14-fonte` → `tcc\fonte`; `arquivo` → `historico\`;
+   todos os testes em `testes\`; os `.py` duplicados de `estudo\` saíram (ficaram os `.ipynb`). As variáveis de
+   ambiente passaram de `PLATAFORMA_*` a `LASTREA_*`, e as antigas ainda valem.
+2. **Um comando sobe tudo, e o "esqueci a senha"** (`af5fc4e`). `python -m sistema.iniciar` confere as bibliotecas e
+   o Ollama, cria as chaves na primeira vez, sobe a API, o chat e o painel, abre o navegador e, com Ctrl+C, fecha tudo;
+   os logs ficam em `sistema\dados\`. O `iniciar_webui.ps1` virou `sistema\chat\iniciar_chat.py`: o `uv` cria um
+   Python 3.12 só para o chat (o Open WebUI 0.12.3 não roda no 3.13) em `%LOCALAPPDATA%\tcc-open-webui`. O
+   `python -m sistema.acesso.senha` copia o banco do chat, grava o hash bcrypt da senha nova, troca o
+   `session_stamp` (derruba as sessões abertas) e limpa os desafios de MFA. Conferido contra um Open WebUI 0.12.3 de
+   verdade: o *token* antigo passou a receber 401, a senha antiga 400, a nova 200, e a outra conta ficou intacta.
+3. **O painel do administrador** (`6f39648`). Dez partes numa página: a visão geral (o que está de pé, os números,
+   os gráficos), o fluxo de uma pergunta (o fluxograma com o número de consultas em cada caixa e o caminho de cada
+   consulta, passo a passo, até o valor barrado e o texto que o usuário leu), as consultas ao vivo, os usuários (e a
+   senha provisória), a linhagem dos arquivos, as fontes e unidades, o passo a passo do experimento, o resultado e as
+   conferências. Entrada com a conta de administrador do chat (bcrypt, no banco do Open WebUI), com a chave da API ou
+   pelo link de uso único que o `iniciar` abre; 5 erros em um minuto travam a entrada; a sessão dura 12 horas. A
+   página só roda o script servido pela API (a política de conteúdo barra script embutido e `eval`) e escreve como
+   texto tudo o que vem do registro. Conferido pela API (`testes\test_sistema.py`) e num Chromium
+   (`testes\test_painel_navegador.py`): as 10 partes, nenhum erro no console, nenhum XSS, o celular sem rolar de lado.
+4. **A documentação** (`d1924fd`). O `COMO_EXECUTAR.md` (do zero ao chat, ao painel, à senha e aos testes, com o que
+   não usar e por quê, e a tabela dos comandos antigos e novos); o `requirements.txt` da raiz, conferido num ambiente
+   novo, só com ele, até o "tudo ok"; o `README.md` com as pastas, como tudo se conecta e cada seção do TCC no código,
+   nos dados, nos cadernos e no painel; o `CLAUDE.md` com os caminhos novos e a entrega em 17/11; um `LEIA-ME.md` em
+   cada pasta. O teste do painel no navegador deixou de usar o `wait_for_function` do Playwright, que a política de
+   conteúdo do painel barrava de vez em quando (ele avalia o texto com `eval`).
+5. **As equações** (`6c8248f`). O `estudo\EQUACOES.md`: as seis equações numeradas e as contas sem número (BM25,
+   cosseno, temperatura, Amdahl, ponto flutuante, fila M/M/1, *bootstrap*, permutação, tamanho da amostra, Pareto e
+   custo esperado), cada uma com os símbolos, um exemplo à mão, a mesma conta com os números do TCC, o porquê da
+   engenharia e exercícios com as respostas, e tabelas de ln e da normal para fazer sem computador. Os números foram
+   conferidos com os cadernos (o AURC de 0,3765 refeito bloco a bloco, por exemplo). O caderno 07 foi rodado de novo.
+6. **O TCC 15** (`4a78c55`). O nome Lastrea no resumo, no *abstract*, na introdução, na 3.2 (com a origem do nome),
+   na legenda da Figura 1 e nas considerações finais; o título não muda. Para não passar de 15 páginas, "voltada à
+   construção e à avaliação de" virou "que constrói e avalia" (aquele parágrafo terminava rente ao fim da linha, e uma
+   linha a mais empurrava o texto até a 16ª página). Continuam 15 páginas, a última com 92%, e 43 citações para 43
+   referências. Os arquivos estão em `tcc\` (`TCC_15.docx`, `TCC_15.pdf` e a versão com o glossário, de 20 páginas).
+
+**Resultado:** `python testes\verificar.py` termina em "tudo ok" (os níveis 0 a 4, com o painel no navegador), e
+também num ambiente novo do Python 3.13 instalado só com o `requirements.txt`.
+
+**O que falta.** Do Daniel: puxar a estrutura nova na pasta oficial (os comandos da conversa de 22/10) e rodar
+`python -m sistema.iniciar` no Windows (na primeira vez, ele instala o chat; a conta de administrador é a primeira que
+se cria); revisar o TCC 15, exportando o PDF pelo Word para conferir as 15 páginas; a pendência 17 e o envio (18);
+estudar com o `EQUACOES.md`. Opcionais: a 16 (GPU e Neo4j, `CLAUDE.md`) e o OAuth. Depois da defesa: a 23.
 
 ## Andamento de 19/10: o Git do Faculdade, a prova do congelamento, a referência corrigida, o fluxograma e os slides
 

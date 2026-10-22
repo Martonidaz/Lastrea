@@ -2,7 +2,8 @@
 #
 #     python -m pip install -r requirements.txt
 #
-# Testado com o Python 3.13 no Windows (22/10/2026). O que NÃO está aqui, e por quê:
+# Conferido em 22/10/2026 num ambiente novo do Python 3.13, instalado só com este arquivo: o
+# python testes/verificar.py terminou em "tudo ok". O que NÃO está aqui, e por quê:
 #   - o Ollama: é um aplicativo (https://ollama.com), não uma biblioteca; o sistema fala com ele por HTTP;
 #   - o Open WebUI (o chat): ainda não roda no Python 3.13 e traz centenas de dependências com versões fixas, que
 #     brigariam com as daqui. Ele tem um ambiente próprio, que o `python -m sistema.iniciar` cria sozinho com o uv
