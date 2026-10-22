@@ -1,9 +1,0 @@
-# A API da plataforma. O codigo-base já pede numpy; o Open WebUI tem o próprio ambiente (interface_usuario/LEIA-ME.md).
-# Versões testadas em 17/10/2026 (Python 3.13):  pip install -r plataforma\requirements.txt
-# Sem PyPI: pip install --no-index --find-links plataforma\pacotes -r plataforma\requirements.txt (README, seção 2)
-fastapi==0.143.3
-# a versão do Starlette (a base do FastAPI) que foi testada; a 1.7 avisa que o TestClient vai trocar de biblioteca
-starlette==1.6.0
-uvicorn==0.53.0
-# só para o teste (o TestClient do FastAPI)
-httpx==0.28.1
