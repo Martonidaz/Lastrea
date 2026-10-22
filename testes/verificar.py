@@ -11,6 +11,7 @@
   4. testes/test_sistema.py            o sistema decide igual ao experimento; a chave, a API e o painel
      (a API precisa de: pip install -r requirements.txt; sem isso, é pulada e avisada)
      testes/test_papel.py              o controle experimental do papel do valor (escrito antes, TDD)
+     testes/test_senha.py              o "esqueci a senha": a redefinição no banco do chat, com bcrypt
 
 Os argumentos (como --neo4j-senha) vão para o test_ferramentas. Termina em "tudo ok".
 """
@@ -52,7 +53,7 @@ def main() -> None:
         for caderno in sorted((RAIZ / "estudo").glob("0*.ipynb")):
             rodar(f"{'3. as contas do texto':30} estudo/{caderno.name}", TESTES / "rodar_caderno.py", [str(caderno)],
                   pasta=Path(tmp))
-    for teste in ("test_sistema.py", "test_papel.py"):
+    for teste in ("test_sistema.py", "test_papel.py", "test_senha.py"):
         rodar(f"{'4. o sistema':30} testes/{teste}", TESTES / teste, pasta=RAIZ)
     print("tudo ok")
 
