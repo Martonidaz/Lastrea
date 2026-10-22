@@ -198,7 +198,37 @@ assert web2["OPENAI_API_KEY"] != web1["OPENAI_API_KEY"] and web2["WEBUI_SECRET_K
 texto_env = (pasta / "chat" / ".env").read_text(encoding="utf-8")
 assert texto_env.count("OPENAI_API_KEY=") == 1 and "# OAuth do Google" in texto_env and "GOOGLE_CLIENT_ID=" in texto_env
 assert k1 not in (pasta / ".env").read_text(encoding="utf-8")
-print("chave: aleatória, guardada só como hash, comparada em tempo constante; os .env gravados e regravados")
+# um .env de antes de 22/10 (PLATAFORMA_...): a chave nova sai com o nome novo, e a linha antiga some
+(pasta / ".env").write_text("# comentário\nPLATAFORMA_CHAVE_API_SHA256=hash-antigo\nPLATAFORMA_PORTA=8123\n", encoding="utf-8")
+with contextlib.redirect_stdout(io.StringIO()):
+    gravar_chaves(pasta)
+env3 = ler_env(pasta / ".env")
+assert "PLATAFORMA_CHAVE_API_SHA256" not in env3 and env3["PLATAFORMA_PORTA"] == "8123" and "# comentário" in (pasta / ".env").read_text(encoding="utf-8")
+assert chave_api.confere(ler_env(pasta / "chat" / ".env")["OPENAI_API_KEY"], env3["LASTREA_CHAVE_API_SHA256"])
+os.environ["PLATAFORMA_PORTA"] = "8123"                        # o nome antigo ainda vale, se o novo não estiver
+assert carregar().porta == 8123
+os.environ["LASTREA_PORTA"] = "8124"                           # e o novo vence o antigo
+assert carregar().porta == 8124
+del os.environ["PLATAFORMA_PORTA"], os.environ["LASTREA_PORTA"]
+print("chave: aleatória, guardada só como hash, comparada em tempo constante; os .env gravados e regravados; "
+      "os nomes antigos (PLATAFORMA_) ainda valem")
+
+# o iniciar_chat: o .env vence o terminal, os três padrões e o lugar dos dados (fora do repositório)
+from sistema.chat import iniciar_chat  # noqa: E402
+
+(TMP / "chat.env").write_text("OPENAI_API_KEY=chave-x\nWEBUI_NAME=Outro nome\n", encoding="utf-8")
+local_antes = os.environ.get("LOCALAPPDATA")
+os.environ["LOCALAPPDATA"], os.environ["OPENAI_API_KEY"] = str(TMP / "local"), "a-do-terminal"
+amb = iniciar_chat.ambiente(TMP / "chat.env")
+assert amb["OPENAI_API_KEY"] == "chave-x" and amb["WEBUI_NAME"] == "Outro nome" and amb["RAG_EMBEDDING_ENGINE"] == "ollama"
+assert Path(amb["DATA_DIR"]) == TMP / "local" / "tcc-open-webui" / "dados" == iniciar_chat.caminhos()["dados"]
+assert iniciar_chat.comando(Path("open-webui"))[1:] == ["serve", "--host", "127.0.0.1", "--port", "3000"]
+del os.environ["OPENAI_API_KEY"]
+if local_antes is None:
+    del os.environ["LOCALAPPDATA"]
+else:
+    os.environ["LOCALAPPDATA"] = local_antes
+print("iniciar_chat: o .env vence o terminal; os padrões e a pasta de dados fora do repositório")
 
 # ---------------------------------------------------------------- 4. a API
 try:
