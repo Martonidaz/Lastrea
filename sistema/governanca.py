@@ -218,7 +218,7 @@ def main(argumentos: list[str] | None = None) -> int:
     if not args.confirmar:
         print(f"{n} consultas de {args.email} seriam apagadas; para apagar: --confirmar (não tem volta)")
         return 0
-    apagadas = registro.apagar_usuario(args.email)
+    apagadas = registro.apagar_usuario(args.email, pseudonimo(args.email))
     registro.auditar("terminal", "apagar", pseudonimo(args.email), {"consultas": apagadas})
     print(f"{apagadas} consultas de {args.email} apagadas")
     return 0

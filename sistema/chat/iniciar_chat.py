@@ -21,6 +21,7 @@ Por que não `pip install open-webui` no ambiente do TCC: além do Python 3.13, 
 dependências com versões fixas, que brigariam com as do TCC (numpy, fastapi...). Ambientes separados não brigam.
 Para parar: Ctrl+C.
 """
+import json
 import os
 import shutil
 import subprocess
@@ -89,6 +90,24 @@ def garantir_chave() -> None:
         gerar_chave()
 
 
+SUGESTOES = [
+    {"title": ["Imposto de renda", "no ganho com ações à vista"],
+     "content": "Qual a alíquota de IR sobre o ganho líquido nas operações comuns no mercado à vista de ações?"},
+    {"title": ["Garantia do FGC", "o teto global de R$ 1 milhão"],
+     "content": "O teto global de R$ 1 milhão do FGC vale para períodos de quantos anos consecutivos?"},
+    {"title": ["Tarifas do Tesouro Direto", "a taxa de custódia da B3"],
+     "content": "Qual a taxa de custódia anual cobrada pela B3 no Tesouro Direto?"},
+    {"title": ["Regras do Tesouro Direto", "o horário de aplicar e resgatar"],
+     "content": "A partir de que horário é possível aplicar e resgatar no Tesouro Direto com os preços do momento?"},
+]
+AVISO_DO_ESCOPO = {
+    "id": "lastrea-escopo", "type": "info", "title": "", "dismissible": True, "timestamp": 1792800000,
+    "content": "A Lastrea responde sobre o IR de aplicações financeiras e renda variável (Receita Federal), a garantia "
+               "do FGC e as regras e tarifas do Tesouro Direto. Cada resposta cita a fonte; sem lastro na base, ela "
+               "diz \"Não encontrei\" em vez de arriscar.",
+}
+
+
 def ambiente(arquivo: Path = ENV) -> dict:
     """As variáveis do Open WebUI: as do .env (que vencem as do terminal) e três padrões."""
     amb = {**os.environ, **ler_env(arquivo)}
@@ -97,6 +116,13 @@ def ambiente(arquivo: Path = ENV) -> dict:
     amb.setdefault("RAG_EMBEDDING_ENGINE", "ollama")
     # o nome no topo do chat e na aba; o Open WebUI acrescenta " (Open WebUI)", como pede a licença dele
     amb.setdefault("WEBUI_NAME", "Lastrea")
+    # A ajuda na tela vazia (heurística 10 de Nielsen: ajuda e documentação; e a 6, reconhecer em vez de lembrar):
+    # quem abre o chat vê do que a base trata e quatro exemplos, um por fonte, em vez de adivinhar o que perguntar.
+    # As quatro perguntas são do gabarito, e o artefato as respondeu certo no experimento. O Open WebUI só lê estas
+    # duas variáveis na PRIMEIRA partida (depois, valem as do banco dele): num chat já criado, o administrador as
+    # muda em Painel do administrador › Configurações › Interface (sistema/chat/LEIA-ME.md).
+    amb.setdefault("DEFAULT_PROMPT_SUGGESTIONS", json.dumps(SUGESTOES, ensure_ascii=False))
+    amb.setdefault("WEBUI_BANNERS", json.dumps([AVISO_DO_ESCOPO], ensure_ascii=False))
     amb["DATA_DIR"] = str(caminhos()["dados"])
     return amb
 

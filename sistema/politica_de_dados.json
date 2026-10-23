@@ -1,7 +1,7 @@
 {
   "versao": 1,
   "atualizada_em": "2026-10-23",
-  "como_ler": "A política de dados da Lastrea, como dado: o painel, o python -m sistema.governanca e os alertas leem este arquivo. Mudar uma regra é mudar este arquivo (e o Git guarda quem mudou e quando). Explicação de cada campo: sistema/LEIA-ME.md, seção 4.",
+  "como_ler": "A política de dados da Lastrea, como dado: o painel, o python -m sistema.governanca e os alertas leem este arquivo. Mudar uma regra é mudar este arquivo (e o Git guarda quem mudou e quando). Explicação de cada campo: sistema/LEIA-ME.md, seção 7.",
   "organizacao": "a corretora fictícia do TCC (nenhum dado de empresa)",
   "curadoria": {
     "papel": "curador da base de conhecimento: decide que fontes entram, confere a vigência e libera cada nova versão",

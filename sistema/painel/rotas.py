@@ -397,7 +397,7 @@ def registrar(app, estado, exigir_chave) -> None:
             return JSONResponse({"erro": "mande {\"email\": \"...\", \"confirmar\": true}"}, 400)
         if corpo.get("confirmar") is not True:                     # sem a confirmação explícita, só conta
             return {"email": email, "seriam_apagadas": len(estado.registro.exportar_usuario(email)), "apagadas": 0}
-        apagadas = estado.registro.apagar_usuario(email)
+        apagadas = estado.registro.apagar_usuario(email, governanca.pseudonimo(email))
         estado.registro.auditar(ator(quem), "apagar", governanca.pseudonimo(email), {"consultas": apagadas})
         return {"email": email, "apagadas": apagadas}
 

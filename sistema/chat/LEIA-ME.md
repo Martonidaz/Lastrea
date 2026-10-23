@@ -189,7 +189,7 @@ não usa, e escreveria uma linha `ERROR ... SentenceTransformer`. O `iniciar_cha
 O `testes/test_sistema.py` cobre a API, não o Open WebUI. O roteiro seguido em 17/10, com a API em `--reproducao`:
 
 1. A primeira conta vira administradora; um segundo cadastro é recusado (403).
-2. Um usuário pendente recebe 401 ao listar os modelos e ao perguntar; aprovado, vê as três variantes.
+2. Um usuário pendente recebe 401 ao listar os modelos e ao perguntar; aprovado, vê as quatro variantes.
 3. A sugestão "Taxa de custódia" devolve **0,20%** com a fonte; a p074 lado a lado mostra RAG+V entregando e
    RAG+C+V barrando.
 4. Com a API lenta, as linhas de sinal de vida do streaming passam pelo Open WebUI sem erro, e a resposta fica

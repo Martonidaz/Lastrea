@@ -53,7 +53,7 @@ foi feito em 19/10 com a WANG et al.
 1. **O glossário conta nas 15 páginas?** (pendência 17). Se não contar, entrega-se a versão com o glossário.
 2. **Apêndices contam?** Se não contarem, cabem num apêndice, sem tirar nada do texto: a avaliação de usabilidade
    pelas heurísticas de Nielsen, a governança e a observabilidade da Lastrea em uso (feitas em 23/10, fora das 15
-   páginas, em `docs/15_*`).
+   páginas, em `docs/15_USABILIDADE_GOVERNANCA_OBSERVABILIDADE.md`).
 3. A frase do item 4 (a Lastrea em uso) entra no texto, ou fica só na apresentação?
 
 ## O que já está pronto para a defesa e não muda o texto

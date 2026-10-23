@@ -9,11 +9,15 @@ experimento/base.py, e o testes/test_sistema.py prova, pergunta por pergunta, qu
 Um comando sobe tudo (API, chat e painel): python -m sistema.iniciar   (o passo a passo: COMO_EXECUTAR.md)
 
   iniciar.py       sobe a API, o chat e o painel juntos, e abre o navegador
-  configuracao.py  os padrões (os do experimento), o .env e as três variantes do chat
+  configuracao.py  os padrões (os do experimento), o .env e as quatro variantes do chat
   congelado.py     a ponte para o código congelado (experimento/base.py), sem copiar nada
   contratos.py     o que uma busca e um controle precisam ter para entrar no sistema
   camadas.py       a leitura das camadas do medalhão (bronze, silver, gold) e o catálogo das fontes
-  registro.py      o registro das consultas (SQLite em sistema/dados/, fora do Git)
+  registro.py      o registro das consultas e a trilha de auditoria (SQLite em sistema/dados/, fora do Git)
+  governanca.py    a ficha das fontes, as verificações de dados por camada, a retenção e a LGPD
+  observabilidade.py  o log estruturado, o tempo por etapa, as métricas (Prometheus) e os alertas
+  retorno.py       as avaliações 👍 e 👎 do chat, ligadas à consulta
+  politica_de_dados.json  as regras de dados, como dado (o dono e o prazo das fontes, a retenção, os alertas)
   api/             a API no padrão da OpenAI, que o chat entende, e o texto que o usuário lê
   resposta/        o caminho de uma pergunta: busca, contexto, modelo, controles e decisão
   busca/           as buscas, uma por arquivo: híbrida (a do TCC), BM25 e densa

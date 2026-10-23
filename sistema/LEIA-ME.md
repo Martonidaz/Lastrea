@@ -21,6 +21,9 @@ navegador ──► chat/ (Open WebUI, 127.0.0.1:3000): contas com senha bcrypt,
                  └───── todos chamam o código congelado (congelado.py ─► experimento/base.py)
 
 navegador ──► painel/ (127.0.0.1:8000/admin): o administrador vê o sistema agora, a base e o experimento
+                 │  e cuida dos dados: alertas, verificações, retenção, LGPD, auditoria (seção 7)
+                 ▼
+              governanca.py · observabilidade.py · retorno.py, com as regras em politica_de_dados.json
 ```
 
 ## 1. Cada arquivo
@@ -28,11 +31,15 @@ navegador ──► painel/ (127.0.0.1:8000/admin): o administrador vê o sistem
 | Arquivo ou pasta | O que é | Quem chama | Rodar? |
 |---|---|---|---|
 | `iniciar.py` | sobe a API, o chat e o painel juntos, confere o Ollama e as chaves, abre o navegador; Ctrl+C fecha tudo | você | `python -m sistema.iniciar` (`--reproducao`, `--sem-chat`, `--sem-navegador`) |
-| `configuracao.py` | os padrões (os do experimento), a leitura do `.env` e as três variantes do chat | todos | não |
+| `configuracao.py` | os padrões (os do experimento), a leitura do `.env` e as quatro variantes do chat | todos | não |
 | `congelado.py` | a ponte para `experimento/base.py`: importa as funções congeladas, sem copiar nada | busca, controles, modelos, resposta, camadas | não |
 | `contratos.py` | o que uma busca e um controle precisam ter para entrar no sistema | quem escreve uma busca ou um controle novo | não |
 | `camadas.py` | a leitura das camadas do medalhão (gold, quarentena, manifesto) e o catálogo das fontes | a API e o painel | não |
-| `registro.py` | o registro das consultas, em `sistema/dados/consultas.sqlite` (fora do Git: tem e-mails e perguntas) | a API e o painel | não |
+| `registro.py` | o registro das consultas e a trilha de auditoria, em `sistema/dados/consultas.sqlite` (fora do Git: tem e-mails e perguntas); exportar e apagar os dados de uma pessoa | a API e o painel | não |
+| `politica_de_dados.json` | a política de dados **como dado**: o dono e o prazo de cada fonte, a retenção do registro, os limites dos alertas (seção 7) | `governanca.py`, `observabilidade.py`, o painel | não; muda-se editando |
+| `governanca.py` | a ficha das fontes (dono, vigência, revisar até), as 9 verificações de dados por camada, a retenção e o pseudônimo | o painel; você | `python -m sistema.governanca ficha \| verificar \| retencao \| exportar EMAIL \| apagar EMAIL --confirmar` |
+| `observabilidade.py` | o log estruturado (`eventos.jsonl`), o tempo por etapa, as métricas no formato do Prometheus e os alertas | a API e o painel | não |
+| `retorno.py` | as avaliações 👍 e 👎 do chat, lidas do banco do Open WebUI (só leitura) e ligadas à consulta | o painel | não |
 | `.env.exemplo` | o modelo do `.env` da API (o `.env` de verdade guarda o hash da chave e fica fora do Git) | o `python -m sistema.acesso` | não |
 | `api/app.py` | as rotas: `/saude`, `/v1/models`, `/v1/chat/completions`, `/perguntar`, `/fontes` | o chat, os testes | pelo `iniciar` |
 | `api/formato.py` | o texto que o usuário lê: o valor, a fonte com o link e a frase do trecho, ou "Não encontrei" | `api/app.py` | não |
@@ -51,7 +58,7 @@ navegador ──► painel/ (127.0.0.1:8000/admin): o administrador vê o sistem
 | `painel/metricas.py` | as contas sobre o registro: o fluxo ao vivo, os motivos, os tempos, os dias, os usuários | `rotas.py` | não |
 | `painel/estatico/` | a página do painel: `painel.html`, `painel.css` e `painel.js` (o explorador da linhagem mora dentro dele) | o navegador | não |
 | `chat/` | o Open WebUI: `iniciar_chat.py`, o `.env.exemplo`, o `docker-compose.yml` e as telas da demonstração | o `iniciar` | `sistema/chat/LEIA-ME.md` |
-| `dados/` | criada na primeira vez: o registro das consultas e os logs (`api.log`, `chat.log`, `ollama.log`); fora do Git | — | não |
+| `dados/` | criada na primeira vez: o registro das consultas, o log estruturado (`eventos.jsonl`) e os logs (`api.log`, `chat.log`, `ollama.log`); fora do Git | — | não |
 | `__init__.py` (em cada pasta) | fazem de cada pasta um pacote Python; o de cima resume o sistema | o Python | não |
 
 A regra das dependências é a mesma do repositório: as setas só descem. A API conhece o caminho de resposta; o caminho
@@ -79,8 +86,11 @@ pergunta (a palavra interrogativa e o substantivo depois dela: "qual a ALÍQUOTA
 tipo da própria resposta, a V1 ficaria quase vazia: o chat teria entregado 7 respostas que o experimento barrou, 2
 delas inventadas para perguntas que a base não cobre.
 
-**As três variantes do chat** (`configuracao.py`): "Base com controles" (RAG+C+V, o artefato), "Base só com validação"
-(RAG+V) e "Base sem controle" (RAG). Escolher duas no seletor do chat põe as respostas lado a lado.
+**As quatro variantes do chat** (`configuracao.py`): "Base com controles" (RAG+C+V, o artefato), "Base só com validação"
+(RAG+V), "Base sem controle" (RAG) e, desde 23/10, "Base com controles e papel do valor (experimental)", o artefato
+mais o controle C3 da conclusão do TCC (`controles/papel.py`), **fora do protocolo**: não muda nenhum número do texto e
+só se mede de verdade num conjunto novo de perguntas. Escolher duas no seletor do chat põe as respostas lado a lado
+(a p104 mostra a diferença: o artefato entrega um valor errado; a variante do papel o barra pela regra R2).
 
 ## 3. O painel do administrador
 
@@ -90,21 +100,23 @@ com a chave da API (`OPENAI_API_KEY` de `sistema/chat/.env`). As partes:
 
 | Parte | O que mostra |
 |---|---|
-| 1. Visão geral | quem está de pé (API, modelo, chat, registro, linhagem), os números do registro, os gráficos, as camadas, os parâmetros, as variantes e os algoritmos |
+| 1. Visão geral | **os alertas** (o que pede atenção agora), quem está de pé (API, modelo, chat, registro, linhagem), os números do registro, os gráficos, **o tempo de cada etapa**, **as avaliações 👍 e 👎**, as camadas, os parâmetros, as variantes e os algoritmos |
 | 2. Fluxo de uma pergunta | o fluxograma, de cima para baixo, com o número de consultas em cada caixa, por variante; clicando numa caixa, o que ela faz e onde está no código; escolhendo uma consulta, o caminho dela passo a passo: a busca, os trechos, a gulosa, cada controle, o valor barrado e o texto que o usuário leu |
 | 3. Consultas | todas as consultas, com filtros, ao vivo (o painel pergunta a cada 8 s o que chegou) |
-| 4. Usuários | as contas do chat, o que cada uma perguntou e a **senha provisória** para quem esqueceu a sua |
-| 5. Linhagem dos arquivos | os arquivos do experimento e as etapas que os ligam, passo a passo |
-| 6. Fontes e unidades | as 4 fontes, com o SHA-256, e as 112 unidades, com o texto de cada uma |
-| 7. Passo a passo | as 106 perguntas do gabarito, como o experimento as respondeu, até o juiz |
-| 8. Perguntas e resultado | os números do teste, recalculados pergunta a pergunta, e a tipologia dos erros |
-| 9. Conferências | as sete conferências do exportador da linhagem, os parâmetros e os hashes |
+| 4. Usuários | as contas do chat, o que cada uma perguntou, a **senha provisória** para quem esqueceu a sua e o botão **Dados** (exportar ou apagar as consultas da pessoa) |
+| 5. Governança | a ficha das fontes, as verificações de dados por camada, os dados de uma pessoa (LGPD), a retenção, a trilha de auditoria, a política e as métricas (seção 7) |
+| 6. Linhagem dos arquivos | os arquivos do experimento e as etapas que os ligam, passo a passo |
+| 7. Fontes e unidades | as 4 fontes, com o SHA-256, e as 112 unidades, com o texto de cada uma |
+| 8. Passo a passo | as 106 perguntas do gabarito, como o experimento as respondeu, até o juiz |
+| 9. Perguntas e resultado | os números do teste, recalculados pergunta a pergunta, e a tipologia dos erros |
+| 10. Conferências | as sete conferências do exportador da linhagem, os parâmetros e os hashes |
 | ? Como usar | os comandos e onde está cada coisa |
 
-As partes 5 a 9 são o explorador da linhagem de 16/10 (`historico/explorador-html`), agora dentro do painel e lendo o
+As partes 6 a 10 são o explorador da linhagem de 16/10 (`historico/explorador-html`), agora dentro do painel e lendo o
 `ferramentas/linhagem/linhagem.json` pela API.
 
-**Segurança.** Só leitura, menos a senha provisória (que muda só o banco do chat). A página só roda o `painel.js`
+**Segurança.** Só leitura, menos quatro ações, todas com confirmação na tela e anotadas na trilha de auditoria: a
+senha provisória (que muda só o banco do chat), exportar e apagar os dados de uma pessoa e aplicar a retenção. A página só roda o `painel.js`
 servido pela API (a CSP não deixa rodar script embutido nem `eval`) e escreve como texto tudo o que vem do registro:
 uma pergunta com `<script>` aparece como texto (o `testes/test_painel_navegador.py` confere isso num Chromium). O valor
 que um controle barrou aparece só aqui, nunca para o usuário comum.
@@ -127,6 +139,12 @@ que um controle barrou aparece só aqui, nunca para o usuário comum.
    do ar vira uma mensagem clara; tudo fica no registro.
 5. **Painel:** a entrada (conta de administrador, chave, link de uso único, a trava depois de 5 erros, a sessão de 12
    horas, sair), os números do fluxo de cada variante, a consulta passo a passo, os usuários e a senha provisória.
+6. **Observabilidade:** o tempo de cada etapa e a execução gravados em cada consulta; o log estruturado, uma linha por
+   consulta, sem e-mail nem pergunta; `/metrics` no formato do Prometheus (e 401 sem a sessão); uma avaliação 👎 no
+   banco do chat ligada à consulta certa.
+7. **Governança:** a ficha das fontes (e as que vencem em 2027 viram alerta); as 9 verificações de dados (um byte
+   trocado num original da landing é pego); exportar e apagar os dados de uma pessoa (sem `confirmar`, só conta); a
+   retenção; a trilha de auditoria, em que quem teve os dados apagados aparece só pelo pseudônimo.
 
 O "esqueci a senha" tem o seu teste (`testes/test_senha.py`), e o painel num navegador de verdade também
 (`testes/test_painel_navegador.py`, opcional).
@@ -155,3 +173,120 @@ O "esqueci a senha" tem o seu teste (`testes/test_senha.py`), e o painel num nav
 | A linhagem em grafo no painel | o Neo4j (`ferramentas/neo4j`) atrás de uma rota do painel |
 | Login do painel por Google ou Microsoft | o OIDC no lugar da senha do chat |
 | Databricks | `camadas.py`: uma classe com os mesmos cinco métodos lendo tabelas Delta no Unity Catalog, num workspace pessoal (Free Edition), nunca no da empresa |
+
+## 7. Governança e observabilidade (23/10)
+
+Feitas depois da versão impressa do TCC, **não mudam nenhuma decisão nem número**: só leem o registro, os arquivos
+da base e o banco do chat (o `test_sistema.py` continua provando a equivalência com o experimento). Respondem a duas
+perguntas que um ambiente regulado faz a qualquer sistema em uso: *dá para confiar nos dados?* (governança) e *dá
+para saber o que está acontecendo sem abrir o código?* (observabilidade).
+
+### 7.1 A política de dados é um arquivo
+
+`sistema/politica_de_dados.json`. Em vez de as regras ficarem na cabeça de alguém, ficam num arquivo que o código lê
+e que o Git versiona (quem mudou, quando, por quê). Mudar uma regra é mudar o arquivo.
+
+| Campo | O que diz | Quem lê |
+|---|---|---|
+| `curadoria` | quem decide que fontes entram e libera cada versão (o papel do *data steward*) | o painel |
+| `fontes.<id>.dono`, `classificacao`, `recorte` | de quem é a fonte, se é pública, que parte dela entrou | a ficha das fontes |
+| `fontes.<id>.revisar_a_cada_dias`, `por_que` | de quanto em quanto tempo conferir se a regra mudou (365 dias para o IRPF, que sai uma vez por ano; 90 para FGC, Tesouro e B3, que mudam sem data marcada) | a ficha e os alertas |
+| `registro_de_consultas` | a finalidade, os dados pessoais guardados, onde, a **retenção (180 dias)** e os direitos do titular | a retenção e o painel |
+| `eventos`, `auditoria` | onde ficam o log estruturado e a trilha, e o que cada um pode guardar | o painel |
+| `alertas` | os limites de cada alerta (seção 7.4) | `observabilidade.alertas` |
+
+**A conta da vigência**, para uma fonte: `revisar_ate = conferida_em + revisar_a_cada_dias` (a data em que a vigência
+foi conferida está no manifesto da bronze). Faltando 15 dias ou menos, a situação vira "revisar em breve"; passou, vira
+"vencida". Uma fonte vencida **não para** a Lastrea: vira um alerta, porque quem decide se a regra mudou é uma pessoa
+olhando o site.
+
+### 7.2 As verificações dos dados: testes unitários dos dados
+
+O teste de código confere se o programa faz o que deve; a verificação de dados confere se **os arquivos que estão
+sendo servidos** estão como deveriam, a ideia de "testes unitários para dados" (SCHELTER et al., *Automating
+large-scale data quality verification*, PVLDB 11(12), 2018). `governanca.verificacoes` roda nove, uma camada por vez:
+
+| Camada | O que confere | O que pegaria |
+|---|---|---|
+| Landing | o SHA-256 de cada original é o do manifesto | um original trocado ou corrompido depois da ingestão |
+| Bronze | o manifesto tem fonte, URL, hash, vigência e extrator de cada ingestão | uma ingestão sem procedência |
+| Silver | toda unidade tem os 9 campos do esquema | um extrator que esqueceu um campo |
+| Silver | os ids são únicos | duas unidades com o mesmo id (a citação ficaria ambígua) |
+| Silver | cada unidade aponta para o SHA-256 da fonte no manifesto (proveniência) | uma unidade que veio de outra versão da fonte |
+| Gold | reconciliação: silver = gold + quarentena (112 = 110 + 2) | uma unidade perdida ou duplicada no caminho |
+| Gold | toda unidade retida tem o motivo | uma quarentena sem explicação |
+| Gold | um vetor de norma 1 por unidade publicada (110 × 1024) | embeddings desalinhados com as unidades |
+| Registro | toda citação entregue aponta para uma unidade publicada (integridade referencial) | uma resposta citando o que não existe mais |
+
+A reconciliação é a conta de sempre da engenharia de dados: o que entra numa etapa tem de sair dela, em algum lugar.
+No terminal: `python -m sistema.governanca verificar` (termina com código 1 se alguma falhar, para um agendador
+perceber). O `test_sistema.py` troca um byte de um original numa cópia da pasta e confere que a da landing falha.
+
+### 7.3 Os dados das pessoas (LGPD)
+
+O registro guarda dois dados pessoais: o e-mail de quem perguntou e o texto da pergunta. A Lei nº 13.709/2018 inspira
+quatro coisas, todas no painel (parte 5) e no terminal:
+
+- **Acesso** (art. 18, II): exportar, em JSON, todas as consultas de uma pessoa, com o texto que ela leu.
+- **Eliminação** (art. 18, VI): apagar as consultas de uma pessoa. Sem `"confirmar": true`, a API **só conta** quantas
+  seriam apagadas (o painel mostra a conta e pede a confirmação); com ele, apaga, e o e-mail dela na trilha de
+  auditoria vira o pseudônimo.
+- **Retenção** (art. 15 e 16, o término do tratamento): o que passou de 180 dias pode ser apagado. Nada é apagado
+  sozinho; o administrador aplica, e a trilha guarda quando e quantas.
+- **Registro das operações** (art. 37): a trilha de auditoria (tabela `auditoria`): entradas no painel (e as
+  recusadas), senhas provisórias, exportações, eliminações e retenções, com quem fez e quando.
+
+**O pseudônimo** é `pessoa:` + os 12 primeiros caracteres do SHA-256 do e-mail em minúsculas. Ele permite contar
+consultas por pessoa no log sem escrever o e-mail. **Limite, para dizer se perguntarem:** é uma pseudonimização
+(art. 13, § 4º), não uma anonimização: quem já tem a lista de e-mails do chat recalcula o hash e acha a pessoa. Serve
+para o e-mail não se espalhar por logs copiados; não esconde a pessoa de quem tem acesso ao banco do chat. O passo
+seguinte seria um HMAC, com uma chave guardada fora do registro.
+
+### 7.4 Observabilidade: eventos, métricas e alertas
+
+Três peças, cada uma para uma pergunta (`observabilidade.py`):
+
+- **"O que aconteceu?"** O log estruturado `sistema/dados/eventos.jsonl`: uma linha JSON por consulta, com o número
+  dela no registro, a variante, a decisão, o motivo, as chamadas, **o tempo de cada etapa** (busca, gulosa, amostras,
+  controles) e a execução (modo, modelo, τ, M, k, controles). Sem e-mail nem pergunta: um log costuma ser copiado.
+- **"Quanto?"** `GET /metrics`, no formato de texto do Prometheus, com a sessão do painel: consultas por variante e
+  decisão, motivos, chamadas, segundos por etapa, componentes de pé, dias até cada fonte vencer e avaliações.
+- **"O que precisa de atenção agora?"** Os alertas, no alto da visão geral, os críticos primeiro:
+
+| Alerta | Nível | Limite (na política) | Por que esse limite |
+|---|---|---|---|
+| o modelo não responde | crítico | — | as perguntas receberiam um erro |
+| uma verificação de dados falhou | crítico | — | a base servida não é a conferida |
+| falhas técnicas nas últimas 20 | atenção / crítico | 1 / 3 | uma é acaso; três é o modelo com problema |
+| "Não encontrei" nas últimas 20 (com controles) | atenção | > 60% | no teste do TCC, o artefato se absteve em 46%; muito acima, as perguntas saíram do que a base cobre |
+| artefato lento | atenção | p90 > 240 s | no experimento, a média foi de 134 s |
+| fonte vencida ou a vencer | atenção | 15 dias antes | a vigência é a que a política diz |
+| avaliações negativas | atenção | > 30% das últimas | os usuários estão vendo erro |
+| o chat não responde | atenção | — | ninguém consegue perguntar |
+
+Os limites são pontos de partida, para ajustar com o uso; o importante é estarem escritos.
+
+### 7.5 O retorno de quem usa (o que a Cerebras mede)
+
+A referência do TCC é a base de conhecimento interna da Cerebras, que se mede pelo uso. O gabarito só existe no
+laboratório; em uso, o sinal de qualidade que sobra é o de quem pergunta. `retorno.py` lê, sem mudar nada, as
+avaliações 👍 e 👎 que o Open WebUI grava (tabela `feedback`) e liga cada uma à consulta do registro pelo texto da
+mensagem (o registro guarda o texto que o usuário leu). No painel, um 👎 leva à consulta passo a passo; conferido na
+fonte, um erro de verdade vira pergunta do próximo gabarito, que é como o TCC propõe medir as melhorias.
+
+### 7.6 A tela vazia do chat
+
+Quem abre o chat vê um aviso do escopo (de que fontes a base trata e que ela diz "Não encontrei" sem lastro) e quatro
+perguntas de exemplo, uma por fonte, todas respondidas certo pelo artefato no experimento (`chat/iniciar_chat.py`). O
+Open WebUI só lê essas duas configurações na **primeira** partida; num chat já criado, mude em Painel do
+administrador › Configurações › Interface (sugestões de prompt) e › Banners.
+
+### 7.7 Comandos
+
+```powershell
+python -m sistema.governanca ficha                         # a ficha das fontes e a vigência
+python -m sistema.governanca verificar                     # as 9 verificações (código 1 se alguma falhar)
+python -m sistema.governanca retencao                      # quantas passaram do prazo; --aplicar apaga
+python -m sistema.governanca exportar pessoa@exemplo.com --saida dados.json
+python -m sistema.governanca apagar pessoa@exemplo.com --confirmar
+```

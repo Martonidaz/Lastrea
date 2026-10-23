@@ -9,8 +9,9 @@ do painel pela API. Aqui se confere o que só um navegador mostra:
   1. a página abre sem nenhum erro no console e sem nenhuma violação da política de conteúdo (CSP);
   2. a entrada pela conta de administrador do chat e pelo link de uso único do iniciar.py;
   3. cada parte desenha o que deve: a visão geral, o fluxo (e uma consulta passo a passo, pelo teclado), as
-     consultas, os usuários (e a senha provisória, com a confirmação), a linhagem, as fontes, o passo a passo do
-     experimento, o resultado e as conferências;
+     consultas, os usuários (e a senha provisória, com a confirmação), a governança (os alertas, a ficha das fontes,
+     as verificações, exportar e apagar os dados de uma pessoa com confirmação, a trilha de auditoria, as métricas),
+     a linhagem, as fontes, o passo a passo do experimento, o resultado e as conferências;
   4. XSS: uma pergunta, um valor e um nome com HTML aparecem como texto, e nenhum elemento é criado a partir deles.
 
 Com LASTREA_TELAS=<pasta>, grava as telas (claro e escuro, computador e celular) nessa pasta, para olhar.
@@ -123,6 +124,7 @@ with sync_playwright() as pw:
     p.click("#form-conta button")
     p.wait_for_selector("#app:not([hidden])")
     assert p.inner_text("#quem") == "admin@exemplo.com"
+    assert re.fullmatch(r"atualizado às \d\d:\d\d:\d\d", p.inner_text("#atualizado")), p.inner_text("#atualizado")
 
     # 2. a visão geral
     p.click("button[data-parte=visao]")
@@ -130,6 +132,10 @@ with sync_playwright() as pw:
     assert "6" in p.inner_text("#numeros-visao") and p.locator("#grafico-dias svg path.s1").count() >= 1
     assert "V3" in p.inner_text("#motivos") and p.locator("#tempos tbody tr").count() == 3
     assert "chat fora do ar" in p.inner_text("#saude") and "respostas gravadas" in p.inner_text("#saude")
+    expect(p.locator("#alertas .alerta")).to_have_count(1)                      # o chat está fora: um alerta de atenção
+    assert "o chat não responde" in p.inner_text("#alertas") and p.locator("#alertas .alerta.atencao").count() == 1
+    assert p.locator("#etapas tbody tr").count() == 3 and "os tempos não valem" in p.inner_text("#etapas")  # reprodução
+    assert "Ninguém avaliou" in p.inner_text("#retorno")
     if TELAS:
         p.screenshot(path=str(TELAS / "1_visao.png"), full_page=True)
 
@@ -184,6 +190,34 @@ with sync_playwright() as pw:
     if TELAS:
         p.screenshot(path=str(TELAS / "4_usuarios.png"), full_page=True)
 
+    # 5b. a governança: a ficha, as verificações, e os dados de uma pessoa (exportar e apagar, com confirmação)
+    p.click("#tabela-usuarios button[data-titular='mal@exemplo.com']")
+    p.wait_for_selector("#parte-governanca:not([hidden])")
+    assert p.input_value("#titular-email") == "mal@exemplo.com"
+    expect(p.locator("#ficha-fontes tbody tr")).to_have_count(4)
+    assert "9 de 9 passaram" in p.inner_text("#verificacoes") and "Nada a apagar" in p.inner_text("#retencao")
+    with p.expect_download() as baixado:
+        p.click("#titular-exportar")
+    exportado = json.loads(Path(baixado.value.path()).read_text(encoding="utf-8"))
+    assert exportado["email"] == "mal@exemplo.com" and len(exportado["consultas"]) == 1
+    assert baixado.value.suggested_filename == "lastrea-dados-mal-exemplo-com.json"
+    p.click("#titular-apagar")                                                   # primeiro, só conta e pede confirmação
+    p.wait_for_selector("#titular-resultado [data-apagar-nao]")
+    p.click("#titular-resultado [data-apagar-nao]")
+    expect(p.locator("#titular-resultado")).to_contain_text("nada foi apagado")
+    p.click("#titular-apagar")
+    p.click("#titular-resultado [data-apagar-sim]")
+    expect(p.locator("#titular-resultado")).to_contain_text("apagado")
+    expect(p.locator("#auditoria")).to_contain_text("apagou os dados")
+    assert "mal@exemplo.com" not in p.inner_text("#auditoria") and "pessoa:" in p.inner_text("#auditoria")
+    p.fill("#titular-email", "isto não é e-mail")
+    p.click("#titular-exportar")
+    expect(p.locator("#titular-resultado")).to_contain_text("Escreva um e-mail")
+    p.click("#ver-metricas")
+    expect(p.locator("#metricas-texto")).to_contain_text('lastrea_componente_de_pe{componente="chat"} 0')
+    if TELAS:
+        p.screenshot(path=str(TELAS / "5_governanca.png"), full_page=True)
+
     # 6. a base e o experimento (o explorador, com a linhagem que veio da API)
     p.click("button[data-parte=linhagem]")
     p.wait_for_selector("#tela-linhagem svg [data-arquivo]")
@@ -233,6 +267,7 @@ servidor.should_exit = True
 esperados = [x for x in problemas if "401" in x or "Unauthorized" in x]       # o link usado de novo responde 401: esperado
 outros = [x for x in problemas if x not in esperados]
 assert not outros, "\n".join(outros)
-print("navegador: a página, a entrada (conta e link de uso único), as 10 partes, o passo a passo pelo teclado, a "
-      "senha provisória, o celular no escuro sem rolar de lado; nenhum erro no console, nenhuma violação da CSP, nenhum XSS")
+print("navegador: a página, a entrada (conta e link de uso único), as 11 partes, o passo a passo pelo teclado, a "
+      "senha provisória, os alertas, exportar e apagar os dados de uma pessoa (com confirmação), o celular no escuro "
+      "sem rolar de lado; nenhum erro no console, nenhuma violação da CSP, nenhum XSS")
 print("tudo ok")
