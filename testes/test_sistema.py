@@ -294,6 +294,12 @@ else:
     assert t.startswith("**sim**") and "Fonte: [Perguntas e Respostas IRPF 2026](https://" in t and "5 de 5" in t, t
     # p012: o modelo se absteve
     assert "o modelo leu os trechos mais próximos da base e não achou a resposta neles" in chat("base-com-controles", texto_de["p012"])
+    # a variante experimental com o papel do valor (C3): o erro sistemático da p104 (17,5% para 200 dias) é barrado
+    # pela regra da faixa, sem mostrar o valor; uma resposta certa passa pelos três controles
+    t = chat("base-com-papel", texto_de["p104"])
+    assert t.startswith("**Não encontrei") and "(regra R2)" in t and "17,5" not in t, t
+    t = chat("base-com-papel", texto_de["p016"])
+    assert t.startswith("**0,20%**") and "o valor responde ao que a pergunta pede" in t, t
     # conteúdo em partes (o formato com anexos)
     r = cliente.post("/v1/chat/completions", headers=H, json={"model": "base-sem-controles", "messages": [
         {"role": "user", "content": [{"type": "text", "text": texto_de["p076"]}, {"type": "image_url"}]}]})
@@ -360,7 +366,7 @@ else:
     assert not barrada["entregou"] and barrada["resposta"] is None and barrada["motivo"] == "consistencia"
     assert barrada["detalhes"]["gulosa"]["resposta"] == "2 dias úteis" and barrada["chamadas"] == 6
     assert any(x["usuario"] == "usuaria@exemplo.com" and x["entregou"] and x["citacao"] for x in linhas)
-    print(f"api: chave exigida, 3 variantes, resposta com fonte, 'não encontrei' sem o valor barrado, streaming, "
+    print(f"api: chave exigida, {len(VARIANTES)} variantes (a do papel do valor barra a p104 pela faixa), resposta com fonte, 'não encontrei' sem o valor barrado, streaming, "
           f"tarefas sem LLM, Ollama fora do ar, modo reprodução e {len(linhas)} consultas no SQLite")
 
     # ------------------------------------------------------------ 5. o painel do administrador (sistema/painel/)
@@ -481,11 +487,13 @@ else:
         bv = f["barrou_V1"] + f["barrou_V2"] + f["barrou_V3"]
         assert f["perguntas"] == f["respondeu"] + f["absteve"] + f["falha"] == m["por_variante"][v.id]["n"], (v.id, f)
         assert f["validacao"] == (f["respondeu"] if "validacao" in v.controles else 0), (v.id, f)
-        assert f["amostras"] == (f["respondeu"] - bv if "consistencia" in v.controles else 0), (v.id, f)
-        assert f["entregues"] == f["respondeu"] - bv - f["barrou_consistencia"] == m["por_variante"][v.id]["entregues"], (v.id, f)
+        assert f["amostras"] == (f["respondeu"] - bv - f["barrou_papel"] if "consistencia" in v.controles else 0), (v.id, f)
+        assert f["entregues"] == f["respondeu"] - bv - f["barrou_papel"] - f["barrou_consistencia"] == m["por_variante"][v.id]["entregues"], (v.id, f)
+        assert f["barrou_papel"] == 0 or "papel" in v.controles, (v.id, f)
     a3 = m["fluxo"]["base-com-controles"]
     assert a3["absteve"] >= 1 and a3["barrou_V1"] >= 1 and a3["barrou_V3"] >= 1 and a3["barrou_consistencia"] >= 1, a3
-    assert m["chamadas_poupadas"] == sum(6 - x["chamadas"] for x in linhas if x["variante"] == "base-com-controles") > 0
+    assert m["chamadas_poupadas"] == sum(6 - x["chamadas"] for x in linhas
+                                           if x["variante"] in ("base-com-controles", "base-com-papel")) > 0
     assert sum(d["n"] for d in m["por_dia"]) == m["total"] and sum(u["n"] for u in m["por_usuario"]) == m["total"]
     assert {u["usuario"] for u in m["por_usuario"]} == {x["usuario"] for x in linhas}
     print(f"painel, dados: {len(linhas)} consultas; o fluxo de cada variante fecha (respondeu = conferidas + barradas; "
@@ -519,6 +527,91 @@ else:
     assert cru.json() == r.json() and len(gzip.compress(cru.content)) < len(cru.content) / 3
     print("painel, usuários e componentes: as contas do chat com as perguntas de cada uma, a senha provisória (a "
           "antiga deixa de valer, cópia do banco antes), quem está de pé e a linhagem comprimida")
+
+    # ----------------------------------------------------------------- observabilidade (23/10)
+    import sqlite3
+    from datetime import date
+    from sistema import governanca, observabilidade
+    from sistema.camadas import ArmazenamentoLocal
+    d = estado.registro.uma(entregue["id"])["detalhes"]
+    assert set(d["etapas"]) == {"busca", "gulosa", "amostras", "controles"} and min(d["etapas"].values()) >= 0, d["etapas"]
+    assert d["execucao"]["modo"] == "reprodução" and d["execucao"]["tau"] == estado.cfg.tau
+    assert d["execucao"]["controles"] == ["validacao", "consistencia"] and d["execucao"]["modelo"] == estado.cfg.modelo
+    bruto = estado.cfg.eventos.read_text(encoding="utf-8")
+    eventos = [json.loads(x) for x in bruto.splitlines()]
+    assert len(eventos) == len(linhas) and {e["consulta"] for e in eventos} == {x["id"] for x in linhas}
+    assert "usuaria@exemplo.com" not in bruto and texto_de["p001"] not in bruto       # nem o e-mail nem a pergunta
+    assert any((e["pessoa"] or "").startswith("pessoa:") for e in eventos) and all("etapas" in e for e in eventos)
+    m = cliente.get("/admin/metricas", headers=S).json()
+    assert m["etapas"]["base-com-controles"]["gulosa"]["n"] >= 1
+    assert abs(sum(e["fracao"] for e in m["etapas"]["base-com-controles"].values()) - 1) < 0.01
+    r = cliente.get("/metrics", headers=S)
+    assert r.status_code == 200 and r.headers["content-type"].startswith("text/plain")
+    assert 'lastrea_consultas_total{variante="base-com-papel",decisao="nao_encontrei"} 1' in r.text, r.text
+    assert 'lastrea_componente_de_pe{componente="api"} 1' in r.text and 'lastrea_fonte_dias_para_revisar{fonte="FGC"}' in r.text
+    assert cliente.get("/metrics").status_code == 401
+
+    # o retorno dos usuários: uma avaliação 👎 no banco do chat, ligada à consulta pelo texto que o usuário leu
+    texto_lido = d["texto"]
+    with contextlib.closing(sqlite3.connect(estado.cfg.webui_db)) as con, con:
+        con.executescript("CREATE TABLE feedback (id TEXT, user_id TEXT, version INTEGER, type TEXT, data JSON, meta JSON, "
+                          "snapshot JSON, created_at INTEGER, updated_at INTEGER); "
+                          "CREATE TABLE chat_message (id TEXT, chat_id TEXT, content TEXT);")
+        con.execute("INSERT INTO chat_message VALUES ('m1', 'c1', ?)", (texto_lido,))
+        uid = con.execute('SELECT id FROM "user" WHERE email = ?', ("admin@exemplo.com",)).fetchone()[0]
+        con.execute("INSERT INTO feedback VALUES ('f1', ?, 0, 'rating', ?, ?, NULL, 1761000000, 1761000000)",
+                    (uid, json.dumps({"rating": -1, "model_id": "base-com-controles", "reason": "Não ajudou",
+                                      "comment": "conferir na fonte"}), json.dumps({"chat_id": "c1", "message_id": "m1"})))
+    av = cliente.get("/admin/avaliacoes", headers=S).json()
+    assert av["total"] == 1 and av["por_variante"] == {"base-com-controles": {"positivas": 0, "negativas": 1}}, av
+    assert av["ultimas"][0]["consulta"] == entregue["id"] and av["ultimas"][0]["email"] == "admin@exemplo.com"
+    assert 'lastrea_avaliacoes_total{variante="base-com-controles",nota="negativa"} 1' in cliente.get("/metrics", headers=S).text
+    print("observabilidade: o tempo de cada etapa e a execução de cada consulta no registro; o log estruturado, uma linha "
+          "por consulta, sem e-mail nem pergunta; /metrics no formato do Prometheus; a avaliação 👎 do chat ligada à consulta")
+
+    # ----------------------------------------------------------------- governança (23/10)
+    g = cliente.get("/admin/saude", headers=S).json()
+    assert [f["fonte"] for f in g["ficha"]] == ["B3-TD", "FGC", "RFB-IRPF", "TD"] and all(f["dono"] and f["revisar_ate"] for f in g["ficha"])
+    assert len(g["verificacoes"]) == 9 and all(v["ok"] for v in g["verificacoes"]), g["verificacoes"]
+    assert g["retencao"]["dias"] == 180 and g["retencao"]["passaram"] == 0 and g["retencao"]["total"] == len(linhas)
+    assert all(a["nivel"] in ("crítico", "atenção") for a in g["alertas"])
+    pol = governanca.politica()
+    futura = governanca.ficha_das_fontes(ArmazenamentoLocal(estado.cfg.dados), pol, date(2027, 2, 1))
+    assert {f["fonte"]: f["situacao"] for f in futura} == {"B3-TD": "vencida", "FGC": "vencida", "RFB-IRPF": "em dia", "TD": "vencida"}
+    falha = [{"camada": "Landing", "nome": "x", "ok": False, "detalhe": "y"}]
+    al = observabilidade.alertas([], {"modelo": {"ok": False}, "chat": {"ok": True}}, futura, falha, [], pol)
+    assert [a["nivel"] for a in al[:2]] == ["crítico", "crítico"] and sum(a["titulo"].startswith("fonte vencida") for a in al) == 3
+    lentas = [{"variante": "base-com-controles", "entregou": 0, "motivo": "consistencia", "segundos": 300} for _ in range(12)]
+    al = observabilidade.alertas(lentas, {}, [], [], [{"nota": -1}] * 5, pol)
+    assert {a["titulo"].split(" ")[0] for a in al} >= {"'Não", "artefato", "100%"}, al
+    copia = TMP / "dados_adulterados"                                          # um byte trocado num original
+    shutil.copytree(estado.cfg.dados, copia)
+    original = copia / "landing" / "td-regras.htm"
+    original.write_bytes(original.read_bytes() + b" ")
+    v = governanca.verificacoes(ArmazenamentoLocal(copia))
+    assert [x["ok"] for x in v if x["camada"] == "Landing"] == [False] and "td-regras.htm" in v[0]["detalhe"]
+    assert all(x["ok"] for x in v if x["camada"] != "Landing")
+
+    # LGPD: exportar e apagar as consultas de uma pessoa; a retenção; e a trilha de auditoria
+    n = sum(x["usuario"] == "usuaria@exemplo.com" for x in linhas)
+    r = cliente.post("/admin/usuarios/exportar", headers=S, json={"email": "Usuaria@Exemplo.com"}).json()
+    assert len(r["consultas"]) == n >= 1 and all(c["usuario"] == "usuaria@exemplo.com" and c["texto_recebido"] for c in r["consultas"])
+    r = cliente.post("/admin/usuarios/apagar", headers=S, json={"email": "usuaria@exemplo.com"}).json()
+    assert r == {"email": "usuaria@exemplo.com", "seriam_apagadas": n, "apagadas": 0}          # sem confirmar, só conta
+    r = cliente.post("/admin/usuarios/apagar", headers=S, json={"email": "usuaria@exemplo.com", "confirmar": True}).json()
+    assert r["apagadas"] == n and estado.registro.exportar_usuario("usuaria@exemplo.com") == []
+    with contextlib.closing(sqlite3.connect(estado.cfg.banco)) as con, con:               # uma consulta de 2025
+        con.execute("UPDATE consultas SET em = '2025-01-01T00:00:00+00:00' WHERE id = (SELECT MIN(id) FROM consultas)")
+    assert cliente.post("/admin/retencao", headers=S, json={}).json()["passaram"] == 1    # sem aplicar, só conta
+    assert cliente.post("/admin/retencao", headers=S, json={"aplicar": True}).json()["apagadas"] == 1
+    acoes = cliente.get("/admin/auditoria", headers=S).json()["acoes"]
+    assert {"entrada", "entrada_recusada", "senha_provisoria", "exportar", "apagar", "retencao"} <= {a["acao"] for a in acoes}
+    apagou = next(a for a in acoes if a["acao"] == "apagar")
+    assert apagou["alvo"].startswith("pessoa:") and "usuaria" not in apagou["alvo"] and apagou["quem"] == "admin@exemplo.com"
+    assert apagou["detalhe"] == {"consultas": n} and cliente.get("/admin/auditoria").status_code == 401
+    print("governança: a ficha das fontes com dono e vigência (vencida vira alerta), 9 verificações de dados por camada "
+          "(um byte trocado na landing é pego), exportar e apagar os dados de uma pessoa, a retenção de 180 dias e a "
+          "trilha de auditoria, com pseudônimo para quem teve os dados apagados")
 
 assert impressao(DADOS) == antes, "a pasta dados mudou durante o teste"
 print("pasta dados intacta")

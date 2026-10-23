@@ -31,6 +31,7 @@ from ..configuracao import NOME, VARIANTES, Configuracao
 from ..congelado import base
 from ..modelos import ollama
 from ..modelos.gravado import ForaDaGravacao, Gravacao
+from ..observabilidade import Eventos, evento
 from ..painel import rotas as painel
 from ..registro import Registro
 from ..resposta.responder import responder
@@ -58,6 +59,7 @@ class Estado:
     trava: threading.Lock = field(default_factory=threading.Lock)
     sessoes: object = None          # as sessões do painel do administrador (painel/sessoes.py)
     iniciado_em: str = ""           # quando a API subiu (o painel mostra)
+    eventos: object = None          # o log estruturado (observabilidade.Eventos)
 
 
 def montar_estado(cfg: Configuracao, reproducao: bool = False) -> Estado:
@@ -72,7 +74,8 @@ def montar_estado(cfg: Configuracao, reproducao: bool = False) -> Estado:
         chamar = ollama.montar_llm(cfg)
     return Estado(cfg=cfg, indice=indice, recuperadores=registro_buscas.montar(indice),
                   controles=registro_controles.montar(), chamar=chamar, registro=Registro(cfg.banco),
-                  fontes=catalogo(armazenamento), modo="reprodução" if reproducao else "ao vivo")
+                  fontes=catalogo(armazenamento), modo="reprodução" if reproducao else "ao vivo",
+                  eventos=Eventos(cfg.eventos))
 
 
 def ultima_pergunta(mensagens: list) -> str | None:
@@ -178,7 +181,14 @@ def criar_app(estado: Estado) -> FastAPI:
                           "outro jeito), então não há resposta gravada. Use uma das sugestões do chat, ou suba a "
                           "API no modo ao vivo.")
         texto = formato.texto(r, estado.fontes, com_controles=bool(variante.controles), indice=estado.indice)
-        estado.registro.registrar(r, variante.id, usuario, texto)
+        execucao = {"modo": estado.modo, "modelo": estado.cfg.modelo, "embed": estado.cfg.embed,
+                    "tau": estado.cfg.tau, "m": estado.cfg.m, "k": estado.cfg.k, "controles": list(variante.controles)}
+        ident = estado.registro.registrar(r, variante.id, usuario, texto, execucao)
+        if estado.eventos is not None:
+            try:                                                     # o log não pode derrubar a resposta
+                estado.eventos.escrever(evento(ident, r, variante.id, usuario, execucao))
+            except OSError as erro:
+                log.warning("não consegui gravar o evento da consulta %s: %s", ident, erro)
         log.info("%s · %s · %s · %d chamadas · %.0f s", variante.id, "entregou" if r.entregou else r.motivo,
                  r.pergunta[:60], r.chamadas, r.segundos)
         return r, texto

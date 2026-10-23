@@ -14,8 +14,17 @@ nesse cabeçalho (é o que os testes usam).
   GET  /admin/usuarios                    as contas do chat (só leitura do banco do Open WebUI) e quanto cada uma perguntou
   POST /admin/usuarios/senha-provisoria   gera uma senha provisória para uma conta (acesso/senha.py) e a mostra uma vez
   GET  /admin/linhagem                    a linhagem do experimento (ferramentas/linhagem/linhagem.json)
+  GET  /admin/saude                       os alertas, as verificações de dados por camada, a ficha das fontes e a retenção
+  GET  /admin/avaliacoes                  as avaliações (👍/👎) dos usuários no chat, ligadas às consultas (retorno.py)
+  GET  /admin/auditoria?n=                o que os administradores fizeram (entrar, senha, exportar, apagar, retenção)
+  POST /admin/usuarios/exportar           as consultas de uma pessoa, em JSON (LGPD, direito de acesso)
+  POST /admin/usuarios/apagar             apaga as consultas de uma pessoa (LGPD, eliminação), com confirmação
+  POST /admin/retencao                    conta ou apaga as consultas que passaram do prazo da política de dados
+  GET  /metrics                           as métricas no formato do Prometheus (observabilidade.py)
 
-Só a senha provisória muda alguma coisa, e só no banco do chat; a base de conhecimento e o registro só são lidos.
+Mudam alguma coisa só a senha provisória (no banco do chat) e as ações da LGPD e da retenção (no registro de
+consultas); a base de conhecimento só é lida. Cada uma dessas ações, e cada entrada no painel, vai para a trilha de
+auditoria (a tabela `auditoria` do registro).
 
 Segurança da página. As perguntas do registro foram digitadas por usuários: a página as escreve como texto (a
 função esc do painel.js troca < > & " ' pelos códigos do HTML), nunca como HTML, para que uma pergunta com
@@ -42,6 +51,7 @@ from ..configuracao import NOME, VARIANTES
 from ..congelado import base
 from ..modelos import ollama
 from ..api.formato import frase_com_valor
+from .. import governanca, observabilidade, retorno
 from . import metricas
 from .sessoes import Sessoes
 
@@ -145,6 +155,26 @@ def registrar(app, estado, exigir_chave) -> None:
         sessoes.aceitar_link(os.environ["LASTREA_PAINEL_LINK"])
     controles_por_variante = {v.id: v.controles for v in VARIANTES}
     cache_linhagem: dict = {}
+    cache_dados: dict = {}
+    armazenamento = ArmazenamentoLocal(estado.cfg.dados)
+
+    def ator(quem: dict) -> str:
+        return quem.get("email") or quem.get("nome") or quem.get("como") or "?"
+
+    def dados_verificados() -> dict:
+        """A ficha das fontes e as verificações de dados, refeitas no máximo a cada 60 s (leem ~6 MB)."""
+        if time.time() - cache_dados.get("em", 0) > 60:
+            pol = governanca.politica()
+            cache_dados.update(em=time.time(), politica=pol, ficha=governanca.ficha_das_fontes(armazenamento, pol),
+                               verificacoes=governanca.verificacoes(armazenamento, estado.registro))
+        return cache_dados
+
+    def avaliacoes() -> list[dict]:
+        try:
+            return retorno.avaliacoes(estado.cfg.webui_db, estado.registro.textos())
+        except Exception as erro:                                   # banco do chat travado ou de outra versão
+            log.warning("não consegui ler as avaliações do chat: %s", erro)
+            return []
 
     def exigir_admin(authorization: str | None = Header(default=None)) -> dict:
         esquema, _, token = (authorization or "").partition(" ")
@@ -188,12 +218,14 @@ def registrar(app, estado, exigir_chave) -> None:
         if corpo.get("link"):
             if sessoes.usar_link(str(corpo["link"])):
                 sessoes.acertou()
+                estado.registro.auditar("link do iniciar", "entrada")
                 return sessoes.criar({"nome": "administrador", "email": None, "como": "link do iniciar"})
             sessoes.errou()
             return JSONResponse({"erro": "este link de entrada já foi usado ou venceu: entre com a sua conta"}, 401)
         if corpo.get("chave"):
             if confere(str(corpo["chave"]).strip(), estado.cfg.chave_api_sha256):
                 sessoes.acertou()
+                estado.registro.auditar("chave da API", "entrada")
                 return sessoes.criar({"nome": "chave da API", "email": None, "como": "chave"})
             sessoes.errou()
             return JSONResponse({"erro": "chave errada (é a OPENAI_API_KEY de sistema/chat/.env)"}, 401)
@@ -207,12 +239,16 @@ def registrar(app, estado, exigir_chave) -> None:
             return JSONResponse({"erro": str(erro)}, 503)
         if conta is None:
             sessoes.errou()
+            estado.registro.auditar(str(corpo.get("email", ""))[:200] or "?", "entrada_recusada", None,
+                                    {"motivo": "e-mail ou senha errados"})
             return JSONResponse({"erro": "e-mail ou senha errados (os mesmos do chat)"}, 401)
         if conta["papel"] != "admin":
             sessoes.errou()
+            estado.registro.auditar(conta["email"], "entrada_recusada", None, {"motivo": "conta sem papel de administrador"})
             return JSONResponse({"erro": "esta conta do chat não é de administrador"}, 403)
         sessoes.acertou()
         log.info("painel: entrada de %s", conta["email"])
+        estado.registro.auditar(conta["email"], "entrada")
         return sessoes.criar({"nome": conta["nome"], "email": conta["email"], "como": "conta do chat"})
 
     @app.post("/admin/sair")
@@ -234,7 +270,9 @@ def registrar(app, estado, exigir_chave) -> None:
     @app.get("/admin/metricas")
     def metricas_admin(resposta: Response, _: dict = Depends(exigir_admin)):
         sem_cache(resposta)
-        return metricas.calcular(estado.registro.todas_leves(), controles_por_variante, estado.cfg.m)
+        linhas = estado.registro.todas_com_etapas()
+        return {**metricas.calcular(linhas, controles_por_variante, estado.cfg.m),
+                "etapas": observabilidade.tempos_por_etapa(linhas)}
 
     @app.get("/admin/consultas")
     def consultas(resposta: Response, n: int = Query(50, ge=1, le=500), depois_de: int = Query(0, ge=0),
@@ -287,6 +325,7 @@ def registrar(app, estado, exigir_chave) -> None:
         except contas_do_chat.ErroDeSenha as erro:
             return JSONResponse({"erro": str(erro)}, 400)
         log.info("painel: senha provisória gerada para %s (por %s)", email, quem.get("email") or quem.get("como"))
+        estado.registro.auditar(ator(quem), "senha_provisoria", email)
         return JSONResponse({"email": email, "senha": nova, "copia": str(copia)}, headers={"Cache-Control": "no-store"})
 
     @app.get("/admin/linhagem")
@@ -303,3 +342,80 @@ def registrar(app, estado, exigir_chave) -> None:
             return Response(cache_linhagem["gz"], media_type="application/json",
                             headers={**cabecalhos, "Content-Encoding": "gzip"})
         return Response(cache_linhagem["cru"], media_type="application/json", headers=cabecalhos)
+
+    # ------------------------------------------------------------------ observabilidade e governança (23/10)
+    @app.get("/admin/saude")
+    async def saude_admin(resposta: Response, _: dict = Depends(exigir_admin)):
+        sem_cache(resposta)
+        dados = await asyncio.to_thread(dados_verificados)
+        comp = await asyncio.to_thread(componentes, estado)
+        lista = await asyncio.to_thread(avaliacoes)
+        pol = dados["politica"]
+        limite = governanca.limite_da_retencao(pol)
+        return {"alertas": observabilidade.alertas(estado.registro.todas_leves(), comp, dados["ficha"],
+                                                   dados["verificacoes"], lista, pol),
+                "verificacoes": dados["verificacoes"], "ficha": dados["ficha"],
+                "retencao": {"dias": pol["registro_de_consultas"]["retencao_dias"], "antes_de": limite,
+                             "passaram": estado.registro.contar_antes(limite), "total": estado.registro.contar()},
+                "politica": {c: pol[c] for c in ("versao", "atualizada_em", "curadoria", "registro_de_consultas",
+                                                 "eventos", "auditoria", "alertas")},
+                "eventos": {"arquivo": str(estado.cfg.eventos), "existe": estado.cfg.eventos.exists()}}
+
+    @app.get("/admin/avaliacoes")
+    async def avaliacoes_admin(resposta: Response, _: dict = Depends(exigir_admin)):
+        sem_cache(resposta)
+        return retorno.resumo(await asyncio.to_thread(avaliacoes))
+
+    @app.get("/admin/auditoria")
+    def auditoria(resposta: Response, n: int = Query(100, ge=1, le=1000), _: dict = Depends(exigir_admin)):
+        sem_cache(resposta)
+        return {"acoes": estado.registro.auditoria(n)}
+
+    async def email_do_pedido(request: Request) -> tuple[str, dict]:
+        try:
+            corpo = await request.json()
+        except ValueError:
+            corpo = None
+        corpo = corpo if isinstance(corpo, dict) else {}
+        return str(corpo.get("email", "")).strip().lower(), corpo
+
+    @app.post("/admin/usuarios/exportar")
+    async def exportar(request: Request, quem: dict = Depends(exigir_admin)):
+        email, _ = await email_do_pedido(request)
+        if not email:
+            return JSONResponse({"erro": "mande {\"email\": \"...\"}"}, 400)
+        linhas = estado.registro.exportar_usuario(email)
+        estado.registro.auditar(ator(quem), "exportar", email, {"consultas": len(linhas)})
+        return JSONResponse({"email": email, "exportado_em": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+                             "politica": "sistema/politica_de_dados.json", "consultas": linhas},
+                            headers={"Cache-Control": "no-store"})
+
+    @app.post("/admin/usuarios/apagar")
+    async def apagar(request: Request, quem: dict = Depends(exigir_admin)):
+        email, corpo = await email_do_pedido(request)
+        if not email:
+            return JSONResponse({"erro": "mande {\"email\": \"...\", \"confirmar\": true}"}, 400)
+        if corpo.get("confirmar") is not True:                     # sem a confirmação explícita, só conta
+            return {"email": email, "seriam_apagadas": len(estado.registro.exportar_usuario(email)), "apagadas": 0}
+        apagadas = estado.registro.apagar_usuario(email)
+        estado.registro.auditar(ator(quem), "apagar", governanca.pseudonimo(email), {"consultas": apagadas})
+        return {"email": email, "apagadas": apagadas}
+
+    @app.post("/admin/retencao")
+    async def retencao(request: Request, quem: dict = Depends(exigir_admin)):
+        _, corpo = await email_do_pedido(request)
+        limite = governanca.limite_da_retencao(governanca.politica())
+        if corpo.get("aplicar") is not True:
+            return {"antes_de": limite, "passaram": estado.registro.contar_antes(limite), "apagadas": 0}
+        apagadas = estado.registro.apagar_antes(limite)
+        estado.registro.auditar(ator(quem), "retencao", None, {"antes_de": limite, "apagadas": apagadas})
+        return {"antes_de": limite, "passaram": 0, "apagadas": apagadas}
+
+    @app.get("/metrics")
+    async def metricas_prometheus(_: dict = Depends(exigir_admin)):
+        dados = await asyncio.to_thread(dados_verificados)
+        comp = await asyncio.to_thread(componentes, estado)
+        texto = observabilidade.prometheus(estado.registro.todas_com_etapas(), comp, dados["ficha"],
+                                           await asyncio.to_thread(avaliacoes))
+        return Response(texto, media_type="text/plain; version=0.0.4; charset=utf-8",
+                        headers={"Cache-Control": "no-store"})

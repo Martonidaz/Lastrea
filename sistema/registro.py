@@ -11,8 +11,18 @@ passo, o comportamento do modelo e o de cada usuário.
 resultado e a explicação, a saída da gulosa e o texto que o usuário leu. As consultas gravadas antes de
 22/10/2026 não têm a busca, a explicação nem o texto: o painel mostra o que houver.
 
+Desde 23/10/2026, `detalhes` guarda também o tempo de cada etapa (busca, gulosa, amostras, controles) e a
+execução: o modo (ao vivo ou reprodução), o modelo, o τ, M e k com que a resposta foi dada. Assim, cada resposta
+pode ser refeita e explicada depois, mesmo que a configuração mude.
+
 LGPD: a pergunta e o e-mail podem identificar uma pessoa. O arquivo fica só neste computador, fora da pasta
-de dados do experimento e fora do Git (.gitignore); apague-o ao fim da demonstração se não for mais usado.
+de dados do experimento e fora do Git (.gitignore). A política de dados (sistema/politica_de_dados.json) fixa
+quanto tempo uma consulta fica guardada; `apagar_antes` aplica esse prazo, e `exportar_usuario` e
+`apagar_usuario` atendem quem pedir os próprios dados (python -m sistema.governanca, ou o painel).
+
+A tabela `auditoria` registra o que o administrador faz (entrar, gerar senha provisória, exportar ou apagar os
+dados de alguém, aplicar a retenção): quem, quando, o quê e sobre quem. Ela não é apagada pela retenção, e quem
+teve os dados apagados aparece nela só por um pseudônimo (o começo do SHA-256 do e-mail).
 
 Todas as consultas SQL usam parâmetros (?), nunca texto colado: uma pergunta com aspas ou com
 "'; DROP TABLE" é gravada como texto, sem virar comando (injeção de SQL)."""
@@ -40,6 +50,16 @@ CREATE TABLE IF NOT EXISTS consultas (
     detalhes  TEXT    NOT NULL       -- JSON: contexto lido, busca, controles, saída gulosa, texto
 )"""
 
+ESQUEMA_AUDITORIA = """
+CREATE TABLE IF NOT EXISTS auditoria (
+    id        INTEGER PRIMARY KEY AUTOINCREMENT,
+    em        TEXT    NOT NULL,      -- quando (UTC, ISO 8601)
+    quem      TEXT    NOT NULL,      -- o e-mail do administrador, ou "chave da API", "link do iniciar", "terminal"
+    acao      TEXT    NOT NULL,      -- entrada, entrada_recusada, senha_provisoria, exportar, apagar, retencao
+    alvo      TEXT,                  -- sobre quem ou o quê (pseudônimo, quando os dados da pessoa foram apagados)
+    detalhe   TEXT                   -- JSON com o resto (quantas consultas, até que data...)
+)"""
+
 COLUNAS = ("em", "usuario", "variante", "pergunta", "entregou", "resposta", "citacao", "motivo", "s",
            "chamadas", "segundos", "detalhes")
 LEVES = ("id", "em", "usuario", "variante", "entregou", "motivo", "s", "chamadas", "segundos")   # para as contas
@@ -52,13 +72,15 @@ class Registro:
         self.trava = threading.Lock()              # uma escrita por vez, mesmo com pedidos simultâneos
         with self._conectar() as con, con:
             con.execute(ESQUEMA)
+            con.execute(ESQUEMA_AUDITORIA)
 
     def _conectar(self):
         """Uma conexão por operação. Uso: `with self._conectar() as con, con:` — o `closing` fecha a conexão no
         fim; o segundo `con` faz commit se deu tudo certo e rollback se deu erro."""
         return closing(sqlite3.connect(self.caminho))
 
-    def registrar(self, resultado, variante: str, usuario: str | None, texto: str | None = None) -> int:
+    def registrar(self, resultado, variante: str, usuario: str | None, texto: str | None = None,
+                  execucao: dict | None = None) -> int:
         linha = {
             "em": datetime.now(timezone.utc).isoformat(timespec="seconds"), "usuario": usuario, "variante": variante,
             "pergunta": resultado.pergunta, "entregou": int(resultado.entregou),
@@ -68,7 +90,8 @@ class Registro:
             "segundos": round(resultado.segundos, 2),
             "detalhes": json.dumps({"tipo": resultado.tipo, "contexto": resultado.contexto,
                                     "busca": getattr(resultado, "busca", []), "controles": resultado.controles,
-                                    "gulosa": resultado.gulosa, "explicacao": resultado.explicacao, "texto": texto},
+                                    "gulosa": resultado.gulosa, "explicacao": resultado.explicacao, "texto": texto,
+                                    "etapas": getattr(resultado, "etapas", {}), "execucao": execucao or {}},
                                    ensure_ascii=False),
         }
         # os nomes das colunas são constantes deste arquivo; os valores vão só como parâmetros (?)
@@ -101,3 +124,70 @@ class Registro:
             con.row_factory = sqlite3.Row
             linhas = con.execute(f"SELECT {', '.join(LEVES)} FROM consultas ORDER BY id").fetchall()
         return [dict(r) for r in linhas]
+
+    def todas_com_etapas(self) -> list[dict]:
+        """As colunas leves e o tempo de cada etapa (que fica em `detalhes`): o que a observabilidade usa."""
+        with self._conectar() as con:
+            con.row_factory = sqlite3.Row
+            linhas = con.execute(f"SELECT {', '.join(LEVES)}, detalhes FROM consultas ORDER BY id").fetchall()
+        saida = []
+        for r in linhas:
+            d = dict(r)
+            d["etapas"] = (json.loads(d.pop("detalhes")) or {}).get("etapas") or {}
+            saida.append(d)
+        return saida
+
+    def textos(self, n: int = 2000) -> dict[str, int]:
+        """O texto que o usuário leu -> o id da consulta, nas n mais recentes: liga a avaliação (👍/👎) que o
+        usuário deu no chat à consulta que a gerou (sistema/retorno.py)."""
+        mapa = {}
+        for r in reversed(self.ultimas(n)):
+            texto = (r["detalhes"] or {}).get("texto")
+            if texto:
+                mapa[texto.strip()] = r["id"]
+        return mapa
+
+    # ------------------------------------------------------------------------------------- governança (LGPD)
+    def contar_antes(self, limite: str) -> int:
+        """Quantas consultas são anteriores a `limite` (data ISO, UTC): as que a retenção apagaria."""
+        with self._conectar() as con:
+            return con.execute("SELECT COUNT(*) FROM consultas WHERE em < ?", (limite,)).fetchone()[0]
+
+    def apagar_antes(self, limite: str) -> int:
+        """Apaga as consultas anteriores a `limite` (o prazo de retenção da política de dados)."""
+        with self.trava, self._conectar() as con, con:
+            return con.execute("DELETE FROM consultas WHERE em < ?", (limite,)).rowcount
+
+    def exportar_usuario(self, email: str) -> list[dict]:
+        """Tudo o que o registro guarda de uma pessoa (o direito de acesso da LGPD, art. 18), sem os detalhes
+        internos da busca e dos controles, que não são dados dela."""
+        with self._conectar() as con:
+            con.row_factory = sqlite3.Row
+            linhas = con.execute("SELECT id, em, usuario, variante, pergunta, entregou, resposta, citacao, motivo, "
+                                 "detalhes FROM consultas WHERE lower(usuario) = lower(?) ORDER BY id",
+                                 (email,)).fetchall()
+        saida = []
+        for r in linhas:
+            d = dict(r)
+            d["texto_recebido"] = (json.loads(d.pop("detalhes")) or {}).get("texto")
+            saida.append(d)
+        return saida
+
+    def apagar_usuario(self, email: str) -> int:
+        """Apaga todas as consultas de uma pessoa (o direito de eliminação da LGPD, art. 18)."""
+        with self.trava, self._conectar() as con, con:
+            return con.execute("DELETE FROM consultas WHERE lower(usuario) = lower(?)", (email,)).rowcount
+
+    def auditar(self, quem: str, acao: str, alvo: str | None = None, detalhe: dict | None = None) -> int:
+        linha = (datetime.now(timezone.utc).isoformat(timespec="seconds"), quem or "?", acao, alvo,
+                 json.dumps(detalhe or {}, ensure_ascii=False))
+        with self.trava, self._conectar() as con, con:
+            return con.execute("INSERT INTO auditoria (em, quem, acao, alvo, detalhe) VALUES (?, ?, ?, ?, ?)",
+                               linha).lastrowid
+
+    def auditoria(self, n: int = 100) -> list[dict]:
+        """As n ações mais recentes do administrador (a mais nova primeiro)."""
+        with self._conectar() as con:
+            con.row_factory = sqlite3.Row
+            linhas = con.execute("SELECT * FROM auditoria ORDER BY id DESC LIMIT ?", (n,)).fetchall()
+        return [{**dict(r), "detalhe": json.loads(r["detalhe"] or "{}")} for r in linhas]
