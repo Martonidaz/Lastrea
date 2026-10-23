@@ -10,15 +10,26 @@ próximo gabarito, como o TCC propõe para medir as melhorias.
 Como a ligação é feita. O Open WebUI guarda cada avaliação na tabela `feedback` (data: rating, model_id, reason,
 comment; meta: chat_id, message_id) e o texto de cada mensagem na tabela `chat_message` (ou, nas versões que não a
 têm, dentro do JSON da conversa, na tabela `chat`). O registro da Lastrea guarda o texto que o usuário leu. Se os
-dois textos são iguais, a avaliação é daquela consulta.
+dois textos são iguais, a avaliação é daquela consulta. Antes de comparar, sai o bloco
+<details type="reasoning">...</details> que o Open WebUI guarda no começo da mensagem quando a resposta veio com o
+andamento ao vivo (reasoning_content): o usuário viu esse bloco recolhido, mas ele não é a resposta.
 
 Só leitura: o banco do chat é aberto em modo somente leitura (mode=ro), e nada aqui o altera. Conferido com o
 Open WebUI 0.12.3; uma versão sem a tabela `feedback` devolve uma lista vazia."""
 import json
+import re
 import sqlite3
 from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
+
+
+RE_RACIOCINIO = re.compile(r"<details\b[^>]*>.*?</details>", re.DOTALL | re.IGNORECASE)
+
+
+def resposta_lida(conteudo: str | None) -> str:
+    """O texto da resposta, sem os blocos recolhidos de andamento que o chat guarda junto."""
+    return RE_RACIOCINIO.sub("", conteudo or "").strip()
 
 
 def _tabelas(con) -> set[str]:
@@ -81,7 +92,7 @@ def avaliacoes(webui_db: Path, textos: dict[str, int] | None = None) -> list[dic
             saida.append({"em": datetime.fromtimestamp(int(criado or 0), timezone.utc).isoformat(timespec="seconds"),
                           "email": emails.get(usuario), "variante": data.get("model_id"), "nota": nota,
                           "motivo": data.get("reason") or None, "comentario": data.get("comment") or None,
-                          "consulta": textos.get((texto or "").strip())})
+                          "consulta": textos.get(resposta_lida(texto))})
     return saida
 
 
