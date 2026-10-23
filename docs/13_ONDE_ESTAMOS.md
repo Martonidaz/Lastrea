@@ -1,6 +1,6 @@
 # 13 — Onde estamos
 
-**Data:** 22/10/2026 (a primeira versão é de 19/10) · **Entrega da documentação:** até 17/11/2026 · **Para que
+**Data:** 23/10/2026 (a primeira versão é de 19/10) · **Entrega da documentação:** até 17/11/2026 · **Para que
 serve:** ler antes de revisar o TCC e de estudar para a defesa. Reúne, num lugar só, o que está pronto, o que falta (e
 de quem), os números que você precisa saber e o roteiro de estudo. O histórico completo e as decisões continuam no
 doc 11; as notas do texto, no doc 12; o mapa do repositório, no `README.md` da raiz.
@@ -53,13 +53,14 @@ Cada um desses números está refeito, à mão, no `estudo/EQUACOES.md`, e em Py
 
 ## 3. O que está pronto
 
-- **O texto (TCC 15).** O TCC 14 com o nome Lastrea (22/10): no resumo, no *abstract*, na introdução, na 3.2, na legenda da Figura 1 e nas considerações finais; o título não muda. São 15 páginas, a última com 92%, e 43 citações para 43 referências. A versão com glossário tem 20 páginas e 75 termos. Os arquivos estão em `tcc/`: `TCC_15.pdf`, `TCC_15.docx` e `TCC_15_com_glossario.*`; o que mudou, em `tcc/LEIA-ME.md`.
+- **O texto (TCC 15), parado em revisão.** Impresso e entregue ao orientador e ao coorientador em 23/10 (commit `4a78c55`). Enquanto revisam, nada muda no texto: o que for achado entra na fila do `docs/14_FILA_DO_TEXTO.md` (com a troca do termo: "a Lastrea, base de conhecimento construída por um *pipeline* em cinco camadas") e é aplicado de uma vez, junto com as correções deles. O TCC 15 é o TCC 14 com o nome Lastrea (22/10): no resumo, no *abstract*, na introdução, na 3.2, na legenda da Figura 1 e nas considerações finais; o título não muda. São 15 páginas, a última com 92%, e 43 citações para 43 referências. A versão com glossário tem 20 páginas e 75 termos. Os arquivos estão em `tcc/`: `TCC_15.pdf`, `TCC_15.docx` e `TCC_15_com_glossario.*`; o que mudou, em `tcc/LEIA-ME.md`.
 - **O experimento.** Congelado na tag `protocolo-congelado` (15/10, 23:15), e o teste rodou uma vez, depois dela. A pasta se chama `experimento` desde 22/10 (era `codigo-base`), com os mesmos bytes; o nível 0 do `testes/verificar.py` confere cada arquivo contra a tag.
 - **As contas.** Os 7 cadernos de `estudo/` refazem os números do texto e param se algum divergir; o `estudo/EQUACOES.md` traz todas as equações e contas para fazer com lápis e papel, com exercícios e respostas.
 - **As ferramentas.** A linhagem completa (`ferramentas/linhagem/linhagem.json`), o explorador no terminal, a conferência do gabarito, o grafo para o Neo4j com 16 consultas prontas, a medição da GPU e o fluxograma.
-- **A Lastrea em uso.** Um comando sobe tudo (`python -m sistema.iniciar`): a API, o chat (Open WebUI) com login e as três variantes no seletor, e o painel do administrador em `/admin`, que junta o sistema agora (o que está de pé, o fluxo de cada pergunta com os números, as consultas ao vivo, os usuários) com a base e o experimento (o explorador e a linhagem). O "esqueci a senha": a senha provisória pelo painel e o `python -m sistema.acesso.senha` para o administrador. Rodou de ponta a ponta no Windows em 18/10 (antes da reorganização) e de ponta a ponta, na estrutura nova, na nuvem, com um Open WebUI 0.12.3 de verdade.
+- **A Lastrea em uso.** Um comando sobe tudo (`python -m sistema.iniciar`): a API, o chat (Open WebUI) com login, o escopo e quatro exemplos na tela vazia e as quatro variantes no seletor (a quarta, a do papel do valor, experimental), e o painel do administrador em `/admin`, que junta o sistema agora (o que está de pé, o fluxo de cada pergunta com os números, as consultas ao vivo, os usuários) com a base e o experimento (o explorador e a linhagem). O "esqueci a senha": a senha provisória pelo painel e o `python -m sistema.acesso.senha` para o administrador. Rodou de ponta a ponta no Windows em 18/10 (antes da reorganização) e de ponta a ponta, na estrutura nova, na nuvem, com um Open WebUI 0.12.3 de verdade.
+- **Observável e governada (23/10).** Os alertas, o tempo de cada etapa, um log sem dados pessoais e `/metrics`; a política de dados num arquivo, a ficha das fontes com a vigência, 9 verificações de dados por camada, exportar e apagar os dados de uma pessoa (LGPD), a retenção e a trilha de auditoria; os 👍/👎 do chat ligados à consulta. A avaliação pelas 10 heurísticas de Nielsen e o resumo para a defesa estão no `docs/15_USABILIDADE_GOVERNANCA_OBSERVABILIDADE.md`; o detalhe técnico, no `sistema/LEIA-ME.md`, seção 7.
 - **O repositório.** github.com/Martonidaz/Lastrea, privado, com cada pasta explicada no seu `LEIA-ME.md`, o mapa no `README.md` e o passo a passo no `COMO_EXECUTAR.md`.
-- **Os slides da defesa (1ª versão).** 18 slides, com notas do apresentador e o tempo de cada um (cerca de 18 minutos; para 15, pule o 13 e o 17). São de 19/10, e dois ficaram para trás: o 4 diz que o nome Lastrea é "da demonstração" (desde o TCC 15, está no texto), e o 17 descreve o painel de 19/10 e, nas notas, o comando antigo (hoje, `python -m sistema.iniciar --reproducao` sobe a API, o chat e o painel juntos).
+- **Os slides da defesa.** 18 slides, com notas do apresentador e o tempo de cada um (cerca de 18 minutos; para 15, pule o 13 e o 17). Em 23/10, o 4 passou a dizer que a Lastrea é a base que o *pipeline* constrói, e o 17 descreve a demonstração nova, com o roteiro completo no `docs/16_ROTEIRO_DA_DEMONSTRACAO.md` (as respostas conferidas no modo reprodução).
 
 ## 4. O que falta, de quem e quando
 
@@ -67,9 +68,10 @@ Cada um desses números está refeito, à mão, no `estudo/EQUACOES.md`, e em Py
 |---|---|---|---|
 | Puxar a estrutura nova na pasta oficial e rodar a Lastrea no Windows | Daniel | agora | os comandos da conversa de 22/10; depois, `COMO_EXECUTAR.md` |
 | Corrigir o push do Faculdade, se ainda não fez | Daniel | quando puder | o script `corrigir_git_1_faculdade.ps1`, que você já recebeu (o script 2 não é mais preciso: a pasta oficial já é o Lastrea) |
-| Revisar o texto | Daniel | esta semana | o roteiro da seção 5; as correções vêm para mim (nunca no .docx) |
-| Perguntar ao orientador se o glossário conta nas 15 páginas (pendência 17) | Daniel | junto com o envio | se contar, o glossário vira material de apoio |
-| Enviar ao orientador (18) | Daniel | antes da revisão de 09 a 15/11 | — |
+| A revisão do orientador e do coorientador (o TCC 15 impresso, 23/10) | os orientadores | — | quando voltar: as correções mais a fila do `docs/14_FILA_DO_TEXTO.md`, aplicadas de uma vez |
+| Levar as perguntas ao orientador: o glossário conta nas 15 páginas? apêndices contam? a frase da Lastrea em uso entra? | Daniel | na conversa da revisão | `docs/14_FILA_DO_TEXTO.md`, "Perguntas para levar ao orientador" |
+| Ensaiar a demonstração | Daniel | antes de 09/11 | `docs/16_ROTEIRO_DA_DEMONSTRACAO.md` (5 min; a versão curta, 2 min) |
+| O teste de usabilidade com 3 a 5 colegas e o SUS (opcional; dá um número para a banca) | Daniel | antes da defesa, se der | `docs/15_...`, seção 3 (o roteiro, as 10 frases e a conta) |
 | Exportar o PDF pelo Word e conferir as 15 páginas | Daniel | antes de cada envio | `tcc/LEIA-ME.md`, seção 3 |
 | A apresentação (19 e 24): a parte oral pesa cerca de metade da nota | 1ª versão pronta (19/10); Daniel revisa e ensaia | antes da revisão com o orientador (09/11) | os slides "Defesa da Lastrea", com as notas do apresentador; o painel para a demonstração |
 | Medir a GPU e carregar o grafo no Neo4j (16, opcional) | Claude Code no seu PC | se sobrar tempo | `CLAUDE.md`, itens 2 e 3 |
@@ -110,6 +112,7 @@ Na ordem, do geral para o detalhe:
 8. **`estudo/07`, com as seções 6 e 9:** Pareto, filas, TDD, cálculo lambda e Turing: as respostas para "e se...".
 9. **O glossário** (75 termos), para as definições curtas.
 10. **O painel** (`python -m sistema.iniciar --reproducao --sem-chat`), com as perguntas boas para mostrar no passo a passo: p076, p104, p025, p041, p074 e p068 (`ferramentas/LEIA-ME.md`, seção 3).
+11. **A demonstração** (`docs/16_ROTEIRO_DA_DEMONSTRACAO.md`) e **a Lastrea em uso** (`docs/15_...`, seção 2): as perguntas sobre dados pessoais, vigência das fontes e monitoramento.
 
 ## 7. Perguntas prováveis da banca
 
@@ -125,4 +128,7 @@ Na ordem, do geral para o detalhe:
 | O que muda em relação à base da Cerebras? | Introdução e doc 11, seção 3: a mesma ideia (buscas fundidas, resposta com citação) em escala de notebook, com os controles medidos contra um gabarito |
 | Por que fundir as buscas pela posição (RRF), e não pela nota? | as notas da BM25 e do cosseno estão em escalas diferentes; a posição não depende da escala (`EQUACOES.md`, seção 1.3) |
 | Por que o nome Lastrea? | de *lastrear*, dar lastro: toda resposta entregue tem lastro numa fonte citada; sem lastro, "Não encontrei" (3.2) |
-| O que vem depois? | 5: conferir o papel do valor na frase da fonte (já há um protótipo testado), seguir remissões entre unidades, modelos maiores e um segundo conferente |
+| O que vem depois? | 5: conferir o papel do valor na frase da fonte (já há um protótipo testado, no chat como variante experimental), seguir remissões entre unidades, modelos maiores e um segundo conferente |
+| A Lastrea é um *pipeline*? | pela DSR, o *pipeline* em cinco camadas é o método; a Lastrea é a instanciação dele, a base de conhecimento que ele constrói e serve (doc 14, item 3) |
+| E os dados pessoais de quem pergunta? A base está atualizada? Como saber se o sistema está bem? | `docs/15_...`, seção 2: a retenção, exportar e apagar (LGPD), a vigência de cada fonte, as 9 verificações, os alertas e os limites de cada um |
+| A interface foi avaliada? | `docs/15_...`, seção 1: as 10 heurísticas de Nielsen, com severidade; o limite de um avaliador só (~31% dos problemas, Nielsen e Landauer, 1993) e o teste com usuários proposto |

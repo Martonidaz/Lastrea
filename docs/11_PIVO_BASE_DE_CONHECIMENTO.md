@@ -57,7 +57,7 @@
 15. ✅ o Daniel revisou o TCC 14 inteiro (17/10); a revisão 2 foi aplicada (17/10, noite, abaixo);
 16. opcional: medir a GPU no notebook (~1 h com o controle na CPU) e carregar o grafo no Neo4j Desktop;
 17. o orientador confirmar se os elementos pós-textuais (o glossário) contam nas 15 páginas;
-18. envio ao orientador (o cronograma previa a revisão de 09 a 15/11; a documentação é entregue até 17/11);
+18. ✅ (23/10) o TCC 15 impresso e entregue ao orientador e ao coorientador (commit `4a78c55`, hashes no doc 14); enquanto revisam, o texto fica parado e o que for achado entra na fila (`docs\14_FILA_DO_TEXTO.md`); a documentação é entregue até 17/11;
 19. ✅ (19/10) apresentação: a 1ª versão dos slides, com notas do apresentador; falta o Daniel revisar e ensaiar (o explorador serve para a demonstração).
 20. ✅ plataforma de demonstração: chat com login, API, equivalência com o experimento e teste de ponta a ponta com o Open WebUI (17/10, abaixo);
 21. ✅ (18/10): a plataforma no Windows de ponta a ponta: pacotes, teste ok, chave, API em reprodução e o chat (Open WebUI 0.12.3 em 127.0.0.1:3000) respondendo com a fonte. Desde 22/10, um comando sobe tudo (`python -m sistema.iniciar`, com o Ollama ao vivo ou `--reproducao`); falta rodá-lo no Windows na estrutura nova e, se quiser, o OAuth do Google e da Microsoft;
@@ -68,6 +68,9 @@
 26. ✅ (19/10) a prova do congelamento no Lastrea (nível 0 do `verificar.py`), a referência WANG et al. corrigida, o fluxograma e o doc 13 (Onde estamos);
 27. ✅ (22/10) o repositório reorganizado, com um LEIA-ME por pasta, o `COMO_EXECUTAR.md`, o `requirements.txt` da raiz, o "esqueci a senha", o `estudo\EQUACOES.md` e o TCC 15 (abaixo);
 28. o Daniel puxar a estrutura nova na pasta oficial e rodar `python -m sistema.iniciar` no Windows (os comandos da conversa de 22/10).
+29. ✅ (23/10) a Lastrea em uso, mais perto da Cerebras: observabilidade (o tempo de cada etapa, o log de eventos, `/metrics`, os alertas), governança dos dados (a política como arquivo, a ficha das fontes, 9 verificações por camada, LGPD, auditoria), os 👍/👎 do chat ligados à consulta, a variante experimental do papel do valor e a avaliação pelas heurísticas de Nielsen (docs 15 e 16; abaixo);
+30. opcional, o Daniel, antes da defesa: o teste de usabilidade com 3 a 5 colegas e o SUS (`docs\15_...`, seção 3), e ensaiar a demonstração (`docs\16_ROTEIRO_DA_DEMONSTRACAO.md`);
+31. quando a revisão voltar: aplicar a fila do doc 14 com as correções do orientador, de uma vez, conferindo as 15 páginas.
 
 ---
 
@@ -191,6 +194,49 @@ As 86 que faltam levam ~3,4 h.
   - em 9 perguntas do C, o assunto existe nos originais fora do recorte (PGBL nas perguntas 187 e 286 da Receita, por exemplo), e o certo continua sendo a abstenção (nota 3.8);
   - a p025 depende de uma remissão (Art. 2º, § 12 → Art. 9º, § 2º), o fenômeno do grafo de remissões (nota 5.8).
 - **Divisão esperada:** validação com 32 perguntas (as 20 do piloto + 12 sorteadas; 24 do A e 8 do C) e teste com 74 (54 do A e 20 do C). O `dividir` deve mostrar o *hash* do teste começando em `1dd3681b6c9c`: é a conferência de que o sorteio se reproduziu.
+
+---
+
+## Andamento de 23/10 (chat do Claude): o texto parado, a Lastrea observável e governada, Nielsen e a demonstração
+
+**O pedido.** O Daniel imprimiu o TCC 15 para o orientador e o coorientador e perguntou o que dá para fazer sem a
+revisão deles: revisar, testar e implementar; se "*pipeline*" é o termo certo para a Lastrea; e melhorar o TCC, mais
+perto da referência (a Cerebras), com UI/UX por Nielsen, qualidade, observabilidade e governança de dados.
+
+**O termo.** Pela DSR, o *pipeline* em cinco camadas é o **método**, e a Lastrea, a **instanciação** dele (a base que ele
+constrói e serve). O Daniel decidiu trocar (22/10): "a Lastrea, base de conhecimento construída por um *pipeline* em
+cinco camadas", no resumo, no *abstract* e na conclusão, medido em 15 páginas. Entra depois da revisão (doc 14, 3a a 3c).
+
+**O texto parado.** `docs\14_FILA_DO_TEXTO.md`: a versão impressa (commit `4a78c55`, SHA-256 do PDF, do DOCX e do
+`conteudo.txt`), a fila revisada contra a ficha da banca (o item 1, prioridade A: o resumo diz "IC 0,00 a 0,16", que
+parece incluir o zero; o certo é 0,002 a 0,165) e as perguntas para o orientador.
+
+**O que mudou no sistema** (nada no `experimento\`; o `test_sistema.py` continua provando a equivalência nas 106):
+
+| Frente | O quê | Onde |
+|---|---|---|
+| Observabilidade | o tempo de cada etapa (busca, gulosa, amostras, controles) e a execução (modo, modelo, τ, M, k) em cada consulta; um log JSON por consulta, só com pseudônimo; `/metrics` no formato do Prometheus; alertas com os limites escritos | `sistema\observabilidade.py`; painel › Visão geral |
+| Governança | a política de dados como arquivo versionado; a ficha das fontes (dono, prazo de revisão, situação); 9 verificações de dados por camada (o SHA-256 da landing, a reconciliação 112 = 110 + 2, a proveniência, a integridade das citações...) | `sistema\politica_de_dados.json`, `sistema\governanca.py`; painel › 5. Governança |
+| LGPD | exportar e apagar as consultas de uma pessoa (com confirmação; sem ela, a API só conta), a retenção de 180 dias, a trilha de auditoria; ao apagar, o e-mail vira pseudônimo também na trilha | `sistema\registro.py`; painel › Usuários › Dados |
+| Cerebras | os 👍/👎 do chat lidos do banco do Open WebUI (só leitura) e ligados à consulta pelo texto lido (sem o bloco de andamento que o chat guarda junto) | `sistema\retorno.py`; painel › Visão geral |
+| Papel do valor | a 4ª variante do chat, "Base com controles e papel do valor (experimental)", fora do protocolo: na p104 o artefato entrega 17,5% (errado) e ela barra pela regra R2 | `sistema\configuracao.py` |
+| UX | as 10 heurísticas de Nielsen no chat e no painel, com severidade: 13 problemas, os 5 de severidade 3 corrigidos (o escopo e os exemplos na tela vazia do chat; os alertas; a confirmação das ações que não se desfazem...) | `docs\15_USABILIDADE_GOVERNANCA_OBSERVABILIDADE.md` |
+
+**A defesa.** Slides 4 (a Lastrea como instanciação), 16 (o protótipo do papel já está no chat) e 17 (a demonstração
+nova) atualizados; o fluxograma publicado, com os caminhos novos e a 4ª variante; o roteiro da demonstração, passo a
+passo, com as respostas conferidas no modo reprodução (`docs\16_ROTEIRO_DA_DEMONSTRACAO.md`).
+
+**Os limites, ditos no doc 15:** o pseudônimo é um SHA-256 sem chave (pseudonimização, não anonimização); as
+verificações conferem a forma dos dados, não se a regra ainda vale; a avaliação heurística teve um avaliador só (pelo
+modelo de Nielsen e Landauer, ~31% dos problemas), por isso o teste com colegas e o SUS (seção 3).
+
+**Testes:** `test_sistema.py` (observabilidade, governança, LGPD, retorno, a 4ª variante) e
+`test_painel_navegador.py` (os alertas, a Governança, exportar e apagar com confirmação, sem violação da CSP);
+`python testes\verificar.py` em "tudo ok". Commits `2569441`, `de69bff` e o desta entrada.
+
+**Para o Claude Code:** nada novo que precise do Windows além da pendência 28; ao subir o chat numa instalação que já
+existe, o aviso do escopo e os exemplos não aparecem sozinhos (o Open WebUI só os lê na primeira partida): ver
+`sistema\LEIA-ME.md`, seção 7.6.
 
 ---
 

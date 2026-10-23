@@ -562,7 +562,8 @@ else:
         con.executescript("CREATE TABLE feedback (id TEXT, user_id TEXT, version INTEGER, type TEXT, data JSON, meta JSON, "
                           "snapshot JSON, created_at INTEGER, updated_at INTEGER); "
                           "CREATE TABLE chat_message (id TEXT, chat_id TEXT, content TEXT);")
-        con.execute("INSERT INTO chat_message VALUES ('m1', 'c1', ?)", (texto_lido,))
+        andamento = '<details type="reasoning" done="true" duration="3">\n<summary>Pensou por 3 s</summary>\n> Buscando...\n</details>\n'
+        con.execute("INSERT INTO chat_message VALUES ('m1', 'c1', ?)", (andamento + texto_lido,))   # como o chat guarda
         uid = con.execute('SELECT id FROM "user" WHERE email = ?', ("admin@exemplo.com",)).fetchone()[0]
         con.execute("INSERT INTO feedback VALUES ('f1', ?, 0, 'rating', ?, ?, NULL, 1761000000, 1761000000)",
                     (uid, json.dumps({"rating": -1, "model_id": "base-com-controles", "reason": "Não ajudou",
