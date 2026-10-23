@@ -272,26 +272,28 @@ else:
     # p076: o modelo respondeu 9h30 citando um trecho sem esse valor; a V3 barra (o certo é 18h)
     for modelo in ("base-com-controles", "base-so-validacao"):
         t = chat(modelo, texto_de["p076"])
-        assert t.startswith("Não encontrei") and "regra V3" in t and "9h30" not in t and "Regras do Tesouro" in t, t
+        assert t.startswith("**Não encontrei") and "(regra V3)" in t and "9h30" not in t and "Regras do Tesouro" in t, t
+        assert "Para conferir na fonte" in t and "(TD:s13.2)" in t and "τ" not in t, t   # onde conferir, sem jargão
     t = chat("base-sem-controles", texto_de["p076"])
     assert t.startswith("**9h30**") and "Sem controle" in t, t
     # p074: a validação aprova "2 dias úteis" (errado; o certo é 4), e a consistência barra (0 de 5 amostras)
     t = chat("base-so-validacao", texto_de["p074"])
-    assert t.startswith("**2 dias úteis**") and "Conferido: formato, citação e ancoragem conferidos" in t, t
+    assert t.startswith("**2 dias úteis**") and "Conferido antes de entregar: o valor tem o formato" in t, t
     t = chat("base-com-controles", texto_de["p074"])
-    assert t.startswith("Não encontrei") and "0 de 5 amostras" in t and "2 dias" not in t, t
+    assert t.startswith("**Não encontrei") and "o mesmo valor em 0" in t and "(regra C1)" in t and "2 dias" not in t, t
+    assert "s =" not in t and "τ" not in t, t                  # os termos do TCC ficam no painel
     # p007: o FGCoop não está na base; sem controle, o modelo inventa "250.000"; a V1 barra (pede valor em reais)
     assert chat("base-sem-controles", texto_de["p007"]).startswith("**250.000**")
     t = chat("base-com-controles", texto_de["p007"])
     assert "a pergunta pede um valor em reais" in t and "250" not in t, t
     # p016 e p001: entregues, com a fonte oficial, a linha do trecho e a consistência
     t = chat("base-com-controles", texto_de["p016"])
-    assert t.startswith("**0,20%**") and "\n> A taxa de custódia de 0,2% ao ano é calculada" in t and "5 de 5" in t, t
+    assert t.startswith("**0,20%**") and "\n> A taxa de custódia de 0,2% ao ano é calculada" in t and "em 5 de 5 vezes" in t, t
     assert "Essa taxa é aplicada" not in t, t                  # só a frase com o valor, não o parágrafo
     t = chat("base-com-controles", texto_de["p001"], headers={"X-OpenWebUI-User-Email": "usuaria@exemplo.com"})
     assert t.startswith("**sim**") and "Fonte: [Perguntas e Respostas IRPF 2026](https://" in t and "5 de 5" in t, t
     # p012: o modelo se absteve
-    assert "o modelo não achou a resposta nos trechos da base" in chat("base-com-controles", texto_de["p012"])
+    assert "o modelo leu os trechos mais próximos da base e não achou a resposta neles" in chat("base-com-controles", texto_de["p012"])
     # conteúdo em partes (o formato com anexos)
     r = cliente.post("/v1/chat/completions", headers=H, json={"model": "base-sem-controles", "messages": [
         {"role": "user", "content": [{"type": "text", "text": texto_de["p076"]}, {"type": "image_url"}]}]})
@@ -301,16 +303,29 @@ else:
 
     # streaming: papel, texto, fim e [DONE]; com o modelo lento, linhas de sinal de vida no meio
     chamar = estado.chamar
-    modulo_app.ESPERA_KEEPALIVE, estado.chamar = 0.05, lambda *x: (time.sleep(0.03), chamar(*x))[1]
-    pedido = {"model": "base-com-controles", "stream": True, "messages": [{"role": "user", "content": texto_de["p001"]}]}
-    with cliente.stream("POST", "/v1/chat/completions", headers=H, json=pedido) as r:
-        assert r.status_code == 200 and r.headers["content-type"].startswith("text/event-stream")
-        linhas = [linha for linha in r.iter_lines() if linha]
-    estado.chamar, modulo_app.ESPERA_KEEPALIVE = chamar, 10
-    dados = [json.loads(linha[6:]) for linha in linhas if linha.startswith("data: {")]
+    modulo_app.ESPERA_KEEPALIVE, estado.chamar = 0.05, lambda *x: (time.sleep(0.12), chamar(*x))[1]
+
+    def em_streaming(pid):
+        pedido = {"model": "base-com-controles", "stream": True, "messages": [{"role": "user", "content": texto_de[pid]}]}
+        with cliente.stream("POST", "/v1/chat/completions", headers=H, json=pedido) as r:
+            assert r.status_code == 200 and r.headers["content-type"].startswith("text/event-stream")
+            linhas = [linha for linha in r.iter_lines() if linha]
+        dados = [json.loads(linha[6:]) for linha in linhas if linha.startswith("data: {")]
+        texto = "".join(d["choices"][0]["delta"].get("content", "") for d in dados)
+        andamento = "".join(d["choices"][0]["delta"].get("reasoning_content", "") for d in dados)
+        return linhas, dados, texto, andamento
+
+    linhas, dados, texto_em_partes, andamento = em_streaming("p001")
     assert linhas[-1] == "data: [DONE]" and any(linha.startswith(": ") for linha in linhas)
     assert dados[0]["choices"][0]["delta"]["role"] == "assistant" and dados[-1]["choices"][0]["finish_reason"] == "stop"
-    texto_em_partes = "".join(d["choices"][0]["delta"].get("content", "") for d in dados)
+    # o andamento vai à parte (reasoning_content, o bloco recolhível do Open WebUI), em ordem, e não muda a resposta
+    passos = ["Buscando a pergunta nas 110 unidades", "Achei", "O modelo respondeu", "Conferindo o formato",
+              "Perguntando de novo, 5 vezes", "Tentativa 1 de 5", "Tentativa 5 de 5", "Comparando as tentativas"]
+    assert all(p in andamento for p in passos), andamento
+    assert [andamento.index(p) for p in passos] == sorted(andamento.index(p) for p in passos), andamento
+    _, _, texto_074, andamento_074 = em_streaming("p074")      # barrada: o andamento não revela o valor barrado
+    estado.chamar, modulo_app.ESPERA_KEEPALIVE = chamar, 10
+    assert "2 dias" not in andamento_074 and "2 dias" not in texto_074 and texto_074.startswith("**Não encontrei")
     assert texto_em_partes == chat("base-com-controles", texto_de["p001"])
 
     # tarefas de fundo do Open WebUI e pergunta longa: respondidas sem chamar o LLM e sem registro
@@ -448,7 +463,7 @@ else:
     assert barrada["barrado"] == "2 dias úteis" and barrada["resposta"] is None and barrada["motivo"] == "consistencia"
     assert all(x["barrado"] is None for x in consultas_adm if x["entregou"])
     d = cliente.get(f"/admin/consultas/{barrada['id']}", headers=S).json()
-    assert d["barrado"] == "2 dias úteis" and d["controles"]["consistencia"]["s"] == 0.0 and d["texto"].startswith("Não encontrei")
+    assert d["barrado"] == "2 dias úteis" and d["controles"]["consistencia"]["s"] == 0.0 and d["texto"].startswith("**Não encontrei")
     assert "2 dias" not in d["texto"] and len(d["busca"]) == 20 and [t["rotulo"] for t in d["contexto"]] == [f"T{k}" for k in range(1, len(d["contexto"]) + 1)]
     assert {t["papel"] for t in d["contexto"]} <= {"achada", "vizinha"} and sum(t["papel"] == "achada" for t in d["contexto"]) <= 5
     assert all(t["conteudo"] for t in d["contexto"]) and d["citado"]["rotulo"] == d["gulosa"]["citacao"].strip("[]")

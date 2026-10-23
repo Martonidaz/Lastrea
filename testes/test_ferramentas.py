@@ -222,7 +222,10 @@ elif FalkorDB is not None:
         sys.modules["neo4j"] = types.SimpleNamespace(GraphDatabase=types.SimpleNamespace(driver=_Driver))
         carregar_duas_vezes(["--senha", "x", "--limpar"])
         conferir_consultas(lambda c: g.query(c).result_set)
-        db.close()
+        try:                                                     # as consultas já foram conferidas: um erro ao
+            db.close()                                           # desligar o servidor embutido (acontece às vezes
+        except (AttributeError, OSError) as erro:                # no redislite) não é falha do grafo
+            print(f"neo4j: aviso ao fechar o motor embutido ({erro.__class__.__name__}), ignorado")
     print("neo4j: carga (2×, sem duplicar) e as 16 consultas conferidas num motor Cypher embutido")
 else:
     print("neo4j: linhas da carga ok; as 16 consultas puladas: pedem um Neo4j (--neo4j-senha) ou o motor embutido em Linux (ferramentas/LEIA-ME.md, seção 1)")

@@ -109,11 +109,14 @@ def conclusao(texto: str, modelo: str) -> dict:
             "usage": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}}
 
 
-async def eventos(trabalho, modelo: str):
+async def eventos(trabalho, modelo: str, avisos: asyncio.Queue | None = None):
     """A resposta em streaming (Server-Sent Events, linhas "data: {...}"), como a OpenAI: o papel, o texto, o
-    fim e "[DONE]". O texto só fica pronto depois das chamadas ao modelo (até ~2 min na CPU); enquanto isso,
-    a cada ESPERA_KEEPALIVE segundos vai uma linha de comentário (": ..."), que os clientes ignoram, para a
-    conexão não ficar muda."""
+    fim e "[DONE]". O texto só fica pronto depois das chamadas ao modelo (até ~2 min na CPU). Enquanto isso:
+    - cada aviso do caminho de resposta (`avisos`) vai como `reasoning_content`, o campo que o Open WebUI mostra
+      num bloco recolhível de "raciocínio", com o tempo correndo: quem pergunta vê em que passo a base está
+      (Nielsen, heurística 1: visibilidade do estado do sistema), e o texto da resposta não muda;
+    - sem aviso novo por ESPERA_KEEPALIVE segundos, vai uma linha de comentário (": ..."), que os clientes
+      ignoram, para a conexão não ficar muda."""
     ident, criado = "chatcmpl-" + uuid.uuid4().hex[:24], int(time.time())
 
     def pedaco(delta: dict, fim: str | None = None) -> str:
@@ -122,14 +125,19 @@ async def eventos(trabalho, modelo: str):
                                      ensure_ascii=False) + "\n\n"
 
     yield pedaco({"role": "assistant", "content": ""})
-    pronto = asyncio.ensure_future(asyncio.to_thread(trabalho))      # o pipeline roda numa thread à parte
+    pronto = asyncio.ensure_future(asyncio.to_thread(trabalho))      # o caminho de resposta roda numa thread à parte
+    ultimo = time.monotonic()
     while True:
-        try:
-            texto = await asyncio.wait_for(asyncio.shield(pronto), ESPERA_KEEPALIVE)
+        while avisos is not None and not avisos.empty():             # o andamento, à medida que acontece
+            yield pedaco({"reasoning_content": avisos.get_nowait() + "\n\n"})
+            ultimo = time.monotonic()
+        if pronto.done():
             break
-        except asyncio.TimeoutError:                                 # ainda pensando: só um sinal de vida
+        await asyncio.wait({pronto}, timeout=0.25)
+        if time.monotonic() - ultimo >= ESPERA_KEEPALIVE:            # ainda pensando: só um sinal de vida
             yield ": consultando a base\n\n"
-    yield pedaco({"content": texto})
+            ultimo = time.monotonic()
+    yield pedaco({"content": pronto.result()})
     yield pedaco({}, "stop")
     yield "data: [DONE]\n\n"
 
@@ -153,14 +161,14 @@ def criar_app(estado: Estado) -> FastAPI:
         if esquema.lower() != "bearer" or not confere(chave.strip(), estado.cfg.chave_api_sha256):
             raise HTTPException(401, "chave da API ausente ou errada", headers={"WWW-Authenticate": "Bearer"})
 
-    def consultar(variante, pergunta: str, usuario: str | None):
+    def consultar(variante, pergunta: str, usuario: str | None, aviso=None):
         """Roda o caminho de resposta, registra e devolve (resultado, texto para o chat). Uma consulta por vez: o Ollama
         na CPU atende uma chamada por vez, e duas consultas intercaladas atrasariam as duas."""
         try:
             with estado.trava:
                 r = responder(pergunta, estado.indice, estado.recuperadores[variante.recuperador],
                               [estado.controles[c] for c in variante.controles], estado.chamar,
-                              estado.cfg.tau, m=estado.cfg.m, k=estado.cfg.k)
+                              estado.cfg.tau, m=estado.cfg.m, k=estado.cfg.k, aviso=aviso)
         except OSError as erro:                                      # Ollama fechado, modelo ausente, tempo esgotado
             log.error("o Ollama não respondeu: %s", erro)
             return None, (f"A base não conseguiu consultar o modelo: o Ollama não respondeu em {estado.cfg.ollama} "
@@ -169,7 +177,7 @@ def criar_app(estado: Estado) -> FastAPI:
             return None, ("Modo reprodução: esta pergunta não está entre as 106 do experimento (ou foi escrita de "
                           "outro jeito), então não há resposta gravada. Use uma das sugestões do chat, ou suba a "
                           "API no modo ao vivo.")
-        texto = formato.texto(r, estado.fontes, com_controles=bool(variante.controles))
+        texto = formato.texto(r, estado.fontes, com_controles=bool(variante.controles), indice=estado.indice)
         estado.registro.registrar(r, variante.id, usuario, texto)
         log.info("%s · %s · %s · %d chamadas · %.0f s", variante.id, "entregou" if r.entregou else r.motivo,
                  r.pergunta[:60], r.chamadas, r.segundos)
@@ -222,6 +230,11 @@ def criar_app(estado: Estado) -> FastAPI:
         elif len(pergunta) > LIMITE_PERGUNTA:
             trabalho = lambda: (f"A pergunta tem mais de {LIMITE_PERGUNTA} caracteres: "  # noqa: E731
                                 "escreva uma pergunta curta, sobre um ponto só.")
+        elif corpo.get("stream"):                                    # o andamento vai junto (eventos)
+            avisos, laco = asyncio.Queue(), asyncio.get_running_loop()
+            aviso = lambda frase: laco.call_soon_threadsafe(avisos.put_nowait, frase)  # noqa: E731
+            trabalho = lambda: consultar(variante, pergunta, usuario, aviso)[1]  # noqa: E731
+            return StreamingResponse(eventos(seguro(trabalho), variante.id, avisos), media_type="text/event-stream")
         else:
             trabalho = lambda: consultar(variante, pergunta, usuario)[1]  # noqa: E731
         if corpo.get("stream"):

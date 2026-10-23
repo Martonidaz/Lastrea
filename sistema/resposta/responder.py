@@ -26,6 +26,11 @@ from . import tipo_pedido
 SEMENTE = 2026          # gulosa: 2026; amostra a (0, 1, ..., M-1): 2027 + a, como no `base.responder`
 TEMPERATURA = 0.7       # das amostras
 N_BUSCA = 20            # quantos ids a busca devolve (o n padrão do `Indice.buscar`)
+AVISO_CONTROLE = {       # o que o chat mostra enquanto cada controle confere
+    "validacao": "Conferindo o formato do valor, se o trecho citado existe e se o valor está nele.",
+    "consistencia": "Comparando as tentativas com a resposta.",
+    "papel": "Conferindo se o valor responde ao que a pergunta pede (início ou fim, faixa de prazo, assunto).",
+}
 RE_ROTULO = re.compile(r"\s*\[?T(\d+)\]?\s*", re.IGNORECASE)     # "T2" ou "[T2]": o padrão do `base.validar`
 
 
@@ -45,6 +50,7 @@ class Resultado:
     gulosa: dict | None = None  # a saída lida da gulosa: vai para o registro, não para o usuário
     chamadas: int = 0           # chamadas ao LLM
     segundos: float = 0.0
+    etapas: dict = field(default_factory=dict)         # segundos de cada etapa: busca, gulosa, controles, amostras
 
 
 def ler(resposta_crua: dict) -> dict | None:
@@ -62,24 +68,45 @@ def citado(saida: dict, contexto: list[dict]) -> dict | None:
 
 
 def responder(pergunta: str, indice, recuperador, controles: list, chamar, tau: float, m: int = 5, k: int = 5,
-              tipo: str | None = None) -> Resultado:
-    """`tipo` vem do gabarito no teste de equivalência; no chat é None e sai da pergunta (ou da resposta)."""
-    inicio = time.perf_counter()
+              tipo: str | None = None, aviso=None) -> Resultado:
+    """`tipo` vem do gabarito no teste de equivalência; no chat é None e sai da pergunta (ou da resposta).
+    `aviso(frase)`, opcional, recebe o andamento em português simples (para o chat mostrar enquanto espera); as
+    frases nunca trazem o valor da resposta, que pode ainda ser barrado. Nada disso muda a decisão."""
+    avisar = aviso or (lambda frase: None)
+    inicio = marca = time.perf_counter()
+    etapas = {}
+
+    def medir(etapa: str) -> None:                               # o tempo desde a marca anterior vai para a etapa
+        nonlocal marca
+        agora = time.perf_counter()
+        etapas[etapa] = round(etapas.get(etapa, 0.0) + agora - marca, 3)
+        marca = agora
+
+    avisar(f"Buscando a pergunta nas {len(indice.unidades)} unidades da base, por palavras e por sentido.")
     ids = recuperador.buscar(pergunta, n=N_BUSCA)                                          # 1
     contexto = [indice.unidades[indice.pos[i]] for i in indice.expandir(ids[:k])]          # 2
     usuario = base.mensagem(pergunta, contexto)                  # a pergunta + os trechos rotulados T1, T2...
+    medir("busca")
+    fontes = list(dict.fromkeys(u["nome_fonte"] for u in contexto))
+    avisar(f"Achei {len(contexto)} trechos ({'; '.join(fontes)}). O modelo está lendo e respondendo; na CPU, "
+           "isso leva cerca de um minuto.")
     chamadas = 0
 
     def perguntar_ao_modelo(amostra: int) -> dict | None:        # amostra -1 = a gulosa
         nonlocal chamadas
         chamadas += 1
         temperatura = 0.0 if amostra < 0 else TEMPERATURA
+        if amostra >= 0:
+            avisar(f"Tentativa {amostra + 1} de {m}.")
         return ler(chamar(base.PROMPT, usuario, temperatura, SEMENTE + amostra + 1))
 
     if tipo is None:
         tipo = tipo_pedido.classificar(pergunta)                 # o tipo que a pergunta pede
     gulosa = perguntar_ao_modelo(-1)                                                       # 3
+    medir("gulosa")
     responde = gulosa is not None and gulosa["status"] == "RESPONDE"
+    if responde and controles:
+        avisar("O modelo respondeu. Conferindo a resposta antes de entregar.")
     if tipo is None and responde:
         tipo = base.inferir_tipo(gulosa["resposta"])             # a pergunta não diz: o que a resposta expressa
 
@@ -89,9 +116,15 @@ def responder(pergunta: str, indice, recuperador, controles: list, chamar, tau: 
             grupo = [c for c in controles if c.precisa_amostras == precisa_amostras]
             if barrou or not grupo:
                 continue
+            if precisa_amostras:
+                avisar(f"Perguntando de novo, {m} vezes, para ver se o modelo repete o mesmo valor.")
             amostras = [perguntar_ao_modelo(a) for a in range(m)] if precisa_amostras else []
+            if precisa_amostras:
+                medir("amostras")
             for c in grupo:
+                avisar(AVISO_CONTROLE.get(c.nome, f"Conferindo: {c.nome}."))
                 aprovou, detalhes = c.avaliar(gulosa, amostras, tipo, contexto, tau, pergunta=pergunta)
+                medir("controles")
                 resultados[c.nome] = {"aprovou": aprovou, **detalhes}
                 s = detalhes.get("s", s)
                 if not aprovou:
@@ -114,4 +147,4 @@ def responder(pergunta: str, indice, recuperador, controles: list, chamar, tau: 
                      citacao=citado(gulosa, contexto) if entregou else None, motivo=motivo,
                      explicacao=explicacao, tipo=tipo, s=s, controles=resultados,
                      contexto=[u["id"] for u in contexto], busca=list(ids), gulosa=gulosa, chamadas=chamadas,
-                     segundos=time.perf_counter() - inicio)
+                     segundos=time.perf_counter() - inicio, etapas=etapas)

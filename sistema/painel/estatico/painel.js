@@ -237,6 +237,8 @@ function nomeMotivo(m) {
   if (m.startsWith('papel')) return 'C3 · papel do valor' + (m.includes(':') ? ` (${m.split(':')[1]})` : '');
   return m;
 }
+const NOME_CONTROLE = { validacao: 'validação (C2)', consistencia: 'consistência (C1)', papel: 'papel do valor (C3)' };
+function nomeControle(id) { return NOME_CONTROLE[id] || id; }
 function variante(id) { return (ESTADO && ESTADO.variantes.find(v => v.id === id)) || { id, nome: id, controles: [] }; }
 function curtoVariante(id) { const m = /\(([^)]+)\)\s*$/.exec(variante(id).nome); return m ? m[1] : id; }
 function aviso(texto) {
@@ -298,7 +300,9 @@ function desenharVisao() {
     numero(num(m.total), m.total === 1 ? 'consulta no registro' : 'consultas no registro') +
     numero(m.total ? pct(m.entregues / m.total) : '—', `entregues com a fonte (${num(m.entregues)}); o resto foi "não encontrei"`) +
     numero(num(m.chamadas), `chamadas ao modelo; o curto-circuito poupou ${num(m.chamadas_poupadas)} (cerca de 20 s de CPU cada)`) +
-    numero(art ? segundos(art.segundos_mediana) : '—', 'tempo mediano do artefato (RAG+C+V) por pergunta');
+    (e.modo === 'reprodução'
+      ? numero('—', 'tempo do artefato: no modo reprodução o modelo não é chamado, então o tempo não vale (na CPU, ~2 min por pergunta)')
+      : numero(art ? segundos(art.segundos_mediana) : '—', 'tempo mediano do artefato (RAG+C+V) por pergunta'));
   desenharDias(m.por_dia);
   const motivos = Object.entries(m.motivos);
   const maxM = Math.max(1, ...motivos.map(([, n]) => n));
@@ -321,7 +325,7 @@ function desenharVisao() {
     <tr><td>embeddings</td><td class="dado">${esc(p.embeddings)}</td></tr><tr><td>τ (limiar da consistência)</td><td>${num(p.tau)}</td></tr>
     <tr><td>amostras (M)</td><td>${p.amostras}</td></tr><tr><td>trechos achados (k)</td><td>${p.trechos}</td></tr><tr><td>só CPU</td><td>${p.so_cpu ? 'sim' : 'não'}</td></tr></tbody></table>`;
   $('#variantes').innerHTML = `<table><thead><tr><th>no seletor do chat</th><th>busca</th><th>controles</th></tr></thead><tbody>${e.variantes.map(v =>
-    `<tr><td>${esc(v.nome)}<br><span class="nada">${esc(v.descricao)}</span></td><td class="dado">${esc(v.busca)}</td><td>${v.controles.length ? v.controles.map(esc).join(', ') : 'nenhum'}</td></tr>`).join('')}</tbody></table>`;
+    `<tr><td>${esc(v.nome)}<br><span class="nada">${esc(v.descricao)}</span></td><td class="dado">${esc(v.busca)}</td><td>${v.controles.length ? v.controles.map(c => esc(nomeControle(c))).join(', ') : 'nenhum'}</td></tr>`).join('')}</tbody></table>`;
   $('#algoritmos').innerHTML = `<table><thead><tr><th>tipo</th><th>nome</th><th>o que faz</th></tr></thead><tbody>${[
     ...Object.entries(e.buscas).map(([n, d]) => ['busca', n, d]), ...Object.entries(e.controles).map(([n, d]) => ['controle', n, d])].map(([t, n, d]) =>
     `<tr><td>${t}</td><td class="dado">${esc(n)}</td><td>${esc(d)}</td></tr>`).join('')}</tbody></table>`;
@@ -416,7 +420,7 @@ const EXPLICA = {
   entrega: { codigo: 'sistema/api/formato.py', tcc: 'a demonstração',
     texto: () => `<p>O usuário lê o valor em negrito, a fonte com o link oficial, a frase do trecho citado em que o valor aparece (a prova que ele pode conferir) e, em itálico, o que os controles conferiram.</p>` },
   naoencontrei: { codigo: 'sistema/api/formato.py', tcc: 'seção 3.2 (a abstenção)',
-    texto: () => `<p>Quando o modelo se abstém, a resposta vem cortada ou um controle barra, o usuário lê "Não encontrei", o motivo e o que a base cobre, <b>sem</b> o valor barrado, que ele poderia tomar como resposta. O valor barrado fica no registro, e só este painel o mostra.</p><p>Numa corretora, a resposta errada com fonte é pior que a abstenção, que devolve a pessoa à fonte.</p>` },
+    texto: () => `<p>Quando o modelo se abstém, a resposta vem cortada ou um controle barra, o usuário lê "Não encontrei", o porquê em português simples, onde conferir na fonte (o trecho mais próximo que a busca achou) e o que a base cobre, <b>sem</b> o valor barrado, que ele poderia tomar como resposta. O valor barrado fica no registro, e só este painel o mostra.</p><p>Numa corretora, a resposta errada com fonte é pior que a abstenção, que devolve a pessoa à fonte.</p>` },
   registro: { codigo: 'sistema/registro.py → sistema/dados/consultas.sqlite', tcc: 'a demonstração',
     texto: () => `<p>Cada consulta vira uma linha no SQLite (fora do Git, porque tem e-mails e perguntas): quando, quem, a variante, a pergunta, a decisão, o valor entregue ou o barrado, a consistência, as chamadas e o tempo. É daqui que este painel tira os números.</p>` },
   landing: { codigo: 'experimento/dados/landing/', tcc: 'seção 2.4', camada: true,
@@ -589,7 +593,7 @@ function passosDaConsulta(d) {
     exp: `<h4>A pergunta chega pelo chat</h4><p>${d.usuario ? `Quem perguntou: <b>${esc(d.usuario)}</b>.` : 'Sem e-mail: a pergunta veio direto pela API (ou o chat não repassou quem era).'} Quando: ${esc(quando(d.em))}.</p>`,
     det: () => `<div class="formula" style="white-space:pre-wrap">${esc(d.pergunta)}</div>` };
   P.api = { titulo: 'A API e a variante', resumo: curtoVariante(d.variante),
-    exp: `<h4>${esc(v.nome)}</h4><p>${esc(v.descricao || '')}</p><p>Controles ligados: ${v.controles.length ? v.controles.map(esc).join(' e ') : 'nenhum'}. Busca: <span class="dado">${esc(v.busca || 'hibrida')}</span>.</p>`,
+    exp: `<h4>${esc(v.nome)}</h4><p>${esc(v.descricao || '')}</p><p>Controles ligados: ${v.controles.length ? v.controles.map(c => esc(nomeControle(c))).join(' e ') : 'nenhum'}. Busca: <span class="dado">${esc(v.busca || 'hibrida')}</span>.</p>`,
     det: () => '<p class="nada">A API conferiu a chave do chat e passou a pergunta ao caminho de resposta (sistema/resposta/responder.py).</p>' };
   const k = ESTADO ? ESTADO.parametros.trechos : 5;
   P.busca = { titulo: 'A busca', resumo: d.busca.length ? `${d.busca.length} ids` : '',
@@ -697,7 +701,7 @@ function desenharUsuarios() {
     const acao = confirmando === c.email
       ? `<span class="confirmar">trocar a senha de ${esc(c.email)}? a atual deixa de valer e as sessões caem <button class="b pequeno perigo" data-senha-sim="${esc(c.email)}" type="button">Gerar</button><button class="b pequeno" data-senha-nao type="button">Cancelar</button></span>`
       : `<button class="b pequeno" data-senha="${esc(c.email)}" type="button" title="Gerar uma senha provisória para esta conta">Senha provisória</button>`;
-    return `<tr><td>${esc(c.nome)}</td><td class="dado">${esc(c.email)}</td><td><span class="papel ${esc(c.papel)}">${esc(c.papel)}</span>${c.ativa ? '' : ' <span class="nao">desativada</span>'}</td><td style="white-space:nowrap">${esc(quandoSeg(c.criada_em).slice(0, 10))}</td><td style="white-space:nowrap">${esc(quandoSeg(c.ativa_em))}</td><td class="n">${num(c.perguntas)}</td><td class="n">${c.perguntas ? pct(c.entregues / c.perguntas) : '—'}</td><td style="white-space:nowrap">${esc(quando(c.ultima_pergunta))}</td><td style="white-space:nowrap">${acao}</td></tr>`;
+    return `<tr><td class="corta" title="${esc(c.nome)}">${esc(c.nome)}</td><td class="dado">${esc(c.email)}</td><td><span class="papel ${esc(c.papel)}">${esc(c.papel)}</span>${c.ativa ? '' : ' <span class="nao">desativada</span>'}</td><td style="white-space:nowrap">${esc(quandoSeg(c.criada_em).slice(0, 10))}</td><td style="white-space:nowrap">${esc(quandoSeg(c.ativa_em))}</td><td class="n">${num(c.perguntas)}</td><td class="n">${c.perguntas ? pct(c.entregues / c.perguntas) : '—'}</td><td style="white-space:nowrap">${esc(quando(c.ultima_pergunta))}</td><td style="white-space:nowrap">${acao}</td></tr>`;
   }).join('');
   const sem = u.sem_conta.filter(x => x.n);
   $('#tabela-usuarios').innerHTML = u.contas.length || sem.length

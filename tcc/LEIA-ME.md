@@ -57,7 +57,14 @@ O passo a passo de cada script, das figuras e das equações: `fonte/LEIA-ME.md`
 3. Se o Word passar de 15, o ajuste mais barato é a largura da Figura 2 (hoje 13,5 cm: o 4º campo da linha que
    começa com `2 | Risco e cobertura` no `conteudo.txt`). O `python medir.py` mostra onde cada página termina.
 
-## 4. Registro das revisões
+## 4. O texto está parado durante a revisão
+
+O TCC 15 foi impresso e entregue ao orientador e ao coorientador em 23/10/2026 (commit `4a78c55`; os hashes estão no
+doc 14). Até eles devolverem, o `conteudo.txt` **não muda**: a versão impressa e a do repositório continuam iguais, e
+as anotações deles se aplicam sem confusão. O que surgir para o texto (inclusive a troca de "*pipeline*" decidida em
+22/10) está na fila do `docs/14_FILA_DO_TEXTO.md` e será aplicado de uma vez, junto com as correções deles.
+
+## 5. Registro das revisões
 
 | Data | O que mudou |
 |---|---|
