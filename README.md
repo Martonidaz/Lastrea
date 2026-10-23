@@ -16,6 +16,8 @@ que cada resposta entregue tem lastro numa fonte citada; a resposta sem lastro v
 | ver o sistema por dentro | o painel: `python -m sistema.iniciar` abre `http://127.0.0.1:8000/admin` |
 | estudar as contas, com lápis e papel | `estudo/EQUACOES.md` e os cadernos de `estudo/` |
 | saber o que está pronto e o que falta | `docs/13_ONDE_ESTAMOS.md` |
+| saber o que muda no texto depois da revisão do orientador | `docs/14_FILA_DO_TEXTO.md` |
+| a usabilidade (Nielsen), a governança e a observabilidade da Lastrea em uso | `docs/15_USABILIDADE_GOVERNANCA_OBSERVABILIDADE.md` e `sistema/LEIA-ME.md`, seção 7 |
 
 ## 1. As pastas
 
@@ -43,7 +45,7 @@ Lastrea/
 | `ferramentas/` | a linhagem do experimento (de onde veio cada número) e o que a lê | o explorador e a conferência do gabarito, se quiser | `ferramentas/LEIA-ME.md` |
 | `estudo/` | 7 cadernos (`.ipynb`) e o `EQUACOES.md` | os cadernos, no VS Code | `estudo/LEIA-ME.md` |
 | `testes/` | as conferências de tudo, do congelamento ao painel | `python testes/verificar.py` | `testes/LEIA-ME.md` |
-| `docs/` | o diário (doc 11), as notas do texto (doc 12), onde estamos (doc 13) e o Guia do TCC de 13/10 | não | `docs/LEIA-ME.md` |
+| `docs/` | o diário (doc 11), as notas do texto (doc 12), onde estamos (doc 13), a fila do texto (doc 14), a usabilidade e a governança (doc 15) e o Guia do TCC de 13/10 | não | `docs/LEIA-ME.md` |
 | `historico/` | o que não se usa mais: as versões 12, 13 e 14 do texto, o código antigo, os planos | não | `historico/LEIA-ME.md` |
 
 Ficam fora do Git, e por isso não aparecem no GitHub: os segredos (`sistema/.env` e `sistema/chat/.env`), o registro

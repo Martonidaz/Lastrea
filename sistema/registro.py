@@ -173,10 +173,16 @@ class Registro:
             saida.append(d)
         return saida
 
-    def apagar_usuario(self, email: str) -> int:
-        """Apaga todas as consultas de uma pessoa (o direito de eliminação da LGPD, art. 18)."""
+    def apagar_usuario(self, email: str, pseudonimo: str | None = None) -> int:
+        """Apaga todas as consultas de uma pessoa (o direito de eliminação da LGPD, art. 18). Com o `pseudonimo`,
+        troca também o e-mail dela na trilha de auditoria (um "exportar" de antes, uma entrada recusada) pelo
+        pseudônimo: a trilha continua contando o que aconteceu, sem dizer a quem."""
         with self.trava, self._conectar() as con, con:
-            return con.execute("DELETE FROM consultas WHERE lower(usuario) = lower(?)", (email,)).rowcount
+            apagadas = con.execute("DELETE FROM consultas WHERE lower(usuario) = lower(?)", (email,)).rowcount
+            if pseudonimo:
+                for coluna in ("alvo", "quem"):
+                    con.execute(f"UPDATE auditoria SET {coluna} = ? WHERE lower({coluna}) = lower(?)", (pseudonimo, email))
+            return apagadas
 
     def auditar(self, quem: str, acao: str, alvo: str | None = None, detalhe: dict | None = None) -> int:
         linha = (datetime.now(timezone.utc).isoformat(timespec="seconds"), quem or "?", acao, alvo,

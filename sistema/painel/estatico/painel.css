@@ -357,3 +357,36 @@ tr.nova td { animation: nova 3s ease-out; }
 
 /* um nome longo não empurra a tabela para o lado: corta com reticências, e o nome inteiro fica no title */
 td.corta { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Observabilidade e governança (23/10) ------------------------------------------------------------------------- */
+/* Os alertas: a cor diz o nível, mas o texto também diz ("crítico", "atenção"), para quem não distingue as cores. */
+.alertas { display: flex; flex-direction: column; gap: 8px; }
+.alertas:empty { display: none; }
+.alerta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; background: var(--superficie); border: 1px solid var(--borda);
+  border-left: 5px solid var(--destaque); border-radius: 6px; padding: 9px 12px; font-size: 13.5px; }
+.alerta.critico { border-left-color: var(--erro); }
+.alerta.tudo-ok { border-left-color: var(--certo); }
+.alerta .nivel { font: 600 11px/1.6 var(--t-texto); letter-spacing: .07em; text-transform: uppercase; padding: 0 7px; border-radius: 4px;
+  color: var(--destaque); background: color-mix(in srgb, var(--destaque) 13%, transparent); }
+.alerta.critico .nivel { color: var(--erro); background: color-mix(in srgb, var(--erro) 12%, transparent); }
+.alerta.tudo-ok .nivel { color: var(--certo); background: color-mix(in srgb, var(--certo) 13%, transparent); }
+.alerta .link { margin-left: auto; }
+/* O tempo de cada etapa: uma pilha horizontal, com 2 px de folga entre as partes. */
+:root { --etapa-1: #66727f; --etapa-2: var(--serie-1); --etapa-3: var(--serie-2); --etapa-4: #2e7d32; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --etapa-1: #b8c2cc; --etapa-4: #5ccf7a; } }
+:root[data-theme="dark"] { --etapa-1: #b8c2cc; --etapa-4: #5ccf7a; }
+.pilha-etapas { display: flex; gap: 2px; height: 12px; background: var(--tela); border-radius: 4px; overflow: hidden; }
+.pilha-etapas span, .legenda i.e1, .legenda i.e2, .legenda i.e3, .legenda i.e4 { min-width: 2px; }
+.pilha-etapas .e1, .legenda i.e1 { background: var(--etapa-1); border-color: var(--etapa-1); }
+.pilha-etapas .e2, .legenda i.e2 { background: var(--etapa-2); border-color: var(--etapa-2); }
+.pilha-etapas .e3, .legenda i.e3 { background: var(--etapa-3); border-color: var(--etapa-3); }
+.pilha-etapas .e4, .legenda i.e4 { background: var(--etapa-4); border-color: var(--etapa-4); }
+/* As avaliações: 👍 e 👎 lado a lado no mesmo trilho. */
+.barras-h .trilho.duplo { display: flex; gap: 2px; border-radius: 4px; }
+.barras-h .trilho.duplo span { border-radius: 0; }
+.barras-h .trilho.duplo span.s2 { background: var(--serie-2); }
+/* Os dados de uma pessoa */
+.titular { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+.titular label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--suave); flex: 1 1 220px; }
+.titular input { height: 34px; border: 1px solid var(--borda); border-radius: 6px; padding: 0 9px; background: var(--superficie); color: var(--texto); font: inherit; }
+#metricas-texto { max-height: 320px; overflow: auto; }

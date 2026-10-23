@@ -106,12 +106,18 @@ O que ele faz, dizendo cada passo no terminal:
 Depois:
 
 - **No chat** (`http://127.0.0.1:3000`): a **primeira conta criada vira a do administrador**. Crie a sua logo. As
-  três variantes da base aparecem no seletor de modelos.
+  quatro variantes da base aparecem no seletor de modelos (a quarta, a do papel do valor, é experimental, fora do
+  protocolo). Na tela vazia, um aviso diz do que a base trata e há quatro perguntas de exemplo, uma por fonte.
 - **No painel** (`http://127.0.0.1:8000/admin`): ele abre já dentro, por um link que vale uma vez, por 10 minutos.
-  Depois, entre com a mesma conta de administrador do chat. O painel mostra o sistema agora (o que está de pé, o
-  fluxo de cada pergunta, as consultas, os usuários), a base de conhecimento e o experimento do TCC.
+  Depois, entre com a mesma conta de administrador do chat. O painel mostra o sistema agora (os alertas, o que está de pé, o
+  fluxo de cada pergunta, as consultas, os usuários, a governança dos dados), a base de conhecimento e o experimento
+  do TCC.
 - **Para parar:** Ctrl+C no terminal do `iniciar`. Ele fecha tudo o que abriu.
-- O que a API, o chat e o Ollama escrevem fica em `sistema\dados\api.log`, `chat.log` e `ollama.log`.
+- O que a API, o chat e o Ollama escrevem fica em `sistema\dados\api.log`, `chat.log` e `ollama.log`; uma linha
+  JSON por consulta (sem e-mail nem pergunta), em `sistema\dados\eventos.jsonl`.
+- **A governança, no terminal:** `python -m sistema.governanca verificar` (as 9 verificações de dados) e
+  `python -m sistema.governanca ficha` (a vigência das fontes). O resto (exportar e apagar os dados de uma pessoa,
+  a retenção) está no painel, parte 5, e no `sistema\LEIA-ME.md`, seção 7.
 
 Outros jeitos:
 

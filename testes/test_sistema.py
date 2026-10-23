@@ -226,12 +226,17 @@ amb = iniciar_chat.ambiente(TMP / "chat.env")
 assert amb["OPENAI_API_KEY"] == "chave-x" and amb["WEBUI_NAME"] == "Outro nome" and amb["RAG_EMBEDDING_ENGINE"] == "ollama"
 assert Path(amb["DATA_DIR"]) == TMP / "local" / "tcc-open-webui" / "dados" == iniciar_chat.caminhos()["dados"]
 assert iniciar_chat.comando(Path("open-webui"))[1:] == ["serve", "--host", "127.0.0.1", "--port", "3000"]
+_gab = {q["pergunta"]: q["id"] for q in map(json.loads, (RAIZ / "experimento/dados/laboratorio/perguntas.jsonl")
+                                             .read_text(encoding="utf-8").splitlines())}
+assert [_gab[x["content"]] for x in json.loads(amb["DEFAULT_PROMPT_SUGGESTIONS"])] == ["p028", "p081", "p016", "p031"]
+assert all(len(x["title"]) == 2 for x in json.loads(amb["DEFAULT_PROMPT_SUGGESTIONS"]))   # o formato do Open WebUI
+assert json.loads(amb["WEBUI_BANNERS"])[0]["id"] == "lastrea-escopo" and "Não encontrei" in amb["WEBUI_BANNERS"]
 del os.environ["OPENAI_API_KEY"]
 if local_antes is None:
     del os.environ["LOCALAPPDATA"]
 else:
     os.environ["LOCALAPPDATA"] = local_antes
-print("iniciar_chat: o .env vence o terminal; os padrões e a pasta de dados fora do repositório")
+print("iniciar_chat: o .env vence o terminal; os padrões (com o aviso do escopo e 4 perguntas de exemplo, uma por fonte) e a pasta de dados fora do repositório")
 
 # ---------------------------------------------------------------- 4. a API
 try:
@@ -609,6 +614,8 @@ else:
     apagou = next(a for a in acoes if a["acao"] == "apagar")
     assert apagou["alvo"].startswith("pessoa:") and "usuaria" not in apagou["alvo"] and apagou["quem"] == "admin@exemplo.com"
     assert apagou["detalhe"] == {"consultas": n} and cliente.get("/admin/auditoria").status_code == 401
+    assert "usuaria@exemplo.com" not in json.dumps(acoes)           # o "exportar" de antes também virou pseudônimo
+    assert next(a for a in acoes if a["acao"] == "exportar")["alvo"] == apagou["alvo"]
     print("governança: a ficha das fontes com dono e vigência (vencida vira alerta), 9 verificações de dados por camada "
           "(um byte trocado na landing é pego), exportar e apagar os dados de uma pessoa, a retenção de 180 dias e a "
           "trilha de auditoria, com pseudônimo para quem teve os dados apagados")

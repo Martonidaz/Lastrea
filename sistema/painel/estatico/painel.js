@@ -224,6 +224,8 @@ let METRICAS = null;      // /admin/metricas: as contas do registro
 let CONSULTAS = [];       // /admin/consultas: as mais recentes primeiro
 let ULTIMA = 0;           // o maior id de consulta já visto
 let USUARIOS = null;      // /admin/usuarios
+let SAUDE = null;         // /admin/saude: alertas, verificações de dados, ficha das fontes, retenção, política
+let RETORNO = null;       // /admin/avaliacoes: os 👍 e 👎 do chat
 let EXP = null;           // o explorador do experimento, montado quando a linhagem chega
 let erroLinhagem = '';
 const MOTIVO = {
@@ -283,7 +285,7 @@ function desenharComponentes() {
       `<a href="${esc(ch.endereco)}" target="_blank" rel="noopener noreferrer">${esc(ch.endereco)}</a>`,
       ch.banco_existe ? `${ch.contas === null ? 'o banco do chat não abriu' : num(ch.contas) + (ch.contas === 1 ? ' conta' : ' contas')}` : 'o banco do chat ainda não existe (o chat nunca foi aberto aqui)']) +
     componente('O registro', true, `${num(c.registro.consultas)} consultas`, [`<span class="dado">${esc(c.registro.arquivo)}</span>`]) +
-    componente('A linhagem', c.linhagem.ok, c.linhagem.ok ? 'carregada' : 'não achada', [c.linhagem.ok ? 'as partes 5 a 9 vêm dela' : 'rode <code>python ferramentas/linhagem/exportar_linhagem.py</code>']);
+    componente('A linhagem', c.linhagem.ok, c.linhagem.ok ? 'carregada' : 'não achada', [c.linhagem.ok ? 'as partes 6 a 10 vêm dela' : 'rode <code>python ferramentas/linhagem/exportar_linhagem.py</code>']);
 }
 async function atualizarComponentes() {
   if (!TOKEN) return;
@@ -314,6 +316,7 @@ function desenharVisao() {
     `<tr><td>${esc(curtoVariante(v))}</td><td class="n">${num(x.n)}</td><td class="n">${pct(x.entregues / x.n)}</td><td class="n">${segundos(x.segundos_mediana)}</td><td class="n">${segundos(x.segundos_p90)}</td><td class="n">${segundos(x.segundos_max)}</td><td class="n">${num(x.chamadas)}</td></tr>`).join('')}</tbody></table>
     <p class="nada" style="margin-top:8px">p90: 9 em cada 10 consultas levaram até esse tempo. Na CPU, o artefato leva ~2 min (6 chamadas); a variante só com validação, ~20 s.</p>` : '<p class="vazio">Sem consultas ainda.</p>';
   desenharS(m.consistencia);
+  desenharEtapas(m.etapas || {});
   const c = e.camadas;
   $('#camadas').innerHTML = `<div class="numeros">${numero(num(c.fontes), 'fontes (landing e bronze)')}${numero(num(c.unidades), 'unidades (silver)')}${numero(num(c.publicadas), 'publicadas (gold): a busca só vê estas')}${numero(num(c.quarentena), 'na quarentena')}</div>
     <p style="margin-top:10px">${e.quarentena.map(q => `<span class="dado">${esc(q.id)}</span>: ${esc(q.motivo)}`).join(' · ')}</p>
@@ -329,6 +332,146 @@ function desenharVisao() {
   $('#algoritmos').innerHTML = `<table><thead><tr><th>tipo</th><th>nome</th><th>o que faz</th></tr></thead><tbody>${[
     ...Object.entries(e.buscas).map(([n, d]) => ['busca', n, d]), ...Object.entries(e.controles).map(([n, d]) => ['controle', n, d])].map(([t, n, d]) =>
     `<tr><td>${t}</td><td class="dado">${esc(n)}</td><td>${esc(d)}</td></tr>`).join('')}</tbody></table>`;
+}
+
+// ======================================================================================================
+// Observabilidade e governança (23/10): os alertas, o tempo de cada etapa, o retorno dos usuários e a parte 5
+// ======================================================================================================
+const NOME_PARTE = { visao: 'Visão geral', governanca: 'Governança', consultas: 'Consultas' };
+function htmlAlertas(lista, aqui) {
+  if (!lista.length) return `<div class="alerta tudo-ok"><span class="nivel">tudo certo</span><b>Nada pede atenção agora.</b><span class="nada">Os componentes, as verificações dos dados, a vigência das fontes e as últimas consultas estão dentro dos limites da política de dados.</span></div>`;
+  return lista.map(a => {
+    const critico = a.nivel === 'crítico';
+    const ver = a.onde && a.onde !== aqui ? `<button type="button" class="link" data-ir="${esc(a.onde)}">ver em ${esc(NOME_PARTE[a.onde] || a.onde)}</button>` : '';
+    return `<div class="alerta ${critico ? 'critico' : 'atencao'}" role="${critico ? 'alert' : 'status'}"><span class="nivel">${critico ? '✗ crítico' : '! atenção'}</span><b>${esc(a.titulo)}</b><span>${esc(a.detalhe)}</span>${ver}</div>`;
+  }).join('');
+}
+function desenharAlertas() {
+  if (!SAUDE) return;
+  $('#alertas').innerHTML = htmlAlertas(SAUDE.alertas, 'visao');
+  $('#alertas-gov').innerHTML = htmlAlertas(SAUDE.alertas.filter(a => a.onde === 'governanca'), 'governanca');
+}
+const ETAPAS = [['busca', 'busca dos trechos'], ['gulosa', 'resposta gulosa'], ['amostras', 'amostras (C1)'], ['controles', 'controles']];
+function desenharEtapas(etapas) {
+  const vs = Object.keys(etapas);
+  if (!vs.length) { $('#etapas').innerHTML = '<p class="vazio">As consultas gravadas a partir de 23/10/2026 trazem o tempo de cada etapa; ainda não há nenhuma.</p>'; return; }
+  const legenda = `<div class="legenda" style="padding:0 0 8px">${ETAPAS.map(([, rot], i) => `<span><i class="e${i + 1}"></i>${esc(rot)}</span>`).join('')}</div>`;
+  const linhas = vs.map(v => {
+    const x = etapas[v];
+    const pilha = ETAPAS.filter(([k]) => x[k] && x[k].fracao > 0).map(([k, rot]) => {
+      const i = ETAPAS.findIndex(e => e[0] === k) + 1;
+      return `<span class="e${i}" style="width:${100 * x[k].fracao}%" title="${esc(rot)}: ${pct(x[k].fracao)} do tempo"></span>`;
+    }).join('');
+    const celulas = ETAPAS.map(([k]) => x[k] ? `<td class="n">${segundos(x[k].mediana)}<br><span class="nada">${pct(x[k].fracao)}</span></td>` : '<td class="n nada">—</td>').join('');
+    return `<tr><td>${esc(curtoVariante(v))}</td><td style="min-width:140px"><div class="pilha-etapas">${pilha}</div></td>${celulas}</tr>`;
+  }).join('');
+  $('#etapas').innerHTML = legenda + `<table><thead><tr><th>variante</th><th>parte do tempo</th>${ETAPAS.map(([, r]) => `<th class="n">${esc(r)}</th>`).join('')}</tr></thead><tbody>${linhas}</tbody></table>
+    <p class="nada" style="margin-top:8px">Cada célula: a mediana da etapa e quanto do tempo total ela ocupa. Na CPU, quase todo o tempo é o modelo (a gulosa e as 5 amostras); a busca e os controles levam milissegundos.${ESTADO && ESTADO.modo === 'reprodução' ? ' No modo reprodução, o modelo não é chamado: os tempos não valem.' : ''}</p>`;
+}
+function desenharRetorno() {
+  const r = RETORNO;
+  if (!r) return;
+  if (!r.total) { $('#retorno').innerHTML = '<p class="vazio">Ninguém avaliou uma resposta ainda. No chat, os botões 👍 e 👎 ficam embaixo de cada resposta; um 👎 é uma candidata a erro, para conferir na fonte e, se for erro, virar pergunta do próximo gabarito.</p>'; return; }
+  const vs = Object.entries(r.por_variante);
+  $('#retorno').innerHTML = `<div class="barras-h">${vs.map(([v, x]) => {
+      const n = x.positivas + x.negativas;
+      return `<span>${esc(curtoVariante(v))}</span><div class="trilho duplo" title="${x.positivas} 👍 e ${x.negativas} 👎"><span class="s1" style="width:${100 * x.positivas / n}%"></span><span class="s2" style="width:${100 * x.negativas / n}%"></span></div><span class="dado">${x.positivas} 👍 · ${x.negativas} 👎</span>`;
+    }).join('')}</div>
+    <div class="rolagem" style="margin-top:10px"><table><thead><tr><th></th><th>quando</th><th>motivo e comentário</th><th>consulta</th></tr></thead><tbody>${r.ultimas.slice(0, 8).map(a =>
+      `<tr><td>${a.nota > 0 ? '👍' : '👎'}</td><td style="white-space:nowrap">${esc(quando(a.em))}</td><td>${esc([a.motivo, a.comentario].filter(Boolean).join(' · ') || '—')}</td><td>${a.consulta ? `<button type="button" class="link" data-consulta="${a.consulta}">#${a.consulta} no fluxo</button>` : '<span class="nada">não achada</span>'}</td></tr>`).join('')}</tbody></table></div>`;
+}
+function desenharGovernanca() {
+  const g = SAUDE;
+  if (!g) return;
+  const SIT = { 'em dia': true, 'revisar em breve': null, vencida: false };
+  $('#ficha-fontes').innerHTML = `<table><thead><tr><th>fonte</th><th>dono</th><th>classificação</th><th>recorte</th><th>vigência conferida</th><th>revisar até</th><th>situação</th><th>SHA-256</th></tr></thead><tbody>${g.ficha.map(f =>
+    `<tr><td><span class="dado">${esc(f.fonte)}</span><br><span class="nada">${esc(f.nome)}</span></td><td>${esc(f.dono)}</td><td>${esc(f.classificacao)}</td><td>${esc(f.recorte)}</td><td style="white-space:nowrap">${esc(f.conferida_em || '—')}</td><td style="white-space:nowrap">${esc(f.revisar_ate || '—')}<br><span class="nada">a cada ${num(f.revisar_a_cada_dias)} dias</span></td><td>${pilula(SIT[f.situacao], f.situacao, f.por_que)}</td><td class="dado" title="${esc(f.sha256)}">${esc((f.sha256 || '').slice(0, 12))}…</td></tr>`).join('')}</tbody></table>
+    <p class="nada" style="margin-top:8px">O prazo de cada fonte e o porquê dele estão na política. Uma fonte vencida não para a Lastrea: vira um alerta, para alguém conferir no site se a regra mudou.</p>`;
+  const ok = g.verificacoes.filter(v => v.ok).length;
+  $('#verificacoes').innerHTML = `<p style="margin-bottom:8px">${veredito(ok === g.verificacoes.length, `${ok} de ${g.verificacoes.length} passaram`, `${g.verificacoes.length - ok} de ${g.verificacoes.length} falharam`)}</p>
+    <table><thead><tr><th>camada</th><th>o que se confere</th><th></th><th>resultado</th></tr></thead><tbody>${g.verificacoes.map(v =>
+    `<tr><td>${esc(v.camada)}</td><td>${esc(v.nome)}</td><td>${pilula(v.ok, v.ok ? 'ok' : 'falhou')}</td><td class="dado">${esc(v.detalhe)}</td></tr>`).join('')}</tbody></table>
+    <p class="nada" style="margin-top:8px">São testes dos dados, e não do código: rodam sobre os arquivos que a API está servindo. Os mesmos, no terminal: <code>python -m sistema.governanca verificar</code>.</p>`;
+  const r = g.retencao;
+  $('#retencao').innerHTML = `<p>O registro guarda cada consulta por <b>${num(r.dias)} dias</b> (a política diz para quê: auditar cada resposta e melhorar a base). Hoje, <b>${num(r.passaram)}</b> de ${num(r.total)} passaram do prazo (feitas antes de ${esc(r.antes_de.slice(0, 10))}).</p>
+    ${r.passaram ? (confirmandoRetencao
+      ? `<p class="confirmar">Apagar as ${num(r.passaram)} consultas antigas? Não se desfaz. <button type="button" class="b pequeno perigo" data-retencao-sim>Apagar</button><button type="button" class="b pequeno" data-retencao-nao>Cancelar</button></p>`
+      : `<p><button type="button" class="b perigo" data-retencao>Aplicar a retenção…</button></p>`) : '<p class="nada">Nada a apagar.</p>'}
+    <p class="nada">Nada é apagado sozinho: o administrador aplica, e a trilha de auditoria guarda quando e quantas.</p>`;
+  const pol = g.politica, lim = pol.alertas;
+  $('#politica').innerHTML = `<p>Versão ${esc(pol.versao)}, de ${esc(pol.atualizada_em)}. Curadoria: <b>${esc(pol.curadoria.responsavel)}</b>, ${esc(pol.curadoria.papel)}.</p>
+    <p><b>O log estruturado</b>, um evento JSON por consulta: <span class="dado">${esc(g.eventos.arquivo)}</span>${g.eventos.existe ? '' : ' <span class="nada">(ainda vazio)</span>'}. Quem perguntou: ${esc(pol.eventos.pessoa)}.</p>
+    <p><b>Os limites dos alertas</b> (nas últimas ${num(lim.ultimas_consultas)} consultas): "não encontrei" acima de ${pct(lim.nao_encontrei_max)}; p90 do artefato acima de ${num(lim.p90_artefato_s)} s; ${num(lim.falhas_tecnicas_critico)} falhas técnicas é crítico; avaliações negativas acima de ${pct(lim.avaliacoes_negativas_max)}; aviso ${num(lim.fonte_revisar_aviso_dias)} dias antes de uma fonte vencer.</p>
+    <p><b>Para uma ferramenta de monitoramento</b> (Prometheus, Grafana): <code>GET /metrics</code>, com a mesma sessão do painel. <button type="button" class="link" id="ver-metricas">ver as métricas agora</button></p>
+    <pre class="json" id="metricas-texto" hidden></pre>`;
+}
+let confirmandoRetencao = false;
+async function atualizarSaude() {
+  if (!TOKEN) return;
+  try {
+    [SAUDE, RETORNO] = await Promise.all([pedir('/admin/saude'), pedir('/admin/avaliacoes')]);
+    desenharAlertas(); desenharRetorno(); desenharGovernanca();
+  } catch (e) { if (!(e instanceof NaoAutorizado)) $('#alertas').innerHTML = `<p class="erro">Os alertas não carregaram: ${esc(e.message)}</p>`; }
+}
+async function carregarAuditoria() {
+  try {
+    const acoes = (await pedir('/admin/auditoria?n=50')).acoes;
+    const NOME = { entrada: 'entrou no painel', entrada_recusada: 'entrada recusada', senha_provisoria: 'gerou senha provisória', exportar: 'exportou os dados', apagar: 'apagou os dados', retencao: 'aplicou a retenção' };
+    $('#auditoria').innerHTML = acoes.length ? `<table><thead><tr><th>quando</th><th>quem</th><th>o quê</th><th>de quem</th><th>detalhe</th></tr></thead><tbody>${acoes.map(a =>
+      `<tr><td style="white-space:nowrap">${esc(quando(a.em))}</td><td class="dado">${esc(a.quem)}</td><td>${a.acao === 'entrada_recusada' ? '<span class="nao">entrada recusada</span>' : esc(NOME[a.acao] || a.acao)}</td><td class="dado">${esc(a.alvo || '')}</td><td class="nada">${esc(Object.entries(a.detalhe || {}).map(([k, v]) => `${k}: ${v}`).join(', '))}</td></tr>`).join('')}</tbody></table>
+      <p class="nada" style="margin-top:8px">As 50 mais recentes. A trilha não é apagada pela retenção; quem teve os dados apagados aparece só pelo pseudônimo (<span class="dado">pessoa:…</span>).</p>` : '<p class="vazio">Nada registrado ainda.</p>';
+  } catch (e) { if (!(e instanceof NaoAutorizado)) $('#auditoria').innerHTML = `<p class="erro">${esc(e.message)}</p>`; }
+}
+function baixar(nome, texto) {
+  const url = URL.createObjectURL(new Blob([texto], { type: 'application/json' }));
+  const a = document.createElement('a');
+  a.href = url; a.download = nome; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+function emailTitular() {
+  const email = $('#titular-email').value.trim().toLowerCase();
+  if (!/^[^@\s]+@[^@\s]+$/.test(email)) { $('#titular-resultado').innerHTML = '<p class="erro">Escreva um e-mail, como nome@exemplo.com.</p>'; $('#titular-email').focus(); return null; }
+  return email;
+}
+$('#titular-exportar').addEventListener('click', async () => {
+  const email = emailTitular(); if (!email) return;
+  try {
+    const r = await pedir('/admin/usuarios/exportar', { metodo: 'POST', corpo: { email } });
+    baixar(`lastrea-dados-${email.replace(/[^a-z0-9]+/g, '-')}.json`, JSON.stringify(r, null, 2));
+    $('#titular-resultado').innerHTML = `<p>${veredito(true, 'exportado')} ${num(r.consultas.length)} ${r.consultas.length === 1 ? 'consulta' : 'consultas'} de ${esc(email)}, no arquivo baixado. Entregue-o à pessoa por um canal seguro.</p>`;
+    carregarAuditoria();
+  } catch (e) { if (!(e instanceof NaoAutorizado)) $('#titular-resultado').innerHTML = `<p class="erro">${esc(e.message)}</p>`; }
+});
+$('#titular-apagar').addEventListener('click', async () => {
+  const email = emailTitular(); if (!email) return;
+  try {
+    const r = await pedir('/admin/usuarios/apagar', { metodo: 'POST', corpo: { email } });     // sem confirmar: só conta
+    $('#titular-resultado').innerHTML = r.seriam_apagadas
+      ? `<p class="confirmar">Apagar as ${num(r.seriam_apagadas)} ${r.seriam_apagadas === 1 ? 'consulta' : 'consultas'} de <b>${esc(email)}</b>? Não se desfaz (exporte antes, se a pessoa pediu uma cópia). <button type="button" class="b pequeno perigo" data-apagar-sim="${esc(email)}">Apagar</button><button type="button" class="b pequeno" data-apagar-nao>Cancelar</button></p>`
+      : `<p class="nada">Nenhuma consulta de ${esc(email)} no registro: nada a apagar.</p>`;
+  } catch (e) { if (!(e instanceof NaoAutorizado)) $('#titular-resultado').innerHTML = `<p class="erro">${esc(e.message)}</p>`; }
+});
+$('#form-titular').addEventListener('submit', ev => ev.preventDefault());
+async function apagarTitular(email) {
+  try {
+    const r = await pedir('/admin/usuarios/apagar', { metodo: 'POST', corpo: { email, confirmar: true } });
+    $('#titular-resultado').innerHTML = `<p>${veredito(true, 'apagado')} ${num(r.apagadas)} ${r.apagadas === 1 ? 'consulta' : 'consultas'} de ${esc(email)}. Na trilha de auditoria, a pessoa agora aparece só pelo pseudônimo.</p>`;
+    await recarregarDados();
+  } catch (e) { if (!(e instanceof NaoAutorizado)) $('#titular-resultado').innerHTML = `<p class="erro">${esc(e.message)}</p>`; }
+}
+async function aplicarRetencao() {
+  try {
+    const r = await pedir('/admin/retencao', { metodo: 'POST', corpo: { aplicar: true } });
+    aviso(`Retenção aplicada: ${r.apagadas} ${r.apagadas === 1 ? 'consulta apagada' : 'consultas apagadas'}.`);
+    await recarregarDados();
+  } catch (e) { if (!(e instanceof NaoAutorizado)) aviso(e.message); }
+}
+async function recarregarDados() {         // depois de apagar: o registro mudou, então tudo o que vem dele é refeito
+  [METRICAS, CONSULTAS] = await Promise.all([pedir('/admin/metricas'), pedir('/admin/consultas?n=200').then(r => r.consultas)]);
+  desenharVisao(); desenharConsultas(); preencherSeletorConsultas();
+  if (!CONSULTA) { desenharFluxo(); detalheNumeros(selCaixa); }
+  if (USUARIOS) carregarUsuarios();
+  await atualizarSaude(); carregarAuditoria();
 }
 
 // Gráficos pequenos em SVG: barras finas com o fim arredondado, uma folga de 2 px entre as partes de uma pilha,
@@ -566,7 +709,7 @@ function detalheNumeros(id) {
     <tr><td>chegaram às amostras</td><td class="n">${num(c.amostras)}</td></tr>
     <tr><td>barradas pela consistência</td><td class="n">${num(c.barrou_consistencia)}</td></tr>
     <tr><td><b>entregues com a fonte</b></td><td class="n"><b>${num(c.entregues)}</b> (${pct(c.entregues / c.perguntas)})</td></tr></tbody></table></div>
-    ${filtroFluxo === 'todas' ? '<p class="nada" style="margin-top:8px">Com as três variantes juntas, cada caixa de controle conta só as consultas das variantes que a ligam.</p>' : ''}`;
+    ${filtroFluxo === 'todas' ? '<p class="nada" style="margin-top:8px">Com todas as variantes juntas, cada caixa de controle conta só as consultas das variantes que a ligam.</p>' : ''}`;
 }
 function semConsulta() {
   CONSULTA = null;
@@ -700,13 +843,13 @@ function desenharUsuarios() {
   const linhas = u.contas.map(c => {
     const acao = confirmando === c.email
       ? `<span class="confirmar">trocar a senha de ${esc(c.email)}? a atual deixa de valer e as sessões caem <button class="b pequeno perigo" data-senha-sim="${esc(c.email)}" type="button">Gerar</button><button class="b pequeno" data-senha-nao type="button">Cancelar</button></span>`
-      : `<button class="b pequeno" data-senha="${esc(c.email)}" type="button" title="Gerar uma senha provisória para esta conta">Senha provisória</button>`;
+      : `<button class="b pequeno" data-senha="${esc(c.email)}" type="button" title="Gerar uma senha provisória para esta conta">Senha provisória</button> <button class="b pequeno" data-titular="${esc(c.email)}" type="button" title="Exportar ou apagar as consultas desta pessoa (LGPD)">Dados</button>`;
     return `<tr><td class="corta" title="${esc(c.nome)}">${esc(c.nome)}</td><td class="dado">${esc(c.email)}</td><td><span class="papel ${esc(c.papel)}">${esc(c.papel)}</span>${c.ativa ? '' : ' <span class="nao">desativada</span>'}</td><td style="white-space:nowrap">${esc(quandoSeg(c.criada_em).slice(0, 10))}</td><td style="white-space:nowrap">${esc(quandoSeg(c.ativa_em))}</td><td class="n">${num(c.perguntas)}</td><td class="n">${c.perguntas ? pct(c.entregues / c.perguntas) : '—'}</td><td style="white-space:nowrap">${esc(quando(c.ultima_pergunta))}</td><td style="white-space:nowrap">${acao}</td></tr>`;
   }).join('');
   const sem = u.sem_conta.filter(x => x.n);
   $('#tabela-usuarios').innerHTML = u.contas.length || sem.length
     ? `<thead><tr><th>nome</th><th>e-mail</th><th>papel</th><th>criada em</th><th>última atividade</th><th class="n">perguntas</th><th class="n">entregues</th><th>última pergunta</th><th></th></tr></thead><tbody>${linhas}${sem.map(x =>
-      `<tr><td class="nada">${x.usuario ? 'sem conta no chat' : 'sem e-mail'}</td><td class="dado">${esc(x.usuario || '—')}</td><td colspan="3" class="nada">${x.usuario ? 'o e-mail não está mais no banco do chat' : 'perguntas feitas direto pela API (o teste, o /perguntar)'}</td><td class="n">${num(x.n)}</td><td class="n">${pct(x.entregues / x.n)}</td><td>${esc(quando(x.ultima))}</td><td></td></tr>`).join('')}</tbody>`
+      `<tr><td class="nada">${x.usuario ? 'sem conta no chat' : 'sem e-mail'}</td><td class="dado">${esc(x.usuario || '—')}</td><td colspan="3" class="nada">${x.usuario ? 'o e-mail não está mais no banco do chat' : 'perguntas feitas direto pela API (o teste, o /perguntar)'}</td><td class="n">${num(x.n)}</td><td class="n">${pct(x.entregues / x.n)}</td><td>${esc(quando(x.ultima))}</td><td>${x.usuario ? `<button class="b pequeno" data-titular="${esc(x.usuario)}" type="button" title="Exportar ou apagar as consultas desta pessoa (LGPD)">Dados</button>` : ''}</td></tr>`).join('')}</tbody>`
     : '<caption class="vazio" style="caption-side:top;text-align:left;padding:12px 14px">Nenhuma conta no chat ainda: a primeira criada em http://127.0.0.1:3000 vira a do administrador.</caption>';
 }
 async function carregarUsuarios() {
@@ -727,10 +870,15 @@ async function gerarSenha(email) {
 // ======================================================================================================
 // Ao vivo: de tempos em tempos, o painel pergunta o que chegou de novo
 // ======================================================================================================
+function marcarAtualizado() {             // heurística 1 de Nielsen: o usuário sabe se o que vê é de agora
+  $('#atualizado').textContent = 'atualizado às ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+$('#ao-vivo').addEventListener('change', e => { if (!e.target.checked) $('#atualizado').textContent = 'pausado'; else atualizarConsultas(); });
 async function atualizarConsultas() {
   if (!TOKEN || !$('#ao-vivo').checked || document.hidden) return;
   try {
     const novas = (await pedir(`/admin/consultas?n=200&depois_de=${ULTIMA}`)).consultas;
+    marcarAtualizado();
     if (!novas.length) return;
     novas.forEach(q => novasIds.add(q.id));
     CONSULTAS = [...novas, ...CONSULTAS].slice(0, 500);
@@ -744,9 +892,10 @@ async function atualizarConsultas() {
 }
 setInterval(atualizarConsultas, 8000);
 setInterval(() => { if (TOKEN && !document.hidden) atualizarComponentes(); }, 20000);
+setInterval(() => { if (TOKEN && !document.hidden && $('#ao-vivo').checked) atualizarSaude(); }, 60000);
 
 // ======================================================================================================
-// O explorador da linhagem do experimento (partes 5 a 9). É o explorador de 16/10 (historico/explorador-html),
+// O explorador da linhagem do experimento (partes 6 a 10). É o explorador de 16/10 (historico/explorador-html),
 // agora dentro do painel: em vez de vir embutido na página, o linhagem.json chega da API (/admin/linhagem).
 // ======================================================================================================
 function montarExplorador(L) {
@@ -1436,7 +1585,7 @@ return { tocLinhagem, tocPassos, abrirPergunta, clique };
 // ======================================================================================================
 // Navegação entre as partes, teclado e cliques
 // ======================================================================================================
-const PARTES = ['visao', 'fluxo', 'consultas', 'usuarios', 'linhagem', 'fontes', 'passos', 'perguntas', 'sobre', 'ajuda'];
+const PARTES = ['visao', 'fluxo', 'consultas', 'usuarios', 'governanca', 'linhagem', 'fontes', 'passos', 'perguntas', 'sobre', 'ajuda'];
 const DO_EXPERIMENTO = new Set(['linhagem', 'fontes', 'passos', 'perguntas', 'sobre']);
 let parte = null;
 function irParte(nome, { hash = true } = {}) {
@@ -1448,6 +1597,7 @@ function irParte(nome, { hash = true } = {}) {
   if (hash) { try { history.replaceState(null, '', '#' + nome); } catch (e) { /* sem histórico: tudo bem */ } }
   if (DO_EXPERIMENTO.has(nome) && !EXP) aviso(erroLinhagem || 'A linhagem do experimento ainda está carregando...');
   if (nome === 'usuarios') carregarUsuarios();
+  if (nome === 'governanca') { atualizarSaude(); carregarAuditoria(); }
   if (nome === 'visao') desenharVisao();                  // os gráficos pegam a largura da caixa, que só existe visível
 }
 let redimensionar = null;
@@ -1487,6 +1637,21 @@ document.addEventListener('click', e => {
   const sim = e.target.closest('[data-senha-sim]');
   if (sim) { confirmando = null; desenharUsuarios(); gerarSenha(sim.dataset.senhaSim); return; }
   if (e.target.closest('[data-senha-nao]')) { confirmando = null; desenharUsuarios(); return; }
+  const tit = e.target.closest('[data-titular]');
+  if (tit) { irParte('governanca'); $('#titular-email').value = tit.dataset.titular; $('#titular-resultado').innerHTML = ''; $('#titular-email').focus(); return; }
+  const apS = e.target.closest('[data-apagar-sim]');
+  if (apS) { apagarTitular(apS.dataset.apagarSim); return; }
+  if (e.target.closest('[data-apagar-nao]')) { $('#titular-resultado').innerHTML = '<p class="nada">Cancelado: nada foi apagado.</p>'; return; }
+  if (e.target.closest('[data-retencao]')) { confirmandoRetencao = true; desenharGovernanca(); return; }
+  if (e.target.closest('[data-retencao-nao]')) { confirmandoRetencao = false; desenharGovernanca(); return; }
+  if (e.target.closest('[data-retencao-sim]')) { confirmandoRetencao = false; aplicarRetencao(); return; }
+  if (e.target.closest('#ver-metricas')) {
+    const pre = $('#metricas-texto');
+    if (!pre.hidden) { pre.hidden = true; return; }
+    fetch('/metrics', { headers: { Authorization: 'Bearer ' + TOKEN }, cache: 'no-store' }).then(r => r.text())
+      .then(t => { pre.textContent = t; pre.hidden = false; }, err => aviso(err.message));
+    return;
+  }
   if (EXP && EXP.clique(e)) return;
 });
 
@@ -1516,7 +1681,7 @@ async function abrirPainel() {
   ULTIMA = Math.max(0, ...CONSULTAS.map(q => q.id));
   if (filtroFluxo !== 'todas' && !ESTADO.variantes.some(v => v.id === filtroFluxo)) filtroFluxo = 'todas';
   desenharVisao(); desenharConsultas(); desenharFiltroVariante(); preencherSeletorConsultas(); semConsulta();
-  atualizarComponentes();
+  marcarAtualizado(); atualizarComponentes(); atualizarSaude();
   const h = (location.hash || '').slice(1);
   irParte(PARTES.includes(h) ? h : lembrar('parte', 'visao'), { hash: false });
   carregarLinhagem();
