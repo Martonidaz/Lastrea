@@ -46,6 +46,12 @@ VARIANTES = (
              "Só a validação: uma chamada ao modelo, bem mais rápida (~20 s na CPU).", controles=("validacao",)),
     Variante("base-sem-controles", "Base sem controle (RAG)",
              "Sem controle nenhum, para comparar na demonstração.", controles=()),
+    # Depois do TCC (23/10): o controle do papel do valor (C3), a continuidade que a conclusão propõe, ligado entre
+    # a validação e a consistência (ele não precisa das amostras). Experimental: as regras foram escritas olhando as
+    # 106 perguntas do TCC, e o efeito de verdade só se mede num conjunto novo (testes/test_papel.py, estudo/06).
+    Variante("base-com-papel", "Base com controles e papel do valor (experimental)",
+             "O artefato mais o controle do papel do valor (C3): confere se o valor responde ao que a pergunta "
+             "pede. Experimental, depois do TCC.", controles=("validacao", "papel", "consistencia")),
 )
 
 
@@ -66,6 +72,7 @@ class Configuracao:
     chave_api_sha256: str   # o hash da chave que o Open WebUI usa; vazio = a API recusa tudo
     webui_db: Path          # o banco do chat (contas e senhas), para o painel e a redefinição de senha
     linhagem: Path          # a linhagem do experimento (ferramentas/linhagem), para o painel
+    eventos: Path           # o log estruturado (uma linha JSON por consulta), ao lado do registro
 
 
 def pasta_do_chat() -> Path:
@@ -88,10 +95,11 @@ def carregar() -> Configuracao:
     dados = Path(valor("DADOS", codigo / "dados"))
     tau_json = dados / "laboratorio" / "tau.json"                   # o τ calibrado na validação e congelado
     tau_padrao = json.loads(tau_json.read_text(encoding="utf-8"))["tau"] if tau_json.exists() else 0.4
+    banco = Path(valor("BANCO", PASTA / "dados" / "consultas.sqlite"))
     return Configuracao(
         codigo=codigo,
         dados=dados,
-        banco=Path(valor("BANCO", PASTA / "dados" / "consultas.sqlite")),
+        banco=banco,
         ollama=valor("OLLAMA", "http://localhost:11434"),
         modelo=valor("MODELO", "qwen2.5:3b"),
         embed=valor("EMBED", "bge-m3"),
@@ -104,4 +112,5 @@ def carregar() -> Configuracao:
         chave_api_sha256=valor("CHAVE_API_SHA256", ""),
         webui_db=Path(valor("WEBUI_DB", pasta_do_chat() / "dados" / "webui.db")),
         linhagem=Path(valor("LINHAGEM", RAIZ / "ferramentas" / "linhagem" / "linhagem.json")),
+        eventos=Path(valor("EVENTOS", banco.with_name("eventos.jsonl"))),
     )
