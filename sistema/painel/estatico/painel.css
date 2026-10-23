@@ -354,3 +354,6 @@ tr.nova td { animation: nova 3s ease-out; }
   .quem { margin-left: 0; }
   .barras-h { grid-template-columns: minmax(110px, auto) minmax(40px, 1fr) auto; }
 }
+
+/* um nome longo não empurra a tabela para o lado: corta com reticências, e o nome inteiro fica no title */
+td.corta { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
