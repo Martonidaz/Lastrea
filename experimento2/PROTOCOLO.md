@@ -1,7 +1,7 @@
 # Estudo 2: o controle do papel do valor fora da amostra (protocolo pré-registrado)
 
 **Situação:** **aprovado pelo Daniel em 24/10/2026** (a comunicar ao orientador), com o download dos dois modelos
-(gerador `llama3.1:8b`, 2º conferente `gemma2:9b`). Congelado na tag `estudo2-congelado`. Daqui em diante, nada nesta
+(gerador `llama3.1:8b`, 2º conferente `gemma2:9b`). Congelado no commit `9b9e2d5` e no `experimento2/congelamento.json`, que o `testes/test_estudo2.py` confere a cada `verificar.py` (o proxy da nuvem não envia marcas; a tag `estudo2-congelado` o Daniel cria no Windows). Daqui em diante, nada nesta
 página muda sem um registro na seção 9 (desvios), com data e motivo.
 
 **Por que existe.** No estudo 1 (o TCC), 14 dos 24 erros de RAG trouxeram um valor do trecho citado que responde a
@@ -63,7 +63,7 @@ estudo 1, entra como desvio na seção 9.
 ## 5. Ordem dos passos (cada um registrado no Git)
 
 1. ✅ Aprovar este protocolo (24/10).
-2. ✅ **Congelar** (tag `estudo2-congelado`, 24/10): os arquivos da seção 6, com os SHA-256 conferidos.
+2. ✅ **Congelar** (24/10): os SHA-256 da seção 6 em `experimento2/congelamento.json`, conferidos pelo teste; a tag `estudo2-congelado` aponta para o commit `9b9e2d5`.
 3. Gerar as candidatas (o LLM de outra família) e a lista de exclusão do estudo 1.
 4. Conferir (Daniel) e rodar o segundo conferente; filtrar as paráfrases.
 5. **Selar** a lista final por SHA-256 (o *hash* entra no Git antes de qualquer resposta).
