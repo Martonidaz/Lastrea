@@ -11,6 +11,7 @@
   4. testes/test_sistema.py            o sistema decide igual ao experimento; a chave, a API e os dados do painel
      (a API precisa de: pip install -r requirements.txt; sem isso, é pulada e avisada)
      testes/test_papel.py              o controle experimental do papel do valor (escrito antes, TDD)
+     testes/test_lakehouse.py          o lakehouse local (L1): restrições em SQL, a Tabela 1 e o time travel
      testes/test_estudo2.py            o estudo 2 com um LLM falso: filtros, selo e nada gravado em experimento/
      testes/test_senha.py              o "esqueci a senha": a redefinição no banco do chat, com bcrypt
      testes/test_painel_navegador.py   o painel num Chromium de verdade (opcional: sem o Playwright, é pulado e avisado)
@@ -55,7 +56,7 @@ def main() -> None:
         for caderno in sorted((RAIZ / "estudo").glob("0*.ipynb")):
             rodar(f"{'3. as contas do texto':30} estudo/{caderno.name}", TESTES / "rodar_caderno.py", [str(caderno)],
                   pasta=Path(tmp))
-    for teste in ("test_sistema.py", "test_papel.py", "test_estudo2.py", "test_senha.py", "test_painel_navegador.py"):
+    for teste in ("test_sistema.py", "test_papel.py", "test_estudo2.py", "test_lakehouse.py", "test_senha.py", "test_painel_navegador.py"):
         rodar(f"{'4. o sistema':30} testes/{teste}", TESTES / teste, pasta=RAIZ)
     print("tudo ok")
 
