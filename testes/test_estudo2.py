@@ -20,6 +20,13 @@ def impressao_experimento() -> dict:
             for p in sorted((RAIZ / "experimento").rglob("*")) if p.is_file() and "__pycache__" not in p.parts}
 
 
+def test_congelamento():
+    """Os arquivos que decidem as configurações do estudo 2 continuam com o SHA-256 de 24/10 (PROTOCOLO.md, seção 6)."""
+    c = json.loads((RAIZ / "experimento2" / "congelamento.json").read_text(encoding="utf-8"))
+    for arquivo, sha in c["sha256"].items():
+        assert hashlib.sha256((RAIZ / arquivo).read_bytes()).hexdigest() == sha, f"{arquivo} mudou depois do congelamento"
+
+
 def test_filtros_do_estrato_a():
     proibidos = e2.usados()
     assert proibidos, "o gabarito do estudo 1 tem pares (unidade, valor)"
@@ -70,6 +77,7 @@ def test_ponta_a_ponta_com_modelo_falso():
 
 
 if __name__ == "__main__":
+    test_congelamento()
     test_filtros_do_estrato_a()
     test_ponta_a_ponta_com_modelo_falso()
     print("tudo ok")

@@ -1,0 +1,12 @@
+{
+ "o_que": "estudo 2: os arquivos que decidem RAG+V e RAG+V+P (PROTOCOLO.md, seção 6); experimento/ inteira está no testes/congelamento.json",
+ "congelado_em": "2026-10-24",
+ "commit_de_referencia": "9b9e2d53c5c99bd5288dce29f86352309b41cb24",
+ "sha256": {
+  "sistema/controles/papel.py": "c6a86c6c0393fa6f3dfe3f2ebc7ab30b16493a359a1c971c4d148200e394e43b",
+  "sistema/controles/validacao.py": "a3a0be2df5c5b2338497935eb9466b1447d2b5285e3e391a2713c6fcf4ac3186",
+  "sistema/congelado.py": "3aef508330683d672768fe3d0d0d4dd6dd5438ceb6ae162be7cc90220a271dd5",
+  "sistema/resposta/responder.py": "a164aaef0439c106777c428257b1f805b9dd36b8b5d789af2db70e6a9dbe7c08",
+  "sistema/resposta/tipo_pedido.py": "f8fbe814f79215d483bdaf08dc7797bc9cfb5f4ecb64afcfc0226b08cb2aa918"
+ }
+}
