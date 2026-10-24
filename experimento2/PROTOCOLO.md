@@ -99,4 +99,4 @@ com IC, o teste de H2 e o efeito por regra. Se H2 não for rejeitada, o resultad
 
 | Data | Desvio | Motivo |
 |---|---|---|
-| — | — | — |
+| 24/10/2026 | o Ollama do notebook está na versão **0.40.6** (cliente), e não na 0.40.3 do estudo 1; a versão do servidor fica gravada em cada arquivo gerado | o Ollama do Windows se atualiza sozinho. A comparação do estudo 2 é interna (RAG+V e RAG+V+P sobre a mesma resposta gulosa) e não é afetada; comparar o nível de risco com o do estudo 1 fica com essa ressalva |
