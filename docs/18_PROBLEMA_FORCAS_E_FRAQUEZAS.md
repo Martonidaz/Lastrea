@@ -123,3 +123,76 @@ estiver feito.
 | Onde gravar | ramo `tcc16-objetividade` no GitHub (o `main` continua igual ao TCC 15 impresso) |
 | Limite de páginas | 25, do título às referências (dois professores, 23/10) |
 | Glossário | elemento pós-textual depois das referências (NBR 14724), fora das 25 páginas, para o leitor que quiser se aprofundar. Pela norma, glossário não é anexo (anexo é texto de outro autor) nem apêndice: é um elemento próprio |
+
+---
+
+## 8. Decisões e críticas de 24/10
+
+### 8.1 A tese, versão de trabalho (o Daniel ainda vai reescrever)
+
+> Numa base de conhecimento de regras de negócio consultada por um LLM pequeno em equipamento comum, a resposta
+> errada com citação nasce menos da invenção do que da leitura errada de um trecho recuperado corretamente. Por isso,
+> controlá-la é um problema de qualidade de dados, e não de incerteza do modelo: o LLM é tratado como uma etapa de
+> extração do *pipeline*, cuja saída é dado não confiável e passa por restrições declarativas (formato, integridade
+> referencial e ancoragem) antes da entrega. Esses controles reduziram o risco de 0,45 para 0,38, quase todo o efeito
+> vindo da validação, sem custo computacional adicional, enquanto a consistência entre amostras, que exige cinco
+> chamadas a mais ao modelo, não separou acertos de erros (*G* = 0,05).
+
+### 8.2 "O LLM, num escopo tão limitado, é igual a um *chatbot* de WhatsApp?"
+
+A percepção está certa num ponto e errada noutro. **Certa:** o LLM da Lastrea não cria conhecimento, e isso é de
+propósito: numa corretora, conteúdo novo é exatamente o risco (a alucinação). **Errada:** o *chatbot* de árvore de
+intenções só responde ao que alguém escreveu à mão, intenção por intenção; a Lastrea responde a perguntas com outras
+palavras, que ninguém previu, a partir das fontes, e acrescentar uma fonte acrescenta respostas sem escrever diálogo.
+O que o LLM faz é **ler e extrair** (pergunta livre → valor curto + rótulo do trecho), o que o torna uma
+**transformação não determinística do *pipeline***, e é por isso que sua saída passa por controles de qualidade
+como qualquer outro dado. A pergunta difícil que a banca pode fazer a partir daqui: "por que não devolver só o trecho
+recuperado, sem LLM?" (risco zero de valor errado, mas o assessor lê o trecho inteiro). Fica para a defesa.
+
+### 8.3 "As fontes são estáticas"
+
+No experimento, o retrato fixo é **requisito**: medir contra um gabarito exige que a fonte não mude no meio. Na
+operação, não pode ser assim (o próprio regulamento do FGC mudou em 2026). O que falta no **sistema** (não no
+experimento) é a **recaptura versionada**: buscar a fonte de novo, comparar o SHA-256, gravar a nova versão na Bronze
+(só acrescentada), refazer Silver e Gold, guardar a unidade com início e fim de validade (SCD tipo 2: o tempo de
+transação e o tempo de validade da pendência 5.2) e pôr em quarentena as unidades que mudaram até revisão.
+
+### 8.4 "Falta um banco de dados, um Power BI e um *lakehouse*"
+
+Os dados já estão num banco: as camadas são arquivos JSONL (o armazenamento), e as consultas do sistema ficam num
+SQLite. O que falta é o **formato de tabela com registro de transações** (Delta Lake, Iceberg), que dá atomicidade,
+esquema imposto, versões (*time travel*) e SQL em cima dos arquivos. Isso é o que transforma "arquivos em camadas" em
+*lakehouse* (Armbrust et al., 2021). Para 110 unidades e 106 perguntas, o *lakehouse* não muda nenhum resultado do
+TCC; muda a demonstração, a resposta à banca e a sua carreira.
+
+| Nível | O que é | Custo | Onde aparece |
+|---|---|---|---|
+| L0 | quadro "camada da Lastrea → equivalente no Databricks" (Auto Loader, Delta, expectativas do DLT, Unity Catalog) | ~0 | texto, 3.2 (uma oração ou quadro) |
+| L1 | exportar Bronze, Silver, Gold e as respostas gravadas para tabelas **Delta** locais (delta-rs), consultadas por **DuckDB** em SQL; as recapturas viram versões; os controles V1 a V3 como restrições SQL; o **Power BI** lê a tabela de métricas | 1 a 2 dias | demonstração e defesa; uma oração no texto |
+| L2 | as mesmas tabelas no **Databricks Free Edition**: Unity Catalog, *pipeline* declarativo com *expectations*, painel no Databricks SQL. O LLM continua local (as respostas vêm do registro congelado) | 2 a 4 dias, conta sua | depois da entrega |
+
+### 8.5 Segundo conferente e estudo 2
+
+- **O segundo conferente tem de ser um LLM de outra família.** As perguntas foram propostas pelo Claude (doc 11,
+  12/10), então o Claude não é independente. Proposta: um modelo local de outra família no Ollama do notebook,
+  **cego ao gabarito** (recebe a pergunta e o trecho do documento original, não da Silver, e responde); as
+  divergências são decididas pelo Daniel no original. Relata-se a concordância. É triangulação, mais fraca que um
+  conferente humano, e soma-se à checagem automática de 15/10 (82 de 82).
+- **Estudo 2 (papel do valor fora da amostra) é viável no corpus atual:** há ~89 fatos numéricos (unidade, valor)
+  que o gabarito não usa, além das perguntas de sim ou não e das sem resposta. As perguntas novas devem ser
+  propostas por um modelo de outra família (o Claude já viu as regras do `papel.py`), só sobre fatos não usados, com
+  o `papel.py` congelado por tag antes. ~120 perguntas para detectar metade do efeito exploratório.
+
+### 8.6 Plano até 17/11 (pendências sanadas antes da entrega, quando possível)
+
+| Quando | O quê | Quem | Depende de |
+|---|---|---|---|
+| 24 a 27/10 | revisão de objetividade do texto (medir, propor, aprovar, aplicar) e as pendências do texto | Claude + Daniel | a tese |
+| 25/10 | congelar o `papel.py` (tag `estudo2-congelado`) | Claude | aval do estudo 2 |
+| 25 a 28/10 | 2º conferente LLM de outra família nas 106; perguntas candidatas do estudo 2 | Claude Code no notebook | o notebook ligado |
+| 26/10 a 01/11 | conferência das perguntas novas no original (~5 a 6 h) | Daniel | candidatas |
+| 02/11 | selar por SHA-256 e rodar (só a gulosa, ~1 a 2 h de CPU) | Claude Code | conferência |
+| 03 a 05/11 | análise e a subseção do estudo 2; recaptura versionada no sistema | Claude | resultado |
+| 05 a 09/11 | L1 (Delta + DuckDB) e o Power BI, se sobrar tempo | Claude + Daniel | — |
+| 09/11 | revisão com o orientador | Daniel | — |
+| até 17/11 | entrega | Daniel | PDF exportado pelo Word, 25 páginas |
