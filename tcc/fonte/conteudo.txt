@@ -1,6 +1,6 @@
 # Conteúdo do TCC 15 — marcação: **negrito**, *itálico*, ~subscrito~, ^sobrescrito^, {{realce amarelo}}, \ escapa.
 # [VALOR] e [VALUE] recebem realce automaticamente. Linhas iniciadas por # são comentários.
-# Limite: 15 páginas, do título às referências.
+# Limite: 25 páginas, do título às referências (desde 23/10/2026); o glossário fica depois delas e não conta.
 # Números do piloto: doc 12, nota 4 (com a regra do juiz de 14/10). Números do teste: resultados_teste.json (15/10, depois da tag protocolo-congelado).
 
 @titulo
@@ -21,7 +21,7 @@ Coorientador: | Prof. Dr. Benedito Manoel de Almeida
 Resumo
 
 @resumo
-Ao tornar-se corretora de valores, uma assessoria de investimentos passa a responder por regras de negócio dispersas em fontes heterogêneas, como as de tributação, do Fundo Garantidor de Créditos e do Tesouro Direto. Para consultá-las, o setor usa bases de conhecimento com Modelos de Linguagem de Grande Escala (LLMs), que respondem a partir de trechos recuperados, mas seguem sujeitas a alucinações, inclusive com citação. Este trabalho trata a mitigação de alucinações como controle de qualidade de dados. Sob a *Design Science Research*, desenvolveu-se a Lastrea, um *pipeline* em cinco camadas que divide quatro fontes públicas em unidades de conhecimento (perguntas, artigos e seções), recupera trechos por busca híbrida, por palavras e por sentido, e responde com um LLM executado na CPU de um computador comum. A resposta só é entregue se aprovada em dois controles: a consistência entre amostras, derivada da entropia semântica, que exige que respostas sorteadas repitam o valor da resposta principal, e a validação estrutural, que confere o formato do valor, a existência do trecho citado e a presença do valor nele; do contrário, o sistema responde que não a encontrou. Contra gabarito de 106 perguntas de resposta curta, 28 sem resposta na base, avaliaram-se configurações que isolam cada controle. No teste (74 perguntas), a base elevou a precisão do LLM de 0,11 para 0,55, e os dois controles juntos reduziram o risco de resposta errada de 0,45 para 0,38 (IC 95% da diferença: 0,00 a 0,16), ao custo de 7 pontos de revocação, efeito da validação; a consistência não separou acertos de erros melhor que o acaso (*G* = 0,05), pois a maioria dos erros, induzidos pelo contexto recuperado, repetiu-se em todas as amostras. Controlar esse erro sistemático exige conferir o papel do valor citado, não só sua presença.
+Corretoras precisam responder a regras de negócio com exatidão e com fonte. Para isso, usam bases de conhecimento consultadas por Modelos de Linguagem de Grande Escala (LLMs). Esses modelos preveem a palavra mais provável e, por isso, às vezes afirmam o que a fonte não sustenta. Essas alucinações não podem ser eliminadas, mas podem ser barradas antes de chegar ao usuário. Este trabalho trata a alucinação como defeito de exatidão, uma dimensão da qualidade de dados, e a controla como a engenharia de dados controla um registro: validando-a antes da entrega. Sob a *Design Science Research*, construiu-se a Lastrea, base de conhecimento de quatro fontes públicas consultada por um LLM local. Cada resposta só é entregue se o valor tiver o formato pedido, se o trecho citado existir e se o valor estiver nele. Testou-se também um sinal do próprio modelo, a consistência entre amostras. Num gabarito de 106 perguntas de resposta curta, os controles elevaram a precisão das respostas entregues de 0,55 para 0,63, ao custo de 7 pontos de revocação. Quase todo o ganho veio da validação; a consistência não separou acertos de erros (*G* = 0,05). Se a alucinação não pode ser eliminada, controles de qualidade de dados podem barrá-la antes da entrega.
 
 @palavras
 Palavras-chave: | geração aumentada por recuperação; engenharia de dados; qualidade de dados; alucinação em modelos de linguagem; corretora de valores.
@@ -32,7 +32,7 @@ Palavras-chave: | geração aumentada por recuperação; engenharia de dados; qu
 Abstract
 
 @abstract
-When an investment advisory firm turns into a securities brokerage, it becomes accountable for business rules scattered across heterogeneous sources, such as those on taxation, the Brazilian Credit Guarantee Fund and the Treasury Direct program. To query them, the sector uses knowledge bases built on Large Language Models (LLMs), which answer from retrieved passages but remain exposed to hallucinations, even when they cite a source. This work frames hallucination mitigation as data quality control. Following Design Science Research, Lastrea, a five-layer pipeline, was developed. It splits four public sources into knowledge units (questions, articles and sections), retrieves passages through hybrid search, by words and by meaning, and answers with an LLM executed on the CPU of a commodity computer. An answer is delivered only if it passes two controls: consistency across samples, derived from semantic entropy, which requires sampled answers to repeat the value of the main answer, and structural validation, which checks the format of the value, the existence of the cited passage and the presence of the value in it; otherwise, the system reports that it found no answer. Against a reference set of 106 short-answer questions, 28 of them unanswerable from the knowledge base, configurations that isolate each control were evaluated. In the test, with 74 questions, the knowledge base raised the LLM's precision from 0.11 to 0.55, and both controls together reduced the risk of a wrong answer from 0.45 to 0.38 (95% CI of the difference: 0.00 to 0.16), at a cost of 7 points of recall, an effect of validation; consistency did not separate correct from wrong answers better than chance (G = 0.05), because most errors, induced by the retrieved context, recurred in every sample. Controlling this systematic error requires checking the role of the cited value, not only its presence.
+Brokerages must answer questions about business rules accurately and with a source. To do so, they use knowledge bases queried by Large Language Models (LLMs). These models predict the most likely word and therefore sometimes state what the source does not support. Such hallucinations cannot be eliminated, but they can be blocked before they reach the user. This work treats hallucination as an accuracy defect, a data quality dimension, and controls it the way data engineering controls a record: by validating it before delivery. Following Design Science Research, Lastrea was built: a knowledge base of four public sources queried by a local LLM. An answer is delivered only if its value has the requested format, the cited passage exists and the value appears in it. A signal from the model itself, consistency across samples, was also tested. On a reference set of 106 short-answer questions, the controls raised the precision of delivered answers from 0.55 to 0.63, at a cost of 7 points of recall. Almost all of the gain came from validation; consistency did not separate correct from wrong answers (G = 0.05). If hallucination cannot be eliminated, data quality controls can block it before delivery.
 
 @keywords
 Keywords: | retrieval-augmented generation; data engineering; data quality; language model hallucination; securities brokerage.
@@ -42,16 +42,16 @@ Keywords: | retrieval-augmented generation; data engineering; data quality; lang
 1 INTRODUÇÃO
 
 @p
-A organização fictícia que contextualiza este trabalho, uma assessoria de investimentos de grande porte, obtém do Banco Central autorização para constituir corretora de valores, e seus assessores passam a responder, com exatidão e com fonte, a perguntas como “quanto de imposto incide neste resgate?”. As regras que as respondem estão dispersas em fontes heterogêneas e mutáveis, como as perguntas e respostas da Receita Federal (RECEITA FEDERAL, 2026), o regulamento do Fundo Garantidor de Créditos (FUNDO GARANTIDOR DE CRÉDITOS, 2026) e as regras e tarifas do Tesouro Direto (TESOURO NACIONAL, 2026; B3, 2026).
+Uma corretora de valores precisa responder às suas regras de negócio com exatidão e com fonte. Este trabalho parte de uma organização fictícia: uma assessoria de investimentos que passa a ser corretora. Suas regras estão dispersas em fontes públicas. Entre elas estão as perguntas e respostas da Receita Federal (RECEITA FEDERAL, 2026), o regulamento do Fundo Garantidor de Créditos (FUNDO GARANTIDOR DE CRÉDITOS, 2026) e as regras do Tesouro Direto (TESOURO NACIONAL, 2026; B3, 2026). Uma alíquota errada leva o cliente a uma decisão errada. Se vier com citação, o erro parece verdade e tende a não ser conferido.
 
 @p
-Bases de conhecimento consultadas por Modelos de Linguagem de Grande Escala (LLMs) já cumprem esse papel no setor: o assistente dos assessores do Morgan Stanley responde a partir de 100 mil documentos e é usado por mais de 98% das equipes (OPENAI, 2024), e a base interna da Cerebras, que funde buscas lexical e vetorial, recebe mais de 15 mil perguntas por dia (TAI; KIM; GAO, 2026). Nelas, o modelo responde a partir de trechos recuperados (LEWIS et al., 2020), mas continua sujeito a alucinações, saídas fluentes e aparentemente confiáveis que a fonte não sustenta (JI et al., 2023; ALANSARI; LUQMAN, 2026), e nenhum dos dois relatos publica sua taxa. Numa corretora, a alíquota errada entregue com citação é mais grave que a abstenção, que devolve o assessor à fonte.
+Para isso, o setor adotou bases de conhecimento consultadas por Modelos de Linguagem de Grande Escala (LLMs). O assistente dos assessores do Morgan Stanley responde a partir de 100 mil documentos (OPENAI, 2024). A base interna da Cerebras recebe mais de 15 mil perguntas por dia (TAI; KIM; GAO, 2026). Nessas bases, o modelo responde a partir de trechos recuperados da fonte (LEWIS et al., 2020). Mas um LLM não consulta fatos: ele prevê a continuação mais provável do texto. Por isso, às vezes produz saídas fluentes que a fonte não sustenta, as alucinações (JI et al., 2023; ALANSARI; LUQMAN, 2026). Elas não podem ser eliminadas (XU; JAIN; KANKANHALLI, 2024; BANERJEE; AGARWAL; SINGLA, 2024). Ferramentas comerciais que citam a fonte ainda alucinam em 17% a 33% das respostas (MAGESH et al., 2025).
 
 @p
-Sob a ótica da engenharia de dados, a resposta alucinada é um defeito de exatidão (WANG; STRONG, 1996), que *pipelines* maduros tratam com verificações automatizadas antes da publicação e com a retenção dos registros reprovados (SCHELTER et al., 2018). Este trabalho aplica essa disciplina à resposta do LLM por dois controles externos e auditáveis, a consistência entre amostras (FARQUHAR et al., 2024) e a validação estrutural, análogos algorítmicos do monitoramento metacognitivo, pelo qual se avalia o próprio conhecimento antes de afirmar algo (FLAVELL, 1979; ALMEIDA, 2018).
+Se a alucinação não pode ser eliminada, ela precisa ser controlada. A engenharia de dados enfrenta um problema parecido: dados de origem também chegam com defeitos. Em vez de confiar neles, *pipelines* maduros validam cada registro antes de publicá-lo e retêm o reprovado (SCHELTER et al., 2018). Este trabalho aplica essa disciplina à resposta do LLM. A resposta é tratada como um registro, e a alucinação, como um defeito de exatidão, uma das dimensões da qualidade de dados (WANG; STRONG, 1996). Entre os pilares da engenharia de dados (REIS; HOUSLEY, 2022), o foco é a qualidade de dados, aplicada num único ponto: a entrega da resposta. Quando a resposta não passa, a base se abstém, o que os próprios LLMs raramente fazem, porque seu treino e sua avaliação premiam o chute (KALAI et al., 2025). É o monitoramento metacognitivo levado à máquina: avaliar o que se sabe antes de afirmar (FLAVELL, 1979; ALMEIDA, 2018).
 
 @p
-Sob a *Design Science Research* (DSR), que constrói e avalia artefatos que resolvem problemas práticos (HEVNER et al., 2004), o artefato, a Lastrea, é uma versão pequena e fiel dessas bases, em cinco camadas e com modelo local, acrescida da medição e do controle da alucinação e avaliada em perguntas de resposta curta e verificável, sem juiz automático.
+Sob a *Design Science Research* (DSR), que constrói e avalia artefatos para problemas práticos (HEVNER et al., 2004), o artefato é a Lastrea. Ela é uma base de conhecimento construída por um *pipeline* em cinco camadas e consultada por um LLM local. Antes da entrega, regras conferem o formato do valor, a existência do trecho citado e a presença do valor nesse trecho. Testa-se também um sinal do próprio modelo: a consistência entre amostras (FARQUHAR et al., 2024). O objetivo é aumentar a precisão das respostas entregues, aceitando perder parte delas. A avaliação usa perguntas de resposta curta, conferidas contra um gabarito, sem juiz automático.
 
 @subsecao
 1.1 Pergunta, Objetivos e Hipóteses
@@ -281,6 +281,9 @@ ARMBRUST, Michael; GHODSI, Ali; XIN, Reynold; ZAHARIA, Matei. Lakehouse: a new g
 B3. **Tarifas de Tesouro Direto**. São Paulo: B3 S.A. – Brasil, Bolsa, Balcão, 2026. Disponível em: https://www.b3.com.br/pt_br/produtos-e-servicos/tarifas/tarifas-de-tesouro-direto/. Acesso em: 11 out. 2026.
 
 @ref
+BANERJEE, Sourav; AGARWAL, Ayushi; SINGLA, Saloni. LLMs will always hallucinate, and we need to live with this. **arXiv**, 2409.05746, 2024. Disponível em: https://arxiv.org/abs/2409.05746. Acesso em: 24 out. 2026.
+
+@ref
 BUNEMAN, Peter; KHANNA, Sanjeev; TAN, Wang-Chiew. Why and where: a characterization of data provenance. *In*: INTERNATIONAL CONFERENCE ON DATABASE THEORY, 8., 2001, London. **Proceedings** [...]. Berlin: Springer, 2001. p. 316-330. (Lecture Notes in Computer Science, v. 1973). DOI: 10.1007/3-540-44503-X_20.
 
 @ref
@@ -332,6 +335,9 @@ HEVNER, Alan R. *et al.* Design science in information systems research. **MIS Q
 JI, Ziwei *et al.* Survey of hallucination in natural language generation. **ACM Computing Surveys**, v. 55, n. 12, art. 248, p. 1-38, 2023. DOI: 10.1145/3571730.
 
 @ref
+KALAI, Adam Tauman *et al.* Why language models hallucinate. **arXiv**, 2509.04664, 2025. Disponível em: https://arxiv.org/abs/2509.04664. Acesso em: 24 out. 2026.
+
+@ref
 KARPUKHIN, Vladimir *et al.* Dense passage retrieval for open-domain question answering. *In*: CONFERENCE ON EMPIRICAL METHODS IN NATURAL LANGUAGE PROCESSING, 2020, [*S. l.*]. **Proceedings** [...]. [*S. l.*]: ACL, 2020. p. 6769-6781. DOI: 10.18653/v1/2020.emnlp-main.550.
 
 @ref
@@ -339,6 +345,9 @@ KUHN, Lorenz; GAL, Yarin; FARQUHAR, Sebastian. Semantic uncertainty: linguistic 
 
 @ref
 LEWIS, Patrick *et al.* Retrieval-augmented generation for knowledge-intensive NLP tasks. **Advances in Neural Information Processing Systems**, v. 33, p. 9459-9474, 2020. Disponível em: https://arxiv.org/abs/2005.11401. Acesso em: 15 out. 2026.
+
+@ref
+MAGESH, Varun *et al.* Hallucination-free? Assessing the reliability of leading AI legal research tools. **Journal of Empirical Legal Studies**, v. 22, n. 2, p. 216-242, 2025. DOI: 10.1111/jels.12413.
 
 @ref
 MANAKUL, Potsawee; LIUSIE, Adian; GALES, Mark J. F. SelfCheckGPT: zero-resource black-box hallucination detection for generative large language models. *In*: CONFERENCE ON EMPIRICAL METHODS IN NATURAL LANGUAGE PROCESSING, 2023, Singapore. **Proceedings** [...]. [*S. l.*]: ACL, 2023. p. 9004-9017. Disponível em: https://aclanthology.org/2023.emnlp-main.557/. Acesso em: 9 out. 2026.
@@ -360,6 +369,9 @@ OPENAI. **Morgan Stanley uses AI evals to shape the future of financial services
 
 @ref
 RECEITA FEDERAL (Brasil). **Perguntas e respostas**: imposto sobre a renda da pessoa física: exercício 2026, ano-calendário 2025. Brasília, DF: Receita Federal, 2026. Disponível em: https://www.gov.br/receitafederal/pt-br/centrais-de-conteudo/publicacoes/perguntas-e-respostas/dirpf. Acesso em: 11 out. 2026.
+
+@ref
+REIS, Joe; HOUSLEY, Matt. **Fundamentals of data engineering**. [*S. l.*]: O'Reilly Media, 2022.
 
 @ref
 ROBERTSON, Stephen; ZARAGOZA, Hugo. The probabilistic relevance framework: BM25 and beyond. **Foundations and Trends in Information Retrieval**, v. 3, n. 4, p. 333-389, 2009. DOI: 10.1561/1500000019.
