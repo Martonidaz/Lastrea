@@ -1,6 +1,6 @@
 # 13 — Onde estamos
 
-**Data:** 23/10/2026 (a primeira versão é de 19/10) · **Entrega da documentação:** até 17/11/2026 · **Para que
+**Data:** 24/10/2026 (a primeira versão é de 19/10) · **Entrega da documentação:** até 17/11/2026 · **Para que
 serve:** ler antes de revisar o TCC e de estudar para a defesa. Reúne, num lugar só, o que está pronto, o que falta (e
 de quem), os números que você precisa saber e o roteiro de estudo. O histórico completo e as decisões continuam no
 doc 11; as notas do texto, no doc 12; o mapa do repositório, no `README.md` da raiz.
@@ -53,34 +53,53 @@ Cada um desses números está refeito, à mão, no `estudo/EQUACOES.md`, e em Py
 
 ## 3. O que está pronto
 
-- **O texto (TCC 15), parado em revisão.** Impresso e entregue ao orientador e ao coorientador em 23/10 (commit `4a78c55`). Enquanto revisam, nada muda no texto: o que for achado entra na fila do `docs/14_FILA_DO_TEXTO.md` (com a troca do termo: "a Lastrea, base de conhecimento construída por um *pipeline* em cinco camadas") e é aplicado de uma vez, junto com as correções deles. O TCC 15 é o TCC 14 com o nome Lastrea (22/10): no resumo, no *abstract*, na introdução, na 3.2, na legenda da Figura 1 e nas considerações finais; o título não muda. São 15 páginas, a última com 92%, e 43 citações para 43 referências. A versão com glossário tem 20 páginas e 75 termos. Os arquivos estão em `tcc/`: `TCC_15.pdf`, `TCC_15.docx` e `TCC_15_com_glossario.*`; o que mudou, em `tcc/LEIA-ME.md`.
-- **O experimento.** Congelado na tag `protocolo-congelado` (15/10, 23:15), e o teste rodou uma vez, depois dela. A pasta se chama `experimento` desde 22/10 (era `codigo-base`), com os mesmos bytes; o nível 0 do `testes/verificar.py` confere cada arquivo contra a tag.
+- **O texto (TCC 15) e a revisão de objetividade.** O TCC 15 foi impresso e entregue ao orientador e ao coorientador
+  em 23/10 (commit `4a78c55`, no `main`, que não muda até a revisão deles voltar). Um professor apontou falta de
+  objetividade já no resumo, e dois professores autorizaram **até 25 páginas** (o glossário fica depois das
+  referências, fora delas). A revisão acontece no ramo **`tcc16-objetividade`**, que vai virar o TCC 16. Já feito no
+  ramo: o diagnóstico com números (resumo de 293 palavras e 12 números; média de 37 a 57 palavras por frase nas seções;
+  meta: até 25 e no máximo 5 números no resumo), a tese de trabalho e a análise de forças e fraquezas (doc 18), o
+  mercado conferido na fonte (doc 17) e as decisões abaixo. **O `conteudo.txt` ainda não mudou.**
+- **As decisões de 23 e 24/10** (doc 18, seção 8; doc 19): foco na opção A (qualidade de dados aplicada na entrega);
+  o "22%" da pergunta 736 confirmado no original e na lei que ela própria cita; o post da Cerebras lido no original
+  (seis listas, uma de grafo; reranqueador; vizinhas); o grafo do Neo4j já existe em `ferramentas/neo4j`; o segundo
+  conferente do gabarito será um LLM de outra família; o **estudo 2** aprovado; o **L1** feito; R1 e R2 depois do
+  estudo 2; dbt fora do TCC.
+- **O estudo 2, congelado** (`experimento2/`). Protocolo pré-registrado e aprovado em 24/10: ~120 perguntas novas,
+  escritas por um LLM de outra família (`llama3.1:8b`), conferidas por você no original e por um LLM de terceira
+  família (`gemma2:9b`), comparando RAG+V com RAG+V+papel numa única rodada. Os arquivos que decidem estão no
+  `congelamento.json`, conferido pelo `testes/test_estudo2.py`. O script está pronto e testado com um LLM falso.
+- **O lakehouse local (L1)** (`ferramentas/lakehouse/`): as camadas como tabelas Delta, com SQL pelo DuckDB; a Tabela 1
+  refeita em SQL e igual à oficial; 8 restrições de qualidade, todas cumpridas, entre elas o V2 escrito como
+  integridade referencial, que acha exatamente a p068; *time travel*; Parquet para o Power BI.
+- **O experimento.** Congelado na tag `protocolo-congelado` (15/10, 23:15), e o teste rodou uma vez, depois dela. A
+  pasta se chama `experimento` desde 22/10 (era `codigo-base`), com os mesmos bytes; o nível 0 do
+  `testes/verificar.py` confere cada arquivo contra a tag.
 - **As contas.** Os 7 cadernos de `estudo/` refazem os números do texto e param se algum divergir; o `estudo/EQUACOES.md` traz todas as equações e contas para fazer com lápis e papel, com exercícios e respostas.
-- **As ferramentas.** A linhagem completa (`ferramentas/linhagem/linhagem.json`), o explorador no terminal, a conferência do gabarito, o grafo para o Neo4j com 16 consultas prontas, a medição da GPU e o fluxograma.
-- **A Lastrea em uso.** Um comando sobe tudo (`python -m sistema.iniciar`): a API, o chat (Open WebUI) com login, o escopo e quatro exemplos na tela vazia e as quatro variantes no seletor (a quarta, a do papel do valor, experimental), e o painel do administrador em `/admin`, que junta o sistema agora (o que está de pé, o fluxo de cada pergunta com os números, as consultas ao vivo, os usuários) com a base e o experimento (o explorador e a linhagem). O "esqueci a senha": a senha provisória pelo painel e o `python -m sistema.acesso.senha` para o administrador. Rodou de ponta a ponta no Windows em 18/10 (antes da reorganização) e de ponta a ponta, na estrutura nova, na nuvem, com um Open WebUI 0.12.3 de verdade.
-- **Observável e governada (23/10).** Os alertas, o tempo de cada etapa, um log sem dados pessoais e `/metrics`; a política de dados num arquivo, a ficha das fontes com a vigência, 9 verificações de dados por camada, exportar e apagar os dados de uma pessoa (LGPD), a retenção e a trilha de auditoria; os 👍/👎 do chat ligados à consulta. A avaliação pelas 10 heurísticas de Nielsen e o resumo para a defesa estão no `docs/15_USABILIDADE_GOVERNANCA_OBSERVABILIDADE.md`; o detalhe técnico, no `sistema/LEIA-ME.md`, seção 7.
+- **As ferramentas.** A linhagem completa (`ferramentas/linhagem/linhagem.json`), o explorador no terminal, a conferência do gabarito, o grafo para o Neo4j com 16 consultas prontas, a medição da GPU, o fluxograma e o lakehouse.
+- **A Lastrea em uso.** Um comando sobe tudo (`python -m sistema.iniciar`): a API, o chat com login, as variantes no seletor e o painel do administrador em `/admin`. Observável e governada desde 23/10 (doc 15).
 - **O repositório.** github.com/Martonidaz/Lastrea, privado, com cada pasta explicada no seu `LEIA-ME.md`, o mapa no `README.md` e o passo a passo no `COMO_EXECUTAR.md`.
-- **Os slides da defesa.** 18 slides, com notas do apresentador e o tempo de cada um (cerca de 18 minutos; para 15, pule o 13 e o 17). Em 23/10, o 4 passou a dizer que a Lastrea é a base que o *pipeline* constrói, e o 17 descreve a demonstração nova, com o roteiro completo no `docs/16_ROTEIRO_DA_DEMONSTRACAO.md` (as respostas conferidas no modo reprodução).
+- **Os slides da defesa.** 18 slides, com notas do apresentador (cerca de 18 minutos), e o roteiro da demonstração no doc 16. Vão precisar de atualização com o estudo 2 e o L1.
 
 ## 4. O que falta, de quem e quando
 
 | O quê | Quem | Quando | Como |
 |---|---|---|---|
-| Puxar a estrutura nova na pasta oficial e rodar a Lastrea no Windows | Daniel | agora | os comandos da conversa de 22/10; depois, `COMO_EXECUTAR.md` |
-| Corrigir o push do Faculdade, se ainda não fez | Daniel | quando puder | o script `corrigir_git_1_faculdade.ps1`, que você já recebeu (o script 2 não é mais preciso: a pasta oficial já é o Lastrea) |
-| A revisão do orientador e do coorientador (o TCC 15 impresso, 23/10) | os orientadores | — | quando voltar: as correções mais a fila do `docs/14_FILA_DO_TEXTO.md`, aplicadas de uma vez |
-| Levar as perguntas ao orientador: o glossário conta nas 15 páginas? apêndices contam? a frase da Lastrea em uso entra? | Daniel | na conversa da revisão | `docs/14_FILA_DO_TEXTO.md`, "Perguntas para levar ao orientador" |
-| Ensaiar a demonstração | Daniel | antes de 09/11 | `docs/16_ROTEIRO_DA_DEMONSTRACAO.md` (5 min; a versão curta, 2 min) |
-| O teste de usabilidade com 3 a 5 colegas e o SUS (opcional; dá um número para a banca) | Daniel | antes da defesa, se der | `docs/15_...`, seção 3 (o roteiro, as 10 frases e a conta) |
-| Exportar o PDF pelo Word e conferir as 15 páginas | Daniel | antes de cada envio | `tcc/LEIA-ME.md`, seção 3 |
-| A apresentação (19 e 24): a parte oral pesa cerca de metade da nota | 1ª versão pronta (19/10); Daniel revisa e ensaia | antes da revisão com o orientador (09/11) | os slides "Defesa da Lastrea", com as notas do apresentador; o painel para a demonstração |
-| Medir a GPU e carregar o grafo no Neo4j (16, opcional) | Claude Code no seu PC | se sobrar tempo | `CLAUDE.md`, itens 2 e 3 |
-| O login do Google e da Microsoft no chat (21, opcional) | Daniel com o Claude Code | opcional | `sistema/chat/LEIA-ME.md` |
-| O grafo e o login externo no painel (22) e as ideias novas medidas num conjunto novo de ~314 perguntas (23) | depois da defesa | — | `sistema/LEIA-ME.md`, seção 6; doc 11, "Andamento de 17/10 (noite)" |
+| Puxar o repositório na pasta oficial e passar para o ramo | Daniel | agora | `git pull`, `git switch tcc16-objetividade`, `python -m pip install -r requirements.txt`, `python testes\verificar.py` |
+| Criar a tag do estudo 2 (o proxy da nuvem não envia tags) | Daniel | antes de gerar | `git tag estudo2-congelado 9b9e2d5` e `git push origin estudo2-congelado` |
+| Estudo 2: baixar os modelos, gerar, filtrar paráfrases, 2º conferente | Daniel ou Claude Code, no Windows | 25 a 28/10 | `experimento2/PROTOCOLO.md`, seção 5; `COMO_EXECUTAR.md`, seção 9 |
+| Estudo 2: conferir as candidatas no original (~5 a 6 h) | Daniel | até 01/11 | `python experimento2\estudo2.py conferir` |
+| Estudo 2: selar, rodar uma vez (~1 a 2 h de CPU), avaliar, escrever a 4.4 | Claude Code + chat do Claude | 02 a 05/11 | protocolo, passos 5 a 8 |
+| Revisão de objetividade do texto: medir, propor frase a frase, você aprovar, aplicar | chat do Claude + Daniel | 25/10 a 05/11 | doc 18 e doc 14 (a fila) |
+| A tese nas suas palavras (até 3 frases) | Daniel | antes de fechar o resumo | doc 18, seção 8.1 |
+| R1 (recaptura diária das fontes) e R2 (a Selic numa tabela Delta, sem LLM) | Claude + Claude Code | depois do estudo 2 | doc 18, seção 8.7 |
+| Avisar o orientador do estudo 2 e das 25 páginas | Daniel | esta semana | — |
+| A revisão do orientador e do coorientador (o TCC 15 impresso) | os orientadores | — | quando voltar, aplicada sobre o TCC 16 |
+| Atualizar os slides e ensaiar a demonstração | Daniel | antes de 09/11 | doc 16 |
+| Exportar o PDF pelo Word e conferir as 25 páginas | Daniel | antes de cada envio | `tcc/LEIA-ME.md`, seção 3 |
 | A entrega da documentação | Daniel | até 17/11 | — |
-
-O que **não** dá para fazer daqui: o que precisa do seu Windows (a GPU, o Neo4j Desktop, o Ollama ao vivo), das suas
-contas (OAuth) ou do orientador.
+| Depois da entrega: L2 (Databricks Free Edition), dbt × Lakeflow, R3 (CVM e DOU), GPU e OAuth | — | depois de 17/11 | docs 19 e 18 |
+| O ensino (Cypher, revisão socrática, projeto de estudo em Python) | chat do Claude | **por último**, com o TCC fechado e validado | pedido do Daniel em 23/10 |
 
 ## 5. Como revisar o texto
 
@@ -96,7 +115,7 @@ que conferir:
 6. **Referências.** Os nomes e anos batem com as citações (o `conferir_citacoes.py` já confere que nenhuma sobra).
 
 **Como mandar as correções:** escreva "seção, frase atual → frase nova" (ou anote no PDF e mande). Eu aplico no
-`tcc/fonte/conteudo.txt`, regenero e confiro as 15 páginas; o .docx nunca é editado à mão.
+`tcc/fonte/conteudo.txt`, no ramo `tcc16-objetividade`, regenero e confiro as 25 páginas; o .docx nunca é editado à mão.
 
 ## 6. Roteiro de estudo para a defesa
 
@@ -132,3 +151,7 @@ Na ordem, do geral para o detalhe:
 | A Lastrea é um *pipeline*? | pela DSR, o *pipeline* em cinco camadas é o método; a Lastrea é a instanciação dele, a base de conhecimento que ele constrói e serve (doc 14, item 3) |
 | E os dados pessoais de quem pergunta? A base está atualizada? Como saber se o sistema está bem? | `docs/15_...`, seção 2: a retenção, exportar e apagar (LGPD), a vigência de cada fonte, as 9 verificações, os alertas e os limites de cada um |
 | A interface foi avaliada? | `docs/15_...`, seção 1: as 10 heurísticas de Nielsen, com severidade; o limite de um avaliador só (~31% dos problemas, Nielsen e Landauer, 1993) e o teste com usuários proposto |
+| Por que não pôr a base inteira no *prompt*? (~74 mil caracteres, abaixo dos 200 mil *tokens* da recomendação da Anthropic) | doc 17, seção 5: o contexto de 4.096 *tokens* na CPU; a leitura já é 57% dos 143 s |
+| O LLM, num escopo tão limitado, não é um *chatbot* comum? | doc 18, seção 8.2: ele é uma etapa de extração do *pipeline*, e por isso a saída passa por controles |
+| As fontes são estáticas? | doc 18, seções 8.3 e 8.7: retrato fixo no experimento por exigência de medição; na operação, a recaptura versionada (R1) |
+| Por que não PostgreSQL? E o Databricks? | doc 19: o lakehouse separa formato aberto e motor; o Postgres serve à parte transacional |

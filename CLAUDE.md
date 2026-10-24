@@ -24,7 +24,8 @@ alucinação medidos contra um gabarito.
   nela, e não rode o experimento de novo (`base.py responder`, `avaliar.py avaliar`). O nível 0 do
   `testes\verificar.py` confere o SHA-256 de cada arquivo contra o `testes\congelamento.json`.
 - Os números do texto vêm de `experimento\dados\laboratorio\resultados_teste.json` (o teste) e do doc 12 (o piloto).
-- O texto tem **no máximo 15 páginas**, do título às referências. Edite só o `tcc\fonte\conteudo.txt` (a marcação
+- O texto tem **no máximo 25 páginas**, do título às referências (autorizado por dois professores em 23/10/2026; antes
+  eram 15). O glossário vem depois das referências e não conta. Edite só o `tcc\fonte\conteudo.txt` (a marcação
   está na 1ª linha; os sinais matemáticos têm espaço não separável em volta) e regenere (`tcc\LEIA-ME.md`). Nunca
   edite o `.docx` nem o `.pdf` à mão.
 - O sistema não pode decidir diferente do experimento: o `testes\test_sistema.py` confere, nas 106 perguntas.
@@ -59,6 +60,8 @@ cd tcc\fonte; python build.py; python medir.py; python conferir_citacoes.py; cd 
 | `tcc\fonte\` | só o `conteudo.txt` (e as figuras e equações, com os scripts de lá) |
 | `docs\` | o chat do Claude cuida; o Claude Code só acrescenta o "Andamento" no doc 11 |
 | `historico\` | não: é o registro do que veio antes |
+| `experimento2\` | o estudo 2 (protocolo aprovado em 24/10): o `congelamento.json` e o `PROTOCOLO.md` não mudam; a seção 9 do protocolo registra desvios |
+| `ferramentas\lakehouse\` | sim: o L1 (tabelas Delta + DuckDB); só lê o experimento |
 
 ## Quem faz o quê
 
@@ -81,6 +84,15 @@ do Neo4j Desktop ou do Git local:
    `git pull` e termine com `git push`: o chat do Claude também faz commits. Nunca mova nem reescreva a tag
    `protocolo-congelado`, que fica só no repositório Faculdade do disco: o GitHub recusa o histórico dela (.zip de
    outra disciplina acima de 100 MB), então nunca rode `git push --tags` no Faculdade.
+6. **O estudo 2** (`experimento2\PROTOCOLO.md`, seção 5): no Windows (não no WSL), `ollama pull llama3.1:8b` e
+   `gemma2:9b`, depois `python experimento2\estudo2.py gerar --modelo llama3.1:8b`, `parafrases`, `segundo --modelo
+   gemma2:9b --estudo1`; o Daniel roda o `conferir`. Criar a tag `estudo2-congelado` no commit `9b9e2d5` (o proxy
+   da nuvem não envia tags): `git tag estudo2-congelado 9b9e2d5` e `git push origin estudo2-congelado`.
+7. **Depois do estudo 2:** R1 (recaptura diária das quatro fontes, com SHA-256 e quarentena) e R2 (a Selic do SGS
+   numa tabela Delta, consultada sem LLM), no `docs\18_PROBLEMA_FORCAS_E_FRAQUEZAS.md`, seção 8.7.
+
+**O ramo de trabalho** é o `tcc16-objetividade`: a revisão do texto, o estudo 2 e o L1. O `main` continua igual ao
+TCC 15 impresso até a revisão dos orientadores voltar.
 
 O texto do TCC, a estatística, as análises e os documentos (`docs\`) ficam com o chat do Claude. Ao terminar uma
 tarefa, registre no doc 11 uma entrada "Andamento de \<data\> (Claude Code)", com o que mudou e os resultados, para o
