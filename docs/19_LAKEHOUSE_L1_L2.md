@@ -90,3 +90,34 @@ doc 18.
 - Conector DuckDB para Power BI: https://github.com/motherduckdb/duckdb-power-query-connector
 - Connect Power BI Desktop to Databricks: https://docs.databricks.com/aws/en/partners/bi/power-bi/desktop
 - Lakebase: https://docs.databricks.com/aws/en/oltp/about
+
+---
+
+## 7. Decisão de 24/10 e o L1 pronto
+
+**L1 primeiro** (Daniel, 24/10). Pronto no mesmo dia, em `ferramentas/lakehouse/` (o LEIA-ME de lá): 10 tabelas
+Delta, a Tabela 1 do TCC recalculada em SQL (`gold_metricas`, igual ao `resultados_teste.json`), 8 restrições de
+qualidade em SQL, todas vazias, entre elas o **V2 escrito como integridade referencial**, que acha exatamente a p068,
+a única pergunta reprovada em V2 no experimento; *time travel* (a versão anterior continua legível) e Parquet para o
+Power BI. Teste: `testes/test_lakehouse.py`, no nível 4 do `verificar.py`.
+
+## 8. E o dbt?
+
+**O que é.** O dbt cuida do "T" do ELT: cada transformação é um `SELECT` num arquivo (um "modelo"), e o `ref()`
+entre eles monta o grafo de dependências. Por cima disso, ele dá testes declarados em YAML (`unique`, `not_null`,
+`relationships`, `accepted_values` e testes próprios em SQL), documentação e linhagem geradas sozinhas e
+*snapshots*, que guardam o histórico de cada linha com início e fim de validade (SCD tipo 2). Roda sobre o DuckDB
+(adaptador `dbt-duckdb`, da comunidade) e sobre o Databricks (adaptador oficial `dbt-databricks`).
+
+| A favor | Contra |
+|---|---|
+| as 8 restrições do L1 viram testes declarados, o padrão de mercado para "contrato de dados" | o *pipeline* da Lastrea é Python até a Silver (ler PDF e HTML, dividir unidades), e o experimento está congelado: o dbt só cobriria a Gold analítica e os testes, o que o `lakehouse.py` já faz em ~40 linhas de SQL |
+| *snapshot* resolve a recaptura versionada (SCD2) de forma declarativa | mais uma ferramenta, com estrutura própria (`dbt_project.yml`, `profiles.yml`, Jinja) e curva de aprendizado, para não mudar nenhum resultado do TCC |
+| documentação e linhagem automáticas (o grafo de modelos) | a Lastrea já tem linhagem (`linhagem.json`, o painel e o Neo4j): seria a terceira forma |
+| leva para o Databricks pelo `dbt-databricks` | no Databricks, o *pipeline* declarativo (Lakeflow, ex-DLT) já faz testes como *expectations*, com quarentena, e processamento incremental: na plataforma alvo da corretora, dbt e Lakeflow disputam o mesmo papel, e escolhe-se um |
+| aparece em muitas vagas de engenharia de dados | gravar tabelas Delta pelo `dbt-duckdb` é limitado (a conferir antes de adotar): poderia quebrar o caminho L1 → L2 sem conversão |
+
+**Recomendação.** Fora do TCC antes de 17/11: não acrescenta resultado e duplica o que o L1 já faz. Depois da
+entrega, vale como estudo comparativo no Databricks Free Edition: as mesmas restrições escritas como testes do dbt e
+como *expectations* do Lakeflow, para decidir qual serve à corretora (o perfil diz que você não usa dbt hoje e que a
+migração é para Databricks).
