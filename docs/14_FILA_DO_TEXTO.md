@@ -52,6 +52,8 @@ foi feito em 19/10 com a WANG et al.
 
 ## Os itens da revisão de objetividade (23 e 24/10; docs 17 e 18)
 
+**Aplicados no TCC 16 (lotes 2 e 3, 24/10):** 2, 5, 9 no objetivo geral, 11, 13, 14, 15, 16 na 2.4 e 21.
+
 **Aplicados no TCC 16 (lote 1, 24/10):** 1 (o IC saiu do Resumo), 3a e 3b, 8 (Resumo e *Abstract*), 9 na Introdução, 16 e 18 na Introdução (Reis e Housley; Magesh et al.). Decisões do lote: "precisão" na narrativa e "risco" (1 − precisão) só na hipótese e no teste; onde os dois aparecem juntos, três casas decimais.
 
 Destino decidido pelo Daniel em 24/10: as pendências são sanadas antes da entrega quando possível. Por isso o item 6
