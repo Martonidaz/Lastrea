@@ -39,6 +39,7 @@ def test_ponta_a_ponta_com_modelo_falso():
     setattr(e2, "ARQ", {n: pasta / f"{n}.jsonl" for n in e2.ARQ})
     setattr(e2, "AQUI", pasta)
     setattr(e2, "digest", lambda m: "falso")
+    setattr(e2, "versao_ollama", lambda: "falso")
 
     def falso(modelo, prompt, esquema, temperatura, semente):
         if "resposta" in esquema["required"]:                       # 2º conferente
