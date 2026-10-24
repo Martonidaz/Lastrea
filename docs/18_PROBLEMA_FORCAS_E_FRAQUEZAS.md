@@ -196,3 +196,36 @@ TCC; muda a demonstração, a resposta à banca e a sua carreira.
 | 05 a 09/11 | L1 (Delta + DuckDB) e o Power BI, se sobrar tempo | Claude + Daniel | — |
 | 09/11 | revisão com o orientador | Daniel | — |
 | até 17/11 | entrega | Daniel | PDF exportado pelo Word, 25 páginas |
+
+### 8.7 "E se, em vez de HTML e PDF, usássemos uma API atualizada todo dia?" (24/10)
+
+**O que existe hoje, conferido em 24/10:** as APIs públicas atualizadas todo dia trazem **números**, não regras:
+
+| API | O que traz | Atualização | Licença |
+|---|---|---|---|
+| Banco Central, SGS (`api.bcb.gov.br/dados/serie/bcdata.sgs.{código}/dados?formato=json`) | séries como a Selic (1178), em JSON; no máximo 10 anos por consulta, e o "últimos N" vai até 20 valores | conforme a série | ODbL |
+| CVM, Informe Diário de Fundos (`dados.cvm.gov.br/dados/FI/DOC/INF_DIARIO/DADOS/inf_diario_fi_AAAAMM.zip`) | cota, patrimônio, captação e resgate de cada fundo, em CSV | todo dia, de segunda a sábado, às 8h, com os dados até a véspera | ODbL |
+| Imprensa Nacional, INLABS | o Diário Oficial da União inteiro, em XML e PDF | por edição | — |
+
+**Por que não troca as fontes da Lastrea.** As regras de IR, do FGC e do Tesouro Direto mudam raramente, por ato
+normativo, e a fonte oficial delas **é o documento**: nenhuma API publica "a alíquota de IR para 181 a 360 dias" como
+dado estruturado. Trocar as fontes também muda o experimento, que está congelado.
+
+**O que a API muda, se entrar ao lado das regras:**
+1. **Número do dia não é caso de RAG.** "Qual a Selic hoje?" se responde com uma consulta determinística a uma
+   tabela (SQL na tabela Delta), citando a linha (fonte e data de referência), sem o LLM ler número em texto. É a
+   tese aplicada: onde dá para não depender do modelo, não se depende.
+2. **O gabarito ganha data.** A resposta certa passa a ser "certa em D"; o *time travel* do Delta (L1) é o que deixa
+   reavaliar uma resposta antiga com o dado daquele dia.
+3. **O ganho real para as regras é detectar mudança:** recapturar todo dia os quatro documentos, comparar o SHA-256,
+   gravar a nova versão na Bronze, refazer Silver e Gold e pôr em quarentena as unidades que mudaram até nova
+   conferência (seção 8.3). Depois, vigiar o DOU (INLABS) atrás de atos sobre IR, FGC e Tesouro Direto, como alerta.
+
+| Opção | O que é | Custo | Onde entra |
+|---|---|---|---|
+| **R1. Recaptura diária dos 4 documentos** | download diário + SHA-256 + nova versão Delta + quarentena das unidades alteradas + alerta de frescor; agendado no Agendador de Tarefas do Windows (o equivalente local de um *job* do Databricks) | ~1 dia | sistema e defesa; uma oração no texto (responde "as fontes são estáticas") |
+| **R2. Uma fonte estruturada (Selic, SGS)** | ingestão incremental diária em tabela Delta, consulta determinística, sem LLM | ~1 dia | demonstração; trabalhos futuros no texto |
+| **R3. Informe diário da CVM e vigilância do DOU** | volume maior (CSV mensal em ZIP) e um roteador entre pergunta de regra e pergunta de número | vários dias | depois da entrega |
+
+O contêiner na nuvem não alcança esses endereços, e o Databricks Free Edition restringe a internet de saída: a
+captura roda no notebook. Prioridade até 17/11: estudo 2, revisão do texto e, se sobrar tempo, R1.
