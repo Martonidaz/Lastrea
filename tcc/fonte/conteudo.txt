@@ -211,7 +211,7 @@ Para H~1~, a diferença Δ = *P*(RAG+C+V) − *P*(RAG) no teste, igual à re
 4.1 Piloto
 
 @p
-O piloto executou as 140 chamadas previstas, sete por pergunta (a resposta gulosa, as cinco amostras e a resposta sem a base), em 45 minutos, sem falhas técnicas (Tabela 1). Sem a base (LLM), o modelo absteve-se em 14 das 20 perguntas, só uma corretamente, e errou as 6 que respondeu; com a base (RAG), as abstenções indevidas caíram de 13 para 3, e a precisão subiu 0,56 (IC 95%: 0,31 a 0,80; *p* < 0,001). Os controles, porém, não reduziram o risco: 0,50 no artefato (RAG+C+V), contra 0,44 em RAG (Δ = −0,06; IC 95%: −0,28 a 0,13), e, entre as 11 respostas validadas, 5 erradas, a consistência ordenou pior que o acaso: o ganho *G*, que vale 0 no acaso e 1 na ordenação ideal, foi de −0,28 (IC 95%: −0,71 a 0,00; Figura 2a).
+O piloto mostrou que a base aumenta a precisão, mas que os controles ainda não reduziam o risco. Ele executou as 140 chamadas previstas, sete por pergunta: a resposta gulosa, as cinco amostras e a resposta sem a base. Levou 45 minutos, sem falhas técnicas (Tabela 1). Sem a base (LLM), o modelo absteve-se em 14 das 20 perguntas, só uma corretamente, e errou as 6 que respondeu. Com a base (RAG), as abstenções indevidas caíram de 13 para 3, e a precisão subiu 0,56 (IC 95%: 0,31 a 0,80; *p* < 0,001). Os controles, porém, não reduziram o risco: 0,50 no artefato (RAG+C+V), contra 0,44 em RAG (Δ = −0,06; IC 95%: −0,28 a 0,13). Entre as 11 respostas validadas, 5 erradas, a consistência ordenou pior que o acaso. O ganho *G*, que vale 0 no acaso e 1 na ordenação ideal, foi de −0,28 (IC 95%: −0,71 a 0,00; Figura 2a).
 
 @tabela
 tabela | 1 | Resultado das perguntas por configuração no piloto e no teste. | 2050,760c,900c,950c,1050c,1680c,1680c | Elaborada pelo autor (2026). | cab=2
@@ -234,41 +234,77 @@ RAG+C+V (artefato) | 25 | 15 | 14 | 20 | 0,38 (0,23–0,53) | 0,46 (0,33–0,60)
 Abstenção: a base responde que não encontrou (o modelo não respondeu ou os controles barraram a resposta), o que é correto no estrato C e indevido no A. Risco = erradas ÷ entregues; revocação = certas ÷ perguntas do A. No piloto, τ antecede a calibração; IC de 95% por *bootstrap* de perguntas (*B* = 10.000).
 
 @p
-Dos 7 erros entregues por RAG, 6 tiveram consistência máxima, *s* = 1,0: as cinco amostras repetiram o valor errado da resposta gulosa, que estava no contexto recuperado. Com o trecho “das 5h às 9h30”, a pergunta “a partir de que horas” recebeu “9h30”; ao imposto sobre juros sobre capital próprio, ausente da base, coube 17,5%, da tabela do Tesouro Direto. Entre as validadas, as únicas com *s* < 1, em que alguma amostra divergiu da gulosa, estavam certas: ordenar pela consistência, da maior para a menor, pôs erradas à frente de certas, daí *G* < 0. É o limite apontado por Farquhar et al. (2024): a entropia semântica detecta a confabulação, que varia entre amostras, e não o erro sistemático, induzido pelo contexto (SHI et al., 2023).
+No piloto, os erros de RAG não variaram entre amostras. Dos 7 erros entregues, 6 tiveram consistência máxima, *s* = 1,0: as cinco amostras repetiram o valor errado da resposta gulosa, que estava no contexto recuperado. Com o trecho “das 5h às 9h30”, a pergunta “a partir de que horas” recebeu “9h30”. Ao imposto sobre juros sobre capital próprio, ausente da base, coube 17,5%, da tabela do Tesouro Direto. Entre as validadas, as únicas com *s* < 1, em que alguma amostra divergiu da gulosa, estavam certas. Ordenar pela consistência, da maior para a menor, pôs erradas à frente de certas, daí *G* < 0. É o limite apontado por Farquhar et al. (2024): a entropia semântica detecta a confabulação, que varia entre amostras, e não o erro sistemático, induzido pelo contexto (SHI et al., 2023).
 
 @figura
 2 | Risco e cobertura da consistência nas respostas validadas: (a) piloto; (b) teste. | fig2.png | 13.5 | Elaborada pelo autor (2026). | Dois gráficos de risco contra cobertura. Em (a), as 11 respostas validadas do piloto, 5 erradas: a curva da consistência fica em 56% de risco até 82% de cobertura e desce a 45% na cobertura total, sempre acima da linha tracejada do acaso, em 45%, com G igual a menos 0,28; o ponto de tau igual a 0,6 tem cobertura de 91% e risco de 50%. Em (b), as 41 respostas validadas do teste, 16 erradas: a curva fica em torno de 38%, quase sobre a linha do acaso, em 39%, com G igual a 0,05; o ponto de tau igual a 0,4 tem cobertura de 98% e risco de 38%. Em ambos, a curva pontilhada do ordenador ideal fica em zero até a fração de respostas certas.
 
 @p
-A validação teve efeito oposto nos estratos: no C, barrou 2 das 4 respostas inventadas; no A, nenhuma das 3 erradas e 3 certas, 2 com citação do trecho vizinho e 1 sem “R$”, e o risco nesse estrato subiu de 0,25 em RAG para 0,33 em RAG+V e 0,38 em RAG+C+V.
+A validação teve efeito oposto nos dois estratos. No C, barrou 2 das 4 respostas inventadas. No A, não barrou nenhuma das 3 erradas e barrou 3 certas: 2 citavam o trecho vizinho, e 1 vinha sem “R$”. Por isso, o risco nesse estrato subiu de 0,25 em RAG para 0,33 em RAG+V e 0,38 em RAG+C+V.
 
 @subsecao
 4.2 Avaliação Confirmatória
 
 @p
-Na validação, a F1 do artefato empatou em 0,45 nos limiares 0,2 e 0,4, e a regra fixou τ = 0,4 (ao menos duas das cinco amostras iguais à gulosa). A escolha resiste ao critério: minimizando o custo esperado, com a errada valendo de 1 a 10 abstenções, o limiar seria o mesmo, pois na validação nenhum limiar barrou erradas. A rodada completa, com as 86 perguntas restantes (12 da validação e as 74 do teste) e as mesmas sete chamadas por pergunta, somou 602 chamadas em 3,4 h, sem falhas técnicas. No teste, a base sem controle (RAG) entregou 53 respostas, 24 erradas (risco de 0,453); o artefato (RAG+C+V) entregou 40, 15 erradas (0,375), uma redução de 0,078 (IC 95%: 0,002 a 0,165; *p* unilateral = 0,023), o que permite rejeitar H~0~, ao custo de 7,4 pontos de revocação (IC 95%: 1,8 a 15,4); a estimativa pontual supera a diferença mínima de interesse, mas o limite inferior unilateral, de 0,01, não. Os controles barraram 9 respostas erradas e 4 certas, e o efeito veio da validação, que reduziu o risco em 0,067 sobre RAG+C (*p* = 0,038), contra 0,015 da consistência sobre RAG+V (*p* = 0,38). Diferentemente do piloto, a validação ajudou nos dois estratos: as respostas a perguntas sem resposta na base caíram de 9 para 6 das 20, e o risco no estrato A, de 0,34 para 0,26. Entre as 41 respostas validadas, 16 erradas, a consistência teve ganho *G* = 0,05 (IC 95%: −0,23 a 0,34; permutação: *p* = 0,32), o que não permite rejeitar H~0~′, com a curva quase sobre a linha do acaso (Figura 2b). A base elevou a precisão em 0,44 sobre o modelo sozinho (LLM; IC 95%: 0,27 a 0,60), que errou 25 das 28 que deu e se absteve nas outras 46, 13 corretamente.
+O limiar foi fixado na validação. A F1 do artefato empatou em 0,45 nos limiares 0,2 e 0,4, e a regra escolheu τ = 0,4: ao menos duas das cinco amostras iguais à gulosa. A escolha resiste ao critério. Minimizando o custo esperado, com a resposta errada valendo de 1 a 10 abstenções, o limiar seria o mesmo, porque na validação nenhum limiar barrou respostas erradas. A rodada completa, com as 86 perguntas restantes (12 da validação e as 74 do teste) e as mesmas sete chamadas por pergunta, somou 602 chamadas em 3,4 h, sem falhas técnicas.
+
+@p
+No teste, os controles aumentaram a precisão e reduziram o risco, o que permite rejeitar H~0~. A base sem controle (RAG) entregou 53 respostas, 24 erradas: precisão de 0,547 e risco de 0,453. O artefato (RAG+C+V) entregou 40, 15 erradas: precisão de 0,625 e risco de 0,375. A diferença é de 0,078 (IC 95%: 0,002 a 0,165; *p* unilateral = 0,023), ao custo de 7,4 pontos de revocação (IC 95%: 1,8 a 15,4). A estimativa pontual supera a diferença mínima de interesse, de cinco pontos, mas o limite inferior unilateral, de 0,01, não. Os controles barraram 9 respostas erradas e 4 certas.
+
+@p
+Na comparação exploratória, quase todo o efeito veio da validação. Ela reduziu o risco em 0,067 sobre RAG+C (*p* = 0,038); a consistência, em 0,015 sobre RAG+V (*p* = 0,38). Diferentemente do piloto, a validação ajudou nos dois estratos. As respostas dadas a perguntas sem resposta na base caíram de 9 para 6 das 20, e o risco no estrato A caiu de 0,34 para 0,26.
+
+@p
+A consistência não discriminou acertos de erros, o que não permite rejeitar H~0~′. Entre as 41 respostas validadas, 16 erradas, o ganho foi *G* = 0,05 (IC 95%: −0,23 a 0,34; permutação: *p* = 0,32), com a curva quase sobre a linha do acaso (Figura 2b). Por fim, a base elevou a precisão em 0,44 sobre o modelo sozinho (LLM; IC 95%: 0,27 a 0,60). Sozinho, o modelo errou 25 das 28 respostas que deu e se absteve nas outras 46, 13 delas corretamente.
 
 @subsecao
 4.3 Discussão
 
 @p
-Se a resposta errada com citação custa mais que a abstenção, a troca foi favorável: para cada resposta certa perdida, os controles barraram 2,25 erradas. O achado central do piloto, que o teste confirma, é que, com contexto recuperado, os erros de um modelo pequeno deixam de ser confabulações e tornam-se sistemáticos: 15 dos 24 erros de RAG repetiram-se em todas as amostras, e, entre as validadas, *s* = 1 ocorreu em 72% das certas e em 69% das erradas. Como a evidência esteve nos cinco primeiros trechos em 98% das perguntas (*recall*@5), o elo fraco é a leitura do modelo, e a tipologia dos 24 erros o confirma: em todas as perguntas respondíveis erradas, a evidência estava no contexto; 14 erros traziam um valor do trecho citado que responde a outra pergunta (8 com resposta na base e 6 sem) e passaram pela validação; 2 inverteram sim e não; e os 8 restantes foram barrados (V3: 4; V1: 3; V2: 1). Contra esse erro dominante, a consistência é cega por construção, e a validação só o barra se o valor não estiver no trecho citado; barrá-lo exige conferir o papel do valor na frase da fonte. Regras não bastam em geral: decidir se um enunciado de primeira ordem decorre de premissas é indecidível (CHURCH, 1936; TURING, 1937), e a alucinação de um LLM não pode ser eliminada (XU; JAIN; KANKANHALLI, 2024); daí as respostas curtas, de conferência decidível.
+Os resultados sustentam tratar a resposta do LLM como dado sujeito a controle de qualidade. Na comparação exploratória, a validação, que confere a resposta contra os dados citados, respondeu por quase toda a redução do risco. A consistência, sinal do próprio modelo, não discriminou acertos de erros. A troca foi favorável: para cada resposta certa perdida, os controles barraram 2,25 erradas. Ela compensa sempre que uma resposta errada custar mais que 4/9 de uma abstenção indevida, o que, numa corretora, é o caso. Por isso a F1, que pesa os dois erros igualmente, não melhorou (Δ = −0,010) e não é o critério adequado aqui.
 
 @p
-A construção da base expôs defeitos de qualidade de dados que independem do modelo: o regulamento do FGC conserva o texto revogado, que o tratamento ingênuo serviria como vigente; a Receita se contradiz sobre a alíquota do IR das aplicações resgatadas entre 181 e 360 dias depois de feitas: 20% na pergunta 734 e 22% na 736, contradição invisível a controles que medem fidelidade à fonte, e não verdade; e há respostas em dois saltos, como o prazo da garantia ordinária do FGC, que está no artigo ao qual o da garantia apenas remete.
+Com contexto recuperado, os erros de um modelo pequeno deixam de ser confabulações e tornam-se sistemáticos. É o achado central do piloto, que o teste confirma. Dos 24 erros de RAG, 15 repetiram-se em todas as amostras. Entre as validadas, *s* = 1 ocorreu em 72% das certas e em 69% das erradas. Contra esse erro, a consistência é cega por construção.
 
 @p
-Para a organização, a saída de qualquer LLM deve ser tratada como dado não confiável, registrada e verificada como as demais fontes, e a abstenção, como resultado legítimo. Os resultados valem para um modelo de 3 bilhões de parâmetros em quatro *bits*, na CPU, perguntas de resposta curta, fontes datadas e gabarito de um só conferente, e pedem replicação.
+O elo fraco é a leitura do modelo, e não a busca. A evidência esteve nos cinco primeiros trechos em 98% das perguntas (*recall*@5). Em todas as perguntas respondíveis erradas, a evidência estava no contexto. A tipologia dos 24 erros confirma. Em 14, a resposta trazia um valor do trecho citado que responde a outra pergunta, 8 com resposta na base e 6 sem, e passou pela validação. Em 2, sim e não foram invertidos. Os 8 restantes foram barrados (V3: 4; V1: 3; V2: 1). O erro dominante, 58% do total, é o que Magesh et al. (2025) chamam de resposta mal fundamentada (*misgrounded*): ela cita uma fonte real que não sustenta o que afirma. A validação só o barra se o valor não estiver no trecho citado. Barrá-lo exige conferir o papel do valor na frase da fonte.
+
+@p
+Regras não bastam em geral. Decidir se um enunciado de primeira ordem decorre de premissas é indecidível (CHURCH, 1936; TURING, 1937), e a alucinação de um LLM não pode ser eliminada (XU; JAIN; KANKANHALLI, 2024). Daí as respostas curtas, cuja conferência é decidível.
+
+@p
+A construção da base expôs defeitos do sistema de origem, que independem do modelo. O regulamento do FGC conserva o texto revogado, que um tratamento ingênuo serviria como vigente. A Receita traz alíquotas diferentes para a mesma faixa de prazo, de 181 a 360 dias: 20% para aplicações financeiras, na pergunta 734, e 22% para fundos de longo prazo, na 736. As duas respostas indicam o mesmo artigo de lei como base, o que mostra que uma delas está errada. Esse defeito é invisível a controles que medem a fidelidade à fonte, e não a verdade. Há ainda respostas em dois saltos, como o prazo da garantia ordinária do FGC, que está no artigo ao qual o da garantia apenas remete.
+
+@p
+A Lastrea reproduz, em escala de notebook, o desenho das bases de conhecimento de mercado e acrescenta a medição que elas não publicam (Quadro 1).
+
+@tabela
+quadro | 1 | Bases de conhecimento de mercado e a Lastrea. | 2250,1800,1550,1850,1620 | Elaborado pelo autor (2026), a partir das fontes citadas.
+Sistema | Fontes e transformação | Busca | Controle da resposta | Qualidade publicada
+Cerebras (TAI; KIM; GAO, 2026) | conector por fonte; LLM destila as conversas | seis listas, RRF com *k* = 60, reranqueador | síntese com citações | nenhuma taxa
+Morgan Stanley (OPENAI, 2024) | 100 mil documentos | — | avaliação por especialistas | nenhuma taxa
+DoorDash (JIA et al., 2024) | artigos e casos antigos | casos semelhantes | barreira com LLM avaliador | −90% de alucinações, relativo
+Uber (CHAKRABORTY; SETTLES; RAGHAVENDRA, 2025) | tabelas em *markdown* por LLM | BM25 e vetorial | juiz LLM sobre gabarito | −60% de conselhos errados, relativo
+Lastrea | manifesto por fonte; “rótulo: valor”, sem LLM | BM25 e bge-m3, RRF com *k* = 60 | V1 a V3 e consistência; abstenção | risco contra gabarito, com IC
+
+@p
+Quatro diferenças se destacam. Só a Lastrea mede a taxa de erro contra um gabarito; as demais, quando publicam algo, publicam reduções relativas. O controle das outras é feito por outro modelo; o da Lastrea, por restrições sobre os dados citados. A Lastrea não tem reranqueador, que melhoraria a busca, já correta em 98% das perguntas. E troca o decaimento por idade, útil em conversas, pela vigência explícita, mais adequada a normas: uma regra antiga e vigente não pode perder posição só por ser antiga.
+
+@p
+Para a organização, a saída de qualquer LLM deve ser tratada como dado não confiável, registrada e verificada como as demais fontes. A abstenção é um resultado legítimo. Na operação, a configuração eficiente é RAG+V: o risco é próximo ao do artefato, 0,390 contra 0,375, e cada pergunta leva 86 s, contra 134 s. Os resultados valem para um modelo de 3 bilhões de parâmetros em quatro *bits*, na CPU, para perguntas de resposta curta, fontes datadas e um gabarito de um só conferente, e pedem replicação.
 
 # ======================================================================
 @secao
 5 CONSIDERAÇÕES FINAIS
 
 @p
-Este trabalho investigou em que medida controles por consistência e por validação estrutural mitigam alucinações em uma base de conhecimento das regras de negócio de uma corretora, consultada por um LLM local. A base elevou a precisão do modelo de 0,11 para 0,55; os controles levaram o risco de 0,45 para 0,38, ao custo de 7 pontos de revocação, e a consistência não discriminou respostas corretas de erradas (*G* = 0,05). Responde-se, assim, à pergunta de pesquisa: os controles reduzem o risco de forma estatisticamente significativa, mas modesta, quase toda pela validação estrutural e a um custo de revocação da mesma ordem, e a consistência entre amostras pouco acrescenta quando os erros são induzidos pelo contexto.
+Este trabalho investigou em que medida controles de qualidade aplicados à resposta antes da entrega mitigam alucinações numa base de conhecimento das regras de negócio de uma corretora, consultada por um LLM local. A base elevou a precisão do modelo de 0,11 para 0,55. Os controles a elevaram para 0,63, ao custo de 7 pontos de revocação. O ganho é estatisticamente significativo, mas modesto, e veio quase todo da validação estrutural, um controle determinístico sobre os dados citados. A consistência entre amostras, sinal do próprio modelo, não discriminou respostas corretas de erradas (*G* = 0,05). Com contexto recuperado, o erro dominante é ler errado um trecho certo, e esse erro se repete entre as amostras.
 
 @p
-As contribuições são a Lastrea, um *pipeline* reprodutível em cinco camadas, que trata cada resposta do modelo como registro sujeito a verificação, quarentena e rastreabilidade; um protocolo com perguntas verificáveis, estrato sem resposta e configurações que isolam cada controle; e a evidência de que, com contexto recuperado, os erros de um modelo pequeno são sistemáticos e escapam à consistência. Como continuidade, propõem-se a ancoragem pelo papel do valor, o seguimento de remissões entre unidades, modelos maiores e um segundo conferente.
+As contribuições são três. A primeira é um *pipeline* reprodutível em cinco camadas e a sua instanciação, a Lastrea, que trata cada resposta do modelo como registro sujeito a verificação, quarentena e rastreabilidade. A segunda é um protocolo de avaliação com perguntas verificáveis, um estrato sem resposta e configurações que isolam cada controle. A terceira é a evidência de que, com contexto recuperado, os erros de um modelo pequeno são sistemáticos e escapam à consistência. A Lastrea também foi posta em uso, com consulta por chat com login, painel do administrador e registro de cada consulta, e um teste confirma que ela decide como o artefato avaliado.
+
+@p
+Como continuidade, propõe-se primeiro conferir o papel do valor na frase da fonte, o controle que o erro dominante pede. Depois, seguir as remissões entre unidades como uma travessia de grafo, já que cada unidade tem chave estável e pode ser exportada como grafo. Também se propõem recapturar as fontes todos os dias, com versões e quarentena das unidades alteradas, testar modelos maiores, usar um reranqueador para encurtar o contexto e incluir um segundo conferente humano.
 
 # ======================================================================
 @secao-ref
@@ -294,6 +330,9 @@ BANERJEE, Sourav; AGARWAL, Ayushi; SINGLA, Saloni. LLMs will always hallucinate,
 
 @ref
 BUNEMAN, Peter; KHANNA, Sanjeev; TAN, Wang-Chiew. Why and where: a characterization of data provenance. *In*: INTERNATIONAL CONFERENCE ON DATABASE THEORY, 8., 2001, London. **Proceedings** [...]. Berlin: Springer, 2001. p. 316-330. (Lecture Notes in Computer Science, v. 1973). DOI: 10.1007/3-540-44503-X_20.
+
+@ref
+CHAKRABORTY, Arnab; SETTLES, Christopher; RAGHAVENDRA, Adi. **Enhanced agentic-RAG**: what if chatbots could deliver near-human precision? [*S. l.*]: Uber, 29 maio 2025. Disponível em: https://www.uber.com/en-GB/blog/enhanced-agentic-rag/. Acesso em: 23 out. 2026.
 
 @ref
 CHEN, Jianlv; XIAO, Shitao; ZHANG, Peitian; LUO, Kun; LIAN, Defu; LIU, Zheng. M3-Embedding: multi-linguality, multi-functionality, multi-granularity text embeddings through self-knowledge distillation. *In*: FINDINGS OF THE ASSOCIATION FOR COMPUTATIONAL LINGUISTICS: ACL 2024, Bangkok. **Proceedings** [...]. [*S. l.*]: ACL, 2024. p. 2318-2335. DOI: 10.18653/v1/2024.findings-acl.137.
@@ -345,6 +384,9 @@ GIEBLER, Corinna; GRÖGER, Christoph; HOOS, Eva; SCHWARZ, Holger; MITSCHANG, Ber
 
 @ref
 HEVNER, Alan R. *et al.* Design science in information systems research. **MIS Quarterly**, v. 28, n. 1, p. 75-105, 2004. DOI: 10.2307/25148625.
+
+@ref
+JIA, Zhe *et al.* **Path to high-quality LLM-based Dasher support automation**. [*S. l.*]: DoorDash, 17 set. 2024. Disponível em: https://careersatdoordash.com/?p=12568. Acesso em: 23 out. 2026.
 
 @ref
 JI, Ziwei *et al.* Survey of hallucination in natural language generation. **ACM Computing Surveys**, v. 55, n. 12, art. 248, p. 1-38, 2023. DOI: 10.1145/3571730.
