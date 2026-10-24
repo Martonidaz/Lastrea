@@ -1,7 +1,7 @@
 # tcc/fonte: o que gera o TCC
 
 O texto inteiro mora num arquivo de texto, o `conteudo.txt`. O `build.py` o transforma no `.docx`, copiando a
-formatação do TCC 11 (o modelo que a faculdade aceitou), e o `medir.py` gera o PDF e confere as 15 páginas. Por isso
+formatação do TCC 11 (o modelo que a faculdade aceitou), e o `medir.py` gera o PDF e confere as 25 páginas. Por isso
 **nunca se edita o `.docx` à mão**: a próxima geração apagaria a mudança. Rode tudo **nesta pasta** (`cd tcc\fonte`),
 com o ambiente do TCC ativo.
 
@@ -9,7 +9,7 @@ com o ambiente do TCC ativo.
 |---|---|---|
 | `conteudo.txt` | **o texto do TCC**, do título às referências, numa marcação simples (descrita na 1ª linha: `**negrito**`, `*itálico*`, `~subscrito~`, `^sobrescrito^`; cada bloco começa com `@`, como `@p`, `@subsecao`, `@equacao`, `@figura`, `@tabela`, `@ref`) | é o único que se edita |
 | `build.py` | monta o `.docx`: lê o `conteudo.txt`, põe cada bloco no estilo do TCC 11, as equações e as figuras, e grava `build\TCC_15_artigo.docx` e a cópia `..\TCC_15.docx`. Com `--glossario`, acrescenta o glossário depois das referências | `python build.py` |
-| `medir.py` | gera o PDF pelo LibreOffice e mede quanto de cada página está ocupado; grava a cópia `..\TCC_15.pdf` e avisa se passar de 15 páginas | `python medir.py` (depois do build) |
+| `medir.py` | gera o PDF pelo LibreOffice e mede quanto de cada página está ocupado; grava a cópia `..\TCC_15.pdf` e avisa se passar de 25 páginas | `python medir.py` (depois do build) |
 | `conferir_citacoes.py` | confere que toda citação do texto tem referência e toda referência é citada | `python conferir_citacoes.py` |
 | `glossario_fonte.py` | a lista dos 75 termos do glossário (edite os termos aqui) | `python glossario_fonte.py` regrava o `glossario.txt` |
 | `glossario.txt` | o glossário na marcação do `conteudo.txt`, gerado pelo script acima | não edite |
@@ -33,7 +33,7 @@ cd ..\..
 python testes\verificar.py      # 5. o resto do repositório continua "tudo ok"
 ```
 
-Se o `medir.py` disser que passou de 15 páginas, o `p1: 98% | p2: 100% | ...` mostra onde cada página termina.
+Se o `medir.py` disser que passou de 25 páginas, o `p1: 98% | p2: 100% | ...` mostra onde cada página termina.
 Um parágrafo que termina rente ao fim da linha ganha uma linha inteira com uma palavra a mais, e uma linha a mais
 numa página cheia pode empurrar um título ou uma figura para a página seguinte: foi o que aconteceu na versão 15
 (`tcc\LEIA-ME.md`, seção 1). O ajuste mais barato costuma ser trocar uma expressão longa por uma curta no mesmo
@@ -43,6 +43,6 @@ parágrafo, ou reduzir a largura da Figura 2 (o 4º campo da linha `2 | Risco e 
 (o piloto); os cadernos de `estudo\` os refazem. **Os sinais matemáticos** no `conteudo.txt` têm espaço não separável
 em volta (para não quebrar a linha entre o número e o sinal): ao editar perto deles, copie um que já existe.
 
-**O glossário** é elemento pós-textual (NBR 14724): as citações dele usam só obras que já estão nas referências. Se o
-orientador disser que ele não entra nas 15 páginas, a versão com glossário (`python build.py --glossario` e
-`python medir.py --glossario`) é a que se entrega; se entrar, ele vira material de apoio.
+**O glossário** é elemento pós-textual (NBR 14724): as citações dele usam só obras que já estão nas referências. Desde
+24/10 ele fica **depois das referências e fora das 25 páginas**, para o leitor que quiser se aprofundar: a versão
+entregue é a com glossário (`python build.py --glossario` e `python medir.py --glossario`).

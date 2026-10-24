@@ -7,9 +7,9 @@ Manoel de Almeida). A versão atual é a **15**, de 22/10/2026. A documentação
 
 | Arquivo | O que é | Para quê |
 |---|---|---|
-| `TCC_15.pdf` | o TCC, 15 páginas do título às referências (o limite), gerado pelo LibreOffice | ler e revisar; para entregar, exporte o PDF pelo Word (seção 3) |
+| `TCC_15.pdf` | o TCC 15, 15 páginas do título às referências, gerado pelo LibreOffice (o limite passou a 25 em 23/10) | ler e revisar; para entregar, exporte o PDF pelo Word (seção 3) |
 | `TCC_15.docx` | o mesmo documento, em Word | abrir no Word e exportar o PDF da entrega. **Não edite à mão**: a próxima geração apaga a mudança |
-| `TCC_15_com_glossario.docx` e `.pdf` | o TCC com o glossário (75 termos) depois das referências: 20 páginas | se o orientador disser que o glossário não conta nas 15 páginas (pendência 17); se contar, ele vira material de apoio |
+| `TCC_15_com_glossario.docx` e `.pdf` | o TCC com o glossário (75 termos) depois das referências: 20 páginas | a versão que se entrega: desde 24/10 o glossário fica depois das referências, fora das 25 páginas |
 | `glossario_referencia.md` | definições de termos do trabalho, cada uma com a referência de onde veio, em texto livre | material de apoio; não entra no TCC |
 | `fonte/` | tudo o que gera os arquivos acima: o texto (`conteudo.txt`), as figuras, as equações e os scripts | `fonte/LEIA-ME.md` |
 
@@ -52,12 +52,17 @@ O passo a passo de cada script, das figuras e das equações: `fonte/LEIA-ME.md`
 ## 3. Antes de entregar
 
 1. Abra o `TCC_15.docx` no Word e exporte o PDF (Arquivo › Exportar › Criar PDF).
-2. Confira as **15 páginas**, do título às referências. O LibreOffice e o Word quebram as linhas quase igual, mas não
+2. Confira as **25 páginas**, do título às referências (o glossário não conta). O LibreOffice e o Word quebram as linhas quase igual, mas não
    exatamente; no LibreOffice, a última página ocupa 92% (sobra menos de 0,1 página).
 3. Se o Word passar de 15, o ajuste mais barato é a largura da Figura 2 (hoje 13,5 cm: o 4º campo da linha que
    começa com `2 | Risco e cobertura` no `conteudo.txt`). O `python medir.py` mostra onde cada página termina.
 
-## 4. O texto está parado durante a revisão
+## 4. O texto durante a revisão dos orientadores
+
+**Desde 24/10:** a revisão de objetividade (doc 18) é feita no ramo `tcc16-objetividade`, que vai virar o TCC 16 com
+até 25 páginas. O `main` continua igual ao TCC 15 impresso; quando a revisão deles voltar, as anotações são aplicadas
+sobre o TCC 16 (as que tocarem frases já mudadas são conferidas uma a uma). O registro de 23/10 fica abaixo.
+
 
 O TCC 15 foi impresso e entregue ao orientador e ao coorientador em 23/10/2026 (commit `4a78c55`; os hashes estão no
 doc 14). Até eles devolverem, o `conteudo.txt` **não muda**: a versão impressa e a do repositório continuam iguais, e
@@ -73,3 +78,4 @@ as anotações deles se aplicam sem confusão. O que surgir para o texto (inclus
 | 18/10 | na 4.2, a análise de sensibilidade do τ (com a resposta errada valendo de 1 a 10 abstenções, o limiar seria o mesmo); na 4.3, por que regras não bastam em geral (Church, 1936; Turing, 1937; Xu, Jain e Kankanhalli, 2024) e daí as respostas curtas, de conferência decidível. Para caber, a Figura 1 passa a 15,2 cm e a Figura 2 a 13,5 cm. Três termos novos no glossário: análise de sensibilidade, cálculo lambda e problema da decisão |
 | 19/10 | a referência WANG et al. (2025) estava com os prenomes errados; os autores são Rui Wang, Zhiyong Gao, Liuyang Zhang, Shuaibing Yue e Ziyi Gao (conferidos na prévia do ChinaXiv, 202411.00258, na página do primeiro autor na USTB e nos registros do periódico). As outras referências com prenome por extenso pouco conhecido foram conferidas também (Giebler et al., 2020; Alansari e Luqman, 2026; Cerebras, já em 16/10) |
 | 22/10 | **TCC 15**: o nome Lastrea (seção 1 deste arquivo); os arquivos passam a se chamar `TCC_15` e ficam nesta pasta |
+| 23 e 24/10 | o limite passa a **25 páginas** (dois professores) e o glossário fica fora delas; começa, no ramo `tcc16-objetividade`, a revisão de objetividade (docs 17 a 20). O texto ainda não mudou |

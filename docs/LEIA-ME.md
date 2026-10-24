@@ -12,6 +12,9 @@ a documentação do código (cada pasta tem o seu `LEIA-ME.md`). Os mesmos docum
 | `14_FILA_DO_TEXTO.md` | **o que muda no texto depois da revisão**: a versão impressa (commit e SHA-256), a fila de mudanças com prioridade e custo em linhas, e as perguntas para o orientador | ao receber a revisão do orientador; antes de mexer no texto | o chat do Claude |
 | `15_USABILIDADE_GOVERNANCA_OBSERVABILIDADE.md` | **a Lastrea em uso, avaliada**: as 10 heurísticas de Nielsen no chat e no painel (com a severidade e o que foi corrigido), a governança e a observabilidade em uma página para a defesa, e um teste com colegas (o SUS, com a conta) | para a defesa; para um possível apêndice | o chat do Claude |
 | `16_ROTEIRO_DA_DEMONSTRACAO.md` | **a demonstração da defesa**: o que preparar antes, os 9 passos (o que fazer, o que aparece, o que falar), a versão curta e o que fazer se algo der errado | para ensaiar e no dia | o chat do Claude |
+| `17_REFERENCIAS_DE_MERCADO.md` | **o mercado**: como Cerebras, Morgan Stanley, DoorDash, Uber, LinkedIn, Dropbox e Glean construíram e controlam suas bases, e a medição independente de Stanford (17% a 33% de alucinação com citação), conferidos na fonte | para a Discussão e para a banca | o chat do Claude |
+| `18_PROBLEMA_FORCAS_E_FRAQUEZAS.md` | **a tese e o plano**: o problema, a tese de trabalho, as forças e as fraquezas (o que zerar, reduzir ou declarar), as críticas de 24/10 (o LLM, as fontes estáticas, o lakehouse, as APIs) e o plano até 17/11 | antes de mexer no texto | o chat do Claude |
+| `19_LAKEHOUSE_L1_L2.md` | **o lakehouse**: L1 (local) × L2 (Databricks Free Edition), DuckDB × PostgreSQL × SQL Server, o dbt e o L1 pronto | para decidir o L2 e para a banca | o chat do Claude |
 | `Guia do TCC.pdf` | o guia de 13/10, de antes do experimento: o TCC em uma página, a arquitetura, uma pergunta do começo ao fim, por que cada ferramenta e as 8 etapas do plano | para uma explicação curta e visual do começo do projeto; o plano dele já foi cumprido | — (é um retrato de 13/10) |
 
 **Os nomes antigos nos documentos.** O diário registra cada dia como ele foi, com os nomes daquele dia. Até 22/10/2026
@@ -21,6 +24,8 @@ a pasta do experimento se chamava `codigo-base`, a do sistema `plataforma`, a da
 
 **De onde vêm os números do texto:** os do teste, de `experimento/dados/laboratorio/resultados_teste.json`; os do
 piloto, do doc 12 (nota 4). Os cadernos de `estudo/` refazem as contas e conferem os dois.
+
+O protocolo do estudo 2 fica em `experimento2/PROTOCOLO.md` (no Projeto, `claude/20_PROTOCOLO_ESTUDO2.md`).
 
 **Os documentos 01 a 10** (a auditoria, o escopo, os planos e as versões 11 a 13 do texto, de antes da base de
 conhecimento) estão no Projeto do Claude; os de 07 a 10 têm cópia em `historico/documentos/`.
