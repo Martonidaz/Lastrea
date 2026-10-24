@@ -1,7 +1,8 @@
 # Estudo 2: o controle do papel do valor fora da amostra (protocolo pré-registrado)
 
-**Situação:** proposta de 24/10/2026, **a aprovar pelo Daniel** (e a comunicar ao orientador). Depois de aprovada,
-nada nesta página muda sem um registro na seção 9 (desvios), com data e motivo.
+**Situação:** **aprovado pelo Daniel em 24/10/2026** (a comunicar ao orientador), com o download dos dois modelos
+(gerador `llama3.1:8b`, 2º conferente `gemma2:9b`). Congelado na tag `estudo2-congelado`. Daqui em diante, nada nesta
+página muda sem um registro na seção 9 (desvios), com data e motivo.
 
 **Por que existe.** No estudo 1 (o TCC), 14 dos 24 erros de RAG trouxeram um valor do trecho citado que responde a
 outra pergunta, e passaram pela validação estrutural. O controle do papel do valor (`sistema/controles/papel.py`,
@@ -33,7 +34,9 @@ Todas vêm da **mesma resposta gulosa** de cada pergunta (uma chamada ao modelo 
 
 Sem a consistência: no estudo 1 ela não discriminou (*G* = 0,05) e custa cinco chamadas a mais. O modelo, a
 instrução, a busca, o contexto e o juiz são os do estudo 1, chamados pela ponte `sistema/congelado.py`; só CPU; o
-modelo recém-carregado no início; as perguntas na ordem da lista selada, sem outras chamadas no meio.
+modelo recém-carregado no início; as perguntas na ordem da lista selada, sem outras chamadas no meio. **No Windows**,
+como o estudo 1 (não no WSL), e com a versão do Ollama registrada em cada arquivo gerado: se não for a 0.40.3 do
+estudo 1, entra como desvio na seção 9.
 
 ## 3. Análise
 
@@ -52,15 +55,15 @@ modelo recém-carregado no início; as perguntas na ordem da lista selada, sem o
 | Fatos do estrato A | só pares (unidade, valor) que o gabarito do estudo 1 **não** usa (há ~89 fatos numéricos livres, além de sim ou não) |
 | Sem paráfrases do estudo 1 | é descartada a pergunta nova cujo cosseno (bge-m3) com qualquer pergunta do estudo 1 passe de 0,90 |
 | Estrato C | assuntos ausentes do recorte da base, conferidos pelo `experimento/conferir.py` (termos ausentes) |
-| Quem propõe | um LLM local de **outra família** (nem Qwen, o avaliado, nem Claude, que já viu as regras do `papel.py`), por exemplo Llama, com as palavras de um assessor ou cliente; *prompt*, modelo e *digest* registrados |
+| Quem propõe | um LLM local de **outra família** (nem Qwen, o avaliado, nem Claude, que já viu as regras do `papel.py`): `llama3.1:8b`, com as palavras de um assessor ou cliente; *prompt*, modelo e *digest* registrados |
 | Quem confere | o Daniel, no documento original (não na base), com a página de conferência do estudo 1 |
-| Segundo conferente | um LLM de uma **terceira família** (por exemplo, Gemma), cego ao gabarito: recebe a pergunta e o trecho do original e responde. O Daniel decide as divergências no original. Relata-se a concordância |
+| Segundo conferente | um LLM de uma **terceira família**, `gemma2:9b`, cego ao gabarito: recebe a pergunta e o trecho do original e responde. O Daniel decide as divergências no original. Relata-se a concordância |
 | Regra de parada | se menos de 100 perguntas forem aprovadas até 01/11, roda-se com as aprovadas, e o poder real é relatado |
 
 ## 5. Ordem dos passos (cada um registrado no Git)
 
-1. Aprovar este protocolo.
-2. **Congelar** (tag `estudo2-congelado`): os arquivos da seção 6, com os SHA-256 conferidos.
+1. ✅ Aprovar este protocolo (24/10).
+2. ✅ **Congelar** (tag `estudo2-congelado`, 24/10): os arquivos da seção 6, com os SHA-256 conferidos.
 3. Gerar as candidatas (o LLM de outra família) e a lista de exclusão do estudo 1.
 4. Conferir (Daniel) e rodar o segundo conferente; filtrar as paráfrases.
 5. **Selar** a lista final por SHA-256 (o *hash* entra no Git antes de qualquer resposta).

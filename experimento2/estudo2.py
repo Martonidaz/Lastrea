@@ -60,6 +60,12 @@ def digest(modelo: str) -> str:
     return nomes.get(base.nome_completo(modelo), "?")
 
 
+def versao_ollama() -> str:
+    """A versão do Ollama entra em cada registro: o estudo 1 rodou na 0.40.3, e o Ollama do Windows se atualiza."""
+    with urllib.request.urlopen(f"{OLLAMA}/api/version", timeout=30) as r:
+        return json.loads(r.read()).get("version", "?")
+
+
 def chave(unidade_id: str) -> str:
     """'RFB-IRPF:q736.2' -> 'RFB-IRPF:q736' (a pergunta, o artigo ou a seção inteira)."""
     return unidade_id.split(".")[0]
@@ -111,7 +117,7 @@ Seções da base:
 
 def gerar(modelo: str, n_c: int, semente: int) -> None:
     unidades = base.ler_jsonl(DADOS / "gold" / "unidades.jsonl")          # as 110 publicadas
-    proibidos, origem = usados(), {"modelo": modelo, "digest": digest(modelo), "em": agora()}
+    proibidos, origem = usados(), {"modelo": modelo, "digest": digest(modelo), "ollama": versao_ollama(), "em": agora()}
     out, vistos = [], set()
     for i, u in enumerate(unidades):
         ja = sorted(v for k, v in proibidos if k == chave(u["id"]))
@@ -225,7 +231,7 @@ def segundo(modelo: str, estudo1: bool) -> None:
         out.append({"id": q["id"], "tipo": q["tipo"], "gabarito": q["resposta"], "segundo": r,
                     "concorda": concorda(r, q["resposta"], q["tipo"])})
         print(f"\r{len(out)} conferidas · {sum(o['concorda'] for o in out)} concordam", end="", flush=True)
-    gravar(saida, [{"modelo": modelo, "digest": digest(modelo), "em": agora()}, *out])
+    gravar(saida, [{"modelo": modelo, "digest": digest(modelo), "ollama": versao_ollama(), "em": agora()}, *out])
     div = [o for o in out if not o["concorda"]]
     print(f"\nconcordância: {len(out) - len(div)}/{len(out)} ({100 * (len(out) - len(div)) / max(1, len(out)):.1f}%)."
           f" Divergências para decidir no original: {[o['id'] for o in div]}")
