@@ -15,8 +15,8 @@ com o ambiente do TCC ativo.
 | `glossario.txt` | o glossário na marcação do `conteudo.txt`, gerado pelo script acima | não edite |
 | `equacoes.py` | gera as imagens das 6 equações (`eq\eq1.png` a `eq6.png`) com LaTeX, no padrão do TCC 11 | só se mudar uma equação; precisa do `pdflatex` e do `pdftoppm` |
 | `eq\` | as imagens das equações e o `equacoes.tex` com as seis | — |
-| `fig\figura1.py` e `fig\figura2.py` | geram a Figura 1 (a arquitetura) e a Figura 2 (risco e cobertura do piloto e do teste), em PNG e PDF | só se mudar uma figura |
-| `fig\` | as figuras prontas (`fig1.png`, `fig2.png` e os PDFs vetoriais) | — |
+| `fig\figura_grafos.py` e `fig\figura3.py` | o primeiro gera a Figura 1 (visão geral da Lastrea, em grafo) e a Figura 2 (fluxograma de uma pergunta) com o Graphviz (`neato`); o segundo, a Figura 3 (risco e cobertura do piloto e do teste) com o matplotlib. Todas são desenhadas na largura em que entram na página (até 16,0 cm), para a letra ficar em **12 pt**: a largura no `conteudo.txt` é a que o script imprime | só se mudar uma figura |
+| `fig\` | as figuras prontas (`fig1.png`, `fig2.png`, `fig3.png` e os PDFs vetoriais) | — |
 | `modelo\TCC_11_artigo_completo.docx` | o TCC 11, de onde vêm a formatação, as margens e o cabeçalho | — |
 | `modelo11\` | o mesmo `.docx` desempacotado, criado pelo `build.py` na primeira vez (fora do Git) | — |
 | `build\` | a saída dos scripts (fora do Git); as cópias que valem ficam em `tcc\` | — |

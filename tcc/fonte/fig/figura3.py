@@ -1,7 +1,8 @@
-"""Figura 2 do TCC (desde a versão 14): curva de risco e cobertura da consistência entre as respostas validadas,
+"""Figura 3 do TCC 16 (Figura 2 nas versões 14 e 15): curva de risco e cobertura da consistência entre as respostas validadas,
 (a) no piloto e (b) no teste. Mesmo cálculo do laboratório (selecao.curva_esperada: risco esperado sob
-desempate aleatório), no estilo das figuras do texto: tons de cinza, Times (TeX Gyre Termes), 15,8 cm.
-Uso: python figura2.py  ->  fig2.png (600 dpi) e fig2.pdf.
+desempate aleatório), no estilo das figuras do texto: tons de cinza, Times (TeX Gyre Termes),
+letra de 12 pt na página: 15,9 cm de largura, inserida sem redução, com um painel embaixo do outro.
+Uso: python figura3.py  ->  fig3.png (600 dpi) e fig3.pdf.
 Dados: as respostas aprovadas na validação estrutural (RAG+V; G1 no código do experimento), com a consistência s e o acerto pelo juiz
 (regra do R$ de 14/10). Piloto: 13/10/2026, τ = 0,6. Teste: 15/10/2026, τ = 0,4, depois da tag
 protocolo-congelado (resultados_teste.json)."""
@@ -45,7 +46,8 @@ def pct(x: float) -> str:
     return f"{x:.0%}".replace(".", ",")
 
 
-fig, eixos = plt.subplots(1, 2, figsize=(15.8 / 2.54, 6.2 / 2.54), sharey=True)
+L = 12                                                         # tamanho da letra, em pontos, na página
+fig, eixos = plt.subplots(2, 1, figsize=(15.9 / 2.54, 15.0 / 2.54), sharex=True)
 for ax, (titulo, dados, tau) in zip(eixos, PAINEIS):
     s = np.array([v[0] for v in dados.values()])
     e = np.array([v[1] for v in dados.values()], dtype=float)
@@ -64,24 +66,24 @@ for ax, (titulo, dados, tau) in zip(eixos, PAINEIS):
     c_tau, r_tau = float(np.mean(s >= tau)), float(e[s >= tau].mean())
     ax.plot([c_tau], [r_tau], "o", ms=6, color=TINTA, mec="white", mew=1.3, zorder=4)
     ax.annotate(f"τ = {tau:.1f}: cobertura {pct(c_tau)}, risco {pct(r_tau)}".replace(".", ","), (c_tau, r_tau),
-                xytext=(-2, 20), textcoords="offset points", ha="right", va="bottom", fontsize=7.5)
-    ax.text(0.03, eps + 0.012, f"acaso (ε = {pct(eps)})", fontsize=7.5, color=CINZA, va="bottom")
+                xytext=(-4, 22), textcoords="offset points", ha="right", va="bottom", fontsize=L)
+    ax.text(0.03, eps + 0.012, f"acaso (ε = {pct(eps)})", fontsize=L, color=CINZA, va="bottom")
     j = int(np.searchsorted(k / n, (n_certas + 0.6 * (n - n_certas)) / n))
-    ax.annotate("ideal", (k[j] / n, ideal[j]), xytext=(4, -9), textcoords="offset points", fontsize=7.5, color=CINZA)
-    ax.set_title(f"{titulo}: {n} respostas, {int(e.sum())} erradas; G = {G:.2f}".replace(".", ",").replace("-", "−"), fontsize=8.5)
+    ax.annotate("ideal", (k[j] / n, ideal[j]), xytext=(5, -14), textcoords="offset points", fontsize=L, color=CINZA)
+    ax.set_title(f"{titulo}: {n} respostas, {int(e.sum())} erradas; G = {G:.2f}".replace(".", ",").replace("-", "−"), fontsize=L)
     fmt = matplotlib.ticker.FuncFormatter(lambda x, _: pct(x))
     ax.xaxis.set_major_formatter(fmt)
     ax.yaxis.set_major_formatter(fmt)
     ax.set_xlim(0, 1.03)
     ax.set_ylim(0, 0.72)
-    ax.set_xlabel("Cobertura (fração entregue)", fontsize=8)
-    ax.tick_params(labelsize=7.5)
+    ax.set_ylabel("Risco (fração errada\nentre as entregues)", fontsize=L)
+    ax.tick_params(labelsize=L)
     ax.grid(True, color=GRADE, lw=0.5)
     ax.set_axisbelow(True)
     for lado in ("top", "right"):
         ax.spines[lado].set_visible(False)
-eixos[0].set_ylabel("Risco (fração errada\nentre as entregues)", fontsize=8)
-fig.tight_layout(pad=0.3, w_pad=1.2)
-fig.savefig(AQUI / "fig2.png", dpi=600)
-fig.savefig(AQUI / "fig2.pdf")
+eixos[1].set_xlabel("Cobertura (fração entregue)", fontsize=L)
+fig.tight_layout(pad=0.3, h_pad=1.0)
+fig.savefig(AQUI / "fig3.png", dpi=600)
+fig.savefig(AQUI / "fig3.pdf")
 print("ok")
