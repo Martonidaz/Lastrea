@@ -245,6 +245,23 @@ engenharia de dados (Reis e Housley, 2022), sem mudar a pesquisa, e sanar as pen
 - **O alinhamento.** `CLAUDE.md`, `README.md`, `COMO_EXECUTAR.md`, `tcc\LEIA-ME.md`, `tcc\fonte\LEIA-ME.md`,
   `tcc\fonte\medir.py` (o limite em 25), `docs\LEIA-ME.md` e os docs 13 e 14 atualizados com as decisões acima.
 
+**À noite: o TCC 16 inteiro revisado (aprovado lote a lote pelo Daniel).** Resumo, *Abstract* e Introdução num só fio
+(o LLM prevê palavras → a alucinação não se elimina → a engenharia de dados valida antes de publicar → a resposta é um
+registro, e a alucinação, um defeito de exatidão); 1.1 e seções 2 a 5 em frases curtas (média de 16,7 a 21,3 palavras
+por frase, contra 35 a 57 antes), com o ciclo de vida de Reis e Housley abrindo a 2.4, RAGAS e ALCE na 2.5, a vigência,
+o grão, a fronteira de confiança, a orquestração e o lakehouse no Método, e na Discussão o ponto de equilíbrio 4/9, o
+erro *misgrounded* (58%), o "22%" como defeito do sistema de origem e o **Quadro 1** (Cerebras, Morgan Stanley,
+DoorDash, Uber e Lastrea). Regra de termos: "precisão" na narrativa, "risco" só na hipótese e no teste. 8 referências
+novas, todas conferidas na fonte. **19 páginas** (limite 25), 51 citações para 51 referências; glossário com 87 termos
+(versão com glossário: 25 páginas, o glossário fora do limite). Os scripts geram `TCC_16`.
+
+**Os slides "Defesa da Lastrea" (versão 12):** 20 slides; dois novos (a tese e o mercado) e o problema, o artefato,
+os controles, o teste, o efeito (marcado como exploratório), a tipologia, o sistema de origem, a conclusão e o futuro
+(o estudo 2) alinhados ao TCC 16.
+
+**O estudo 2:** marca `estudo2-congelado` no GitHub (criada no Windows), modelos baixados, geração das candidatas
+rodando desde 19h43; desvio 1 registrado (Ollama 0.40.6).
+
 **O que falta:** doc 13, seção 4.
 
 ## Andamento de 23/10 (chat do Claude): o texto parado, a Lastrea observável e governada, Nielsen e a demonstração
