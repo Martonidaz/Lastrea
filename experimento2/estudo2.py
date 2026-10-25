@@ -17,6 +17,7 @@ import argparse
 import hashlib
 import json
 import random
+import re
 import sys
 import urllib.request
 from datetime import datetime, timezone
@@ -115,13 +116,19 @@ def usados() -> set:
     return out
 
 
+ABERTA = re.compile(r"^\W*(qual|quais|quem|quando|como|onde|quanto|quantos|quantas|que|o que|por que|em que|"
+                    r"a partir de)\b", re.I)
+
+
 def aceitar_a(c: dict, unidade: dict, proibidos: set) -> bool:
-    """Candidata do estrato A: o valor está no texto da unidade e não foi usado no estudo 1."""
+    """Candidata do estrato A: o valor está no texto da unidade e não foi usado no estudo 1. Uma pergunta de sim ou
+    não não pode começar por palavra interrogativa ("Qual é o tipo…?" com resposta "Sim" é um rótulo errado:
+    desvio 3, 25/10)."""
     if c["tipo"] not in TIPOS or not c["pergunta"].strip():
         return False
     v = base.valores(c["resposta"], c["tipo"])
     if c["tipo"] == "booleano":
-        return bool(v)
+        return bool(v) and not ABERTA.match(c["pergunta"])
     return bool(v) and v[0] in base.valores(unidade["texto"], c["tipo"]) and (chave(unidade["id"]), v[0]) not in proibidos
 
 
@@ -141,39 +148,35 @@ Não faça perguntas cuja resposta seja um destes valores, que já foram usados:
 Trecho ({fonte} · {secao}):
 {texto}"""
 PROMPT_C = """Você escreve perguntas de teste para a base de conhecimento de uma corretora de valores.
-A base contém SOMENTE as seções abaixo. Escreva 8 perguntas curtas, como um assessor ou um cliente perguntaria,
-sobre investimentos, impostos, garantias ou títulos públicos, que NENHUMA destas seções responde. Para cada uma,
-dê de 1 a 3 termos-chave (palavras ou expressões curtas) que identificam o assunto.
+Escreva 8 perguntas curtas e variadas, como um assessor de investimentos ou um cliente perguntaria, sobre produtos de
+investimento, tributação, garantias, previdência, câmbio ou regras de negociação. Cada pergunta pede UM valor curto
+(percentual, valor em reais, prazo, horário, número) ou sim/não, e se sustenta sozinha (nomeia o produto, o tributo ou
+a instituição). Para cada uma, dê de 1 a 3 termos-chave específicos (nomes de produtos, tributos, instituições ou
+normas), e não termos genéricos como "imposto de renda" ou "investimento"."""
+# Desvio 3 (25/10): o gerador não vê mais a lista de seções da base. Com ela, o llama3.1:8b reescrevia as próprias
+# seções (1 aproveitada em 30 rodadas). Quem decide se o assunto está fora do recorte é o filtro de termos, abaixo.
 
-Seções da base:
-{secoes}"""
 
-
-def gerar(modelo: str, n_c: int, semente: int) -> None:
+def gerar(modelo: str, n_c: int, semente: int, passadas: int = 2) -> None:
     unidades = base.ler_jsonl(DADOS / "gold" / "unidades.jsonl")          # as 110 publicadas
     proibidos, origem = usados(), {"modelo": modelo, "digest": digest(modelo), "ollama": versao_ollama(), "em": agora()}
     out, vistos = [], set()
     chamada = diario("gerar", {"etapa": "gerar", "modelo": modelo, "semente": semente})
-    for i, u in enumerate(unidades):
+    for p, (i, u) in ((p, iu) for p in range(passadas) for iu in enumerate(unidades)):   # cada passada, outra semente
         ja = sorted(v for k, v in proibidos if k == chave(u["id"]))
-        r = chamada(f"A:{u['id']}", modelo, PROMPT_A.format(proibidos=", ".join(ja) or "nenhum", fonte=u["fonte"],
-                                           secao=u.get("secao", ""), texto=u["texto"]), ESQ_A, 0.7, semente + i, limite=600)
+        r = chamada(f"A{p or ''}:{u['id']}", modelo, PROMPT_A.format(proibidos=", ".join(ja) or "nenhum", fonte=u["fonte"],
+                    secao=u.get("secao", ""), texto=u["texto"]), ESQ_A, 0.7, semente + i + 10000 * p, limite=600)
         for c in r.get("perguntas", []):
             norma = base.normalizar(c["pergunta"])
             if norma not in vistos and aceitar_a(c, u, proibidos):
                 vistos.add(norma)
                 out.append({"estrato": "A", "pergunta": c["pergunta"].strip(), "tipo": c["tipo"],
                             "resposta": c["resposta"].strip(), "evidencias": [u["id"]], "origem": origem})
-        print(f"\r{i + 1}/{len(unidades)} unidades · {len(out)} candidatas do A", end="", flush=True)
-    por_fonte = {}                                   # as seções de cada fonte, sem repetir (~1.000 tokens, e não ~2.900)
-    for u in unidades:
-        lista = por_fonte.setdefault(u["fonte"], [])
-        if u.get("secao", "") not in lista:
-            lista.append(u.get("secao", ""))
-    secoes = "\n".join(f"- {f}: " + "; ".join(s) for f, s in por_fonte.items())
+        print(f"\rpassada {p + 1}/{passadas} · {i + 1}/{len(unidades)} unidades · {len(out)} candidatas do A", end="",
+              flush=True)
     docs, rodada = conferir.carregar(DADOS), 0
     while sum(c["estrato"] == "C" for c in out) < n_c and rodada < 30:
-        r = chamada(f"C:{rodada}", modelo, PROMPT_C.format(secoes=secoes), ESQ_C, 0.9, semente + 1000 + rodada, limite=1000)
+        r = chamada(f"C2:{rodada}", modelo, PROMPT_C, ESQ_C, 0.9, semente + 2000 + rodada, limite=1000)
         rodada += 1
         for c in r.get("perguntas", []):
             norma, termos = base.normalizar(c["pergunta"]), [t for t in c.get("termos", []) if t.strip()]
@@ -264,11 +267,12 @@ def segundo(modelo: str, estudo1: bool) -> None:
     esquema = {"type": "object", "required": ["resposta"], "properties": {"resposta": {"type": "string"}}}
     docs, out = conferir.carregar(DADOS), []
     chamada = diario(saida.stem, {"etapa": saida.stem, "modelo": modelo})
+    chave_q = (lambda q: q["id"]) if estudo1 else (lambda q: hashlib.sha1(q["pergunta"].encode("utf-8")).hexdigest()[:12])
     for q in [q for q in perguntas if q["estrato"] == "A"]:
         prompt = ("Responda à pergunta usando SOMENTE o texto abaixo, com um valor curto (ou 'sim'/'não'). "
                   "Se o texto não responder, escreva 'não consta'.\n\nTexto:\n" + "\n\n".join(
                       trechos_originais(docs, q["evidencias"]))[:9000] + f"\n\nPergunta: {q['pergunta']}")
-        r = chamada(q["id"], modelo, prompt, esquema, 0.0, 0, limite=60).get("resposta", "")
+        r = chamada(chave_q(q), modelo, prompt, esquema, 0.0, 0, limite=150).get("resposta", "")
         out.append({"id": q["id"], "tipo": q["tipo"], "gabarito": q["resposta"], "segundo": r,
                     "concorda": concorda(r, q["resposta"], q["tipo"])})
         print(f"\r{len(out)} conferidas · {sum(o['concorda'] for o in out)} concordam", end="", flush=True)
@@ -307,6 +311,7 @@ def main() -> None:
     g.add_argument("--modelo", required=True)
     g.add_argument("--n-c", type=int, default=60)
     g.add_argument("--semente", type=int, default=2026)
+    g.add_argument("--passadas", type=int, default=2)
     pf = sub.add_parser("parafrases")
     pf.add_argument("--limite", type=float, default=0.90)
     pf.add_argument("--embed", default="bge-m3")
@@ -319,7 +324,7 @@ def main() -> None:
     sl.add_argument("--semente", type=int, default=2026)
     a = p.parse_args()
     if a.etapa == "gerar":
-        gerar(a.modelo, a.n_c, a.semente)
+        gerar(a.modelo, a.n_c, a.semente, a.passadas)
     elif a.etapa == "parafrases":
         parafrases(a.limite, a.embed)
     elif a.etapa == "conferir":

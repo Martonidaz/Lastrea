@@ -38,6 +38,8 @@ def test_filtros_do_estrato_a():
     assert not e2.aceitar_a({"pergunta": "Qual a alíquota?", "tipo": "percentual", "resposta": "22,5%"}, u,
                             {("RFB-IRPF:q734", "pct:22.5")})
     assert e2.aceitar_a({"pergunta": "Pode?", "tipo": "booleano", "resposta": "Sim"}, u, set())
+    assert not e2.aceitar_a({"pergunta": "Qual é o tipo de Tesouro prefixado?", "tipo": "booleano", "resposta": "Sim"},
+                            u, set()), "pergunta aberta não é de sim ou não"
     assert e2.chave("RFB-IRPF:q736.2") == "RFB-IRPF:q736"
 
 
