@@ -6,8 +6,7 @@ Claude segue ao trabalhar no repositório). Para o Daniel, o mapa é o `README.m
 
 ## O projeto
 
-O TCC do Daniel Marton Barbosa (Engenharia de Computação, último semestre): **Mitigação de Alucinações como Controle
-de Qualidade em uma Base de Conhecimento Consultada por Modelo de Linguagem**. A documentação é entregue **até
+O TCC do Daniel Marton Barbosa (Engenharia de Computação, último semestre): **Lastrea: Base de Conhecimento com Controle de Qualidade de Dados para Mitigar Alucinações de Modelos de Linguagem**. A documentação é entregue **até
 17/11/2026**. O sistema se chama **Lastrea**: a base de conhecimento das regras de negócio de uma corretora
 (fictícia), consultada por um LLM local, em que cada resposta entregue tem lastro numa fonte citada, com controles de
 alucinação medidos contra um gabarito.

@@ -1,7 +1,6 @@
 # Lastrea
 
-**Lastrea** é o sistema construído no TCC **Mitigação de Alucinações como Controle de Qualidade em uma Base de
-Conhecimento Consultada por Modelo de Linguagem** (Daniel Marton Barbosa, Engenharia de Computação, 2026). É uma base
+**Lastrea** é o sistema construído no TCC **Lastrea: Base de Conhecimento com Controle de Qualidade de Dados para Mitigar Alucinações de Modelos de Linguagem** (Daniel Marton Barbosa, Engenharia de Computação, 2026). É uma base
 de conhecimento das regras de negócio de uma corretora (fictícia), consultada por um modelo de linguagem local, em
 que cada resposta entregue tem lastro numa fonte citada; a resposta sem lastro vira "Não encontrei". O nome vem de
 *lastrear*, dar lastro. A documentação do TCC é entregue até **17/11/2026**.
