@@ -59,7 +59,7 @@ Cada um desses números está refeito, à mão, no `estudo/EQUACOES.md`, e em Py
   referências, fora delas). A revisão acontece no ramo **`tcc16-objetividade`**, que vai virar o TCC 16. Já feito no
   ramo: o diagnóstico com números (resumo de 293 palavras e 12 números; média de 37 a 57 palavras por frase nas seções;
   meta: até 25 e no máximo 5 números no resumo), a tese de trabalho e a análise de forças e fraquezas (doc 18), o
-  mercado conferido na fonte (doc 17) e as decisões abaixo. **O `conteudo.txt` ainda não mudou.**
+  mercado conferido na fonte (doc 17) e as decisões abaixo. **Em 24/10, à noite, o texto inteiro foi revisado** (TCC 16, 19 páginas, glossário com 87 termos), e os slides foram alinhados (20 slides).
 - **As decisões de 23 e 24/10** (doc 18, seção 8; doc 19): foco na opção A (qualidade de dados aplicada na entrega);
   o "22%" da pergunta 736 confirmado no original e na lei que ela própria cita; o post da Cerebras lido no original
   (seis listas, uma de grafo; reranqueador; vizinhas); o grafo do Neo4j já existe em `ferramentas/neo4j`; o segundo
