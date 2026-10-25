@@ -95,7 +95,8 @@ Cada um desses números está refeito, à mão, no `estudo/EQUACOES.md`, e em Py
 | R1 (recaptura diária das fontes) e R2 (a Selic numa tabela Delta, sem LLM) | Claude + Claude Code | depois do estudo 2 | doc 18, seção 8.7 |
 | Avisar o orientador do estudo 2 e das 25 páginas | Daniel | esta semana | — |
 | A revisão do orientador e do coorientador (o TCC 15 impresso) | os orientadores | — | quando voltar, aplicada sobre o TCC 16 |
-| Atualizar os slides e ensaiar a demonstração | Daniel | antes de 09/11 | doc 16 |
+| Os slides: corrigir erros de digitação e palavras repetidas que o Daniel achou na versão 12, e o estudo 2 | Claude | **só quando o Daniel pedir**, depois de todas as pendências (24/10) | o artifact "Defesa da Lastrea" |
+| Ensaiar a demonstração | Daniel | antes de 09/11 | doc 16 |
 | Exportar o PDF pelo Word e conferir as 25 páginas | Daniel | antes de cada envio | `tcc/LEIA-ME.md`, seção 3 |
 | A entrega da documentação | Daniel | até 17/11 | — |
 | Depois da entrega: L2 (Databricks Free Edition), dbt × Lakeflow, R3 (CVM e DOU), GPU e OAuth | — | depois de 17/11 | docs 19 e 18 |
