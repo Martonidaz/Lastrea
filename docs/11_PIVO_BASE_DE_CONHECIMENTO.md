@@ -210,6 +210,12 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 25/10, 01h (chat do Claude): a geração do estudo 2 caiu e ficou retomável
+
+- A parte 2 gerou as 110 unidades (122 candidatas com resposta na base), mas a 1ª chamada das sem resposta passou de 30 min (a lista de seções e as 15 perguntas estouravam a janela de 4.096 tokens, sem limite de resposta), e o programa caiu antes de gravar: as 122 se perderam. Nada tinha sido conferido nem selado.
+- Correção (commit `29ef66f`): diário de retomada em cada chamada (`experimento2/*.diario.jsonl`), `num_predict` em todas, a lista de seções agrupada por fonte (~1.000 tokens) e 8 perguntas por rodada; teste da retomada no `test_estudo2.py`; **desvio 2** no `PROTOCOLO.md`, seção 9.
+- No notebook: `_rodar_estudo2_parte4.ps1` (git pull, teste, geração, paráfrases e 2º conferente nas candidatas e nas 106), cerca de 7 h; se cair, roda-se de novo e ele retoma.
+
 ## Andamento de 24/10, 22h50 (chat do Claude): lote 7 do texto
 
 - **Pedidos do Daniel:** a figura da arquitetura em duas mais simples (grafo e fluxograma); letra de 12 pt como padrão; formatação do TCC 7 sem mudanças; figura ou tabela onde facilitar a leitura, sem encher de imagens; termos mais intuitivos que "estrato A" e "estrato C".
