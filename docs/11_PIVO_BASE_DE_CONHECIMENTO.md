@@ -210,6 +210,13 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 24/10, 22h50 (chat do Claude): lote 7 do texto
+
+- **Pedidos do Daniel:** a figura da arquitetura em duas mais simples (grafo e fluxograma); letra de 12 pt como padrão; formatação do TCC 7 sem mudanças; figura ou tabela onde facilitar a leitura, sem encher de imagens; termos mais intuitivos que "estrato A" e "estrato C".
+- **Feito (commit `bac92d4`, ramo `tcc16-objetividade`):** Figura 1 (visão geral em grafo) e Figura 2 (fluxograma), por `tcc/fonte/fig/figura_grafos.py` (Graphviz, posições fixas); risco e cobertura vira Figura 3 (`figura3.py`, painéis empilhados); Tabela 1 (gabarito por grupo, tipo e conjunto, com exemplos reais), Quadro 1 (camadas × ciclo de vida × controle), Quadro 2 (configurações), Tabela 3 (tipologia dos 24 erros); tabelas em 12 pt (`build.py`); "com/sem resposta na base" no texto e no glossário. 23 páginas; citações ok; `verificar.py`: tudo ok.
+- **Ordem dos blocos na 3.2** escolhida medindo as páginas (no Word, figuras e tabelas não flutuam nem se dividem): ainda há páginas pela metade antes de blocos grandes (p. 11 e 14).
+- **Pendente:** conferir a formatação contra o arquivo do TCC 7 (no Project só há o texto extraído). Pelo texto, três diferenças: títulos de seção com ponto ("1. INTRODUÇÃO"), a seção 4 chamada "ANÁLISE E DISCUSSÃO DOS RESULTADOS" e palavras-chave separadas por ponto. Estudo 2: a geração das candidatas ainda rodava às 22h41.
+
 ## Andamento de 24/10 (chat do Claude): objetividade, mercado, estudo 2 e o lakehouse
 
 **O pedido (23/10, noite).** Um professor que não é o orientador apontou falta de objetividade, já no resumo. Dois
