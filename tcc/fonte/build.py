@@ -1,6 +1,6 @@
 """Monta o TCC 15 (.docx) sobre o pacote do TCC 11, copiando a formatação de cada tipo de bloco.
 
-Entrada: conteudo.txt (marcação descrita no cabeçalho do arquivo), eq/*.png, fig/fig1.png e fig/fig2.png.
+Entrada: conteudo.txt (marcação descrita no cabeçalho do arquivo), eq/*.png e fig/fig1.png a fig3.png.
 Saída:   build/TCC_16_artigo.docx e a cópia que vale, ../TCC_16.docx (na pasta tcc)
          com --glossario: build/TCC_16_com_glossario.docx e ../TCC_16_com_glossario.docx
 Depois:  python medir.py (o PDF e as 15 páginas) e python conferir_citacoes.py
@@ -240,7 +240,7 @@ def tabela_xml(tipo: str, larguras: list[int], alinh: list[str], linhas: list[li
             al = "left" if cab and alinh[ci] == "left" else alinh[ci]
             ppr = PP["celula"].format(al=al)
             texto = "" if continua else cel
-            corpo = runs_xml(inline(texto, b=cab), sz=20) if texto else ""
+            corpo = runs_xml(inline(texto, b=cab), sz=24) if texto else ""
             gs = f'<w:gridSpan w:val="{span}"/>' if span > 1 else ""
             al = "center" if span > 1 else al
             ppr = PP["celula"].format(al=al)

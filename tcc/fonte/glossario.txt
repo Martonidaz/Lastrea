@@ -7,7 +7,7 @@ GLOSSÁRIO
 Termos e siglas usados no trabalho, em ordem alfabética, com a seção ou a equação em que aparecem.
 
 @termo
-Abstenção | resposta “não encontrei”, dada pela base quando a resposta do modelo não passa nos controles ou quando o próprio modelo declara que os trechos não a contêm. Nas perguntas do estrato C, é a resposta correta. Seções 1.1 e 3.2.
+Abstenção | resposta “não encontrei”, dada pela base quando a resposta do modelo não passa nos controles ou quando o próprio modelo declara que os trechos não a contêm. Nas perguntas sem resposta na base, é a resposta correta. Seções 1.1 e 3.2.
 
 @termo
 Alíquota | percentual aplicado sobre a base de cálculo de um tributo para obter o valor devido. No imposto de renda das aplicações de renda fixa, cai com o prazo: 22,5% até 180 dias, 20% de 181 a 360, 17,5% de 361 a 720 e 15% acima de 720 dias, sobre o rendimento. A alíquota errada entregue com citação é o exemplo de alucinação grave da introdução. Seção 1.
@@ -109,9 +109,6 @@ Erro sistemático | erro que se repete em todas as amostras, com consistência m
 Esquema JSON | formato imposto pelo motor à saída do modelo, com os campos estado (responde ou não consta), resposta, com até 60 caracteres, e rótulo do trecho citado; a saída fora do esquema conta como falha técnica. Seção 3.2.
 
 @termo
-Estrato | grupo de perguntas do gabarito: no estrato A, a base contém a resposta (78 perguntas); no C, não contém, e o correto é a abstenção (28). O estrato C é definido em relação à base, e não ao mundo. Seção 3.1.
-
-@termo
 Exatidão | dimensão de qualidade de dados (*accuracy*) que diz se o dado representa corretamente o valor real (WANG; STRONG, 1996). Aqui, a resposta errada é um defeito de exatidão, medido pela precisão das respostas entregues. Não confundir com a acurácia do aprendizado de máquina, que conta os acertos sobre o total. Seções 1, 2.4 e 2.5.
 
 @termo
@@ -140,6 +137,9 @@ GPU | processador gráfico, com muitos núcleos para cálculo em paralelo. Não 
 
 @termo
 Grão | o que uma linha de uma tabela representa. Na Silver, o grão é a unidade de conhecimento: uma pergunta oficial, um artigo ou uma seção, com chave estável no formato fonte:local. Seção 3.2.
+
+@termo
+Grupos de perguntas | as perguntas do gabarito se dividem em dois grupos: com resposta na base (78), em que o correto é o valor da fonte, e sem resposta na base (28), em que o correto é a abstenção. O segundo grupo é definido em relação à base, e não ao mundo: 9 dessas perguntas tratam de assuntos que estão nos originais, mas fora do recorte. A divisão entre validação e teste é estratificada, isto é, mantém a proporção dos dois grupos. Seção 3.1 e Tabela 1.
 
 @termo
 Integridade referencial (V2) | regra de banco de dados que exige que toda chave estrangeira aponte para uma chave primária existente (ELMASRI; NAVATHE, 2011). Na validação estrutural, a citação da resposta precisa apontar para um trecho que estava no contexto. Seções 2.4 e 3.2.

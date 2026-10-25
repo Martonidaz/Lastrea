@@ -132,7 +132,7 @@ isso nenhum arquivo foi acrescentado a ela (nem um LEIA-ME), e o `README.md` de 
 | `avaliar.py` | o laboratório: julgar contra o gabarito, métricas, *bootstrap*, dividir, calibrar o τ, avaliar o teste | o modo reprodução do sistema e os testes | não |
 | `selecao.py` | as contas da predição seletiva: AURC, *G* e o teste de permutação | `avaliar.py` | não |
 | `conferir.py` | a conferência **automática** do gabarito, direto nos originais da landing | rodou em 15/10 | não |
-| `grafico.py` | a Figura 2 (risco e cobertura) | rodou em 15/10; o texto usa `tcc/fonte/fig/figura2.py` | não |
+| `grafico.py` | a figura de risco e cobertura (Figura 3 no TCC 16) | rodou em 15/10; o texto usa `tcc/fonte/fig/figura3.py` | não |
 | `tempos.py` | os tempos da rodada e a Lei de Amdahl (seção 3.3) | o doc 12, nota 1 | pode: só lê e imprime |
 | `test_base.py` | o autoteste do artefato, com um LLM falso que planta alucinações conhecidas | o `verificar` (nível 1) | pelo `verificar` |
 | `README.md` | os comandos de 11 a 15/10, com o nome antigo da pasta | — | não |
