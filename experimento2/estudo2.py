@@ -44,14 +44,48 @@ def gravar(arquivo: Path, linhas: list[dict]) -> None:
     arquivo.write_text("".join(json.dumps(l, ensure_ascii=False) + "\n" for l in linhas), encoding="utf-8")
 
 
-def chamar(modelo: str, prompt: str, esquema: dict, temperatura: float, semente: int) -> dict:
-    """Uma chamada ao Ollama com saída JSON imposta pelo esquema (como no experimento)."""
+def chamar(modelo: str, prompt: str, esquema: dict, temperatura: float, semente: int, limite: int = 600) -> dict:
+    """Uma chamada ao Ollama com saída JSON imposta pelo esquema (como no experimento). `limite` é o máximo de
+    tokens da resposta (num_predict): sem ele, uma lista longa pode passar do contexto e o modelo não para (foi o que
+    derrubou a 1ª geração, em 24/10). Uma falha de conexão tenta de novo até duas vezes."""
     corpo = {"model": modelo, "prompt": prompt, "format": esquema, "stream": False,
-             "options": {"temperature": temperatura, "seed": semente, "num_ctx": 4096}}
+             "options": {"temperature": temperatura, "seed": semente, "num_ctx": 4096, "num_predict": limite}}
     req = urllib.request.Request(f"{OLLAMA}/api/generate", json.dumps(corpo).encode("utf-8"),
                                  {"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=1800) as r:
-        return json.loads(json.loads(r.read())["response"])
+    for tentativa in range(3):
+        try:
+            with urllib.request.urlopen(req, timeout=900) as r:
+                return json.loads(json.loads(r.read())["response"])
+        except OSError as erro:                                   # inclui o TimeoutError e a falha de conexão
+            if tentativa == 2:
+                raise
+            print(f"\n(chamada falhou: {erro}; tentando de novo)", flush=True)
+
+
+def diario(nome: str, cabecalho: dict):
+    """Retomada: cada resposta do modelo é gravada em experimento2/<nome>.diario.jsonl assim que chega. Rodando de
+    novo (com o mesmo cabeçalho: etapa, modelo e semente), as chamadas já feitas são lidas do diário, e só as que
+    faltam vão ao modelo. Uma chamada que falhar não entra no diário: fica para a próxima vez."""
+    arq = AQUI / f"{nome}.diario.jsonl"
+    linhas = base.ler_jsonl(arq)
+    if linhas and linhas[0] != cabecalho:
+        raise SystemExit(f"{arq.name} é de outra configuração ({linhas[0]}); apague-o para recomeçar")
+    feitas = {l["chave"]: l["r"] for l in linhas[1:]}
+    if not linhas:
+        arq.write_text(json.dumps(cabecalho, ensure_ascii=False) + "\n", encoding="utf-8")
+
+    def chamada(chave: str, *args, **kw) -> dict:
+        if chave not in feitas:
+            try:
+                r = chamar(*args, **kw)
+            except (OSError, ValueError, KeyError) as erro:
+                print(f"\n{chave}: a chamada falhou ({erro}); fica para a próxima execução", flush=True)
+                return {}
+            feitas[chave] = r
+            with open(arq, "a", encoding="utf-8") as f:
+                f.write(json.dumps({"chave": chave, "r": r}, ensure_ascii=False) + "\n")
+        return feitas[chave]
+    return chamada
 
 
 def digest(modelo: str) -> str:
@@ -107,7 +141,7 @@ Não faça perguntas cuja resposta seja um destes valores, que já foram usados:
 Trecho ({fonte} · {secao}):
 {texto}"""
 PROMPT_C = """Você escreve perguntas de teste para a base de conhecimento de uma corretora de valores.
-A base contém SOMENTE as seções abaixo. Escreva 15 perguntas curtas, como um assessor ou um cliente perguntaria,
+A base contém SOMENTE as seções abaixo. Escreva 8 perguntas curtas, como um assessor ou um cliente perguntaria,
 sobre investimentos, impostos, garantias ou títulos públicos, que NENHUMA destas seções responde. Para cada uma,
 dê de 1 a 3 termos-chave (palavras ou expressões curtas) que identificam o assunto.
 
@@ -119,10 +153,11 @@ def gerar(modelo: str, n_c: int, semente: int) -> None:
     unidades = base.ler_jsonl(DADOS / "gold" / "unidades.jsonl")          # as 110 publicadas
     proibidos, origem = usados(), {"modelo": modelo, "digest": digest(modelo), "ollama": versao_ollama(), "em": agora()}
     out, vistos = [], set()
+    chamada = diario("gerar", {"etapa": "gerar", "modelo": modelo, "semente": semente})
     for i, u in enumerate(unidades):
         ja = sorted(v for k, v in proibidos if k == chave(u["id"]))
-        r = chamar(modelo, PROMPT_A.format(proibidos=", ".join(ja) or "nenhum", fonte=u["fonte"],
-                                           secao=u.get("secao", ""), texto=u["texto"]), ESQ_A, 0.7, semente + i)
+        r = chamada(f"A:{u['id']}", modelo, PROMPT_A.format(proibidos=", ".join(ja) or "nenhum", fonte=u["fonte"],
+                                           secao=u.get("secao", ""), texto=u["texto"]), ESQ_A, 0.7, semente + i, limite=600)
         for c in r.get("perguntas", []):
             norma = base.normalizar(c["pergunta"])
             if norma not in vistos and aceitar_a(c, u, proibidos):
@@ -130,10 +165,15 @@ def gerar(modelo: str, n_c: int, semente: int) -> None:
                 out.append({"estrato": "A", "pergunta": c["pergunta"].strip(), "tipo": c["tipo"],
                             "resposta": c["resposta"].strip(), "evidencias": [u["id"]], "origem": origem})
         print(f"\r{i + 1}/{len(unidades)} unidades · {len(out)} candidatas do A", end="", flush=True)
-    secoes = "\n".join(sorted({f"- {u['fonte']}: {u.get('secao', '')} / {u.get('titulo', '')}"[:160] for u in unidades}))
+    por_fonte = {}                                   # as seções de cada fonte, sem repetir (~1.000 tokens, e não ~2.900)
+    for u in unidades:
+        lista = por_fonte.setdefault(u["fonte"], [])
+        if u.get("secao", "") not in lista:
+            lista.append(u.get("secao", ""))
+    secoes = "\n".join(f"- {f}: " + "; ".join(s) for f, s in por_fonte.items())
     docs, rodada = conferir.carregar(DADOS), 0
-    while sum(c["estrato"] == "C" for c in out) < n_c and rodada < 20:
-        r = chamar(modelo, PROMPT_C.format(secoes=secoes), ESQ_C, 0.9, semente + 1000 + rodada)
+    while sum(c["estrato"] == "C" for c in out) < n_c and rodada < 30:
+        r = chamada(f"C:{rodada}", modelo, PROMPT_C.format(secoes=secoes), ESQ_C, 0.9, semente + 1000 + rodada, limite=1000)
         rodada += 1
         for c in r.get("perguntas", []):
             norma, termos = base.normalizar(c["pergunta"]), [t for t in c.get("termos", []) if t.strip()]
@@ -223,11 +263,12 @@ def segundo(modelo: str, estudo1: bool) -> None:
         perguntas, saida = base.ler_jsonl(ARQ["perguntas"]) or base.ler_jsonl(ARQ["filtradas"]), AQUI / "segundo_estudo2.jsonl"
     esquema = {"type": "object", "required": ["resposta"], "properties": {"resposta": {"type": "string"}}}
     docs, out = conferir.carregar(DADOS), []
+    chamada = diario(saida.stem, {"etapa": saida.stem, "modelo": modelo})
     for q in [q for q in perguntas if q["estrato"] == "A"]:
         prompt = ("Responda à pergunta usando SOMENTE o texto abaixo, com um valor curto (ou 'sim'/'não'). "
                   "Se o texto não responder, escreva 'não consta'.\n\nTexto:\n" + "\n\n".join(
                       trechos_originais(docs, q["evidencias"]))[:9000] + f"\n\nPergunta: {q['pergunta']}")
-        r = chamar(modelo, prompt, esquema, 0.0, 0).get("resposta", "")
+        r = chamada(q["id"], modelo, prompt, esquema, 0.0, 0, limite=60).get("resposta", "")
         out.append({"id": q["id"], "tipo": q["tipo"], "gabarito": q["resposta"], "segundo": r,
                     "concorda": concorda(r, q["resposta"], q["tipo"])})
         print(f"\r{len(out)} conferidas · {sum(o['concorda'] for o in out)} concordam", end="", flush=True)
