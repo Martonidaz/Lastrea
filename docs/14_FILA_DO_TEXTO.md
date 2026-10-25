@@ -1,8 +1,10 @@
 # 14 — A fila do texto: o que mudar no TCC depois da revisão do orientador
 
-**Data:** 23/10/2026 · **Para que serve:** o texto está **parado** enquanto o orientador e o coorientador revisam a
-versão impressa. Tudo o que for achado até lá entra nesta fila, com a frase atual, a proposta e o motivo, e é
-aplicado de uma vez, junto com as correções deles. Assim, ninguém revisa uma versão que já não existe.
+**Data:** 23/10/2026, atualizado em 24/10 · **Para que serve:** a lista de tudo o que muda no texto, com o motivo, o
+custo e a prioridade. **Desde 24/10** a fila não espera mais a revisão dos orientadores: ela é aplicada no ramo
+`tcc16-objetividade`, que vira o TCC 16 (até 25 páginas, o glossário fora delas). O `main` continua igual à versão
+impressa, e as anotações dos orientadores, quando voltarem, entram aqui também. Nada é aplicado sem a sua aprovação,
+frase a frase, no formato antes → depois.
 
 ## A versão entregue para revisão (23/10/2026)
 
@@ -48,13 +50,48 @@ Os itens 3a, 3b e 3c foram medidos juntos numa cópia do texto em 22/10: continu
 92%. Antes de citar qualquer referência nova (itens 5 e 6), conferir autor, ano, título e páginas na fonte original, como
 foi feito em 19/10 com a WANG et al.
 
+## Os itens da revisão de objetividade (23 e 24/10; docs 17 e 18)
+
+**Aplicados no TCC 16 (lotes 4 a 6, 24/10):** 3c, 4, 7, 9 (Discussão e Considerações finais), 12, 17, 18 (Discussão), 19, 20, 22 e 25. **Faltam:** 6 (a norma para "ambiente regulado"), 10 nas seções já revisadas (feito), 23 e 24 (dependem do estudo 2) e 26 (título, com o orientador).
+
+**Aplicados no TCC 16 (lotes 2 e 3, 24/10):** 2, 5, 9 no objetivo geral, 11, 13, 14, 15, 16 na 2.4 e 21.
+
+**Aplicados no TCC 16 (lote 1, 24/10):** 1 (o IC saiu do Resumo), 3a e 3b, 8 (Resumo e *Abstract*), 9 na Introdução, 16 e 18 na Introdução (Reis e Housley; Magesh et al.). Decisões do lote: "precisão" na narrativa e "risco" (1 − precisão) só na hipótese e no teste; onde os dois aparecem juntos, três casas decimais.
+
+Destino decidido pelo Daniel em 24/10: as pendências são sanadas antes da entrega quando possível. Por isso o item 6
+acima (a norma para "ambiente regulado") passa a **entrar**, depois de conferida na fonte, e o item 5 também.
+
+| # | Critério da banca | Seção | O quê | Motivo | Prior. |
+|---|---|---|---|---|---|
+| 8 | 1.2 / 1.6 | Resumo e *Abstract* | reescrever em 5 movimentos (problema, objetivo, método, resultado, conclusão), no máximo 5 números, 150 a 250 palavras (conferir a NBR 6028 e a regra da faculdade), até 25 palavras por frase em média | a crítica do professor; hoje: 293 palavras, 12 números, média de 36,6 palavras por frase | **A** |
+| 9 | 1.2 / 1.3 | 1, 1.1, 4.3, 5 | a tese (doc 18, seção 8.1) com as mesmas palavras-chave no fim da introdução, no objetivo, no início da discussão e nas considerações finais | objetividade: um fio condutor | **A** |
+| 10 | 1.2 | todas | quebrar as frases de mais de 40 palavras (hoje 43 no corpo) e os pontos e vírgulas encadeados; a 1ª frase de cada parágrafo diz o ponto | a medição de 24/10 (doc 18) | **A** |
+| 11 | 1.5 | 3.1 | separar a data de captura (tempo de transação) da vigência (tempo de validade) | "salvas em 11 de outubro, data que fixa sua vigência" mistura os dois | **A** |
+| 12 | 1.6 | 4.3 | o "22%": a 734 trata de aplicações em geral e a 736 de fundos de longo prazo; as duas citam a Lei 11.033, art. 1º, cujo inciso II fixa 20% de 181 a 360 dias. Chamar de defeito do sistema de origem | conferido no original (p. 335) e na lei em 23/10 | **A** |
+| 13 | 1.5 | 3.2 | declarar o grão da Silver: uma linha é uma unidade (pergunta oficial, artigo ou seção), com chave estável `fonte:local[.parte]` | pilar 4 (modelagem) | B |
+| 14 | 1.5 | 3.3 | nomear o achado de orquestração: a ordem das chamadas faz parte do experimento | pilar 10 | B |
+| 15 | 1.5 | 3.2 | a saída do LLM é entrada não confiável numa fronteira de confiança | pilar 6 (segurança) | B |
+| 16 | 1.4 | 2.4 ou 3.2 | uma frase: as cinco camadas cobrem o ciclo de vida de Reis e Housley (2022), e o trabalho se concentra na qualidade aplicada à entrega | os 11 pilares; referência nova (conferir cidade e ISBN) | B |
+| 17 | 1.4 / 1.6 | 4.3 | quadro comparativo: Cerebras, Morgan Stanley, DoorDash, Uber e Lastrea (ingestão, transformação, busca, controle da resposta, o que publicam de qualidade) | a "versão pequena e fiel" passa de afirmada a mostrada; só a Lastrea publica risco medido | **A** |
+| 18 | 1.4 / 1.6 | 1 e 4.3 | Magesh et al. (2025): ferramentas comerciais com citação alucinam de 17% a 33%; o erro dominante da Lastrea é o *misgrounded* deles | referência nova, conferida em 23/10 | **A** |
+| 19 | 1.6 | 4.3 | a troca compensa sempre que a errada custar mais que 4/9 de uma abstenção indevida; por que a F1 (Δ = −0,010) não é o critério | mais forte que "se a errada custa mais" | B |
+| 20 | 1.6 / 1.7 | 4.3 ou 5 | na operação, RAG+V é a configuração eficiente (mesmo risco, 86 s em vez de 134 s) | fronteira de Pareto, `estudo/EQUACOES.md`, 9.1 | B |
+| 21 | 1.5 | 3.2 | uma oração: as camadas são tabelas Delta, consultáveis em SQL, e o V2 é integridade referencial (o L1) | doc 19 | B |
+| 22 | 1.7 | 3.2 e 5 | o grafo: a unidade pode ser exportada como grafo (o Neo4j já carrega); nos trabalhos futuros, seguir remissões como travessia de grafo | pendência 6.2 do pedido de 23/10 | C |
+| 23 | 1.6 | **4.4 nova** | o estudo 2: entregues certas e erradas, risco e revocação com IC, o teste de H2 e o efeito por regra | depende da rodada (início de novembro) | **A** |
+| 24 | 1.5 | 3.1 | o 2º conferente (LLM de outra família, cego) nas 106 do estudo 1, com a concordância | substitui a limitação "um só conferente" por "um conferente humano e um LLM" | B |
+| 25 | 1.7 | 5 | trabalhos futuros atualizados: R1 e R2 (se não ficarem prontos), R3, L2, o reranqueador pela velocidade, um segundo conferente humano | doc 18 | B |
+| 26 | 1.1 | título | 3 propostas mais curtas que nomeiem o foco; **mudar o título pede o aval do orientador** | pedido de 23/10 | C |
+
 ## Perguntas para levar ao orientador
 
-1. **O glossário conta nas 15 páginas?** (pendência 17). Se não contar, entrega-se a versão com o glossário.
-2. **Apêndices contam?** Se não contarem, cabem num apêndice, sem tirar nada do texto: a avaliação de usabilidade
-   pelas heurísticas de Nielsen, a governança e a observabilidade da Lastrea em uso (feitas em 23/10, fora das 15
-   páginas, em `docs/15_USABILIDADE_GOVERNANCA_OBSERVABILIDADE.md`).
-3. A frase do item 4 (a Lastrea em uso) entra no texto, ou fica só na apresentação?
+1. ~~O glossário conta nas 15 páginas?~~ **Resolvido em 24/10:** o limite passou a 25 páginas, e o glossário fica
+   depois das referências, fora delas.
+2. **Apêndices contam?** Se não contarem, cabem num apêndice: a avaliação de usabilidade (Nielsen), a governança e a
+   observabilidade (doc 15).
+3. **O estudo 2 entra como a 4.4?** É um resultado novo, com protocolo pré-registrado e congelado em 24/10.
+4. **O título pode mudar?** (item 26)
+5. A frase do item 4 (a Lastrea em uso) entra no texto ou fica só na apresentação?
 
 ## O que já está pronto para a defesa e não muda o texto
 

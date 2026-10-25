@@ -16,6 +16,13 @@
 | Plataforma (17/10) | demonstração na defesa: o TCC e as 15 páginas não mudam. O chat do usuário comum primeiro (Open WebUI com senha bcrypt, Google e Microsoft, falando com uma API sobre o código congelado); pacote novo `plataforma\` em módulos; Databricks e interface do administrador depois da defesa |
 | Nomes das configurações (17/10) | no texto, pelo que cada uma usa: LLM, RAG, RAG+V, RAG+C e RAG+C+V (o artefato); no código congelado, nos resultados e nos cadernos, B0, G0, G1, A1 e A3. A tabela de correspondência está no README da raiz, seção 4 |
 | Ideias da Cerebras (17/10) | nenhuma entra no experimento: o protocolo está congelado e o teste já foi usado. Viram hipóteses para depois da defesa, medidas num conjunto novo de perguntas (análise e ordem em "Andamento de 17/10 (noite)") |
+| Limite de páginas (23/10) | **25**, do título às referências (dois professores); o glossário fica depois das referências, fora delas (24/10). Substitui as 15 páginas das decisões e entradas anteriores |
+| Revisão de objetividade (23 e 24/10) | um professor apontou falta de objetividade; foco na **opção A**: qualidade de dados aplicada na entrega (pilar 7 no pilar 5). Feita no ramo `tcc16-objetividade` (TCC 16); o `main` fica igual ao TCC 15 impresso até a revisão dos orientadores voltar. Tese de trabalho no doc 18, seção 8.1 (o Daniel vai reescrever) |
+| Estudo 2 (24/10) | **aprovado**: o papel do valor fora da amostra, ~120 perguntas novas, protocolo em `experimento2\PROTOCOLO.md`, congelado no `experimento2\congelamento.json` (commit `9b9e2d5`); gerador `llama3.1:8b`, 2º conferente `gemma2:9b`; no Windows, não no WSL |
+| Segundo conferente (24/10) | um LLM de outra família, cego ao gabarito (o Claude escreveu as perguntas do estudo 1, então não é independente); nas 106 do estudo 1 e nas do estudo 2 |
+| Lakehouse (24/10) | **L1** (tabelas Delta + DuckDB, `ferramentas\lakehouse\`), feito; L2 (Databricks Free Edition) e dbt × Lakeflow depois da entrega (doc 19) |
+| Fontes e APIs (24/10) | as regras continuam vindo dos documentos; depois do estudo 2, **R1** (recaptura diária com SHA-256 e quarentena) e **R2** (a Selic do SGS numa tabela Delta, consultada sem LLM); R3 depois da entrega (doc 18, seção 8.7) |
+| Ensino (23/10) | Cypher, revisão socrática e projeto de estudo ficam **por último**, com o TCC 100% construído e validado |
 | Nome do sistema (18/10) | **Lastrea**, de *lastrear* (dar lastro): cada resposta entregue tem lastro numa fonte citada; sem lastro, "Não encontrei". Escolha do Daniel. Aparece na API, no topo do chat ("Lastrea (Open WebUI)"), no painel do administrador, nos READMEs e no `CLAUDE.md`. O título do TCC não muda |
 | Repositório (18/10) | github.com/Martonidaz/Lastrea, privado, ramo `main`, começando do estado da pasta TCC em 18/10. A história anterior e a tag `protocolo-congelado` (commit `d14863c`) ficam no repositório Faculdade, e a tag só no disco: o GitHub recusa o histórico dela (19/10), e a prova do congelamento está em `testes\congelamento.json` (até 22/10, `extras\`), conferida pelo nível 0 do `testes\verificar.py`. A pasta oficial é `C:\Users\zakin\OneDrive\Documentos\GitHub\Lastrea`. Fora do Git: `.env`, `sistema\dados\`, `pacotes\`, os caches e a saída do build do texto |
 | Organização da pasta TCC (17/10) | README na raiz com o mapa e `verificar.py`; documentos em `docs\`; pivôs e versões antigas em `arquivo\` (nada apagado). Substituída em 22/10 (a linha abaixo) |
@@ -70,7 +77,13 @@
 28. o Daniel puxar a estrutura nova na pasta oficial e rodar `python -m sistema.iniciar` no Windows (os comandos da conversa de 22/10).
 29. ✅ (23/10) a Lastrea em uso, mais perto da Cerebras: observabilidade (o tempo de cada etapa, o log de eventos, `/metrics`, os alertas), governança dos dados (a política como arquivo, a ficha das fontes, 9 verificações por camada, LGPD, auditoria), os 👍/👎 do chat ligados à consulta, a variante experimental do papel do valor e a avaliação pelas heurísticas de Nielsen (docs 15 e 16; abaixo);
 30. opcional, o Daniel, antes da defesa: o teste de usabilidade com 3 a 5 colegas e o SUS (`docs\15_...`, seção 3), e ensaiar a demonstração (`docs\16_ROTEIRO_DA_DEMONSTRACAO.md`);
-31. quando a revisão voltar: aplicar a fila do doc 14 com as correções do orientador, de uma vez, conferindo as 15 páginas.
+31. quando a revisão voltar: aplicar as correções do orientador sobre o TCC 16 (ramo `tcc16-objetividade`), conferindo as 25 páginas;
+32. (24/10) a revisão de objetividade do texto, itens 8 a 26 do doc 14, frase a frase com a aprovação do Daniel;
+33. (24/10) o estudo 2: tag `estudo2-congelado` no Windows, gerar, paráfrases, 2º conferente, conferência do Daniel, selo, rodada única, a 4.4;
+34. ✅ (24/10) o L1: o lakehouse local, com 8 restrições em SQL e a Tabela 1 refeita;
+35. (24/10) R1 e R2, depois do estudo 2;
+36. (24/10) atualizar os slides com o estudo 2 e o L1;
+37. (24/10) avisar o orientador do estudo 2 e das 25 páginas, e perguntar sobre apêndices e o título (doc 14).
 
 ---
 
@@ -196,6 +209,60 @@ As 86 que faltam levam ~3,4 h.
 - **Divisão esperada:** validação com 32 perguntas (as 20 do piloto + 12 sorteadas; 24 do A e 8 do C) e teste com 74 (54 do A e 20 do C). O `dividir` deve mostrar o *hash* do teste começando em `1dd3681b6c9c`: é a conferência de que o sorteio se reproduziu.
 
 ---
+
+## Andamento de 24/10 (chat do Claude): objetividade, mercado, estudo 2 e o lakehouse
+
+**O pedido (23/10, noite).** Um professor que não é o orientador apontou falta de objetividade, já no resumo. Dois
+professores autorizaram até 25 páginas. O pedido: tornar o texto objetivo em torno de 1 ou 2 dos 11 pilares da
+engenharia de dados (Reis e Housley, 2022), sem mudar a pesquisa, e sanar as pendências antes da entrega.
+
+**O que foi feito (ramo `tcc16-objetividade`, no GitHub):**
+- **A versão certa.** A pasta conectada ao chat ainda era a antiga (`tcc14-fonte`); o texto de verdade é o TCC 15 do
+  repositório (o `conteudo.txt` com o SHA-256 da versão impressa). Tudo passou a ser feito num ramo, para o `main`
+  continuar igual ao que os orientadores estão revisando.
+- **Conferências na fonte.** O "22%" da pergunta 736 está no original (p. 335) e contradiz a lei que a própria pergunta
+  cita (Lei 11.033, art. 1º, II: 20% de 181 a 360 dias); a 734 trata de aplicações em geral, e a 736, de fundos de longo
+  prazo. O post da Cerebras foi lido no original pelo navegador do app: seis listas de busca em paralelo (uma de
+  grafo), RRF com k = 60, um reranqueador LLM e as seções vizinhas; o comentário de terceiros de que ela "evitou o
+  grafo" não se sustenta.
+- **O mercado (doc 17).** Cerebras, Morgan Stanley, DoorDash, Uber, LinkedIn, Dropbox, Glean e Anthropic, cada um
+  conferido no original: o desenho converge com o da Lastrea, o controle da resposta na indústria é feito por outro
+  modelo, e nenhum publica uma taxa de alucinação contra gabarito; Stanford (Magesh et al., 2025) mede 17% a 33% em
+  ferramentas comerciais com citação, e o erro dominante da Lastrea é o *misgrounded* deles.
+- **A tese, as forças e as fraquezas (doc 18).** Tese de trabalho: controles determinísticos de qualidade de dados,
+  aplicados à resposta antes da entrega, reduzem o risco quase sem custo computacional (RAG e RAG+V levam os mesmos
+  86,3 s), e a consistência do próprio modelo (+55% de tempo) não. Medição de objetividade do TCC 15: resumo com 293
+  palavras e 12 números; média de 37 a 57 palavras por frase nas seções. As críticas do Daniel (o LLM parece um
+  *chatbot* comum; as fontes são estáticas; falta banco de dados, Power BI e lakehouse; e se fosse uma API?) estão
+  respondidas nas seções 8.2 a 8.7.
+- **O estudo 2 (`experimento2\`).** Protocolo pré-registrado e aprovado; os arquivos que decidem estão no
+  `congelamento.json`, conferido pelo `testes\test_estudo2.py`; o script `estudo2.py` gera, filtra paráfrases (bge-m3),
+  confere, roda o 2º conferente e sela, e está testado com um LLM falso (nada em `experimento\` muda). O proxy da nuvem
+  não envia tags: a `estudo2-congelado` o Daniel cria no Windows.
+- **O L1 (`ferramentas\lakehouse\`, doc 19).** 10 tabelas Delta, a Tabela 1 refeita em SQL e igual à oficial, 8
+  restrições de qualidade em SQL, todas vazias (entre elas o V2 como integridade referencial, que acha exatamente a
+  p068), *time travel* e Parquet para o Power BI; `testes\test_lakehouse.py` no nível 4.
+- **O alinhamento.** `CLAUDE.md`, `README.md`, `COMO_EXECUTAR.md`, `tcc\LEIA-ME.md`, `tcc\fonte\LEIA-ME.md`,
+  `tcc\fonte\medir.py` (o limite em 25), `docs\LEIA-ME.md` e os docs 13 e 14 atualizados com as decisões acima.
+
+**À noite: o TCC 16 inteiro revisado (aprovado lote a lote pelo Daniel).** Resumo, *Abstract* e Introdução num só fio
+(o LLM prevê palavras → a alucinação não se elimina → a engenharia de dados valida antes de publicar → a resposta é um
+registro, e a alucinação, um defeito de exatidão); 1.1 e seções 2 a 5 em frases curtas (média de 16,7 a 21,3 palavras
+por frase, contra 35 a 57 antes), com o ciclo de vida de Reis e Housley abrindo a 2.4, RAGAS e ALCE na 2.5, a vigência,
+o grão, a fronteira de confiança, a orquestração e o lakehouse no Método, e na Discussão o ponto de equilíbrio 4/9, o
+erro *misgrounded* (58%), o "22%" como defeito do sistema de origem e o **Quadro 1** (Cerebras, Morgan Stanley,
+DoorDash, Uber e Lastrea). Regra de termos: "precisão" na narrativa, "risco" só na hipótese e no teste. 8 referências
+novas, todas conferidas na fonte. **19 páginas** (limite 25), 51 citações para 51 referências; glossário com 87 termos
+(versão com glossário: 25 páginas, o glossário fora do limite). Os scripts geram `TCC_16`.
+
+**Os slides "Defesa da Lastrea" (versão 12):** 20 slides; dois novos (a tese e o mercado) e o problema, o artefato,
+os controles, o teste, o efeito (marcado como exploratório), a tipologia, o sistema de origem, a conclusão e o futuro
+(o estudo 2) alinhados ao TCC 16.
+
+**O estudo 2:** marca `estudo2-congelado` no GitHub (criada no Windows), modelos baixados, geração das candidatas
+rodando desde 19h43; desvio 1 registrado (Ollama 0.40.6).
+
+**O que falta:** doc 13, seção 4.
 
 ## Andamento de 23/10 (chat do Claude): o texto parado, a Lastrea observável e governada, Nielsen e a demonstração
 

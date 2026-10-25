@@ -1,4 +1,4 @@
-# Glossário do TCC 15 (gerado por glossario_fonte.py; edite lá, não aqui).
+# Glossário do TCC 16 (gerado por glossario_fonte.py; edite lá, não aqui).
 
 @secao-nova-pagina
 GLOSSÁRIO
@@ -61,7 +61,13 @@ Cálculo lambda | o modelo de computação de Church, feito só de funções: cr
 Calibração | escolha do limiar τ olhando só o subconjunto de validação: o valor que maximiza a F1 do artefato, com o maior escolhido no empate. Neste trabalho, τ = 0,4. Seções 3.4 e 4.2.
 
 @termo
+Ciclo de vida da engenharia de dados | as cinco etapas do dado (geração, armazenamento, ingestão, transformação e disponibilização) e as seis correntes que as atravessam (segurança, gestão de dados, DataOps, arquitetura, orquestração e engenharia de software), segundo Reis e Housley (2022). Este trabalho se concentra na qualidade de dados, parte da gestão de dados, aplicada na disponibilização. Seção 2.4.
+
+@termo
 Cobertura | fração das perguntas, ou das respostas candidatas, que o sistema entrega. Abster-se mais reduz a cobertura e, em geral, o risco. Seção 2.5.
+
+@termo
+Completude | dimensão de qualidade de dados que diz se o dado necessário está presente (WANG; STRONG, 1996). Aqui, falha na abstenção indevida e é medida pela revocação. Seções 2.4 e 2.5.
 
 @termo
 Confabulação | subconjunto das alucinações formado por erros arbitrários, que mudam quando a pergunta é repetida e, por isso, são detectáveis pela dispersão entre amostras (FARQUHAR et al., 2024). Opõe-se ao erro sistemático. Seções 2.1 e 4.3.
@@ -106,10 +112,16 @@ Esquema JSON | formato imposto pelo motor à saída do modelo, com os campos est
 Estrato | grupo de perguntas do gabarito: no estrato A, a base contém a resposta (78 perguntas); no C, não contém, e o correto é a abstenção (28). O estrato C é definido em relação à base, e não ao mundo. Seção 3.1.
 
 @termo
+Exatidão | dimensão de qualidade de dados (*accuracy*) que diz se o dado representa corretamente o valor real (WANG; STRONG, 1996). Aqui, a resposta errada é um defeito de exatidão, medido pela precisão das respostas entregues. Não confundir com a acurácia do aprendizado de máquina, que conta os acertos sobre o total. Seções 1, 2.4 e 2.5.
+
+@termo
 F1 | média harmônica da precisão e da revocação, 2*PR*/(*P* + *R*) (MANNING; RAGHAVAN; SCHÜTZE, 2008); usada para calibrar τ. Equação 5.
 
 @termo
 Formato (V1) | regra da validação estrutural que exige que a resposta expresse um valor do tipo da pergunta, como um percentual, um prazo ou um valor em reais; um número sem “R$” não vale como valor em reais. Seção 3.2.
+
+@termo
+Fronteira de confiança | limite entre o que o sistema controla e o que não controla. A saída do LLM atravessa essa fronteira e, por isso, é tratada como dado não confiável, registrada e verificada antes da entrega. Seção 3.2.
 
 @termo
 Fusão recíproca de posições (RRF) | combinação de listas ordenadas em que cada trecho soma 1/(*k* + posição) em cada lista, com *k* = 60 (CORMACK; CLARKE; BÜTTCHER, 2009). Usa a posição, e não a nota, porque as notas dos métodos têm escalas diferentes. Equação 1.
@@ -127,10 +139,16 @@ Ganho normalizado (*G*) | medida de quanto um escore ordena as respostas melhor 
 GPU | processador gráfico, com muitos núcleos para cálculo em paralelo. Não foi usado no experimento: o ganho estimado da divisão do modelo entre CPU e GPU (1,35 vez) não compensaria a mudança do processo numérico. Seção 3.3.
 
 @termo
+Grão | o que uma linha de uma tabela representa. Na Silver, o grão é a unidade de conhecimento: uma pergunta oficial, um artigo ou uma seção, com chave estável no formato fonte:local. Seção 3.2.
+
+@termo
 Integridade referencial (V2) | regra de banco de dados que exige que toda chave estrangeira aponte para uma chave primária existente (ELMASRI; NAVATHE, 2011). Na validação estrutural, a citação da resposta precisa apontar para um trecho que estava no contexto. Seções 2.4 e 3.2.
 
 @termo
 Intervalo de confiança (IC 95%) | faixa entre os percentis 2,5 e 97,5 da métrica nas reamostras do *bootstrap*; indica a incerteza da estimativa. Seção 2.5.
+
+@termo
+*Lakehouse* | plataforma de dados que guarda os dados em formato aberto, em arquivos, e oferece sobre eles transações, esquema e consultas SQL, unindo o lago de dados e o *data warehouse* (ARMBRUST et al., 2021). Seção 2.4.
 
 @termo
 *Landing* | zona de pouso: camada que guarda os arquivos exatamente como foram salvos da fonte (GIEBLER et al., 2020). Seção 3.2.
@@ -157,13 +175,16 @@ Normalização de valores | conversão de respostas escritas de formas diferente
 Ollama | motor de inferência que executa LLMs em equipamento pessoal, com pesos quantizados (OLLAMA, 2026). Seção 2.1.
 
 @termo
+Orquestração | a coordenação da ordem e das dependências das etapas de um *pipeline* (REIS; HOUSLEY, 2022). Na Lastrea, a ordem das chamadas ao modelo faz parte do experimento: refeitas fora da ordem, algumas respostas mudam. Seção 3.3.
+
+@termo
 *Pipeline* de engenharia de dados | sequência automatizada de etapas que coleta dados de fontes diferentes, transforma-os, valida-os e os entrega em formato utilizável; neste trabalho, as camadas da *Landing* à *Serving*. Seções 1 e 3.2.
 
 @termo
 Ponto flutuante | representação de números reais com precisão finita. A soma em ponto flutuante não é associativa: (0,1 + 0,2) + 0,3 difere de 0,1 + (0,2 + 0,3); por isso, somar os mesmos termos em outra ordem pode mudar o resultado (COLLANGE et al., 2015). Seção 3.3.
 
 @termo
-Precisão | fração de respostas corretas entre as entregues, *P* = VP/(VP + FP); o risco é 1 − *P*. Equação 5.
+Precisão | fração de respostas corretas entre as entregues, *P* = VP/(VP + FP). Mede a exatidão do que é entregue; o risco é 1 − *P*. Seção 2.5 e Equação 5.
 
 @termo
 Predição seletiva | esquema em que o sistema pode se abster, trocando cobertura por risco menor (EL-YANIV; WIENER, 2010). Seção 2.5.
@@ -181,6 +202,9 @@ Quarentena | área que retém os registros reprovados num controle de qualidade,
 RAG | geração aumentada por recuperação (*Retrieval-Augmented Generation*): trechos recuperados de uma base externa são acrescentados à entrada do modelo, que responde a partir deles e pode citá-los (LEWIS et al., 2020). Seção 2.2.
 
 @termo
+RAGAS | conjunto de métricas de RAG que dispensa gabarito, em que um LLM julga, por exemplo, se cada afirmação da resposta decorre do contexto (ES et al., 2024). O trabalho prefere medir contra gabarito, para não depender de um juiz que também pode alucinar. Seção 2.5.
+
+@termo
 *Recall*@5 | fração das perguntas respondíveis cuja evidência ficou entre os cinco primeiros trechos de uma busca; mede a qualidade da recuperação. Seções 3.4 e 4.2.
 
 @termo
@@ -190,10 +214,13 @@ Reconciliação | conferência de que todo registro que entra numa camada sai pu
 Reprodutibilidade | obtenção do mesmo resultado ao repetir o procedimento. Neste trabalho, as respostas foram idênticas, caractere a caractere, quando refeitas na mesma ordem de chamadas a partir do modelo recém-carregado; fora dessa ordem, mudaram as de candidatos quase empatados. Seção 3.3.
 
 @termo
-Revocação | fração das perguntas respondíveis que receberam a resposta correta, *R* = VP/(VP + FN). Equação 5.
+Resposta mal fundamentada (*misgrounded*) | resposta que cita uma fonte real que não sustenta o que afirma (MAGESH et al., 2025). É o erro dominante da Lastrea: 14 dos 24 erros de RAG trouxeram um valor do trecho citado que responde a outra pergunta. Seção 4.3.
 
 @termo
-Risco | fração de respostas erradas entre as entregues, 1 − *P*; é a medida principal deste trabalho. Seção 2.5.
+Revocação | fração das perguntas respondíveis que receberam a resposta correta, *R* = VP/(VP + FN). Mede a completude. Equação 5.
+
+@termo
+Risco | fração de respostas erradas entre as entregues, 1 − *P*. É a medida das hipóteses e do teste estatístico. Seções 1.1 e 4.2.
 
 @termo
 Semente | número que inicializa o sorteio das amostras; registrada, permite repetir o mesmo sorteio. Seção 3.2.
@@ -208,7 +235,16 @@ SHA-256 | função de *hash* que produz uma impressão digital de 256 *bits* de 
 *Silver* | camada dos dados validados e padronizados: as 112 unidades de conhecimento, num esquema único. Seção 3.2.
 
 @termo
+Sistema de origem | o sistema que produz o dado antes de ele entrar no *pipeline*; aqui, os documentos da Receita, do FGC, do Tesouro Direto e da B3. Seus defeitos, como o texto revogado conservado e a alíquota contraditória, independem do modelo. Seção 4.3.
+
+@termo
+Tabela Delta | formato aberto de tabela sobre arquivos Parquet, com um registro de transações que garante atomicidade, impõe o esquema e guarda versões consultáveis (*time travel*). As camadas da Lastrea foram exportadas para tabelas Delta e consultadas em SQL. Seção 3.2.
+
+@termo
 Temperatura | parâmetro que controla a dispersão do sorteio do próximo *token*: zero equivale à escolha gulosa, e 0,7 produz as amostras variadas usadas na consistência. Seção 2.1.
+
+@termo
+Tempo de transação e tempo de validade | os dois tempos de um dado. O de transação diz quando o sistema registrou o fato; o de validade, quando o fato vale no mundo. Na Lastrea, a data de captura das fontes é o tempo de transação, e a vigência e a marca de revogação de cada regra, o tempo de validade. Seção 3.1.
 
 @termo
 Teste de hipóteses | procedimento que decide, com erro controlado, aqui de 5%, se os dados permitem rejeitar a hipótese nula H~0~ em favor da alternativa H~1~ (MONTGOMERY; RUNGER, 2012). No teste unilateral, só uma direção conta como evidência. Seções 1.1 e 3.4.

@@ -1,13 +1,13 @@
-"""Gera o PDF do TCC pelo LibreOffice e mede quanto de cada página está ocupado (o limite é 15 páginas).
+"""Gera o PDF do TCC pelo LibreOffice e mede quanto de cada página está ocupado (o limite é 25 páginas; o glossário não conta).
 
-    python medir.py                 build/TCC_15_artigo.docx -> build/TCC_15_artigo.pdf e a cópia ../TCC_15.pdf
-    python medir.py --glossario     o mesmo com o glossário -> ../TCC_15_com_glossario.pdf
+    python medir.py                 build/TCC_16_artigo.docx -> build/TCC_16_artigo.pdf e a cópia ../TCC_16.pdf
+    python medir.py --glossario     o mesmo com o glossário -> ../TCC_16_com_glossario.pdf
 
 Rode depois do build.py (que gera o .docx). Precisa do LibreOffice: no Windows, o soffice é achado na pasta padrão
 de instalação, mesmo fora do PATH. A medida usa o pdfplumber (requirements.txt da raiz): em cada página, a posição
 mais baixa de texto ou de imagem, entre a margem de cima (3 cm) e a de baixo (2 cm); 100% é a página cheia.
 
-O PDF daqui é o do LibreOffice. Para entregar, exporte o PDF pelo Word e confira as 15 páginas (tcc/LEIA-ME.md):
+O PDF daqui é o do LibreOffice. Para entregar, exporte o PDF pelo Word e confira as 25 páginas (tcc/LEIA-ME.md):
 os dois quebram as linhas quase igual, mas não exatamente.
 """
 import shutil
@@ -64,5 +64,5 @@ if __name__ == "__main__":
     print(f"{len(fracoes)} páginas; a última ocupa {100 * fracoes[-1]:.0f}%")
     shutil.copy(PDF, COPIA_PDF)
     print(f"cópia: {COPIA_PDF}")
-    if not COM_GLOSSARIO and len(fracoes) > 15:
-        sys.exit("passou de 15 páginas: enxugue o conteudo.txt (o LEIA-ME de tcc/ diz onde é mais barato)")
+    if not COM_GLOSSARIO and len(fracoes) > 25:
+        sys.exit("passou de 25 páginas: enxugue o conteudo.txt (o LEIA-ME de tcc/ diz onde é mais barato)")

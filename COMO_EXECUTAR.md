@@ -23,7 +23,7 @@ python -m sistema.iniciar                # a API, o chat e o painel; Ctrl+C fech
 | Ollama | rodar o modelo (qwen2.5:3b) e os embeddings (bge-m3) neste computador | ollama.com/download |
 | uns 12 GB livres | os dois modelos (~3 GB), o ambiente do chat (~4 GB) e o do TCC (~1 GB) | — |
 
-Opcionais: o VS Code com as extensões Python e Jupyter (os cadernos), o LibreOffice (contar as 15 páginas do texto),
+Opcionais: o VS Code com as extensões Python e Jupyter (os cadernos), o LibreOffice (contar as 25 páginas do texto),
 uma distribuição LaTeX com `pdflatex` e o `pdftoppm` (só para refazer as imagens das equações), o Neo4j Desktop (a
 linhagem em grafo) e o Docker Desktop (outro jeito de subir o chat).
 
@@ -170,7 +170,7 @@ navegador. O que cada um confere: `testes\LEIA-ME.md`.
 ```powershell
 cd tcc\fonte
 python build.py                  # conteudo.txt -> build\TCC_15_artigo.docx e as cópias tcc\TCC_15.docx
-python medir.py                  # o PDF pelo LibreOffice e quanto cada página ocupa (limite: 15)
+python medir.py                  # o PDF pelo LibreOffice e quanto cada página ocupa (limite: 25, sem o glossário)
 python conferir_citacoes.py      # toda citação tem referência, e toda referência é citada
 cd ..\..
 ```
@@ -182,6 +182,17 @@ Edite só o `tcc\fonte\conteudo.txt` (a marcação está na primeira linha dele)
 
 O explorador e a conferência do gabarito no terminal, a linhagem no Neo4j e a medição da GPU:
 `ferramentas\LEIA-ME.md`.
+
+**O lakehouse local (L1)**, as camadas como tabelas Delta com SQL pelo DuckDB (`ferramentas\lakehouse\LEIA-ME.md`):
+
+```powershell
+python ferramentas\lakehouse\lakehouse.py exportar     # as 10 tabelas; cada execução é uma versão nova
+python ferramentas\lakehouse\lakehouse.py conferir     # as 8 restrições de qualidade em SQL, todas vazias
+```
+
+**O estudo 2** (`experimento2\PROTOCOLO.md`): no Windows, com o Ollama aberto e os modelos `llama3.1:8b` e
+`gemma2:9b` baixados, `python experimento2\estudo2.py gerar --modelo llama3.1:8b`, `parafrases`, `conferir` (você),
+`segundo --modelo gemma2:9b --estudo1` e, por último, `selar`.
 
 ## 10. O que não usar, e por quê
 

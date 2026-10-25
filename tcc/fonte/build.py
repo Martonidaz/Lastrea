@@ -1,8 +1,8 @@
 """Monta o TCC 15 (.docx) sobre o pacote do TCC 11, copiando a formatação de cada tipo de bloco.
 
 Entrada: conteudo.txt (marcação descrita no cabeçalho do arquivo), eq/*.png, fig/fig1.png e fig/fig2.png.
-Saída:   build/TCC_15_artigo.docx e a cópia que vale, ../TCC_15.docx (na pasta tcc)
-         com --glossario: build/TCC_15_com_glossario.docx e ../TCC_15_com_glossario.docx
+Saída:   build/TCC_16_artigo.docx e a cópia que vale, ../TCC_16.docx (na pasta tcc)
+         com --glossario: build/TCC_16_com_glossario.docx e ../TCC_16_com_glossario.docx
 Depois:  python medir.py (o PDF e as 15 páginas) e python conferir_citacoes.py
 """
 from __future__ import annotations
@@ -20,7 +20,7 @@ from PIL import Image
 BASE = Path(__file__).resolve().parent
 MODELO = BASE / "modelo11"
 PKG = BASE / "build" / "pkg"
-VERSAO = 15                                                  # o número do TCC: muda o nome dos arquivos gerados
+VERSAO = 16                                                  # o número do TCC: muda o nome dos arquivos gerados
 # python build.py --glossario  -> o mesmo documento com o GLOSSÁRIO (glossario.txt) depois das referências
 COM_GLOSSARIO = "--glossario" in sys.argv
 SAIDA = BASE / "build" / f"TCC_{VERSAO}_{'com_glossario' if COM_GLOSSARIO else 'artigo'}.docx"

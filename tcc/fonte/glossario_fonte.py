@@ -6,6 +6,18 @@ import unicodedata
 from pathlib import Path
 
 TERMOS = [
+    ("*Lakehouse*", "plataforma de dados que guarda os dados em formato aberto, em arquivos, e oferece sobre eles transações, esquema e consultas SQL, unindo o lago de dados e o *data warehouse* (ARMBRUST et al., 2021). Seção 2.4."),
+    ("Ciclo de vida da engenharia de dados", "as cinco etapas do dado (geração, armazenamento, ingestão, transformação e disponibilização) e as seis correntes que as atravessam (segurança, gestão de dados, DataOps, arquitetura, orquestração e engenharia de software), segundo Reis e Housley (2022). Este trabalho se concentra na qualidade de dados, parte da gestão de dados, aplicada na disponibilização. Seção 2.4."),
+    ("Completude", "dimensão de qualidade de dados que diz se o dado necessário está presente (WANG; STRONG, 1996). Aqui, falha na abstenção indevida e é medida pela revocação. Seções 2.4 e 2.5."),
+    ("Exatidão", "dimensão de qualidade de dados (*accuracy*) que diz se o dado representa corretamente o valor real (WANG; STRONG, 1996). Aqui, a resposta errada é um defeito de exatidão, medido pela precisão das respostas entregues. Não confundir com a acurácia do aprendizado de máquina, que conta os acertos sobre o total. Seções 1, 2.4 e 2.5."),
+    ("Fronteira de confiança", "limite entre o que o sistema controla e o que não controla. A saída do LLM atravessa essa fronteira e, por isso, é tratada como dado não confiável, registrada e verificada antes da entrega. Seção 3.2."),
+    ("Grão", "o que uma linha de uma tabela representa. Na Silver, o grão é a unidade de conhecimento: uma pergunta oficial, um artigo ou uma seção, com chave estável no formato fonte:local. Seção 3.2."),
+    ("Orquestração", "a coordenação da ordem e das dependências das etapas de um *pipeline* (REIS; HOUSLEY, 2022). Na Lastrea, a ordem das chamadas ao modelo faz parte do experimento: refeitas fora da ordem, algumas respostas mudam. Seção 3.3."),
+    ("RAGAS", "conjunto de métricas de RAG que dispensa gabarito, em que um LLM julga, por exemplo, se cada afirmação da resposta decorre do contexto (ES et al., 2024). O trabalho prefere medir contra gabarito, para não depender de um juiz que também pode alucinar. Seção 2.5."),
+    ("Resposta mal fundamentada (*misgrounded*)", "resposta que cita uma fonte real que não sustenta o que afirma (MAGESH et al., 2025). É o erro dominante da Lastrea: 14 dos 24 erros de RAG trouxeram um valor do trecho citado que responde a outra pergunta. Seção 4.3."),
+    ("Sistema de origem", "o sistema que produz o dado antes de ele entrar no *pipeline*; aqui, os documentos da Receita, do FGC, do Tesouro Direto e da B3. Seus defeitos, como o texto revogado conservado e a alíquota contraditória, independem do modelo. Seção 4.3."),
+    ("Tabela Delta", "formato aberto de tabela sobre arquivos Parquet, com um registro de transações que garante atomicidade, impõe o esquema e guarda versões consultáveis (*time travel*). As camadas da Lastrea foram exportadas para tabelas Delta e consultadas em SQL. Seção 3.2."),
+    ("Tempo de transação e tempo de validade", "os dois tempos de um dado. O de transação diz quando o sistema registrou o fato; o de validade, quando o fato vale no mundo. Na Lastrea, a data de captura das fontes é o tempo de transação, e a vigência e a marca de revogação de cada regra, o tempo de validade. Seção 3.1."),
     ("Alíquota", "percentual aplicado sobre a base de cálculo de um tributo para obter o valor devido. No imposto de renda das aplicações de renda fixa, cai com o prazo: 22,5% até 180 dias, 20% de 181 a 360, 17,5% de 361 a 720 e 15% acima de 720 dias, sobre o rendimento. A alíquota errada entregue com citação é o exemplo de alucinação grave da introdução. Seção 1."),
     ("bge-m3", "modelo de *embeddings* multilíngue (CHEN et al., 2024) que transforma um texto num vetor de 1.024 números, de modo que textos de sentido parecido fiquem próximos. O nome indica três capacidades: *multi-linguality*, *multi-functionality* e *multi-granularity*. Neste trabalho, executado no Ollama, gera os vetores da busca densa. Seções 2.2 e 3.2."),
     ("Abstenção", "resposta “não encontrei”, dada pela base quando a resposta do modelo não passa nos controles ou quando o próprio modelo declara que os trechos não a contêm. Nas perguntas do estrato C, é a resposta correta. Seções 1.1 e 3.2."),
@@ -59,7 +71,7 @@ TERMOS = [
     ("Ollama", "motor de inferência que executa LLMs em equipamento pessoal, com pesos quantizados (OLLAMA, 2026). Seção 2.1."),
     ("*Pipeline* de engenharia de dados", "sequência automatizada de etapas que coleta dados de fontes diferentes, transforma-os, valida-os e os entrega em formato utilizável; neste trabalho, as camadas da *Landing* à *Serving*. Seções 1 e 3.2."),
     ("Ponto flutuante", "representação de números reais com precisão finita. A soma em ponto flutuante não é associativa: (0,1 + 0,2) + 0,3 difere de 0,1 + (0,2 + 0,3); por isso, somar os mesmos termos em outra ordem pode mudar o resultado (COLLANGE et al., 2015). Seção 3.3."),
-    ("Precisão", "fração de respostas corretas entre as entregues, *P* = VP/(VP + FP); o risco é 1 − *P*. Equação 5."),
+    ("Precisão", "fração de respostas corretas entre as entregues, *P* = VP/(VP + FP). Mede a exatidão do que é entregue; o risco é 1 − *P*. Seção 2.5 e Equação 5."),
     ("Predição seletiva", "esquema em que o sistema pode se abster, trocando cobertura por risco menor (EL-YANIV; WIENER, 2010). Seção 2.5."),
     ("Quantização", "armazenamento dos pesos do modelo com menos *bits*, cerca de quatro em vez de 16, para caber na memória de um computador comum, com perda controlada de acurácia. Seção 2.1."),
     ("Quarentena", "área que retém os registros reprovados num controle de qualidade, com o motivo, em vez de apagá-los; neste trabalho, o artigo revogado do FGC e uma seção curta da B3. Seções 2.4 e 3.2."),
@@ -67,8 +79,8 @@ TERMOS = [
     ("*Recall*@5", "fração das perguntas respondíveis cuja evidência ficou entre os cinco primeiros trechos de uma busca; mede a qualidade da recuperação. Seções 3.4 e 4.2."),
     ("Reconciliação", "conferência de que todo registro que entra numa camada sai publicado ou retido em quarentena, sem perdas silenciosas. Seção 2.4."),
     ("Reprodutibilidade", "obtenção do mesmo resultado ao repetir o procedimento. Neste trabalho, as respostas foram idênticas, caractere a caractere, quando refeitas na mesma ordem de chamadas a partir do modelo recém-carregado; fora dessa ordem, mudaram as de candidatos quase empatados. Seção 3.3."),
-    ("Revocação", "fração das perguntas respondíveis que receberam a resposta correta, *R* = VP/(VP + FN). Equação 5."),
-    ("Risco", "fração de respostas erradas entre as entregues, 1 − *P*; é a medida principal deste trabalho. Seção 2.5."),
+    ("Revocação", "fração das perguntas respondíveis que receberam a resposta correta, *R* = VP/(VP + FN). Mede a completude. Equação 5."),
+    ("Risco", "fração de respostas erradas entre as entregues, 1 − *P*. É a medida das hipóteses e do teste estatístico. Seções 1.1 e 4.2."),
     ("Semente", "número que inicializa o sorteio das amostras; registrada, permite repetir o mesmo sorteio. Seção 3.2."),
     ("*Serving*", "camada de servimento, que indexa as visões para consulta (MARZ; WARREN, 2015). Neste trabalho, recebe a pergunta, faz a busca híbrida e monta o contexto do modelo. Seção 3.2."),
     ("SHA-256", "função de *hash* que produz uma impressão digital de 256 *bits* de um arquivo; qualquer alteração no arquivo muda o valor. Registrada na captura, prova qual versão foi processada; também selou a lista do teste. Seções 2.4 e 3.1."),
@@ -92,7 +104,7 @@ def chave(termo: str) -> str:
 if __name__ == "__main__":
     nomes = [t for t, _ in TERMOS]
     assert len(nomes) == len(set(nomes)), "termo repetido"
-    linhas = ["# Glossário do TCC 15 (gerado por glossario_fonte.py; edite lá, não aqui).", "",
+    linhas = ["# Glossário do TCC 16 (gerado por glossario_fonte.py; edite lá, não aqui).", "",
               "@secao-nova-pagina", "GLOSSÁRIO", "",
               "@p", "Termos e siglas usados no trabalho, em ordem alfabética, com a seção ou a equação em que aparecem.", ""]
     for termo, definicao in sorted(TERMOS, key=lambda x: chave(x[0])):
