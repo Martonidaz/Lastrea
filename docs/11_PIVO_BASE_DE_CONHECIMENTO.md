@@ -210,6 +210,13 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 25/10, 9h30 (chat do Claude): estudo 2, desvio 3 (aprovado)
+
+- A noite (parte 4) gerou 122 candidatas com resposta na base e só 1 sem resposta; o 2º conferente (`gemma2:9b`) concordou em 52 de 114 (46%), porque o gerador rotulou 38 perguntas abertas como "sim ou não" e escreveu perguntas que não se sustentam sozinhas. No estudo 1, o 2º conferente concordou com o gabarito em **65 de 78 (83%)**: 13 divergências para o Daniel decidir no original.
+- **Desvio 3** (commit `e37ae71`, `PROTOCOLO.md` seção 9): a pergunta de sim ou não não começa por palavra interrogativa; 2ª passada nas 110 unidades (outra semente); as sem resposta sem a lista de seções (o filtro de termos decide); o 2º conferente com 150 tokens e o diário indexado pelo texto da pergunta (109 respostas migradas; cópia em `segundo_estudo2.diario.antes_do_desvio3.jsonl`).
+- No notebook: `_rodar_estudo2_parte5.ps1`, cerca de 6 h. Depois, a conferência do Daniel (`estudo2.py conferir`).
+- O ramo `estudo2-desvio3-proposta` ficou no GitHub (o proxy não apaga ramos); pode ser apagado pela página do repositório.
+
 ## Andamento de 25/10, 01h (chat do Claude): a geração do estudo 2 caiu e ficou retomável
 
 - A parte 2 gerou as 110 unidades (122 candidatas com resposta na base), mas a 1ª chamada das sem resposta passou de 30 min (a lista de seções e as 15 perguntas estouravam a janela de 4.096 tokens, sem limite de resposta), e o programa caiu antes de gravar: as 122 se perderam. Nada tinha sido conferido nem selado.
