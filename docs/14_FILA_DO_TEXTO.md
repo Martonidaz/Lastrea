@@ -52,6 +52,8 @@ foi feito em 19/10 com a WANG et al.
 
 ## Os itens da revisão de objetividade (23 e 24/10; docs 17 e 18)
 
+**Lote 7, aplicado em 24/10 (pedidos do Daniel às 21h57, 22h09 e 22h13):** os grupos de perguntas com nomes intuitivos ("com resposta na base" e "sem resposta na base", no lugar de "estrato A" e "estrato C"); a figura da arquitetura em duas, a visão geral em grafo (Figura 1) e o fluxograma de uma pergunta (Figura 2); Tabela 1 (gabarito), Quadro 1 (camadas), Quadro 2 (configurações) e Tabela 3 (tipologia dos erros); letra de 12 pt em figuras e tabelas. Regra que fica: figura ou tabela onde ela facilita a leitura da banca, sem trocar texto necessário por imagem. 23 páginas.
+
 **Aplicado em 24/10:** 26 (o título: "Lastrea: Base de Conhecimento com Controle de Qualidade de Dados para Mitigar Alucinações de Modelos de Linguagem").
 
 **Aplicados no TCC 16 (lotes 4 a 6, 24/10):** 3c, 4, 7, 9 (Discussão e Considerações finais), 12, 17, 18 (Discussão), 19, 20, 22 e 25. **Faltam:** 6 (a norma para "ambiente regulado"), 10 nas seções já revisadas (feito), 23 e 24 (dependem do estudo 2) e 26 (título, com o orientador).
