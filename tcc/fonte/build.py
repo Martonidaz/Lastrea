@@ -27,8 +27,8 @@ SAIDA = BASE / "build" / f"TCC_{VERSAO}_{'com_glossario' if COM_GLOSSARIO else '
 COPIA = BASE.parent / (f"TCC_{VERSAO}_com_glossario.docx" if COM_GLOSSARIO else f"TCC_{VERSAO}.docx")
 SE_MEDIA = "e3b30ddc761f65986e96b389afc75a27a4e920fe.png"   # Eq. da entropia semântica do TCC 11 (reaproveitada)
 EMU_POR_PX_600DPI = 1524                                    # mesma escala das equações do TCC 11
-TITULO_DOC = ("MITIGAÇÃO DE ALUCINAÇÕES COMO CONTROLE DE QUALIDADE EM UMA BASE DE CONHECIMENTO "
-              "CONSULTADA POR MODELO DE LINGUAGEM")
+TITULO_DOC = ("LASTREA: BASE DE CONHECIMENTO COM CONTROLE DE QUALIDADE DE DADOS PARA MITIGAR "
+              "ALUCINAÇÕES DE MODELOS DE LINGUAGEM")
 AUTOR = "Daniel Marton Barbosa"
 
 # ----------------------------------------------------------------------------------------------

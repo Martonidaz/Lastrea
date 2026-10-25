@@ -52,6 +52,8 @@ foi feito em 19/10 com a WANG et al.
 
 ## Os itens da revisão de objetividade (23 e 24/10; docs 17 e 18)
 
+**Aplicado em 24/10:** 26 (o título: "Lastrea: Base de Conhecimento com Controle de Qualidade de Dados para Mitigar Alucinações de Modelos de Linguagem").
+
 **Aplicados no TCC 16 (lotes 4 a 6, 24/10):** 3c, 4, 7, 9 (Discussão e Considerações finais), 12, 17, 18 (Discussão), 19, 20, 22 e 25. **Faltam:** 6 (a norma para "ambiente regulado"), 10 nas seções já revisadas (feito), 23 e 24 (dependem do estudo 2) e 26 (título, com o orientador).
 
 **Aplicados no TCC 16 (lotes 2 e 3, 24/10):** 2, 5, 9 no objetivo geral, 11, 13, 14, 15, 16 na 2.4 e 21.

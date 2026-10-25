@@ -9,8 +9,7 @@ doc 11; as notas do texto, no doc 12; o mapa do repositório, no `README.md` da 
 
 ## 1. O TCC em um parágrafo
 
-**Mitigação de Alucinações como Controle de Qualidade em uma Base de Conhecimento Consultada por Modelo de
-Linguagem.** Uma corretora (fictícia) precisa responder a regras de negócio espalhadas em fontes públicas: a Receita
+**Lastrea: Base de Conhecimento com Controle de Qualidade de Dados para Mitigar Alucinações de Modelos de Linguagem.** (Título do TCC 16, decidido em 24/10; até o TCC 15 era "Mitigação de Alucinações como Controle de Qualidade em uma Base de Conhecimento Consultada por Modelo de Linguagem".) Uma corretora (fictícia) precisa responder a regras de negócio espalhadas em fontes públicas: a Receita
 Federal, o FGC, o Tesouro Direto e a B3. O artefato, a **Lastrea**, é uma base de conhecimento em cinco camadas
 (Landing → Bronze → Silver → Gold → Serving) consultada por um LLM pequeno (qwen2.5:3b, na CPU), com dois controles
 de alucinação: a **validação estrutural** (C2: o valor tem o formato pedido, a citação existe e o valor está no trecho

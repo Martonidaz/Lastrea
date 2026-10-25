@@ -4,7 +4,7 @@
 # Números do piloto: doc 12, nota 4 (com a regra do juiz de 14/10). Números do teste: resultados_teste.json (15/10, depois da tag protocolo-congelado).
 
 @titulo
-Mitigação de Alucinações como Controle de Qualidade em uma Base de Conhecimento Consultada por Modelo de Linguagem: Um *Pipeline* de Engenharia de Dados para as Regras de Negócio de uma Nova Corretora de Valores
+Lastrea: Base de Conhecimento com Controle de Qualidade de Dados para Mitigar Alucinações de Modelos de Linguagem
 
 @autor
 Aluno: | Daniel Marton Barbosa
