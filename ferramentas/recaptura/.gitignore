@@ -1,0 +1,4 @@
+# gerados pela recaptura (regeneráveis; o histórico que vale fica nas tabelas Delta do lakehouse)
+capturas/
+trabalho/
+recaptura.log
