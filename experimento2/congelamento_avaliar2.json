@@ -1,0 +1,7 @@
+{
+ "o_que": "passo 6 do PROTOCOLO.md: o avaliar2.py escrito, testado (testes/test_avaliar2.py) e congelado antes da rodada única",
+ "congelado_em": "2026-10-26",
+ "sha256": {
+  "experimento2/avaliar2.py": "cdc29673cf96acb34746bad9b92299a91e12897df6265c45d7ff21ccba84e60d"
+ }
+}
