@@ -210,6 +210,14 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 26/10, madrugada (chat do Claude): avaliar2.py congelado, R1 e R2 prontos
+
+- **Pedido do Daniel (0h51):** "avance como aprovado até a parte do lakehouse L1". Lido como: seguir sem pedir aprovação a cada passo no que já estava no plano (o passo 6 do estudo 2, o R1 e o R2, que estendem o L1); o texto do TCC continua só com aprovação.
+- **Estudo 2, passo 6 (commit `c1ed8e9`):** `experimento2/avaliar2.py`, com `responder` (a rodada única: só a gulosa, na ordem selada, modelo recém-carregado, retomável com a retomada marcada, e recusa se a lista não for a selada) e `avaliar` (RAG, RAG+V e RAG+V+P sobre a mesma gulosa, com o juiz e o *bootstrap* do estudo 1; H2, relevância prática, custo de revocação, por regra e por grupo). `testes/test_avaliar2.py`: perguntas plantadas e o juiz novo **igual ao do estudo 1 pergunta por pergunta nas 74 do teste** (RAG+V: 25 certas e 16 erradas). Congelado em `experimento2/congelamento_avaliar2.json`.
+- **R1 e R2 (commit `1dfee19`):** `ferramentas/recaptura` (baixa as 4 fontes; se o SHA-256 mudou, refaz Bronze e Silver da fonte com os extratores congelados e compara unidade por unidade; tabelas Delta `recaptura_fontes` e `recaptura_quarentena`; alerta de frescor; `agendar.ps1` para o Agendador de Tarefas, que o Daniel decide rodar) e `ferramentas/selic` (série 432 do SGS em `fonte_selic`, incremental, consulta SQL com citação, *time travel*). Testes sem rede; a reconstrução das 4 fontes com os arquivos originais dá a Silver congelada idêntica (sem alarme falso). Falta a 1ª execução de verdade no notebook.
+- **Notebook:** a parte 5 seguia nas perguntas sem resposta (19 rodadas às 2h); depois, paráfrases e o 2º conferente nas novas.
+- **Fila do texto:** item 27 (proposta) — R1 numa oração da 3.2 e R1/R2 como feitos na seção 5.
+
 ## Andamento de 25/10, 9h30 (chat do Claude): estudo 2, desvio 3 (aprovado)
 
 - A noite (parte 4) gerou 122 candidatas com resposta na base e só 1 sem resposta; o 2º conferente (`gemma2:9b`) concordou em 52 de 114 (46%), porque o gerador rotulou 38 perguntas abertas como "sim ou não" e escreveu perguntas que não se sustentam sozinhas. No estudo 1, o 2º conferente concordou com o gabarito em **65 de 78 (83%)**: 13 divergências para o Daniel decidir no original.

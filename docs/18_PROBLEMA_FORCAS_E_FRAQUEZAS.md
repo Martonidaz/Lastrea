@@ -229,3 +229,5 @@ dado estruturado. Trocar as fontes também muda o experimento, que está congela
 
 O contêiner na nuvem não alcança esses endereços, e o Databricks Free Edition restringe a internet de saída: a
 captura roda no notebook. Prioridade até 17/11: estudo 2, revisão do texto e, se sobrar tempo, R1.
+
+**Atualização de 26/10:** R1 e R2 estão prontos e testados (`ferramentas/recaptura` e `ferramentas/selic`, cada um com o seu LEIA-ME); falta a primeira execução no notebook e a decisão de agendar a tarefa diária. R3 fica para depois da entrega.

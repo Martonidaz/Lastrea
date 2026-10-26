@@ -85,6 +85,7 @@ acima (a norma para "ambiente regulado") passa a **entrar**, depois de conferida
 | 23 | 1.6 | **4.4 nova** | o estudo 2: entregues certas e erradas, risco e revocação com IC, o teste de H2 e o efeito por regra | depende da rodada (início de novembro) | **A** |
 | 24 | 1.5 | 3.1 | o 2º conferente (LLM de outra família, cego) nas 106 do estudo 1, com a concordância | substitui a limitação "um só conferente" por "um conferente humano e um LLM" | B |
 | 25 | 1.7 | 5 | trabalhos futuros atualizados: R1 e R2 (se não ficarem prontos), R3, L2, o reranqueador pela velocidade, um segundo conferente humano | doc 18 | B |
+| 27 | 1.6 | 3.2 e 5 | **proposta (aguarda aprovação):** uma oração na 3.2 sobre a recaptura diária (R1: as fontes são recapturadas todo dia, e a unidade que muda vai para a quarentena até nova conferência) e, na 5, R1 e R2 saem dos trabalhos futuros e entram como feitos; R3 fica como futuro | R1 e R2 prontos em 26/10 | B |
 | 26 | 1.1 | título | 3 propostas mais curtas que nomeiem o foco; **mudar o título pede o aval do orientador** | pedido de 23/10 | C |
 
 ## Perguntas para levar ao orientador
