@@ -91,7 +91,8 @@ Cada um desses números está refeito, à mão, no `estudo/EQUACOES.md`, e em Py
 | Estudo 2: selar, rodar uma vez (~1 a 2 h de CPU), avaliar, escrever a 4.4 | Claude Code + chat do Claude | 02 a 05/11 | protocolo, passos 5 a 8 |
 | Revisão de objetividade do texto: medir, propor frase a frase, você aprovar, aplicar | chat do Claude + Daniel | 25/10 a 05/11 | doc 18 e doc 14 (a fila) |
 | A tese nas suas palavras (até 3 frases) | Daniel | antes de fechar o resumo | doc 18, seção 8.1 |
-| R1 (recaptura diária das fontes) e R2 (a Selic numa tabela Delta, sem LLM) | Claude + Claude Code | depois do estudo 2 | doc 18, seção 8.7 |
+| R1 (recaptura diária das fontes) e R2 (a Selic numa tabela Delta, sem LLM) | ✅ código e testes (26/10); falta a 1ª execução no notebook e você decidir se agenda a tarefa diária | Daniel | `ferramentas/recaptura` e `ferramentas/selic` |
+| Estudo 2: o `avaliar2.py` (passo 6) | ✅ escrito, testado (igual ao estudo 1 nas 74 do teste) e congelado (26/10) | — | `experimento2/avaliar2.py` |
 | Avisar o orientador do estudo 2 e das 25 páginas | Daniel | esta semana | — |
 | A revisão do orientador e do coorientador (o TCC 15 impresso) | os orientadores | — | quando voltar, aplicada sobre o TCC 16 |
 | Os slides: corrigir erros de digitação e palavras repetidas que o Daniel achou na versão 12, e o estudo 2 | Claude | **só quando o Daniel pedir**, depois de todas as pendências (24/10) | o artifact "Defesa da Lastrea" |
@@ -153,5 +154,5 @@ Na ordem, do geral para o detalhe:
 | A interface foi avaliada? | `docs/15_...`, seção 1: as 10 heurísticas de Nielsen, com severidade; o limite de um avaliador só (~31% dos problemas, Nielsen e Landauer, 1993) e o teste com usuários proposto |
 | Por que não pôr a base inteira no *prompt*? (~74 mil caracteres, abaixo dos 200 mil *tokens* da recomendação da Anthropic) | doc 17, seção 5: o contexto de 4.096 *tokens* na CPU; a leitura já é 57% dos 143 s |
 | O LLM, num escopo tão limitado, não é um *chatbot* comum? | doc 18, seção 8.2: ele é uma etapa de extração do *pipeline*, e por isso a saída passa por controles |
-| As fontes são estáticas? | doc 18, seções 8.3 e 8.7: retrato fixo no experimento por exigência de medição; na operação, a recaptura versionada (R1) |
+| As fontes são estáticas? | doc 18, seções 8.3 e 8.7: retrato fixo no experimento por exigência de medição; na operação, a recaptura diária versionada (R1, `ferramentas/recaptura`): SHA-256, nova versão Delta e quarentena das unidades que mudaram |
 | Por que não PostgreSQL? E o Databricks? | doc 19: o lakehouse separa formato aberto e motor; o Postgres serve à parte transacional |
