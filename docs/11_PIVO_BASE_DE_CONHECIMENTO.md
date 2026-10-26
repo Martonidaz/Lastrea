@@ -210,6 +210,11 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 26/10, 7h30 (chat do Claude): a parte 5 do estudo 2 terminou
+
+- Terminou às 3h15, sem falhas: 214 candidatas depois das paráfrases (155 com resposta na base, 59 sem; 30 tiradas por paráfrase). 2º conferente nas com resposta: **107 de 155 (69%)**, contra 46% antes do desvio 3; 48 divergências (18 com "não consta"); 1 resposta cortada. No estudo 1: 65 de 78 (83%), 13 divergências.
+- Próximo passo (o Daniel): `python experimento2\estudo2.py conferir`, as 214 (~3,5 a 4 h, em sessões); depois `selar`, o commit do selo e `avaliar2.py responder`. Os arquivos gerados (candidatas, filtradas, diários, segundo_*) estão no notebook e entram no Git com o selo.
+
 ## Andamento de 26/10, madrugada (chat do Claude): avaliar2.py congelado, R1 e R2 prontos
 
 - **Pedido do Daniel (0h51):** "avance como aprovado até a parte do lakehouse L1". Lido como: seguir sem pedir aprovação a cada passo no que já estava no plano (o passo 6 do estudo 2, o R1 e o R2, que estendem o L1); o texto do TCC continua só com aprovação.
