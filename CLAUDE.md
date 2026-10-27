@@ -61,6 +61,8 @@ cd tcc\fonte; python build.py; python medir.py; python conferir_citacoes.py; cd 
 | `historico\` | não: é o registro do que veio antes |
 | `experimento2\` | o estudo 2 (protocolo aprovado em 24/10): o `congelamento.json` e o `PROTOCOLO.md` não mudam; a seção 9 do protocolo registra desvios |
 | `ferramentas\lakehouse\` | sim: o L1 (tabelas Delta + DuckDB); só lê o experimento |
+| `ferramentas\recaptura\` e `ferramentas\selic\` | sim: o R1 e o R2; gravam só nelas e nas tabelas do lakehouse |
+| `experimento2\avaliar2.py` | **não** (congelado em 26/10, antes da rodada única) |
 
 ## Quem faz o quê
 
@@ -87,8 +89,11 @@ do Neo4j Desktop ou do Git local:
    `gemma2:9b`, depois `python experimento2\estudo2.py gerar --modelo llama3.1:8b`, `parafrases`, `segundo --modelo
    gemma2:9b --estudo1`; o Daniel roda o `conferir`. Criar a tag `estudo2-congelado` no commit `9b9e2d5` (o proxy
    da nuvem não envia tags): `git tag estudo2-congelado 9b9e2d5` e `git push origin estudo2-congelado`.
-7. **Depois do estudo 2:** R1 (recaptura diária das quatro fontes, com SHA-256 e quarentena) e R2 (a Selic do SGS
-   numa tabela Delta, consultada sem LLM), no `docs\18_PROBLEMA_FORCAS_E_FRAQUEZAS.md`, seção 8.7.
+7. **R1 e R2 (prontos em 26/10, testados sem rede):** a primeira execução de verdade é no notebook:
+   `python ferramentas\recaptura\recapturar.py` e `python ferramentas\selic\selic.py atualizar`. Agendar a tarefa
+   diária (`ferramentas\recaptura\agendar.ps1`) é decisão do Daniel: cria uma tarefa permanente no Windows.
+8. **O estudo 2, depois da conferência e do selo:** `python experimento2\avaliar2.py responder` (a rodada única, ~1 a
+   2 h) e `... avaliar`. O `avaliar2.py` está congelado (`experimento2\congelamento_avaliar2.json`).
 
 **O ramo de trabalho** é o `tcc16-objetividade`: a revisão do texto, o estudo 2 e o L1. O `main` continua igual ao
 TCC 15 impresso até a revisão dos orientadores voltar.

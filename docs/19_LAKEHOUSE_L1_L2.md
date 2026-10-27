@@ -101,6 +101,13 @@ qualidade em SQL, todas vazias, entre elas o **V2 escrito como integridade refer
 a única pergunta reprovada em V2 no experimento; *time travel* (a versão anterior continua legível) e Parquet para o
 Power BI. Teste: `testes/test_lakehouse.py`, no nível 4 do `verificar.py`.
 
+(A "Tabela 1" acima é a tabela de resultados do TCC 15; no TCC 16 ela é a **Tabela 2**.)
+
+**26/10: o L1 ganhou duas fontes vivas.** O R1 (`ferramentas/recaptura`) grava a cada recaptura as tabelas
+`recaptura_fontes` e `recaptura_quarentena`, em modo de acréscimo, uma versão por dia; o R2 (`ferramentas/selic`)
+grava `fonte_selic` (SGS, série 432), incremental, e responde por SQL, sem LLM, com a citação da série e da data.
+Os dois usam o *time travel*: a recaptura guarda o que mudou em cada dia, e a Selic responde "qual era a meta em D".
+
 ## 8. E o dbt?
 
 **O que é.** O dbt cuida do "T" do ELT: cada transformação é um `SELECT` num arquivo (um "modelo"), e o `ref()`

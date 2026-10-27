@@ -52,6 +52,8 @@ foi feito em 19/10 com a WANG et al.
 
 ## Os itens da revisão de objetividade (23 e 24/10; docs 17 e 18)
 
+**Lote 8, aplicado em 26/10 (pedido do Daniel, com o TCC 7 anexado):** a formatação do TCC 7 (títulos com ponto, a seção 4 "ANÁLISE E DISCUSSÃO DOS RESULTADOS", palavras-chave separadas por ponto, parágrafos sem recuo) e o item 27 (R1 e R2 no texto). 23 páginas.
+
 **Lote 7, aplicado em 24/10 (pedidos do Daniel às 21h57, 22h09 e 22h13):** os grupos de perguntas com nomes intuitivos ("com resposta na base" e "sem resposta na base", no lugar de "estrato A" e "estrato C"); a figura da arquitetura em duas, a visão geral em grafo (Figura 1) e o fluxograma de uma pergunta (Figura 2); Tabela 1 (gabarito), Quadro 1 (camadas), Quadro 2 (configurações) e Tabela 3 (tipologia dos erros); letra de 12 pt em figuras e tabelas. Regra que fica: figura ou tabela onde ela facilita a leitura da banca, sem trocar texto necessário por imagem. 23 páginas.
 
 **Aplicado em 24/10:** 26 (o título: "Lastrea: Base de Conhecimento com Controle de Qualidade de Dados para Mitigar Alucinações de Modelos de Linguagem").
@@ -85,6 +87,7 @@ acima (a norma para "ambiente regulado") passa a **entrar**, depois de conferida
 | 23 | 1.6 | **4.4 nova** | o estudo 2: entregues certas e erradas, risco e revocação com IC, o teste de H2 e o efeito por regra | depende da rodada (início de novembro) | **A** |
 | 24 | 1.5 | 3.1 | o 2º conferente (LLM de outra família, cego) nas 106 do estudo 1, com a concordância | substitui a limitação "um só conferente" por "um conferente humano e um LLM" | B |
 | 25 | 1.7 | 5 | trabalhos futuros atualizados: R1 e R2 (se não ficarem prontos), R3, L2, o reranqueador pela velocidade, um segundo conferente humano | doc 18 | B |
+| 27 | 1.6 | 3.2 e 5 | **✅ aplicado em 26/10 (lote 8):** uma oração na 3.2 sobre a recaptura diária (R1: as fontes são recapturadas todo dia, e a unidade que muda vai para a quarentena até nova conferência) e, na 5, R1 e R2 saem dos trabalhos futuros e entram como feitos; R3 fica como futuro | R1 e R2 prontos em 26/10 | B |
 | 26 | 1.1 | título | 3 propostas mais curtas que nomeiem o foco; **mudar o título pede o aval do orientador** | pedido de 23/10 | C |
 
 ## Perguntas para levar ao orientador

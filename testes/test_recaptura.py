@@ -1,0 +1,84 @@
+"""Testes do R1 (ferramentas/recaptura/recapturar.py), sem rede: o download é trocado pelos arquivos da Landing.
+
+Confere: (1) com as fontes iguais às conferidas, nenhuma unidade vai para a quarentena e as quatro capturas ficam
+registradas na tabela Delta; (2) mudando um valor no HTML do Tesouro Direto, só a fonte TD é refeita, e a unidade
+que contém o valor vai para a quarentena como "alterada"; (3) um site fora do ar fica registrado como erro, e,
+passados mais de 2 dias sem captura bem-sucedida, sai o alerta de frescor; (4) cada execução é uma versão nova
+da tabela (time travel); (5) refazer cada fonte com o arquivo ORIGINAL reproduz a Silver congelada (zero mudanças:
+sem isso, uma versão diferente do extrator de PDF daria alarme falso todo dia); (6) nada em experimento/ muda."""
+import hashlib
+import json
+import sys
+import tempfile
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(RAIZ / "ferramentas" / "recaptura"))
+sys.dont_write_bytecode = True
+import recapturar as r1  # noqa: E402
+from deltalake import DeltaTable  # noqa: E402
+
+LANDING = RAIZ / "experimento" / "dados" / "landing"
+
+
+def impressao_experimento() -> dict:
+    return {str(p): hashlib.sha256(p.read_bytes()).hexdigest()
+            for p in sorted((RAIZ / "experimento").rglob("*")) if p.is_file() and "__pycache__" not in p.parts}
+
+
+def pelo_disco(trocas: dict | None = None, fora: str | None = None):
+    """O 'download' lê o arquivo da Landing; `trocas` altera o conteúdo de uma fonte; `fora` simula o site fora do ar."""
+    por_url = {m["url"]: m for m in r1.manifesto_congelado().values()}
+
+    def baixar(url):
+        m = por_url[url]
+        if m["fonte"] == fora:
+            raise OSError("simulado: site fora do ar")
+        conteudo = (LANDING / m["arquivo"]).read_bytes()
+        for antes, depois in (trocas or {}).get(m["fonte"], []):
+            assert antes.encode() in conteudo, antes
+            conteudo = conteudo.replace(antes.encode(), depois.encode(), 1)
+        return conteudo
+    return baixar
+
+
+def main():
+    antes = impressao_experimento()
+    pasta = Path(tempfile.mkdtemp())
+    kw = {"pasta": pasta / "tabelas", "capturas": pasta / "capturas", "trabalho": pasta / "trabalho"}
+
+    r = r1.executar(pelo_disco(), hoje="2026-10-26", **kw)
+    assert len(r["fontes"]) == 4 and all(f["ok"] and not f["mudou"] for f in r["fontes"]), r["fontes"]
+    assert r["quarentena"] == [] and r["alertas"] == []
+    assert not (pasta / "capturas").exists(), "fonte igual não guarda cópia"
+    print("fontes iguais às conferidas: nada em quarentena")
+
+    r = r1.executar(pelo_disco({"TD": [("R$ 10.000,00", "R$ 12.000,00")]}), hoje="2026-10-27", **kw)
+    mudou = {f["fonte"]: f["mudou"] for f in r["fontes"]}
+    assert mudou == {"B3-TD": False, "FGC": False, "RFB-IRPF": False, "TD": True}, mudou
+    assert r["quarentena"] and all(q["fonte"] == "TD" and q["mudanca"] == "alterada" for q in r["quarentena"])
+    assert len(r["quarentena"]) == 1, r["quarentena"]
+    assert (pasta / "capturas" / "2026-10-27" / "td-regras.htm").exists()
+    print(f"um valor mudou no TD: {r['quarentena'][0]['unidade']} em quarentena")
+
+    r = r1.executar(pelo_disco(fora="FGC"), hoje="2026-10-28", **kw)
+    fgc = next(f for f in r["fontes"] if f["fonte"] == "FGC")
+    assert not fgc["ok"] and "fora do ar" in fgc["erro"] and r["alertas"] == []
+    assert r1.frescor(kw["pasta"], "2026-10-29") == []                                # 2 dias: ainda fresco
+    assert r1.frescor(kw["pasta"], "2026-10-30") == ["FGC: última captura bem-sucedida em 2026-10-27 (mais de 2 dias)"]
+    print("site fora do ar: erro registrado e alerta de frescor depois de 2 dias")
+
+    for fonte, m in sorted(r1.manifesto_congelado().items()):
+        assert r1.comparar(fonte, (LANDING / m["arquivo"]).read_bytes(), m, pasta / "reproducao") == [], fonte
+    print("as 4 fontes refeitas com os arquivos originais reproduzem a Silver congelada")
+
+    tabela = DeltaTable(str(kw["pasta"] / "recaptura_fontes"))
+    assert tabela.version() == 2 and len(tabela.to_pyarrow_table()) == 12
+    assert len(DeltaTable(str(kw["pasta"] / "recaptura_fontes"), version=0).to_pyarrow_table()) == 4
+    print("três execuções, três versões da tabela (time travel)")
+    assert impressao_experimento() == antes, "a recaptura não pode gravar nada em experimento/"
+
+
+if __name__ == "__main__":
+    main()
+    print("tudo ok")
