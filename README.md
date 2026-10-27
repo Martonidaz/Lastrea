@@ -31,7 +31,8 @@ Lastrea/
 ├── experimento/         O EXPERIMENTO, CONGELADO: o artefato, o laboratório e os dados de cada camada (seção 4)
 ├── experimento2/        O ESTUDO 2: o papel do valor fora da amostra (protocolo aprovado e congelado em 24/10)
 ├── sistema/             A LASTREA EM USO: a API, o chat do usuário, o painel do administrador
-├── ferramentas/         as ferramentas que só leem o experimento: a linhagem, o explorador, o Neo4j, a GPU, o lakehouse
+├── ferramentas/         as ferramentas que só leem o experimento: a linhagem, o explorador, o Neo4j, a GPU, o lakehouse,
+│                        a recaptura diária das fontes (R1) e a Selic do Banco Central (R2)
 ├── estudo/              os cadernos que refazem as contas do texto e as equações para o caderno
 ├── testes/              todas as conferências: python testes/verificar.py
 ├── docs/                o diário do projeto, as notas do texto e onde estamos
@@ -44,10 +45,10 @@ Lastrea/
 | `experimento/` | o código e os dados que produziram os resultados do TCC; congelado na tag `protocolo-congelado` | não: só se lê (o `verificar` roda o autoteste dele) | a seção 4 deste arquivo |
 | `experimento2/` | o estudo 2: protocolo pré-registrado, congelamento e o script que gera, confere e sela as perguntas novas | `python experimento2/estudo2.py ...` (no Windows) | `experimento2/PROTOCOLO.md` |
 | `sistema/` | a base servida a quem vai usá-la: o chat (Open WebUI), a API e o painel | `python -m sistema.iniciar` | `sistema/LEIA-ME.md` e `sistema/chat/LEIA-ME.md` |
-| `ferramentas/` | a linhagem do experimento (de onde veio cada número), o que a lê e o lakehouse local (L1) | o explorador e a conferência do gabarito, se quiser | `ferramentas/LEIA-ME.md` |
+| `ferramentas/` | a linhagem do experimento (de onde veio cada número), o que a lê, o lakehouse local (L1), a recaptura diária das fontes com quarentena (R1, `ferramentas/recaptura`) e a Selic numa tabela Delta, consultada sem LLM (R2, `ferramentas/selic`) | o explorador e a conferência do gabarito, se quiser | `ferramentas/LEIA-ME.md` |
 | `estudo/` | 7 cadernos (`.ipynb`) e o `EQUACOES.md` | os cadernos, no VS Code | `estudo/LEIA-ME.md` |
 | `testes/` | as conferências de tudo, do congelamento ao painel | `python testes/verificar.py` | `testes/LEIA-ME.md` |
-| `docs/` | o diário (doc 11), as notas do texto (doc 12), onde estamos (doc 13), a fila do texto (doc 14), a usabilidade e a governança (doc 15), a demonstração (16), o mercado (17), a tese e as fraquezas (18), o lakehouse (19) e o Guia do TCC de 13/10 | não | `docs/LEIA-ME.md` |
+| `docs/` | o diário (doc 11), as notas do texto (doc 12), onde estamos (doc 13), a fila do texto (doc 14), a usabilidade e a governança (doc 15), a demonstração (16), o mercado (17), a tese e as fraquezas (18), o lakehouse (19), o **Guia do TCC 16** (26/10, `GUIA_DO_TCC_16.md` e o PDF) e o Guia de 13/10, como registro | não | `docs/LEIA-ME.md` |
 | `historico/` | o que não se usa mais: as versões 12, 13 e 14 do texto, o código antigo, os planos | não | `historico/LEIA-ME.md` |
 
 Ficam fora do Git, e por isso não aparecem no GitHub: os segredos (`sistema/.env` e `sistema/chat/.env`), o registro

@@ -210,6 +210,30 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 27/10 (chat do Claude): a revisão do projeto inteiro
+
+- Pedido do Daniel: revisar todo o projeto e deixar documentação e código mais intuitivos e profissionais; escolheu relatório antes e lotes depois, nomes em português e três entregáveis visuais (mapa interativo do código, diagramas, CONTEXT.md com ADRs).
+- Cinco revisões só de leitura (sistema; ferramentas, estudo 2 e testes; documentação; arquitetura e domínio; segurança e operação) e um relatório consolidado: `docs/21_REVISAO_DO_PROJETO.md` (notas em `docs/revisao_27-10/`). 3 críticos, todos do registro do estudo 2 e com conserto só antes de 02/11: o congelamento não cobre 12 arquivos de `sistema/` usados pela rodada nem o `sistema/.env`; o ambiente da rodada (versão do Ollama, digest dos embeddings, NumPy) não é gravado; os dados do estudo 2 não estão no Git. Plano em 10 lotes; nenhum começa sem a aprovação do Daniel.
+
+## Andamento de 26/10, 23h50 (chat do Claude): o Guia do TCC 16 e o lote 8 (formatação do TCC 7)
+
+- **Guia do TCC 16** (`docs/GUIA_DO_TCC_16.md` e o PDF) no lugar do de 13/10; doc 13, `COMO_EXECUTAR` (seção 9), doc 19, README e `docs/LEIA-ME` em dia.
+- **Lote 8**, com o TCC 7 anexado pelo Daniel (agora em `tcc/fonte/modelo/TCC_7.pdf`): títulos de seção com ponto, a seção 4 "ANÁLISE E DISCUSSÃO DOS RESULTADOS", palavras-chave separadas por ponto com uma linha em branco antes, parágrafos sem recuo na 1ª linha (`build.py`); o item 27 (R1 e R2 na 3.2 e na 5) com a referência do Banco Central (série 432). 23 páginas; 52 citações para 52 referências; `verificar.py`: tudo ok.
+- O próprio TCC 7 não é uniforme no recuo de bloco (as seções 1 e 2 têm o corpo recuado à esquerda; da 3 em diante, não): seguiu-se o corpo na margem, sem recuo, que é o da maior parte do texto dele.
+
+## Andamento de 26/10, 7h30 (chat do Claude): a parte 5 do estudo 2 terminou
+
+- Terminou às 3h15, sem falhas: 214 candidatas depois das paráfrases (155 com resposta na base, 59 sem; 30 tiradas por paráfrase). 2º conferente nas com resposta: **107 de 155 (69%)**, contra 46% antes do desvio 3; 48 divergências (18 com "não consta"); 1 resposta cortada. No estudo 1: 65 de 78 (83%), 13 divergências.
+- Próximo passo (o Daniel): `python experimento2\estudo2.py conferir`, as 214 (~3,5 a 4 h, em sessões); depois `selar`, o commit do selo e `avaliar2.py responder`. Os arquivos gerados (candidatas, filtradas, diários, segundo_*) estão no notebook e entram no Git com o selo.
+
+## Andamento de 26/10, madrugada (chat do Claude): avaliar2.py congelado, R1 e R2 prontos
+
+- **Pedido do Daniel (0h51):** "avance como aprovado até a parte do lakehouse L1". Lido como: seguir sem pedir aprovação a cada passo no que já estava no plano (o passo 6 do estudo 2, o R1 e o R2, que estendem o L1); o texto do TCC continua só com aprovação.
+- **Estudo 2, passo 6 (commit `c1ed8e9`):** `experimento2/avaliar2.py`, com `responder` (a rodada única: só a gulosa, na ordem selada, modelo recém-carregado, retomável com a retomada marcada, e recusa se a lista não for a selada) e `avaliar` (RAG, RAG+V e RAG+V+P sobre a mesma gulosa, com o juiz e o *bootstrap* do estudo 1; H2, relevância prática, custo de revocação, por regra e por grupo). `testes/test_avaliar2.py`: perguntas plantadas e o juiz novo **igual ao do estudo 1 pergunta por pergunta nas 74 do teste** (RAG+V: 25 certas e 16 erradas). Congelado em `experimento2/congelamento_avaliar2.json`.
+- **R1 e R2 (commit `1dfee19`):** `ferramentas/recaptura` (baixa as 4 fontes; se o SHA-256 mudou, refaz Bronze e Silver da fonte com os extratores congelados e compara unidade por unidade; tabelas Delta `recaptura_fontes` e `recaptura_quarentena`; alerta de frescor; `agendar.ps1` para o Agendador de Tarefas, que o Daniel decide rodar) e `ferramentas/selic` (série 432 do SGS em `fonte_selic`, incremental, consulta SQL com citação, *time travel*). Testes sem rede; a reconstrução das 4 fontes com os arquivos originais dá a Silver congelada idêntica (sem alarme falso). Falta a 1ª execução de verdade no notebook.
+- **Notebook:** a parte 5 seguia nas perguntas sem resposta (19 rodadas às 2h); depois, paráfrases e o 2º conferente nas novas.
+- **Fila do texto:** item 27 (proposta) — R1 numa oração da 3.2 e R1/R2 como feitos na seção 5.
+
 ## Andamento de 25/10, 9h30 (chat do Claude): estudo 2, desvio 3 (aprovado)
 
 - A noite (parte 4) gerou 122 candidatas com resposta na base e só 1 sem resposta; o 2º conferente (`gemma2:9b`) concordou em 52 de 114 (46%), porque o gerador rotulou 38 perguntas abertas como "sim ou não" e escreveu perguntas que não se sustentam sozinhas. No estudo 1, o 2º conferente concordou com o gabarito em **65 de 78 (83%)**: 13 divergências para o Daniel decidir no original.

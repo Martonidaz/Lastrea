@@ -24,7 +24,7 @@ Resumo
 Corretoras precisam responder a regras de negócio com exatidão e com fonte. Para isso, usam bases de conhecimento consultadas por Modelos de Linguagem de Grande Escala (LLMs). Esses modelos preveem a palavra mais provável e, por isso, às vezes afirmam o que a fonte não sustenta. Essas alucinações não podem ser eliminadas, mas podem ser barradas antes de chegar ao usuário. Este trabalho trata a alucinação como defeito de exatidão, uma dimensão da qualidade de dados, e a controla como a engenharia de dados controla um registro: validando-a antes da entrega. Sob a *Design Science Research*, construiu-se a Lastrea, base de conhecimento de quatro fontes públicas consultada por um LLM local. Cada resposta só é entregue se o valor tiver o formato pedido, se o trecho citado existir e se o valor estiver nele. Testou-se também um sinal do próprio modelo, a consistência entre amostras. Num gabarito de 106 perguntas de resposta curta, os controles elevaram a precisão das respostas entregues de 0,55 para 0,63, ao custo de 7 pontos de revocação. Quase todo o ganho veio da validação; a consistência não separou acertos de erros (*G* = 0,05). Se a alucinação não pode ser eliminada, controles de qualidade de dados podem barrá-la antes da entrega.
 
 @palavras
-Palavras-chave: | geração aumentada por recuperação; engenharia de dados; qualidade de dados; alucinação em modelos de linguagem; corretora de valores.
+Palavras-chave: | Geração aumentada por recuperação. Engenharia de dados. Qualidade de dados. Alucinação em modelos de linguagem. Corretora de valores.
 
 @vazio
 
@@ -35,11 +35,11 @@ Abstract
 Brokerages must answer questions about business rules accurately and with a source. To do so, they use knowledge bases queried by Large Language Models (LLMs). These models predict the most likely word and therefore sometimes state what the source does not support. Such hallucinations cannot be eliminated, but they can be blocked before they reach the user. This work treats hallucination as an accuracy defect, a data quality dimension, and controls it the way data engineering controls a record: by validating it before delivery. Following Design Science Research, Lastrea was built: a knowledge base of four public sources queried by a local LLM. An answer is delivered only if its value has the requested format, the cited passage exists and the value appears in it. A signal from the model itself, consistency across samples, was also tested. On a reference set of 106 short-answer questions, the controls raised the precision of delivered answers from 0.55 to 0.63, at a cost of 7 points of recall. Almost all of the gain came from validation; consistency did not separate correct from wrong answers (G = 0.05). If hallucination cannot be eliminated, data quality controls can block it before delivery.
 
 @keywords
-Keywords: | retrieval-augmented generation; data engineering; data quality; language model hallucination; securities brokerage.
+Keywords: | Retrieval-augmented generation. Data engineering. Data quality. Language model hallucination. Securities brokerage.
 
 # ======================================================================
 @secao-nova-pagina
-1 INTRODUÇÃO
+1. INTRODUÇÃO
 
 @p
 Uma corretora de valores precisa responder às suas regras de negócio com exatidão e com fonte. Este trabalho parte de uma organização fictícia: uma assessoria de investimentos que passa a ser corretora. Suas regras estão dispersas em fontes públicas. Entre elas estão as perguntas e respostas da Receita Federal (RECEITA FEDERAL, 2026), o regulamento do Fundo Garantidor de Créditos (FUNDO GARANTIDOR DE CRÉDITOS, 2026) e as regras do Tesouro Direto (TESOURO NACIONAL, 2026; B3, 2026). Uma alíquota errada leva o cliente a uma decisão errada. Se vier com citação, o erro parece verdade e tende a não ser conferido.
@@ -82,7 +82,7 @@ Formulam-se duas hipóteses, testadas em sequência fixa. A segunda só é testa
 
 # ======================================================================
 @secao
-2 REFERENCIAL TEÓRICO
+2. REFERENCIAL TEÓRICO
 
 @subsecao
 2.1 Alucinação em Modelos de Linguagem
@@ -159,7 +159,7 @@ Os intervalos de confiança de 95% vêm do *bootstrap* (EFRON; TIBSHIRANI, 1993)
 
 # ======================================================================
 @secao
-3 MÉTODO E MATERIAIS
+3. MÉTODO E MATERIAIS
 
 @subsecao
 3.1 Delineamento, Corpus e Gabarito
@@ -213,6 +213,9 @@ O modelo é o Qwen2.5-3B-Instruct em quatro *bits* (YANG et al., 2024), no Ollam
 @p
 Depois da avaliação, as camadas e o registro das respostas foram exportados, sem alteração, para tabelas Delta, um formato aberto de *lakehouse* consultável em SQL (ARMBRUST et al., 2021). Nesse formato, as verificações da base viram consultas que precisam voltar vazias: a reconciliação, as chaves estrangeiras e a própria V2, escrita como integridade referencial. A V2 em SQL acha exatamente a única resposta que o experimento reprovou nessa regra. O controle da resposta é, portanto, uma restrição comum de banco de dados.
 
+@p
+As fontes do experimento são um retrato de 11 de outubro de 2026, como a medição exige. Na operação, a Lastrea as recaptura todos os dias. Se o SHA-256 de uma fonte muda, ela é reprocessada com os mesmos extratores, e as unidades alteradas vão para a quarentena até nova conferência, com um alerta. Números que mudam todo dia, como a meta Selic, não passam pelo LLM: vêm da API do Banco Central para uma tabela Delta e são respondidos por consulta SQL, com a série e a data citadas (BANCO CENTRAL DO BRASIL, 2026).
+
 @subsecao
 3.3 Ambiente de Execução e Reprodutibilidade
 
@@ -239,7 +242,7 @@ Para H~1~, a diferença Δ = *P*(RAG+C+V) − *P*(RAG) no teste, igual à re
 
 # ======================================================================
 @secao
-4 RESULTADOS E DISCUSSÃO
+4. ANÁLISE E DISCUSSÃO DOS RESULTADOS
 
 @subsecao
 4.1 Piloto
@@ -339,16 +342,16 @@ Para a organização, a saída de qualquer LLM deve ser tratada como dado não c
 
 # ======================================================================
 @secao
-5 CONSIDERAÇÕES FINAIS
+5. CONSIDERAÇÕES FINAIS
 
 @p
 Este trabalho investigou em que medida controles de qualidade aplicados à resposta antes da entrega mitigam alucinações numa base de conhecimento das regras de negócio de uma corretora, consultada por um LLM local. A base elevou a precisão do modelo de 0,11 para 0,55. Os controles a elevaram para 0,63, ao custo de 7 pontos de revocação. O ganho é estatisticamente significativo, mas modesto, e veio quase todo da validação estrutural, um controle determinístico sobre os dados citados. A consistência entre amostras, sinal do próprio modelo, não discriminou respostas corretas de erradas (*G* = 0,05). Com contexto recuperado, o erro dominante é ler errado um trecho certo, e esse erro se repete entre as amostras.
 
 @p
-As contribuições são três. A primeira é um *pipeline* reprodutível em cinco camadas e a sua instanciação, a Lastrea, que trata cada resposta do modelo como registro sujeito a verificação, quarentena e rastreabilidade. A segunda é um protocolo de avaliação com perguntas verificáveis, perguntas sem resposta na base e configurações que isolam cada controle. A terceira é a evidência de que, com contexto recuperado, os erros de um modelo pequeno são sistemáticos e escapam à consistência. A Lastrea também foi posta em uso, com consulta por chat com login, painel do administrador e registro de cada consulta, e um teste confirma que ela decide como o artefato avaliado.
+As contribuições são três. A primeira é um *pipeline* reprodutível em cinco camadas e a sua instanciação, a Lastrea, que trata cada resposta do modelo como registro sujeito a verificação, quarentena e rastreabilidade. A segunda é um protocolo de avaliação com perguntas verificáveis, perguntas sem resposta na base e configurações que isolam cada controle. A terceira é a evidência de que, com contexto recuperado, os erros de um modelo pequeno são sistemáticos e escapam à consistência. A Lastrea também foi posta em uso, com consulta por chat com login, painel do administrador e registro de cada consulta, e um teste confirma que ela decide como o artefato avaliado. Ela recaptura as fontes todos os dias, com quarentena do que muda, e responde números do dia por consulta SQL, sem o LLM.
 
 @p
-Como continuidade, propõe-se primeiro conferir o papel do valor na frase da fonte, o controle que o erro dominante pede. Depois, seguir as remissões entre unidades como uma travessia de grafo, já que cada unidade tem chave estável e pode ser exportada como grafo. Também se propõem recapturar as fontes todos os dias, com versões e quarentena das unidades alteradas, testar modelos maiores, usar um reranqueador para encurtar o contexto e incluir um segundo conferente humano.
+Como continuidade, propõe-se primeiro conferir o papel do valor na frase da fonte, o controle que o erro dominante pede. Depois, seguir as remissões entre unidades como uma travessia de grafo, já que cada unidade tem chave estável e pode ser exportada como grafo. Também se propõem levar ao chat um roteador entre perguntas sobre regras e perguntas sobre números do dia, testar modelos maiores, usar um reranqueador para encurtar o contexto e incluir um segundo conferente humano.
 
 # ======================================================================
 @secao-ref
@@ -368,6 +371,9 @@ ARMBRUST, Michael; GHODSI, Ali; XIN, Reynold; ZAHARIA, Matei. Lakehouse: a new g
 
 @ref
 B3. **Tarifas de Tesouro Direto**. São Paulo: B3 S.A. – Brasil, Bolsa, Balcão, 2026. Disponível em: https://www.b3.com.br/pt_br/produtos-e-servicos/tarifas/tarifas-de-tesouro-direto/. Acesso em: 11 out. 2026.
+
+@ref
+BANCO CENTRAL DO BRASIL. **Taxa de juros**: meta Selic definida pelo Copom: série 432 do Sistema Gerenciador de Séries Temporais. Brasília, DF: BCB, 2026. Disponível em: https://dadosabertos.bcb.gov.br/dataset/432-taxa-de-juros---meta-selic-definida-pelo-copom. Acesso em: 26 out. 2026.
 
 @ref
 BANERJEE, Sourav; AGARWAL, Ayushi; SINGLA, Saloni. LLMs will always hallucinate, and we need to live with this. **arXiv**, 2409.05746, 2024. Disponível em: https://arxiv.org/abs/2409.05746. Acesso em: 24 out. 2026.
