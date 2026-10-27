@@ -228,7 +228,10 @@ assert Path(amb["DATA_DIR"]) == TMP / "local" / "tcc-open-webui" / "dados" == in
 assert iniciar_chat.comando(Path("open-webui"))[1:] == ["serve", "--host", "127.0.0.1", "--port", "3000"]
 _gab = {q["pergunta"]: q["id"] for q in map(json.loads, (RAIZ / "experimento/dados/laboratorio/perguntas.jsonl")
                                              .read_text(encoding="utf-8").splitlines())}
-assert [_gab[x["content"]] for x in json.loads(amb["DEFAULT_PROMPT_SUGGESTIONS"])] == ["p028", "p081", "p016", "p031"]
+# as sugestões são os quatro casos da demonstração (chat/LEIA-ME.md, seção 7), e têm uma fonte só: o código
+assert [_gab[x["content"]] for x in json.loads(amb["DEFAULT_PROMPT_SUGGESTIONS"])] == ["p016", "p074", "p076", "p007"]
+assert "DEFAULT_PROMPT_SUGGESTIONS" not in "\n".join(
+    l for l in (RAIZ / "sistema/chat/.env.exemplo").read_text(encoding="utf-8").splitlines() if not l.startswith("#"))
 assert all(len(x["title"]) == 2 for x in json.loads(amb["DEFAULT_PROMPT_SUGGESTIONS"]))   # o formato do Open WebUI
 assert json.loads(amb["WEBUI_BANNERS"])[0]["id"] == "lastrea-escopo" and "Não encontrei" in amb["WEBUI_BANNERS"]
 del os.environ["OPENAI_API_KEY"]

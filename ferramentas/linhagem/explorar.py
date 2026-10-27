@@ -212,7 +212,7 @@ def perguntas(lin: dict, conjunto=None, estrato=None, tipo=None, erro=None, conf
              and (not estrato or q["estrato"] == estrato) and (not tipo or q["tipo"] == tipo)
              and (not erro or q["erro_g0"] == erro)
              and (not so_erros or (q["decisao"]["entrega"][config or "G0"] and not q["decisao"]["acerto"][config or "G0"]))]
-    cfg = config or "A3"
+    cfg = config or ("G0" if so_erros else "A3")     # com --so-erros, a coluna mostra a configuração que errou
     print(f"{'id':5} {'conj.':6} {'e':1} {'tipo':10} {'gabarito':16} {'gulosa':18} {'s':>4} {'C2':16} {cfg + ':':4} erro de G0")
     for q in lista:
         g = next(c for c in q["chamadas"] if c["execucao"] == "rag" and c["amostra"] == -1)

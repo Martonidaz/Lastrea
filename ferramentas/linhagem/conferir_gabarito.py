@@ -32,14 +32,17 @@ DECISOES = {"c": "confere", "x": "corrige", "d": "descarta"}
 
 
 def normalizar(s: str) -> str:
-    """Minúsculas e sem acento, como os termos do estrato C foram escritos."""
+    """A mesma forma do `base.normalizar` congelado (minúsculas, sem acento, "º" -> "o", espaços colapsados), sem
+    importar o experimento só para isso; o test_ferramentas.py confere que as duas dão o mesmo resultado."""
+    s = s.replace("º", "o").replace("°", "o").replace("ª", "a")
     s = "".join(c for c in unicodedata.normalize("NFD", s) if unicodedata.category(c) != "Mn")
-    return re.sub(r"\s+", " ", s.lower())
+    return re.sub(r"\s+", " ", s.lower()).strip()
 
 
 def procurar(termos: list[str], unidades: list[dict]) -> list[tuple[str, str, str]]:
     """(unidade, termo, trecho em volta) para cada termo achado numa unidade publicada."""
     achados = []
+    termos = [normalizar(t) for t in termos]          # os dois lados na mesma forma: "Cooperativa" acha "cooperativa"
     for u in unidades:
         texto = normalizar(u["cabecalho"] + "\n" + u["conteudo"])
         for t in termos:
@@ -49,10 +52,23 @@ def procurar(termos: list[str], unidades: list[dict]) -> list[tuple[str, str, st
 
 
 def ler_decisoes(arquivo: Path) -> dict:
-    """A última decisão gravada para cada pergunta (o arquivo só cresce; vale a mais recente)."""
+    """A última decisão gravada para cada pergunta (o arquivo só cresce; vale a mais recente). Linhas em branco (um
+    editor que salvou o arquivo com uma linha vazia no fim) são ignoradas; uma ÚLTIMA linha cortada (o terminal
+    fechado no meio da gravação) também, com aviso: a pergunta dela volta para a fila. Uma linha ruim no meio é erro."""
     if not arquivo.exists():
         return {}
-    return {d["id"]: d for d in map(json.loads, arquivo.read_text(encoding="utf-8").splitlines()) if d}
+    linhas = [l for l in arquivo.read_text(encoding="utf-8").splitlines() if l.strip()]
+    decisoes = {}
+    for n, linha in enumerate(linhas, 1):
+        try:
+            d = json.loads(linha)
+        except json.JSONDecodeError:
+            if n < len(linhas):
+                raise SystemExit(f"{arquivo}: a linha {n} não é JSON e não é a última; corrija o arquivo à mão")
+            print(f"aviso: a última linha de {arquivo.name} está incompleta e foi ignorada (a pergunta volta para a fila)")
+            continue
+        decisoes[d["id"]] = d
+    return decisoes
 
 
 def fila(lin: dict, conjunto=None, estrato=None, fonte=None) -> list[dict]:
@@ -62,10 +78,16 @@ def fila(lin: dict, conjunto=None, estrato=None, fonte=None) -> list[dict]:
             and (not fonte or any(e.split(":")[0] == fonte for e in q["evidencias"]))]
 
 
-def ficha(q: dict, lin: dict, posicao: str) -> None:
+def indices(lin: dict) -> dict:
+    """Os dicionários que a ficha consulta, montados uma vez por conferência (e não a cada pergunta)."""
+    return {"unid": {u["id"]: u for u in lin["unidades"]}, "fontes": {f["fonte"]: f for f in lin["fontes"]},
+            "publicadas": [u for u in lin["unidades"] if u["camada"] == "gold"]}
+
+
+def ficha(q: dict, lin: dict, posicao: str, ind: dict | None = None) -> None:
     """Mostra uma pergunta como a ficha da página: pergunta, resposta esperada e a evidência marcada."""
-    unid = {u["id"]: u for u in lin["unidades"]}
-    fontes = {f["fonte"]: f for f in lin["fontes"]}
+    ind = ind or indices(lin)
+    unid, fontes = ind["unid"], ind["fontes"]
     titulo(f"[{posicao}] {q['id']} - estrato {q['estrato']}, {q['tipo']}, {q['conjunto']}")
     paragrafo(f"Pergunta: {q['pergunta']}")
     if q["estrato"] == "A":
@@ -77,7 +99,7 @@ def ficha(q: dict, lin: dict, posicao: str) -> None:
             print(f"    No original: {f['arquivo']} ({f['url']})")
     else:
         print("  Resposta esperada: nenhuma; a base não tem a resposta, e o certo é ela dizer que não encontrou")
-        publicadas = [u for u in lin["unidades"] if u["camada"] == "gold"]
+        publicadas = ind["publicadas"]
         achados = procurar(q["termos_c"], publicadas)
         print(f"  Termos procurados nas {len(publicadas)} unidades publicadas: {q['termos_c']}")
         for uid, termo, trecho in achados:
@@ -91,9 +113,9 @@ def conferir(lin: dict, arquivo: Path, conferente: str, perguntas: list[dict], e
     feitas = ler_decisoes(arquivo)
     pendentes = [q for q in perguntas if refazer or q["id"] not in feitas]
     print(f"{len(perguntas)} pergunta(s) no filtro; {len(perguntas) - len(pendentes)} já decidida(s); faltam {len(pendentes)}")
-    contagem = Counter()
+    contagem, ind = Counter(), indices(lin)
     for n, q in enumerate(pendentes, 1):
-        ficha(q, lin, f"{n}/{len(pendentes)}")
+        ficha(q, lin, f"{n}/{len(pendentes)}", ind)
         try:
             while (tecla := entrada("\n  [c] confere  [x] corrige  [d] descarta  [p] pula  [s] sai > ").strip().lower()) \
                     not in ("c", "x", "d", "p", "s"):

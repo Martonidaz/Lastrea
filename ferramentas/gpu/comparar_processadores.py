@@ -60,7 +60,8 @@ def selecionar(base, d: Path, n: int = 20, ids: list[str] | None = None) -> tupl
 def medir(base, d: Path, destino: Path, chamadas: list[tuple[int, dict]], perguntas: dict, chamar, processador,
           descarregar, pedido: str, digest: str, aviso=print) -> int:
     """Refaz cada chamada com a mesma mensagem, temperatura e semente e grava a resposta e os tempos em `destino`."""
-    assert d.resolve() not in destino.resolve().parents, "a medição não pode ser gravada dentro da pasta dados"
+    if d.resolve() in destino.resolve().parents:      # um `if`, e não `assert`: o `python -O` apagaria a guarda
+        raise SystemExit("a medição não pode ser gravada dentro da pasta dados")
     unidades = {u["id"]: u for u in base.ler_jsonl(d / "gold" / "unidades.jsonl")}
     destino.parent.mkdir(parents=True, exist_ok=True)
     descarregar()                                     # começa do modelo recém-carregado, como o piloto
@@ -131,6 +132,20 @@ def amdahl_k(S: float, f: float) -> float | None:
     return f / resto if resto > 0 else None
 
 
+def json_ou_none(texto: str):
+    """O conteúdo como JSON, ou None se não for JSON (a resposta do modelo pode vir fora do formato)."""
+    try:
+        return json.loads(texto)
+    except (json.JSONDecodeError, TypeError):
+        return None
+
+
+def caminho_do_resumo(medicao: Path, pasta: Path = AQUI / "medicoes") -> Path:
+    """O resumo vai SEMPRE para medicoes/, nunca ao lado do arquivo comparado: comparar o próprio registro
+    (experimento/dados/bronze/respostas.jsonl) gravaria dentro da pasta congelada e quebraria o nível 0."""
+    return pasta / f"{medicao.stem}.resumo.json"
+
+
 def comparar(base, av, tempos, d: Path, novos: list[dict], referencia: list[dict] | None = None) -> dict:
     """Respostas da medição x registro congelado (texto, valor, decisão) e tempos da medição x referência
     (o registro congelado, ou uma medição de controle na CPU feita no mesmo dia)."""
@@ -153,7 +168,7 @@ def comparar(base, av, tempos, d: Path, novos: list[dict], referencia: list[dict
         r = congelado[chave(x)]
         tipo = perguntas[x["pergunta_id"]]["tipo"]
         va, vn = base.canonico(base.ler_saida(r), tipo), base.canonico(base.ler_saida(x), tipo)
-        ja, jn = base._json_ou_none(r["conteudo"]), base._json_ou_none(x["conteudo"])
+        ja, jn = json_ou_none(r["conteudo"]), json_ou_none(x["conteudo"])
         res = ("idêntica" if x["conteudo"] == r["conteudo"] else "mesmo JSON" if jn is not None and jn == ja
                else "mesmo valor" if va == vn else "valor diferente")
         texto[res] += 1
@@ -161,14 +176,14 @@ def comparar(base, av, tempos, d: Path, novos: list[dict], referencia: list[dict
             diferentes.append({"pergunta": x["pergunta_id"], "execucao": x["execucao"], "amostra": x["amostra"],
                                "registro": va, "medicao": vn})
     # 2. a decisão de cada configuração (só perguntas com as 7 chamadas medidas)
-    vig_n = defaultdict(dict)
+    vig_n, vig_c = defaultdict(dict), defaultdict(dict)     # medição e registro, por (pergunta, execução) e amostra
     for x in novos:
         vig_n[(x["pergunta_id"], x["execucao"])][x["amostra"]] = x
-    vig_c = defaultdict(dict)
-    for x in novos:
         vig_c[(x["pergunta_id"], x["execucao"])][x["amostra"]] = congelado[chave(x)]
+    # as amostras que uma pergunta completa tem no rag: a gulosa (-1) e as M do registro (M = 5 no estudo 1)
+    amostras_rag = {r["amostra"] for r in congelado.values() if r["execucao"] == "rag"}
     completas = sorted(q for q in {x["pergunta_id"] for x in novos}
-                       if -1 in vig_n.get((q, "sem_base"), {}) and set(vig_n.get((q, "rag"), {})) >= {-1, 0, 1, 2, 3, 4})
+                       if -1 in vig_n.get((q, "sem_base"), {}) and set(vig_n.get((q, "rag"), {})) >= amostras_rag)
     lin_c = av.julgar([perguntas[q] for q in completas], dict(vig_c), unidades, tau)
     lin_n = av.julgar([perguntas[q] for q in completas], dict(vig_n), unidades, tau)
     mudancas = []
@@ -260,8 +275,11 @@ def main() -> None:
         novos = base.ler_jsonl(a.medicao)
         ref = base.ler_jsonl(a.referencia) if a.referencia else None
         res = comparar(base, av, tempos, d, novos, ref)
-        a.medicao.with_suffix(".resumo.json").write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
+        resumo = caminho_do_resumo(a.medicao)
+        resumo.parent.mkdir(parents=True, exist_ok=True)
+        resumo.write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
         print(relatorio(res))
+        print(f"resumo gravado em {resumo}")
 
 
 if __name__ == "__main__":

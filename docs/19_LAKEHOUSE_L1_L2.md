@@ -108,6 +108,10 @@ Power BI. Teste: `testes/test_lakehouse.py`, no nível 4 do `verificar.py`.
 grava `fonte_selic` (SGS, série 432), incremental, e responde por SQL, sem LLM, com a citação da série e da data.
 Os dois usam o *time travel*: a recaptura guarda o que mudou em cada dia, e a Selic responde "qual era a meta em D".
 
+**27/10: o histórico ganhou pasta própria.** As tabelas do R1 e do R2 saíram de `tabelas/` (regenerável) para
+`ferramentas/lakehouse/historico/`, porque não se regeneram: o site de ontem já mudou. As duas pastas ficam fora do
+Git; o `conectar` registra as duas, e para o SQL continua sendo um lakehouse só (`ferramentas/lakehouse/LEIA-ME.md`).
+
 ## 8. E o dbt?
 
 **O que é.** O dbt cuida do "T" do ELT: cada transformação é um `SELECT` num arquivo (um "modelo"), e o `ref()`

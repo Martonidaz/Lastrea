@@ -6,7 +6,7 @@ falha visível: baixa as fontes, compara o SHA-256 com o conferido e, se mudou, 
 
 | Arquivo | O que é |
 |---|---|
-| `recapturar.py` | baixa as 4 fontes do manifesto congelado; se o SHA-256 mudou, refaz Bronze e Silver dessa fonte numa pasta de trabalho, com os mesmos extratores do experimento, e compara unidade por unidade; grava as tabelas Delta `recaptura_fontes` e `recaptura_quarentena` no lakehouse; emite o alerta de frescor |
+| `recapturar.py` | baixa as 4 fontes do manifesto congelado; se o SHA-256 mudou, refaz Bronze e Silver dessa fonte numa pasta de trabalho, com os mesmos extratores do experimento, e compara unidade por unidade; grava as tabelas Delta `recaptura_fontes` e `recaptura_quarentena` no histórico do lakehouse (`ferramentas/lakehouse/historico/`); emite o alerta de frescor |
 | `rodar.ps1` | o que a tarefa agendada roda: a recaptura e a atualização da Selic (R2, `ferramentas\selic`), com o registro no `recaptura.log` |
 | `agendar.ps1` | cria (ou, com `-Remover`, apaga) a tarefa diária no Agendador de Tarefas do Windows, às 7h13 |
 
@@ -34,5 +34,9 @@ python ferramentas\lakehouse\lakehouse.py versoes recaptura_fontes              
   mudou, notebook desligado).
 - **A pasta `experimento/` não muda.** O experimento do TCC continua avaliado sobre as fontes de 11/10/2026; a
   recaptura é a operação da Lastrea depois disso.
+
+- **O que não se regenera.** `capturas/AAAA-MM-DD/` (o arquivo que mudou, como o site o publicou) e o histórico do
+  lakehouse são a prova do que aconteceu naquele dia: ficam fora do Git, e a cópia é a do OneDrive. `trabalho/` é
+  rascunho e pode ser apagado.
 
 Teste: `python testes\test_recaptura.py` (sem rede; troca o download pelos arquivos da Landing).
