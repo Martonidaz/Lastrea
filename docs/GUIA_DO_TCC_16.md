@@ -8,7 +8,7 @@ nesta pasta como retrato daquele dia. Os detalhes estão nos documentos citados;
 ## 1. Onde você está agora
 
 - **Feito:** o experimento do estudo 1 (congelado em 15/10 e testado uma vez); o texto revisado (TCC 16, 23 páginas de
-  25); a Lastrea em uso (chat, API e painel); o lakehouse local (L1); a recaptura diária das fontes (R1); a Selic sem
+  25, na formatação do TCC 7); a Lastrea em uso (chat, API e painel); o lakehouse local (L1); a recaptura diária das fontes (R1); a Selic sem
   LLM (R2); no estudo 2, as 214 perguntas candidatas, o 2º conferente e o avaliador congelado.
 - **Agora:** a sua conferência das 214 candidatas do estudo 2 (~3,5 a 4 h, em sessões), até 01/11.
 - **Depois:** o selo, a rodada única do estudo 2, a seção 4.4 do texto, os slides (quando você pedir) e a entrega
@@ -144,6 +144,7 @@ usuário.
 | 4 a 6 | Resultados, Discussão e Considerações finais; o ponto de equilíbrio (4/9); o erro *misgrounded* (58%); o Quadro de mercado (Cerebras, Morgan Stanley, DoorDash, Uber) |
 | Glossário | 87 termos, fora das 25 páginas |
 | Título | "Lastrea: Base de Conhecimento com Controle de Qualidade de Dados para Mitigar Alucinações de Modelos de Linguagem" |
+| 8 (26/10) | a formatação do TCC 7: "1. INTRODUÇÃO" com ponto, a seção 4 "ANÁLISE E DISCUSSÃO DOS RESULTADOS", palavras-chave separadas por ponto, parágrafos sem recuo; R1 e R2 na 3.2 e na 5 (uma referência nova: Banco Central, série 432) |
 | 7 | "com/sem resposta na base" no lugar de "estrato A/C"; Figuras 1 (grafo) e 2 (fluxograma); Figura 3 (risco e cobertura); Tabelas 1 (gabarito) e 3 (tipologia dos erros); Quadros 1 (camadas) e 2 (configurações); letra de 12 pt em figuras e tabelas |
 
 Medição de objetividade: de 37 a 57 palavras por frase nas seções (TCC 15) para 16,7 a 21,3 (TCC 16).
@@ -154,8 +155,8 @@ Leia o `tcc/TCC_16_com_glossario.pdf` com a ficha da banca ao lado. Por seção:
 
 1. **Introdução (1, 1.1):** a pergunta, os objetivos e as hipóteses dizem o mesmo que a seção 5 responde?
 2. **Referencial (2):** cada conceito usado depois aparece aqui?
-3. **Método (3):** daria para repetir o experimento só com o texto? As configurações batem com o Quadro 2?
-4. **Resultados (4.1, 4.2):** os números batem com a Tabela 2 e com a seção 5 deste guia?
+3. **Método (3):** (a 3.2 agora termina com a recaptura diária e a Selic por SQL) daria para repetir o experimento só com o texto? As configurações batem com o Quadro 2?
+4. **Análise e discussão dos resultados (4.1, 4.2):** os números batem com a Tabela 2 e com a seção 5 deste guia?
 5. **Discussão (4.3) e conclusão (5):** cada afirmação tem um número ou uma referência por trás?
 6. **Figuras e tabelas:** dá para entender cada uma sem ler o texto?
 
@@ -163,10 +164,6 @@ Leia o `tcc/TCC_16_com_glossario.pdf` com a ficha da banca ao lado. Por seção:
 aprovação; o `.docx` nunca é editado à mão. **Antes de entregar:** exporte o PDF pelo Word e confira as 25 páginas.
 
 **Decisões que esperam você:**
-- o arquivo do **TCC 7** (de preferência o `.docx`), para conferir a formatação. Já vistas, pelo texto: títulos de
-  seção com ponto ("1. INTRODUÇÃO"), a seção 4 chamada "ANÁLISE E DISCUSSÃO DOS RESULTADOS" e as palavras-chave
-  separadas por ponto;
-- o **item 27** da fila do texto: o R1 numa oração da 3.2, e R1 e R2 como feitos na seção 5;
 - se **agenda** a tarefa diária do R1 e do R2 no Windows.
 
 ## 10. O cronograma até 17/11
@@ -175,7 +172,7 @@ aprovação; o `.docx` nunca é editado à mão. **Antes de entregar:** exporte 
 |---|---|---|
 | até 01/11 | conferir as 214 candidatas e as 13 divergências do estudo 1 | Daniel |
 | 02 a 05/11 | selar, a rodada única, avaliar; a 4.4, o H2 na 1.1, as limitações e os trabalhos futuros | Daniel no notebook + Claude |
-| 05 a 08/11 | o texto final (itens pendentes da fila), a formatação do TCC 7 | Claude propõe, Daniel aprova |
+| 05 a 08/11 | o texto final (itens pendentes da fila) | Claude propõe, Daniel aprova |
 | quando você pedir | os slides (correções, título, figuras, estudo 2, L1, R1 e R2) | Claude |
 | até 15/11 | revisar tudo, exportar pelo Word, ensaiar a defesa e a demonstração | Daniel |
 | **17/11** | **a entrega** | Daniel |

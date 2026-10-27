@@ -87,7 +87,7 @@ Cada um desses números está refeito, à mão, no `estudo/EQUACOES.md`, e em Py
 - **A Lastrea em uso.** Um comando sobe tudo (`python -m sistema.iniciar`): a API, o chat com login, as variantes no seletor e o painel do administrador em `/admin`. Observável e governada desde 23/10 (doc 15).
 - **O repositório.** github.com/Martonidaz/Lastrea, privado, com cada pasta explicada no seu `LEIA-ME.md`, o mapa no `README.md` e o passo a passo no `COMO_EXECUTAR.md`.
 - **Os slides da defesa.** 20 slides (versão 12, com notas do apresentador) e o roteiro da demonstração no doc 16. **Congelados até você pedir**: têm erros de digitação a corrigir e vão receber o título novo, as figuras novas, o estudo 2, o L1, o R1 e o R2.
-- **O texto do TCC 16** (`tcc/TCC_16_com_glossario.pdf`, o documento de entrega): **23 páginas** de 25, mais o glossário fora do limite; letra de 12 pt em figuras e tabelas; Figura 1 (visão geral em grafo), Figura 2 (fluxograma de uma pergunta), Figura 3 (risco e cobertura); Tabelas 1 a 3 e Quadros 1 a 3; 51 citações para 51 referências.
+- **O texto do TCC 16** (`tcc/TCC_16_com_glossario.pdf`, o documento de entrega): **23 páginas** de 25, mais o glossário fora do limite; a formatação do TCC 7 (lote 8, 26/10: títulos com ponto, a seção 4 "Análise e discussão dos resultados", parágrafos sem recuo); R1 e R2 na 3.2 e na 5; letra de 12 pt em figuras e tabelas; Figura 1 (visão geral em grafo), Figura 2 (fluxograma de uma pergunta), Figura 3 (risco e cobertura); Tabelas 1 a 3 e Quadros 1 a 3; 52 citações para 52 referências.
 
 ## 4. O que falta, de quem e quando
 
@@ -95,8 +95,6 @@ Cada um desses números está refeito, à mão, no `estudo/EQUACOES.md`, e em Py
 |---|---|---|---|
 | Estudo 2: conferir as **214 candidatas** no original (~3,5 a 4 h, em sessões; todas, para o sorteio ser justo) e decidir as 13 divergências do estudo 1 | Daniel | até 01/11 | `python experimento2\estudo2.py conferir`; os critérios e os motivos curtos estão no `COMO_EXECUTAR.md`, seção 9 |
 | Estudo 2: selar, rodar uma vez (~1 a 2 h de CPU), avaliar, escrever a 4.4 | Daniel no notebook + chat do Claude | 02 a 05/11 | `estudo2.py selar`, commit do selo, `avaliar2.py responder` e `avaliar` |
-| Mandar o arquivo do TCC 7 (de preferência o .docx), para conferir a formatação | Daniel | quando puder | três diferenças já vistas: "1. INTRODUÇÃO" com ponto, o nome da seção 4, as palavras-chave separadas por ponto |
-| Item 27 da fila: o R1 numa oração da 3.2 e R1/R2 como feitos na seção 5 | chat do Claude propõe, Daniel aprova | antes de fechar o texto | doc 14 |
 | Revisão de objetividade do texto: medir, propor frase a frase, você aprovar, aplicar | chat do Claude + Daniel | 25/10 a 05/11 | doc 18 e doc 14 (a fila) |
 | A tese nas suas palavras (até 3 frases) | Daniel | antes de fechar o resumo | doc 18, seção 8.1 |
 | R1 (recaptura diária das fontes) e R2 (a Selic numa tabela Delta, sem LLM) | ✅ código e testes (26/10); falta a 1ª execução no notebook e você decidir se agenda a tarefa diária | Daniel | `ferramentas/recaptura` e `ferramentas/selic` |

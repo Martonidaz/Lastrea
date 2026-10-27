@@ -120,7 +120,7 @@ def p(ppr: str, runs_or_xml, sz=24) -> str:
 # ----------------------------------------------------------------------------------------------
 # Formatação de parágrafo
 #   primeira página: TCC 7 (título em versalete 14 pt à esquerda; resumo/abstract em 11 pt)
-#   corpo: TCC 11 (12 pt, entrelinha 1,5, recuo de 1,25 cm, justificado)
+#   corpo: TCC 11 (12 pt, entrelinha 1,5, justificado), sem o recuo da 1ª linha, como no TCC 7 (desde 26/10)
 # ----------------------------------------------------------------------------------------------
 PP = {
     "titulo": '<w:spacing w:after="240" w:line="240" w:lineRule="auto"/><w:jc w:val="left"/>',
@@ -128,13 +128,14 @@ PP = {
     "vazio": '<w:spacing w:after="0" w:line="240"/>',
     "resumo_titulo": '<w:keepNext/><w:spacing w:after="0" w:line="240" w:lineRule="auto"/><w:jc w:val="both"/>',
     "resumo": '<w:spacing w:after="0" w:line="240" w:lineRule="auto"/><w:jc w:val="both"/>',
+    "palavras": '<w:spacing w:before="240" w:after="0" w:line="240" w:lineRule="auto"/><w:jc w:val="both"/>',   # a linha em branco do TCC 7
     "secao": ('<w:keepNext/><w:spacing w:before="280" w:after="140" w:line="360" w:lineRule="auto"/>'
               '<w:jc w:val="left"/><w:outlineLvl w:val="0"/>'),
     "secao_np": ('<w:keepNext/><w:pageBreakBefore/><w:spacing w:before="280" w:after="140" w:line="360" '
                  'w:lineRule="auto"/><w:jc w:val="left"/><w:outlineLvl w:val="0"/>'),
     "subsecao": ('<w:keepNext/><w:spacing w:before="220" w:after="110" w:line="360" w:lineRule="auto"/>'
                  '<w:jc w:val="left"/><w:outlineLvl w:val="1"/>'),
-    "p": '<w:spacing w:after="0" w:line="360" w:lineRule="auto"/><w:ind w:firstLine="708"/><w:jc w:val="both"/>',
+    "p": '<w:spacing w:after="0" w:line="360" w:lineRule="auto"/><w:jc w:val="both"/>',   # sem recuo, como no TCC 7
     "alinea": '<w:spacing w:after="120" w:line="360" w:lineRule="auto"/><w:ind w:firstLine="708"/><w:jc w:val="both"/>',
     "hipotese": '<w:spacing w:after="120" w:line="360" w:lineRule="auto"/><w:ind w:left="708"/><w:jc w:val="both"/>',
     "lista": ('<w:pStyle w:val="ListParagraph"/><w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr>'
@@ -295,10 +296,10 @@ def montar_corpo(blocos, midia: Midia) -> str:
             out.append(ingles(p(PP["resumo"], inline(texto, i=True), sz=22)))
         elif tipo == "palavras":
             rot, kw = [x.strip() for x in texto.split("|")]
-            out.append(p(PP["resumo"], rotulo(rot + " ", kw), sz=22))
+            out.append(p(PP["palavras"], rotulo(rot + " ", kw), sz=22))
         elif tipo == "keywords":
             rot, kw = [x.strip() for x in texto.split("|")]
-            out.append(ingles(p(PP["resumo"], rotulo(rot + " ", kw, i=True), sz=22)))
+            out.append(ingles(p(PP["palavras"], rotulo(rot + " ", kw, i=True), sz=22)))
         elif tipo in ("secao", "secao-ref"):
             out.append(p(PP["secao"], inline(texto, b=True)))
         elif tipo == "secao-nova-pagina":

@@ -210,6 +210,12 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 26/10, 23h50 (chat do Claude): o Guia do TCC 16 e o lote 8 (formatação do TCC 7)
+
+- **Guia do TCC 16** (`docs/GUIA_DO_TCC_16.md` e o PDF) no lugar do de 13/10; doc 13, `COMO_EXECUTAR` (seção 9), doc 19, README e `docs/LEIA-ME` em dia.
+- **Lote 8**, com o TCC 7 anexado pelo Daniel (agora em `tcc/fonte/modelo/TCC_7.pdf`): títulos de seção com ponto, a seção 4 "ANÁLISE E DISCUSSÃO DOS RESULTADOS", palavras-chave separadas por ponto com uma linha em branco antes, parágrafos sem recuo na 1ª linha (`build.py`); o item 27 (R1 e R2 na 3.2 e na 5) com a referência do Banco Central (série 432). 23 páginas; 52 citações para 52 referências; `verificar.py`: tudo ok.
+- O próprio TCC 7 não é uniforme no recuo de bloco (as seções 1 e 2 têm o corpo recuado à esquerda; da 3 em diante, não): seguiu-se o corpo na margem, sem recuo, que é o da maior parte do texto dele.
+
 ## Andamento de 26/10, 7h30 (chat do Claude): a parte 5 do estudo 2 terminou
 
 - Terminou às 3h15, sem falhas: 214 candidatas depois das paráfrases (155 com resposta na base, 59 sem; 30 tiradas por paráfrase). 2º conferente nas com resposta: **107 de 155 (69%)**, contra 46% antes do desvio 3; 48 divergências (18 com "não consta"); 1 resposta cortada. No estudo 1: 65 de 78 (83%), 13 divergências.
