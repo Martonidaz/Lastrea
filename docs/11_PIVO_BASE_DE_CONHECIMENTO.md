@@ -210,6 +210,14 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 27/10, 19h40 (chat do Claude): lote 1 da revisão, proteger o estudo 2
+
+- **CR1:** `testes/congelamento_fecho_estudo2.json` congela os 12 arquivos de `sistema/` que a rodada carrega e não estavam congelados; `testes/test_fecho_estudo2.py` recalcula o fecho (21 arquivos) a cada execução.
+- **CR2:** `ferramentas/estudo2/preparar_rodada.py` recusa a rodada com GPU, outro modelo, digest diferente do estudo 1, modelo na memória, porta 8000 ocupada ou mudança sem commit, e grava `experimento2/ambiente_rodada.json` (versão do Ollama, digests, Python, NumPy, SHA-256 do fecho); teste com Ollama falso.
+- **E5:** os `_rodar_estudo2*.ps1` versionados em `ferramentas/estudo2/scripts/`. **E7:** CLAUDE.md (item 6 feito; os 17 do fecho em "Onde mexer"). `experimento2/LEIA-ME.md` com o passo a passo e os commits. Linha de 27/10 na seção 9 do protocolo (reforço do registro, não de método).
+- **CR3 (o Daniel, no notebook):** o commit dos dados da geração (`experimento2/LEIA-ME.md`, passo 0).
+- Decisão do Daniel (19h37): "se o uso de JavaScript for opcional, refatore para Python".
+
 ## Andamento de 27/10 (chat do Claude): a revisão do projeto inteiro
 
 - Pedido do Daniel: revisar todo o projeto e deixar documentação e código mais intuitivos e profissionais; escolheu relatório antes e lotes depois, nomes em português e três entregáveis visuais (mapa interativo do código, diagramas, CONTEXT.md com ADRs).
