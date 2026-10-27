@@ -1,0 +1,79 @@
+{"etapa": "segundo_estudo1", "modelo": "gemma2:9b"}
+{"chave": "p001", "r": {"resposta": "sim"}}
+{"chave": "p002", "r": {"resposta": "22,5%"}}
+{"chave": "p004", "r": {"resposta": "20"}}
+{"chave": "p005", "r": {"resposta": "R$1.000.000,00"}}
+{"chave": "p006", "r": {"resposta": "não"}}
+{"chave": "p008", "r": {"resposta": "três"}}
+{"chave": "p009", "r": {"resposta": "1%"}}
+{"chave": "p010", "r": {"resposta": "5h"}}
+{"chave": "p012", "r": {"resposta": "D+1"}}
+{"chave": "p013", "r": {"resposta": "não"}}
+{"chave": "p014", "r": {"resposta": "não"}}
+{"chave": "p016", "r": {"resposta": "0,20%"}}
+{"chave": "p017", "r": {"resposta": "R$1.000,00"}}
+{"chave": "p019", "r": {"resposta": "2"}}
+{"chave": "p020", "r": {"resposta": "sim"}}
+{"chave": "p021", "r": {"resposta": "15%"}}
+{"chave": "p023", "r": {"resposta": "4"}}
+{"chave": "p024", "r": {"resposta": "sim"}}
+{"chave": "p025", "r": {"resposta": "3"}}
+{"chave": "p027", "r": {"resposta": "R$ 2.000,00"}}
+{"chave": "p028", "r": {"resposta": "15%"}}
+{"chave": "p029", "r": {"resposta": "Não"}}
+{"chave": "p031", "r": {"resposta": "9h30"}}
+{"chave": "p032", "r": {"resposta": "2"}}
+{"chave": "p033", "r": {"resposta": "sim"}}
+{"chave": "p035", "r": {"resposta": "0%"}}
+{"chave": "p036", "r": {"resposta": "R$ 1,00"}}
+{"chave": "p038", "r": {"resposta": "sim"}}
+{"chave": "p039", "r": {"resposta": "6"}}
+{"chave": "p040", "r": {"resposta": "semestralmente"}}
+{"chave": "p042", "r": {"resposta": "0,10%"}}
+{"chave": "p043", "r": {"resposta": "Sim"}}
+{"chave": "p044", "r": {"resposta": "60"}}
+{"chave": "p046", "r": {"resposta": "não"}}
+{"chave": "p047", "r": {"resposta": "0,005%"}}
+{"chave": "p048", "r": {"resposta": "R$ 2.000.000,00"}}
+{"chave": "p050", "r": {"resposta": "não"}}
+{"chave": "p051", "r": {"resposta": "18h"}}
+{"chave": "p053", "r": {"resposta": "8"}}
+{"chave": "p054", "r": {"resposta": "30"}}
+{"chave": "p055", "r": {"resposta": "20%"}}
+{"chave": "p057", "r": {"resposta": "não"}}
+{"chave": "p058", "r": {"resposta": "R$250.000,00"}}
+{"chave": "p059", "r": {"resposta": "15%"}}
+{"chave": "p061", "r": {"resposta": "não"}}
+{"chave": "p062", "r": {"resposta": "5"}}
+{"chave": "p063", "r": {"resposta": "Sim"}}
+{"chave": "p065", "r": {"resposta": "30%"}}
+{"chave": "p066", "r": {"resposta": "3"}}
+{"chave": "p067", "r": {"resposta": "6015"}}
+{"chave": "p069", "r": {"resposta": "sim"}}
+{"chave": "p070", "r": {"resposta": "R$ 20.000,00"}}
+{"chave": "p072", "r": {"resposta": "25%"}}
+{"chave": "p073", "r": {"resposta": "não"}}
+{"chave": "p074", "r": {"resposta": "Quatro"}}
+{"chave": "p076", "r": {"resposta": "18h"}}
+{"chave": "p077", "r": {"resposta": "não"}}
+{"chave": "p078", "r": {"resposta": "2,5%"}}
+{"chave": "p080", "r": {"resposta": "R$ 2.100.000,00"}}
+{"chave": "p081", "r": {"resposta": "quatro"}}
+{"chave": "p082", "r": {"resposta": "sim"}}
+{"chave": "p084", "r": {"resposta": "0"}}
+{"chave": "p085", "r": {"resposta": "10%"}}
+{"chave": "p086", "r": {"resposta": "não"}}
+{"chave": "p088", "r": {"resposta": "5"}}
+{"chave": "p089", "r": {"resposta": "R$ 10.000,00"}}
+{"chave": "p091", "r": {"resposta": "17.5%"}}
+{"chave": "p092", "r": {"resposta": "sim"}}
+{"chave": "p093", "r": {"resposta": "sim"}}
+{"chave": "p095", "r": {"resposta": "13h"}}
+{"chave": "p096", "r": {"resposta": "15"}}
+{"chave": "p097", "r": {"resposta": "20%"}}
+{"chave": "p099", "r": {"resposta": "0,01"}}
+{"chave": "p100", "r": {"resposta": "sim"}}
+{"chave": "p101", "r": {"resposta": "R$40.000.000,00"}}
+{"chave": "p103", "r": {"resposta": "60 (sessenta) dias"}}
+{"chave": "p104", "r": {"resposta": "20%"}}
+{"chave": "p106", "r": {"resposta": "não"}}
