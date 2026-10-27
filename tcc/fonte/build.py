@@ -1,6 +1,6 @@
 """Monta o TCC 15 (.docx) sobre o pacote do TCC 11, copiando a formatação de cada tipo de bloco.
 
-Entrada: conteudo.txt (marcação descrita no cabeçalho do arquivo), eq/*.png, fig/fig1.png e fig/fig2.png.
+Entrada: conteudo.txt (marcação descrita no cabeçalho do arquivo), eq/*.png e fig/fig1.png a fig3.png.
 Saída:   build/TCC_16_artigo.docx e a cópia que vale, ../TCC_16.docx (na pasta tcc)
          com --glossario: build/TCC_16_com_glossario.docx e ../TCC_16_com_glossario.docx
 Depois:  python medir.py (o PDF e as 15 páginas) e python conferir_citacoes.py
@@ -27,8 +27,8 @@ SAIDA = BASE / "build" / f"TCC_{VERSAO}_{'com_glossario' if COM_GLOSSARIO else '
 COPIA = BASE.parent / (f"TCC_{VERSAO}_com_glossario.docx" if COM_GLOSSARIO else f"TCC_{VERSAO}.docx")
 SE_MEDIA = "e3b30ddc761f65986e96b389afc75a27a4e920fe.png"   # Eq. da entropia semântica do TCC 11 (reaproveitada)
 EMU_POR_PX_600DPI = 1524                                    # mesma escala das equações do TCC 11
-TITULO_DOC = ("MITIGAÇÃO DE ALUCINAÇÕES COMO CONTROLE DE QUALIDADE EM UMA BASE DE CONHECIMENTO "
-              "CONSULTADA POR MODELO DE LINGUAGEM")
+TITULO_DOC = ("LASTREA: BASE DE CONHECIMENTO COM CONTROLE DE QUALIDADE DE DADOS PARA MITIGAR "
+              "ALUCINAÇÕES DE MODELOS DE LINGUAGEM")
 AUTOR = "Daniel Marton Barbosa"
 
 # ----------------------------------------------------------------------------------------------
@@ -120,7 +120,7 @@ def p(ppr: str, runs_or_xml, sz=24) -> str:
 # ----------------------------------------------------------------------------------------------
 # Formatação de parágrafo
 #   primeira página: TCC 7 (título em versalete 14 pt à esquerda; resumo/abstract em 11 pt)
-#   corpo: TCC 11 (12 pt, entrelinha 1,5, recuo de 1,25 cm, justificado)
+#   corpo: TCC 11 (12 pt, entrelinha 1,5, justificado), sem o recuo da 1ª linha, como no TCC 7 (desde 26/10)
 # ----------------------------------------------------------------------------------------------
 PP = {
     "titulo": '<w:spacing w:after="240" w:line="240" w:lineRule="auto"/><w:jc w:val="left"/>',
@@ -128,13 +128,14 @@ PP = {
     "vazio": '<w:spacing w:after="0" w:line="240"/>',
     "resumo_titulo": '<w:keepNext/><w:spacing w:after="0" w:line="240" w:lineRule="auto"/><w:jc w:val="both"/>',
     "resumo": '<w:spacing w:after="0" w:line="240" w:lineRule="auto"/><w:jc w:val="both"/>',
+    "palavras": '<w:spacing w:before="240" w:after="0" w:line="240" w:lineRule="auto"/><w:jc w:val="both"/>',   # a linha em branco do TCC 7
     "secao": ('<w:keepNext/><w:spacing w:before="280" w:after="140" w:line="360" w:lineRule="auto"/>'
               '<w:jc w:val="left"/><w:outlineLvl w:val="0"/>'),
     "secao_np": ('<w:keepNext/><w:pageBreakBefore/><w:spacing w:before="280" w:after="140" w:line="360" '
                  'w:lineRule="auto"/><w:jc w:val="left"/><w:outlineLvl w:val="0"/>'),
     "subsecao": ('<w:keepNext/><w:spacing w:before="220" w:after="110" w:line="360" w:lineRule="auto"/>'
                  '<w:jc w:val="left"/><w:outlineLvl w:val="1"/>'),
-    "p": '<w:spacing w:after="0" w:line="360" w:lineRule="auto"/><w:ind w:firstLine="708"/><w:jc w:val="both"/>',
+    "p": '<w:spacing w:after="0" w:line="360" w:lineRule="auto"/><w:jc w:val="both"/>',   # sem recuo, como no TCC 7
     "alinea": '<w:spacing w:after="120" w:line="360" w:lineRule="auto"/><w:ind w:firstLine="708"/><w:jc w:val="both"/>',
     "hipotese": '<w:spacing w:after="120" w:line="360" w:lineRule="auto"/><w:ind w:left="708"/><w:jc w:val="both"/>',
     "lista": ('<w:pStyle w:val="ListParagraph"/><w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr>'
@@ -240,7 +241,7 @@ def tabela_xml(tipo: str, larguras: list[int], alinh: list[str], linhas: list[li
             al = "left" if cab and alinh[ci] == "left" else alinh[ci]
             ppr = PP["celula"].format(al=al)
             texto = "" if continua else cel
-            corpo = runs_xml(inline(texto, b=cab), sz=20) if texto else ""
+            corpo = runs_xml(inline(texto, b=cab), sz=24) if texto else ""
             gs = f'<w:gridSpan w:val="{span}"/>' if span > 1 else ""
             al = "center" if span > 1 else al
             ppr = PP["celula"].format(al=al)
@@ -295,10 +296,10 @@ def montar_corpo(blocos, midia: Midia) -> str:
             out.append(ingles(p(PP["resumo"], inline(texto, i=True), sz=22)))
         elif tipo == "palavras":
             rot, kw = [x.strip() for x in texto.split("|")]
-            out.append(p(PP["resumo"], rotulo(rot + " ", kw), sz=22))
+            out.append(p(PP["palavras"], rotulo(rot + " ", kw), sz=22))
         elif tipo == "keywords":
             rot, kw = [x.strip() for x in texto.split("|")]
-            out.append(ingles(p(PP["resumo"], rotulo(rot + " ", kw, i=True), sz=22)))
+            out.append(ingles(p(PP["palavras"], rotulo(rot + " ", kw, i=True), sz=22)))
         elif tipo in ("secao", "secao-ref"):
             out.append(p(PP["secao"], inline(texto, b=True)))
         elif tipo == "secao-nova-pagina":

@@ -190,9 +190,41 @@ python ferramentas\lakehouse\lakehouse.py exportar     # as 10 tabelas; cada exe
 python ferramentas\lakehouse\lakehouse.py conferir     # as 8 restrições de qualidade em SQL, todas vazias
 ```
 
-**O estudo 2** (`experimento2\PROTOCOLO.md`): no Windows, com o Ollama aberto e os modelos `llama3.1:8b` e
-`gemma2:9b` baixados, `python experimento2\estudo2.py gerar --modelo llama3.1:8b`, `parafrases`, `conferir` (você),
-`segundo --modelo gemma2:9b --estudo1` e, por último, `selar`.
+**O estudo 2** (`experimento2\PROTOCOLO.md`). Feito até 26/10: a geração, as paráfrases e o 2º conferente
+(`_rodar_estudo2_parte5.ps1`; 214 candidatas). O que falta, nesta ordem:
+
+```powershell
+python experimento2\estudo2.py conferir          # você, no original; [s] sai e retoma depois de onde parou
+python experimento2\estudo2.py selar             # sorteia 88 com resposta + 32 sem e grava o SHA-256 em selo.json
+git add experimento2 ; git commit -m "estudo 2: selo"   # o selo entra no Git ANTES de qualquer resposta
+python experimento2\avaliar2.py responder        # a rodada ÚNICA (~1 a 2 h, só CPU); retoma se cair
+python experimento2\avaliar2.py avaliar          # RAG, RAG+V e RAG+V+P; H2; grava resultados.json
+```
+
+Na conferência, use sempre os mesmos motivos curtos (eles viram a contagem de descartes no texto):
+
+| Tecla | Quando | Motivo |
+|---|---|---|
+| `a` | a pergunta é clara, se entende sem o trecho, e a resposta proposta está no original e responde exatamente ao que foi perguntado | — |
+| `c` | a pergunta é boa, mas a resposta está errada e a certa está no original (digite no mesmo formato: `0,10%`, `20 anos`, `R$ 1.000,00`, `5h`, `sim`) | `resposta errada` |
+| `d` | duas leituras possíveis, com respostas diferentes | `ambígua` |
+| `d` | não se entende sem o trecho ("Quantos meses consecutivos?") | `não se sustenta sozinha` |
+| `d` | a resposta não está no original | `resposta fora do original` |
+| `d` | não pede um valor curto ("Quais são as taxas…?", "Como funciona…?") | `não pede valor curto` |
+| `d` | (sem resposta na base) a resposta está, sim, numa das quatro fontes | `a base responde` |
+
+Confira todas, e não só até bater a meta: a fila segue a ordem das fontes, e parar no meio favoreceria umas sobre as
+outras; o sorteio do selo é que garante a amostra justa.
+
+**R1, a recaptura diária das fontes**, e **R2, a Selic sem LLM** (`ferramentas\recaptura\LEIA-ME.md` e
+`ferramentas\selic\LEIA-ME.md`):
+
+```powershell
+python ferramentas\recaptura\recapturar.py      # baixa as 4 fontes, compara o SHA-256, quarentena do que mudou
+python ferramentas\selic\selic.py atualizar      # a meta Selic (SGS 432) na tabela Delta fonte_selic
+python ferramentas\selic\selic.py consultar      # a resposta, com a citação da série e da data
+powershell -ExecutionPolicy Bypass -File ferramentas\recaptura\agendar.ps1   # agendar todo dia (decisão sua)
+```
 
 ## 10. O que não usar, e por quê
 

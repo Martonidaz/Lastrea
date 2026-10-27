@@ -2,7 +2,8 @@
 
 Confere: (1) os filtros do estrato A aceitam o valor que está na unidade e recusam o que o estudo 1 já usou;
 (2) gerar -> conferir -> selar roda de ponta a ponta; (3) o 2º conferente concorda quando o LLM repete o gabarito;
-(4) nada na pasta experimento/ muda (SHA-256 antes e depois)."""
+(4) nada na pasta experimento/ muda (SHA-256 antes e depois); (5) a retomada: uma chamada que falha não vai para o
+diário, e rodar de novo só chama o modelo para o que faltou."""
 import hashlib
 import json
 import sys
@@ -37,6 +38,8 @@ def test_filtros_do_estrato_a():
     assert not e2.aceitar_a({"pergunta": "Qual a alíquota?", "tipo": "percentual", "resposta": "22,5%"}, u,
                             {("RFB-IRPF:q734", "pct:22.5")})
     assert e2.aceitar_a({"pergunta": "Pode?", "tipo": "booleano", "resposta": "Sim"}, u, set())
+    assert not e2.aceitar_a({"pergunta": "Qual é o tipo de Tesouro prefixado?", "tipo": "booleano", "resposta": "Sim"},
+                            u, set()), "pergunta aberta não é de sim ou não"
     assert e2.chave("RFB-IRPF:q736.2") == "RFB-IRPF:q736"
 
 
@@ -48,7 +51,7 @@ def test_ponta_a_ponta_com_modelo_falso():
     setattr(e2, "digest", lambda m: "falso")
     setattr(e2, "versao_ollama", lambda: "falso")
 
-    def falso(modelo, prompt, esquema, temperatura, semente):
+    def falso(modelo, prompt, esquema, temperatura, semente, limite=600):
         if "resposta" in esquema["required"]:                       # 2º conferente
             return {"resposta": "sim"}
         if "termos" in json.dumps(esquema):                        # estrato C
@@ -76,8 +79,35 @@ def test_ponta_a_ponta_com_modelo_falso():
     assert impressao_experimento() == antes, "o estudo 2 não pode gravar nada em experimento/"
 
 
+def test_retomada():
+    pasta = Path(tempfile.mkdtemp())
+    setattr(e2, "AQUI", pasta)
+    chamadas, falhar = [], {"x2"}
+
+    def falso(modelo, prompt, esquema, temperatura, semente, limite=600):
+        chamadas.append(prompt)
+        if prompt in falhar:
+            raise TimeoutError("timed out")
+        return {"r": prompt}
+
+    setattr(e2, "chamar", falso)
+    c = e2.diario("teste", {"etapa": "teste", "modelo": "falso"})
+    assert [c(k, "m", k, {}, 0.0, 0) for k in ("x1", "x2", "x3")] == [{"r": "x1"}, {}, {"r": "x3"}]
+    falhar.clear()
+    chamadas.clear()
+    c = e2.diario("teste", {"etapa": "teste", "modelo": "falso"})          # "rodar de novo"
+    assert [c(k, "m", k, {}, 0.0, 0) for k in ("x1", "x2", "x3")] == [{"r": "x1"}, {"r": "x2"}, {"r": "x3"}]
+    assert chamadas == ["x2"], "só a chamada que tinha falhado vai ao modelo"
+    try:
+        e2.diario("teste", {"etapa": "teste", "modelo": "outro"})
+        raise AssertionError("um diário de outra configuração não pode ser reaproveitado")
+    except SystemExit:
+        pass
+
+
 if __name__ == "__main__":
     test_congelamento()
     test_filtros_do_estrato_a()
     test_ponta_a_ponta_com_modelo_falso()
+    test_retomada()
     print("tudo ok")
