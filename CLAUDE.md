@@ -52,7 +52,7 @@ cd tcc\fonte; python build.py; python medir.py; python conferir_citacoes.py; cd 
 | Pasta | Pode mudar? |
 |---|---|
 | `experimento\` | **nunca** (congelada) |
-| `sistema\` | sim, com teste antes (como o `testes\test_papel.py`); o `test_sistema.py` não pode quebrar |
+| `sistema\` | sim, com teste antes (como o `testes\test_papel.py`); o `test_sistema.py` não pode quebrar; **exceto os 17 do fecho do estudo 2 (abaixo)** |
 | `ferramentas\` | sim; elas só leem o experimento e nunca gravam nele |
 | `estudo\` | os cadernos (`.ipynb`) e o `EQUACOES.md`; cada caderno confere os números oficiais com `assert` |
 | `testes\` | sim; um teste novo entra na lista do nível 4 do `verificar.py` |
@@ -63,6 +63,7 @@ cd tcc\fonte; python build.py; python medir.py; python conferir_citacoes.py; cd 
 | `ferramentas\lakehouse\` | sim: o L1 (tabelas Delta + DuckDB); só lê o experimento |
 | `ferramentas\recaptura\` e `ferramentas\selic\` | sim: o R1 e o R2; gravam só nelas e nas tabelas do lakehouse |
 | `experimento2\avaliar2.py` | **não** (congelado em 26/10, antes da rodada única) |
+| os 17 arquivos de `sistema\` do fecho do estudo 2 | **não, até a avaliação do estudo 2** (~05/11): os 5 de `experimento2\congelamento.json` e os 12 de `testes\congelamento_fecho_estudo2.json` (busca, camadas, configuração, modelos, os `__init__.py`); o `testes\test_fecho_estudo2.py` acusa qualquer mudança |
 
 ## Quem faz o quê
 
@@ -85,15 +86,14 @@ do Neo4j Desktop ou do Git local:
    `git pull` e termine com `git push`: o chat do Claude também faz commits. Nunca mova nem reescreva a tag
    `protocolo-congelado`, que fica só no repositório Faculdade do disco: o GitHub recusa o histórico dela (.zip de
    outra disciplina acima de 100 MB), então nunca rode `git push --tags` no Faculdade.
-6. **O estudo 2** (`experimento2\PROTOCOLO.md`, seção 5): no Windows (não no WSL), `ollama pull llama3.1:8b` e
-   `gemma2:9b`, depois `python experimento2\estudo2.py gerar --modelo llama3.1:8b`, `parafrases`, `segundo --modelo
-   gemma2:9b --estudo1`; o Daniel roda o `conferir`. Criar a tag `estudo2-congelado` no commit `9b9e2d5` (o proxy
-   da nuvem não envia tags): `git tag estudo2-congelado 9b9e2d5` e `git push origin estudo2-congelado`.
+6. **O estudo 2: a geração está FEITA (26/10). Não rode `gerar`, `parafrases` nem `segundo` de novo** (o `gerar`
+   regravaria as candidatas); a tag `estudo2-congelado` já existe. O que falta, em ordem, está no
+   `experimento2\LEIA-ME.md`: o commit dos dados, a conferência (o Daniel), o selo, `preparar_rodada.py`, a rodada.
 7. **R1 e R2 (prontos em 26/10, testados sem rede):** a primeira execução de verdade é no notebook:
    `python ferramentas\recaptura\recapturar.py` e `python ferramentas\selic\selic.py atualizar`. Agendar a tarefa
    diária (`ferramentas\recaptura\agendar.ps1`) é decisão do Daniel: cria uma tarefa permanente no Windows.
-8. **O estudo 2, depois da conferência e do selo:** `python experimento2\avaliar2.py responder` (a rodada única, ~1 a
-   2 h) e `... avaliar`. O `avaliar2.py` está congelado (`experimento2\congelamento_avaliar2.json`).
+8. **O estudo 2, depois da conferência e do selo:** `python ferramentas\estudo2\preparar_rodada.py` (tem de dizer
+   "Tudo conferido"), `python experimento2\avaliar2.py responder` (a rodada única, ~1 a 2 h) e `... avaliar`. O `avaliar2.py` está congelado (`experimento2\congelamento_avaliar2.json`).
 
 **O ramo de trabalho** é o `tcc16-objetividade`: a revisão do texto, o estudo 2 e o L1. O `main` continua igual ao
 TCC 15 impresso até a revisão dos orientadores voltar.
