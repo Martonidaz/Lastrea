@@ -48,7 +48,7 @@ Lastrea/
 | `ferramentas/` | a linhagem do experimento (de onde veio cada número), o que a lê, o lakehouse local (L1), a recaptura diária das fontes com quarentena (R1, `ferramentas/recaptura`) e a Selic numa tabela Delta, consultada sem LLM (R2, `ferramentas/selic`) | o explorador e a conferência do gabarito, se quiser | `ferramentas/LEIA-ME.md` |
 | `estudo/` | 7 cadernos (`.ipynb`) e o `EQUACOES.md` | os cadernos, no VS Code | `estudo/LEIA-ME.md` |
 | `testes/` | as conferências de tudo, do congelamento ao painel | `python testes/verificar.py` | `testes/LEIA-ME.md` |
-| `docs/` | o diário (doc 11), as notas do texto (doc 12), onde estamos (doc 13), a fila do texto (doc 14), a usabilidade e a governança (doc 15), a demonstração (16), o mercado (17), a tese e as fraquezas (18), o lakehouse (19) e o Guia do TCC de 13/10 | não | `docs/LEIA-ME.md` |
+| `docs/` | o diário (doc 11), as notas do texto (doc 12), onde estamos (doc 13), a fila do texto (doc 14), a usabilidade e a governança (doc 15), a demonstração (16), o mercado (17), a tese e as fraquezas (18), o lakehouse (19), o **Guia do TCC 16** (26/10, `GUIA_DO_TCC_16.md` e o PDF) e o Guia de 13/10, como registro | não | `docs/LEIA-ME.md` |
 | `historico/` | o que não se usa mais: as versões 12, 13 e 14 do texto, o código antigo, os planos | não | `historico/LEIA-ME.md` |
 
 Ficam fora do Git, e por isso não aparecem no GitHub: os segredos (`sistema/.env` e `sistema/chat/.env`), o registro
