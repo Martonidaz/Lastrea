@@ -51,6 +51,7 @@ from ..configuracao import NOME, VARIANTES
 from ..congelado import base
 from ..modelos import ollama
 from ..api.formato import frase_com_valor
+from ..resposta.responder import citado
 from .. import governanca, observabilidade, retorno
 from . import metricas
 from .sessoes import Sessoes
@@ -116,6 +117,12 @@ def componentes(estado) -> dict:
             "linhagem": {"ok": cfg.linhagem.exists(), "arquivo": str(cfg.linhagem)}}
 
 
+def citado_pela_v2(gulosa: dict, contexto: list[dict]) -> dict | None:
+    """O trecho que a resposta cita, lido com a mesma regra da V2 (`responder.citado`, congelado): só "T2" ou "[T2]".
+    Antes, o painel tinha uma leitura própria, que aceitava "[[T1]]" (a V2 o barra) e quebrava com "T²"."""
+    return citado({"citacao": gulosa.get("citacao") or ""}, contexto)
+
+
 def detalhe(estado, linha: dict) -> dict:
     """Uma consulta do registro, com o que o painel precisa para mostrá-la passo a passo: cada trecho do contexto
     com o rótulo, o texto e o papel (achada pela busca ou vizinha), e a frase do trecho citado com o valor."""
@@ -134,10 +141,8 @@ def detalhe(estado, linha: dict) -> dict:
                          "secao": u["secao"], "titulo": u["titulo"], "conteudo": base.conteudo(u),
                          "papel": ("achada" if uid in achadas else "vizinha") if busca else None,
                          "pos_busca": busca.index(uid) + 1 if uid in busca else None})
-    citado = None
-    rotulo = (gulosa.get("citacao") or "").strip().strip("[]").upper()
-    if rotulo.startswith("T") and rotulo[1:].isdigit() and 1 <= int(rotulo[1:]) <= len(contexto):
-        citado = contexto[int(rotulo[1:]) - 1]
+    citado = citado_pela_v2(gulosa, contexto)          # o mesmo critério da V2: "[[T1]]" e "T²" não citam nada
+    if citado:
         if gulosa.get("resposta") and not citado.get("ausente"):
             u = estado.indice.unidades[estado.indice.pos[citado["id"]]]
             citado = {**citado, "frase": frase_com_valor(u, gulosa["resposta"], tipo) if tipo else None}

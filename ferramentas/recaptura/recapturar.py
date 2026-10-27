@@ -12,17 +12,19 @@ O que faz, para cada fonte do manifesto congelado (experimento/dados/bronze/mani
   3. se mudou, guarda o arquivo em capturas/AAAA-MM-DD/ e refaz Bronze e Silver dessa fonte numa pasta de
      trabalho, com os MESMOS extratores e conectores do experimento (base.ingerir e base.construir_silver), e
      compara unidade por unidade com a Silver congelada: alterada, nova ou removida;
-  4. grava duas tabelas Delta no lakehouse (ferramentas/lakehouse/tabelas/), em modo de acréscimo, uma versão
+  4. grava duas tabelas Delta no histórico do lakehouse (ferramentas/lakehouse/historico/), em modo de acréscimo, uma versão
      por execução: recaptura_fontes (o que foi baixado) e recaptura_quarentena (as unidades que mudaram e, por
      isso, ficam em quarentena até nova conferência: a base continua servindo a versão conferida, e o alerta diz
      que ela pode estar desatualizada);
   5. o alerta de frescor: uma fonte sem captura bem-sucedida há mais de 2 dias.
 
-Só LÊ a pasta experimento/; grava em ferramentas/recaptura/ (capturas/ e trabalho/ ficam fora do Git) e nas
-tabelas do lakehouse. Testes: testes/test_recaptura.py (sem rede: o download é trocado por arquivos locais).
+Só LÊ a pasta experimento/; grava em ferramentas/recaptura/ e no histórico do lakehouse. Fora do Git: capturas/
+(os arquivos baixados que mudaram: a prova do que o site publicou naquele dia, NÃO se regenera), trabalho/ (rascunho,
+regenerável) e o histórico (ferramentas/lakehouse/LEIA-ME.md). Testes: testes/test_recaptura.py (sem rede: o download é trocado por arquivos locais).
 """
 import argparse
 import hashlib
+import http.client
 import json
 import re
 import shutil
@@ -32,16 +34,18 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import pyarrow as pa
-from deltalake import DeltaTable, write_deltalake
+from deltalake import write_deltalake
 
 RAIZ = Path(__file__).resolve().parents[2]
 AQUI = Path(__file__).resolve().parent
 DADOS = RAIZ / "experimento" / "dados"
-TABELAS = RAIZ / "ferramentas" / "lakehouse" / "tabelas"
+TABELAS = RAIZ / "ferramentas" / "lakehouse" / "historico"     # o histórico: não se regenera (lakehouse/LEIA-ME.md)
 DIAS_DE_FRESCOR = 2
 sys.dont_write_bytecode = True                          # nada de __pycache__ dentro da pasta congelada
 sys.path.insert(0, str(RAIZ / "experimento"))
 import base  # noqa: E402  (congelado: só leitura)
+sys.path.insert(0, str(RAIZ / "ferramentas" / "lakehouse"))
+import tabela_delta  # noqa: E402  (a leitura sem o sistema de arquivos do deltalake)
 
 
 def agora() -> str:
@@ -110,7 +114,7 @@ def executar(baixar=baixar_http, hoje: str | None = None, pasta: Path = TABELAS,
                  "sha256": None, "sha256_conferido": m["sha256"], "mudou": None, "unidades_em_quarentena": 0}
         try:
             conteudo = baixar(m["url"])
-        except (OSError, ValueError) as erro:            # sem rede, site fora do ar, endereço mudou...
+        except (OSError, ValueError, http.client.HTTPException) as erro:   # sem rede, fora do ar, resposta cortada...
             linha["erro"] = f"{type(erro).__name__}: {erro}"[:300]
             fontes.append(linha)
             continue
@@ -119,7 +123,12 @@ def executar(baixar=baixar_http, hoje: str | None = None, pasta: Path = TABELAS,
         if linha["mudou"]:
             (capturas / hoje).mkdir(parents=True, exist_ok=True)
             (capturas / hoje / m["arquivo"]).write_bytes(conteudo)
-            mudancas = comparar(fonte, conteudo, m, trabalho)
+            try:
+                mudancas = comparar(fonte, conteudo, m, trabalho)
+            except Exception as erro:                    # ex.: uma página de bloqueio no lugar do PDF
+                linha["erro"] = f"não deu para ler o arquivo novo ({type(erro).__name__}: {erro})"[:300]
+                mudancas = [{"unidade": f"{fonte}:*", "mudanca": "ilegível", "sha_texto_conferido": None,
+                             "sha_texto_novo": None}]       # a fonte inteira fica em quarentena até alguém olhar
             quarentena += [{"data": hoje, "fonte": fonte, **x} for x in mudancas]
             linha["unidades_em_quarentena"] = len(mudancas)
         fontes.append(linha)
@@ -129,12 +138,20 @@ def executar(baixar=baixar_http, hoje: str | None = None, pasta: Path = TABELAS,
     return {"fontes": fontes, "quarentena": quarentena, "alertas": frescor(pasta, hoje)}
 
 
+def codigo_de_saida(r: dict) -> int:
+    """Para o Agendador de Tarefas enxergar o resultado: 0 = tudo igual ao conferido; 1 = alguma fonte com erro
+    (fora do ar, ilegível); 2 = sem erro, mas há unidades novas em quarentena."""
+    if any(f["erro"] for f in r["fontes"]):
+        return 1
+    return 2 if r["quarentena"] else 0
+
+
 def frescor(pasta: Path = TABELAS, hoje: str | None = None) -> list[str]:
     """Uma fonte sem captura bem-sucedida há mais de DIAS_DE_FRESCOR dias (ou nunca) gera um alerta."""
     hoje_d = date.fromisoformat(hoje or date.today().isoformat())
     if not (pasta / "recaptura_fontes" / "_delta_log").is_dir():
         return ["nenhuma recaptura registrada ainda"]
-    linhas = DeltaTable(str(pasta / "recaptura_fontes")).to_pyarrow_table().to_pylist()
+    linhas = tabela_delta.ler(pasta / "recaptura_fontes").to_pylist()
     alertas = []
     for fonte in sorted(manifesto_congelado()):
         ok = [date.fromisoformat(l["data"]) for l in linhas if l["fonte"] == fonte and l["ok"]]
@@ -156,7 +173,7 @@ def main() -> None:
     else:
         r = executar()
         for f in r["fontes"]:
-            estado = ("ERRO " + f["erro"]) if not f["ok"] else ("MUDOU: " + f"{f['unidades_em_quarentena']} unidade(s) em "
+            estado = ("ERRO " + f["erro"]) if f["erro"] else ("MUDOU: " + f"{f['unidades_em_quarentena']} unidade(s) em "
                                                                 "quarentena") if f["mudou"] else "igual à conferida"
             print(f"{f['fonte']:9} {estado}")
         for q in r["quarentena"]:
@@ -165,6 +182,8 @@ def main() -> None:
     for x in alertas:
         print("ALERTA de frescor:", x)
     print("histórico: python ferramentas\\lakehouse\\lakehouse.py sql \"SELECT * FROM recaptura_fontes ORDER BY em DESC\"")
+    if not a.frescor:
+        sys.exit(codigo_de_saida(r))
 
 
 if __name__ == "__main__":

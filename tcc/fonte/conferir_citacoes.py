@@ -43,3 +43,4 @@ nao_citadas = sorted(k for k in chaves_ref if k not in cit)
 print(f"{len(cit)} citações distintas · {len(chaves_ref)} referências")
 print("CITADAS SEM REFERÊNCIA:", sem_ref or "nenhuma")
 print("REFERÊNCIAS NÃO CITADAS:", nao_citadas or "nenhuma")
+sys.exit(1 if sem_ref or nao_citadas else 0)        # o verificar.py (testes/test_texto.py) depende disto

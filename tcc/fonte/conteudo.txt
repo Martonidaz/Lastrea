@@ -1,4 +1,4 @@
-# Conteúdo do TCC 15 — marcação: **negrito**, *itálico*, ~subscrito~, ^sobrescrito^, {{realce amarelo}}, \ escapa.
+# Conteúdo do TCC 16 — marcação: **negrito**, *itálico*, ~subscrito~, ^sobrescrito^, {{realce amarelo}}, \ escapa.
 # [VALOR] e [VALUE] recebem realce automaticamente. Linhas iniciadas por # são comentários.
 # Limite: 25 páginas, do título às referências (desde 23/10/2026); o glossário fica depois delas e não conta.
 # Números do piloto: doc 12, nota 4 (com a regra do juiz de 14/10). Números do teste: resultados_teste.json (15/10, depois da tag protocolo-congelado).

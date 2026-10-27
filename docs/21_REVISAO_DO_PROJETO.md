@@ -259,6 +259,7 @@ Agrupados por área. Cada linha leva a nota de origem. Os itens marcados "depois
 | **Restrições** | O script do ambiente fica fora de `experimento2/` e só grava o `ambiente_rodada.json` |
 | **Como verificar** | O teste novo do fecho passa e falha se você mudar um byte de `hibrida_rrf.py` numa cópia; o *pre-flight* recusa com `LASTREA_SO_CPU=false` no ambiente; `verificar.py` em "tudo ok"; `git ls-files experimento2` lista os dados |
 | **Esforço** | M (Claude Code, meio dia) + ~1 h do Daniel |
+| **Situação** | **Feito em 27/10** (commit `670b4db`), menos o CR3 (o commit dos dados, no notebook) e a rodada |
 
 ### Lote 2: defeitos baratos antes do notebook e da banca (28 a 30/10)
 
@@ -269,6 +270,7 @@ Agrupados por área. Cada linha leva a nota de origem. Os itens marcados "depois
 | **Não entra** | Nada dos 12 arquivos do fecho; o `painel.js` além do necessário para o M5 |
 | **Restrições** | `docs/` é do chat do Claude; o Claude Code mexe em `sistema/` fora do fecho, em `ferramentas/` e em `testes/` |
 | **Como verificar** | Os testes novos: página de bloqueio do FGC; `.env.exemplo` real; 8 formas de citação; `--so-erros`; `linhagem.json` gravado igual ao recalculado; código de saída da recaptura. Depois, `verificar.py` em "tudo ok" |
+| **Situação** | **Feito em 27/10** (doc 11, andamento das 20h10). Achado novo no caminho: a leitura pelo deltalake às vezes travava o fim do processo; a leitura passou a ser pelo pyarrow (`ferramentas/lakehouse/tabela_delta.py`) |
 | **Esforço** | M |
 
 ### Lote 3: a documentação aponta para o TCC 16 (29 a 31/10)

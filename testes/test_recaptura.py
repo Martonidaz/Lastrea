@@ -17,6 +17,7 @@ sys.path.insert(0, str(RAIZ / "ferramentas" / "recaptura"))
 sys.dont_write_bytecode = True
 import recapturar as r1  # noqa: E402
 from deltalake import DeltaTable  # noqa: E402
+import tabela_delta  # noqa: E402  (o recapturar já pôs ferramentas/lakehouse no caminho)
 
 LANDING = RAIZ / "experimento" / "dados" / "landing"
 
@@ -68,14 +69,25 @@ def main():
     assert r1.frescor(kw["pasta"], "2026-10-30") == ["FGC: última captura bem-sucedida em 2026-10-27 (mais de 2 dias)"]
     print("site fora do ar: erro registrado e alerta de frescor depois de 2 dias")
 
+    bloqueio = b"<html><body>Acesso negado: verifique que voce nao e um robo</body></html>"
+    por_url = {m["url"]: m for m in r1.manifesto_congelado().values()}
+    original = pelo_disco()
+    r = r1.executar(lambda url: bloqueio if por_url[url]["fonte"] == "FGC" else original(url), hoje="2026-10-29", **kw)
+    fgc = next(f for f in r["fontes"] if f["fonte"] == "FGC")
+    assert fgc["ok"] and fgc["mudou"] and "não deu para ler" in fgc["erro"], fgc
+    assert [q["unidade"] for q in r["quarentena"]] == ["FGC:*"], r["quarentena"]
+    assert all(f["ok"] and not f["mudou"] for f in r["fontes"] if f["fonte"] != "FGC")
+    assert r1.codigo_de_saida(r) == 1
+    print("página de bloqueio no lugar do PDF: a fonte inteira vai para a quarentena, e as outras são gravadas")
+
     for fonte, m in sorted(r1.manifesto_congelado().items()):
         assert r1.comparar(fonte, (LANDING / m["arquivo"]).read_bytes(), m, pasta / "reproducao") == [], fonte
     print("as 4 fontes refeitas com os arquivos originais reproduzem a Silver congelada")
 
     tabela = DeltaTable(str(kw["pasta"] / "recaptura_fontes"))
-    assert tabela.version() == 2 and len(tabela.to_pyarrow_table()) == 12
-    assert len(DeltaTable(str(kw["pasta"] / "recaptura_fontes"), version=0).to_pyarrow_table()) == 4
-    print("três execuções, três versões da tabela (time travel)")
+    assert tabela.version() == 3 and tabela_delta.ler(kw["pasta"] / "recaptura_fontes").num_rows == 16
+    assert tabela_delta.ler(kw["pasta"] / "recaptura_fontes", versao=0).num_rows == 4
+    print("quatro execuções, quatro versões da tabela (time travel)")
     assert impressao_experimento() == antes, "a recaptura não pode gravar nada em experimento/"
 
 

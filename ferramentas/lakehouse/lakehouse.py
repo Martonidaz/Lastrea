@@ -11,7 +11,14 @@ Por que assim (docs/19):
   - os dados ficam em formato ABERTO (Parquet + o registro de transações do Delta), e o motor é trocável: as mesmas
     pastas sobem para o Databricks sem conversão (L2);
   - grava com o pacote deltalake (delta-rs) e consulta com o DuckDB sobre o Arrow, sem extensão baixada na hora;
-  - só LÊ a pasta experimento/ e o linhagem.json; grava em ferramentas/lakehouse/tabelas/ (fora do Git, regenerável).
+  - só LÊ a pasta experimento/ e o linhagem.json; grava em ferramentas/lakehouse/tabelas/ (fora do Git, regenerável:
+    o `exportar` refaz tudo a partir do experimento).
+
+Duas pastas, porque os dados têm naturezas diferentes:
+  - tabelas/   o experimento como tabelas; REGENERÁVEL (apagou, roda `exportar` de novo);
+  - historico/ o que o R1 (recaptura) e o R2 (Selic) acumulam dia a dia; NÃO se regenera: o site de ontem já mudou.
+    Também fica fora do Git (muda todo dia), mas a pasta do repositório está no OneDrive, que guarda a cópia.
+O `conectar` registra as tabelas das duas pastas; para o SQL, é um lakehouse só.
 """
 import argparse
 import json
@@ -23,10 +30,13 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 from deltalake import DeltaTable, write_deltalake
 
+import tabela_delta  # noqa: E402  (a leitura sem o sistema de arquivos do deltalake: tabela_delta.py)
+
 RAIZ = Path(__file__).resolve().parents[2]
 DADOS = RAIZ / "experimento" / "dados"
 LINHAGEM = RAIZ / "ferramentas" / "linhagem" / "linhagem.json"
-TABELAS = Path(__file__).resolve().parent / "tabelas"
+TABELAS = Path(__file__).resolve().parent / "tabelas"       # regenerável: o experimento como tabelas
+HISTORICO = Path(__file__).resolve().parent / "historico"   # NÃO regenerável: o que o R1 e o R2 acumulam
 CONFIGS = {"B0": "LLM", "G0": "RAG", "G1": "RAG+V", "A1": "RAG+C", "A3": "RAG+C+V"}
 
 
@@ -115,7 +125,7 @@ RESTRICOES = {
     "V2 em SQL = V2 do experimento":
         "WITH sql_v2 AS (SELECT id FROM lab_gulosa WHERE status = 'RESPONDE' AND v1 = 'ok' AND ("
         "  NOT regexp_matches(citacao, '^\\s*\\[?[Tt]\\d+\\]?\\s*$') OR "
-        "  CAST(regexp_extract(citacao, '\\d+') AS INT) NOT BETWEEN 1 AND n_contexto)), "
+        "  TRY_CAST(regexp_extract(citacao, '\\d+') AS INT) NOT BETWEEN 1 AND n_contexto)), "
         "exp_v2 AS (SELECT id FROM lab_gulosa WHERE v2 = 'falhou') "
         "(SELECT id, 'só no SQL' AS onde FROM sql_v2 EXCEPT SELECT id, 'só no SQL' FROM exp_v2) UNION ALL "
         "(SELECT id, 'só no experimento' FROM exp_v2 EXCEPT SELECT id, 'só no experimento' FROM sql_v2)",
@@ -128,12 +138,22 @@ def tabela_arrow(rel) -> pa.Table:
     return t.read_all() if hasattr(t, "read_all") else t
 
 
-def conectar(pasta: Path = TABELAS, versao: int | None = None) -> duckdb.DuckDBPyConnection:
-    """Uma conexão DuckDB com cada tabela Delta registrada como visão (na versão pedida, ou na última)."""
+def pastas_delta(*pastas: Path) -> dict[str, Path]:
+    """nome da tabela -> pasta Delta, juntando as pastas dadas (a que não existe é ignorada)."""
+    achadas = {}
+    for pasta in pastas:
+        for t in sorted(p for p in pasta.glob("*") if (p / "_delta_log").is_dir()):
+            assert t.name not in achadas, f"a tabela {t.name} existe em duas pastas: {achadas[t.name]} e {t}"
+            achadas[t.name] = t
+    return achadas
+
+
+def conectar(pasta: Path = TABELAS, versao: int | None = None, historico: Path = HISTORICO) -> duckdb.DuckDBPyConnection:
+    """Uma conexão DuckDB com cada tabela Delta (das tabelas e do histórico) registrada como visão, na versão pedida
+    ou na última."""
     con = duckdb.connect()
-    for t in sorted(p for p in pasta.iterdir() if (p / "_delta_log").is_dir()):
-        dt = DeltaTable(str(t), version=versao) if versao is not None else DeltaTable(str(t))
-        con.register(t.name, dt.to_pyarrow_dataset())
+    for nome, t in pastas_delta(pasta, historico).items():
+        con.register(nome, tabela_delta.dataset(t, versao))
     return con
 
 
@@ -184,7 +204,10 @@ def main() -> None:
     elif a.etapa == "sql":
         print(conectar(versao=a.versao).sql(a.consulta))
     else:
-        for h in DeltaTable(str(TABELAS / a.tabela)).history():
+        tabelas = pastas_delta(TABELAS, HISTORICO)
+        if a.tabela not in tabelas:
+            sys.exit(f"não há a tabela {a.tabela}; as que existem: {', '.join(tabelas) or 'nenhuma'}")
+        for h in DeltaTable(str(tabelas[a.tabela])).history():
             print(h.get("version"), h.get("timestamp"), h.get("operation"), h.get("operationParameters", {}).get("mode"))
 
 

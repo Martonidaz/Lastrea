@@ -228,6 +228,9 @@ python ferramentas\selic\selic.py consultar      # a resposta, com a citação d
 powershell -ExecutionPolicy Bypass -File ferramentas\recaptura\agendar.ps1   # agendar todo dia (decisão sua)
 ```
 
+O que os dois acumulam fica em `ferramentas\lakehouse\historico\` e em `ferramentas\recaptura\capturas\`: fora do
+Git e **sem como regenerar** (o site de ontem já mudou). Não apague essas pastas; a cópia de segurança é a do OneDrive.
+
 ## 10. O que não usar, e por quê
 
 | Não use | Por quê | Use |
