@@ -210,6 +210,11 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 27/10 (chat do Claude): a revisão do projeto inteiro
+
+- Pedido do Daniel: revisar todo o projeto e deixar documentação e código mais intuitivos e profissionais; escolheu relatório antes e lotes depois, nomes em português e três entregáveis visuais (mapa interativo do código, diagramas, CONTEXT.md com ADRs).
+- Cinco revisões só de leitura (sistema; ferramentas, estudo 2 e testes; documentação; arquitetura e domínio; segurança e operação) e um relatório consolidado: `docs/21_REVISAO_DO_PROJETO.md` (notas em `docs/revisao_27-10/`). 3 críticos, todos do registro do estudo 2 e com conserto só antes de 02/11: o congelamento não cobre 12 arquivos de `sistema/` usados pela rodada nem o `sistema/.env`; o ambiente da rodada (versão do Ollama, digest dos embeddings, NumPy) não é gravado; os dados do estudo 2 não estão no Git. Plano em 10 lotes; nenhum começa sem a aprovação do Daniel.
+
 ## Andamento de 26/10, 23h50 (chat do Claude): o Guia do TCC 16 e o lote 8 (formatação do TCC 7)
 
 - **Guia do TCC 16** (`docs/GUIA_DO_TCC_16.md` e o PDF) no lugar do de 13/10; doc 13, `COMO_EXECUTAR` (seção 9), doc 19, README e `docs/LEIA-ME` em dia.
