@@ -101,7 +101,8 @@ def chave(termo: str) -> str:
     return "".join(c for c in unicodedata.normalize("NFD", t.lower()) if unicodedata.category(c) != "Mn")
 
 
-if __name__ == "__main__":
+def gerar() -> str:
+    """O glossario.txt, na marcação do conteudo.txt, a partir de TERMOS (o teste testes/test_texto.py compara os dois)."""
     nomes = [t for t, _ in TERMOS]
     assert len(nomes) == len(set(nomes)), "termo repetido"
     linhas = ["# Glossário do TCC 16 (gerado por glossario_fonte.py; edite lá, não aqui).", "",
@@ -111,5 +112,9 @@ if __name__ == "__main__":
         for op in ("=", "≥", "≤", "≈", "<", "−", "+"):          # expressão matemática não quebra no fim da linha
             definicao = definicao.replace(f" {op} ", f"\u00a0{op}\u00a0")
         linhas += ["@termo", f"{termo} | {definicao}", ""]
-    Path(__file__).with_name("glossario.txt").write_text("\n".join(linhas), encoding="utf-8")
+    return "\n".join(linhas)
+
+
+if __name__ == "__main__":
+    Path(__file__).with_name("glossario.txt").write_text(gerar(), encoding="utf-8")
     print(len(TERMOS), "termos")

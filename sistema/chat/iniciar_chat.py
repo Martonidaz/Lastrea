@@ -90,15 +90,16 @@ def garantir_chave() -> None:
         gerar_chave()
 
 
-SUGESTOES = [
-    {"title": ["Imposto de renda", "no ganho com ações à vista"],
-     "content": "Qual a alíquota de IR sobre o ganho líquido nas operações comuns no mercado à vista de ações?"},
-    {"title": ["Garantia do FGC", "o teto global de R$ 1 milhão"],
-     "content": "O teto global de R$ 1 milhão do FGC vale para períodos de quantos anos consecutivos?"},
-    {"title": ["Tarifas do Tesouro Direto", "a taxa de custódia da B3"],
+SUGESTOES = [   # os quatro casos da demonstração (chat/LEIA-ME.md, seção 7): um acerto, dois barrados e um sem resposta
+    {"title": ["Taxa de custódia", "da B3 no Tesouro Direto"],                                  # p016: entregue certo
      "content": "Qual a taxa de custódia anual cobrada pela B3 no Tesouro Direto?"},
-    {"title": ["Regras do Tesouro Direto", "o horário de aplicar e resgatar"],
-     "content": "A partir de que horário é possível aplicar e resgatar no Tesouro Direto com os preços do momento?"},
+    {"title": ["Juros semestrais", "quando o título sai da lista"],                           # p074: a consistência barra
+     "content": "Quantos dias úteis antes do pagamento de juros semestrais o título sai da lista de títulos disponíveis "
+                "para compra?"},
+    {"title": ["Extrato do Tesouro", "aplicação feita às 10h"],                                 # p076: a V3 barra
+     "content": "Aplicação feita às 10h de um dia útil: a partir de que horas do dia útil seguinte ela aparece no extrato?"},
+    {"title": ["Cooperativas de crédito", "garantia do FGCoop"],                                # p007: sem resposta na base
+     "content": "Até quanto o FGCoop garante os depósitos em cooperativas de crédito?"},
 ]
 AVISO_DO_ESCOPO = {
     "id": "lastrea-escopo", "type": "info", "title": "", "dismissible": True, "timestamp": 1792800000,
@@ -117,10 +118,9 @@ def ambiente(arquivo: Path = ENV) -> dict:
     # o nome no topo do chat e na aba; o Open WebUI acrescenta " (Open WebUI)", como pede a licença dele
     amb.setdefault("WEBUI_NAME", "Lastrea")
     # A ajuda na tela vazia (heurística 10 de Nielsen: ajuda e documentação; e a 6, reconhecer em vez de lembrar):
-    # quem abre o chat vê do que a base trata e quatro exemplos, um por fonte, em vez de adivinhar o que perguntar.
-    # As quatro perguntas são do gabarito, e o artefato as respondeu certo no experimento. O Open WebUI só lê estas
-    # duas variáveis na PRIMEIRA partida (depois, valem as do banco dele): num chat já criado, o administrador as
-    # muda em Painel do administrador › Configurações › Interface (sistema/chat/LEIA-ME.md).
+    # quem abre o chat vê do que a base trata e quatro exemplos em vez de adivinhar o que perguntar. Os exemplos são os
+    # casos da demonstração (SUGESTOES, acima): esta é a única fonte deles (o .env.exemplo não os define mais). Com
+    # ENABLE_PERSISTENT_CONFIG=false (no .env), o Open WebUI relê estas variáveis a cada partida.
     amb.setdefault("DEFAULT_PROMPT_SUGGESTIONS", json.dumps(SUGESTOES, ensure_ascii=False))
     amb.setdefault("WEBUI_BANNERS", json.dumps([AVISO_DO_ESCOPO], ensure_ascii=False))
     amb["DATA_DIR"] = str(caminhos()["dados"])

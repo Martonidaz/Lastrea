@@ -12,22 +12,27 @@ No notebook (a nuvem não alcança a API):
 
 A API: https://api.bcb.gov.br/dados/serie/bcdata.sgs.432/dados?formato=json&dataInicial=dd/mm/aaaa&dataFinal=dd/mm/aaaa
 (diária, % a.a., licença ODbL; desde 26/03/2025 os filtros de data são obrigatórios, e cada consulta cobre no
-máximo 10 anos). A tabela fica em ferramentas/lakehouse/tabelas/fonte_selic, uma versão Delta por atualização.
+máximo 10 anos). A tabela fica em ferramentas/lakehouse/historico/fonte_selic (fora do Git e
+NÃO regenerável: lakehouse/LEIA-ME.md), uma versão Delta por atualização.
 Teste: testes/test_selic.py (sem rede).
 """
 import argparse
 import json
 import sys
+import urllib.error
 import urllib.request
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import duckdb
 import pyarrow as pa
-from deltalake import DeltaTable, write_deltalake
+from deltalake import write_deltalake
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lakehouse"))
+import tabela_delta  # noqa: E402  (a leitura sem o sistema de arquivos do deltalake)
 
 RAIZ = Path(__file__).resolve().parents[2]
-TABELAS = RAIZ / "ferramentas" / "lakehouse" / "tabelas"
+TABELAS = RAIZ / "ferramentas" / "lakehouse" / "historico"     # o histórico: não se regenera (lakehouse/LEIA-ME.md)
 SERIE = 432
 NOME = "Meta Selic definida pelo Copom"
 API = "https://api.bcb.gov.br/dados/serie/bcdata.sgs.{serie}/dados?formato=json&dataInicial={ini}&dataFinal={fim}"
@@ -42,10 +47,20 @@ def buscar_http(url: str) -> list[dict]:
         return json.loads(r.read())
 
 
+def conferir_resposta(dados) -> list[dict]:
+    """A API devolve uma LISTA de {"data", "valor"}. Em erro (filtro de datas faltando, intervalo acima de 10 anos,
+    série fora do ar), ela pode devolver 200 com um DICIONÁRIO de erro; aí, ValueError com a mensagem, e nada é gravado."""
+    if isinstance(dados, dict):
+        raise ValueError(f"a API devolveu um erro, não a série: {json.dumps(dados, ensure_ascii=False)[:200]}")
+    if not isinstance(dados, list) or not all(isinstance(x, dict) and {"data", "valor"} <= x.keys() for x in dados):
+        raise ValueError(f"resposta fora do formato esperado (lista de data e valor): {str(dados)[:200]}")
+    return dados
+
+
 def ultima_data(pasta: Path) -> date | None:
     if not (pasta / "fonte_selic" / "_delta_log").is_dir():
         return None
-    datas = DeltaTable(str(pasta / "fonte_selic")).to_pyarrow_table(columns=["data"]).column("data").to_pylist()
+    datas = tabela_delta.ler(pasta / "fonte_selic", colunas=["data"]).column("data").to_pylist()
     return max(datas) if datas else None
 
 
@@ -58,8 +73,17 @@ def atualizar(buscar=buscar_http, hoje: date | None = None, pasta: Path = TABELA
         return 0
     url = API.format(serie=SERIE, ini=inicio.strftime("%d/%m/%Y"), fim=hoje.strftime("%d/%m/%Y"))
     agora = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    try:
+        dados = buscar(url)
+    except urllib.error.HTTPError as erro:
+        # Um intervalo curto sem valor publicado (a rodada das 7h13 pede "de ontem até hoje", e o valor do dia pode
+        # ainda não ter saído) pode voltar como 404: aí não há nada novo, e não é falha. Num intervalo longo, um 404
+        # é erro de verdade (endereço ou série errados) e sobe. A confirmar na 1ª rodada no notebook (docs/21, B17).
+        if erro.code == 404 and ultima is not None and (hoje - inicio).days <= DIAS_DE_FRESCOR:
+            return 0
+        raise
     linhas = []
-    for x in buscar(url):
+    for x in conferir_resposta(dados):
         d = datetime.strptime(x["data"], "%d/%m/%Y").date()
         if (ultima is None or d > ultima) and d <= hoje:         # nunca duplica uma data já gravada
             linhas.append({"serie": SERIE, "data": d, "valor": float(x["valor"]), "unidade": "% a.a.",
@@ -75,16 +99,16 @@ def consultar(em: date | None = None, pasta: Path = TABELAS, versao: int | None 
     em = em or date.today()
     if not (pasta / "fonte_selic" / "_delta_log").is_dir():
         return {"resposta": None, "motivo": "a tabela fonte_selic ainda não existe: rode `selic.py atualizar`"}
-    dt = DeltaTable(str(pasta / "fonte_selic"), version=versao) if versao is not None else DeltaTable(str(pasta / "fonte_selic"))
-    con = duckdb.connect()
-    con.register("fonte_selic", dt.to_pyarrow_dataset())
-    linha = con.execute("SELECT data, valor, capturado_em, url FROM fonte_selic WHERE serie = ? AND data <= ? "
-                        "ORDER BY data DESC LIMIT 1", [SERIE, em]).fetchall()
+    dt = tabela_delta.abrir(pasta / "fonte_selic", versao)
+    with duckdb.connect() as con:                     # a tabela é pequena (~3.650 linhas): lida inteira
+        con.register("fonte_selic", tabela_delta.ler(pasta / "fonte_selic", versao))
+        linha = con.execute("SELECT data, valor, capturado_em, url FROM fonte_selic WHERE serie = ? AND data <= ? "
+                            "ORDER BY data DESC LIMIT 1", [SERIE, em]).fetchall()
+        ultima = con.execute("SELECT max(data) FROM fonte_selic WHERE serie = ?", [SERIE]).fetchall()[0][0]
     if not linha:
         return {"resposta": None, "motivo": f"não há valor da série {SERIE} até {em.isoformat()}"}
     data_ref, valor, capturado, url = linha[0]
     texto = f"{valor:.2f}".replace(".", ",") + "% ao ano"
-    ultima = con.execute("SELECT max(data) FROM fonte_selic WHERE serie = ?", [SERIE]).fetchall()[0][0]
     aviso = (f"a tabela vai só até {ultima:%d/%m/%Y}: rode `selic.py atualizar`"     # dado velho, não data antiga
              if (em - ultima).days > DIAS_DE_FRESCOR else None)
     return {"resposta": texto, "data_referencia": data_ref.isoformat(), "versao_tabela": dt.version(), "aviso": aviso,
@@ -104,8 +128,8 @@ def main() -> None:
     if a.etapa == "atualizar":
         try:
             n = atualizar()
-        except (OSError, ValueError) as erro:
-            print(f"a API do Banco Central não respondeu ({erro}); nada foi gravado")
+        except (OSError, ValueError) as erro:         # sem rede, fora do ar ou resposta de erro (conferir_resposta)
+            print(f"a API do Banco Central não respondeu com a série ({erro}); nada foi gravado")
             sys.exit(1)
         print(f"{n} valor(es) novo(s) da série {SERIE}; última data gravada: {ultima_data(TABELAS)}")
     else:

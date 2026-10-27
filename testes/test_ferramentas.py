@@ -80,6 +80,15 @@ for q in lin["perguntas"]:
             assert all(alvo in base.valores(texto[i:j], q["tipo"]) for i, j in spans), (q["id"], papel, uid)
 print("exportador: 7 conferências, contas do teste e tipologia ok")
 
+# o linhagem.json gravado (o que o painel, os cadernos e o lakehouse leem) é o que o exportador gera hoje (docs/21, M15)
+gravado = json.loads((RAIZ / "ferramentas" / "linhagem" / "linhagem.json").read_text(encoding="utf-8"))
+recalc = json.loads(json.dumps(lin, ensure_ascii=False))
+for d in (gravado, recalc):
+    d.pop("gerado_em", None)
+    d["origem"].pop("git", None)
+assert gravado == recalc, "o linhagem.json gravado difere do recalculado: rode python ferramentas/linhagem/exportar_linhagem.py"
+print("linhagem.json gravado igual ao recalculado (teste dourado)")
+
 # ---------------------------------------------------------------- 2. os scripts de terminal: explorar e conferir_gabarito
 import contextlib  # noqa: E402
 import io  # noqa: E402
@@ -104,6 +113,8 @@ assert "s = 0.8" in txt and "V3 valor no trecho citado falhou" in txt and "«18h
 assert "A3: responde que não encontrou" in txt and "G0: entrega, ERRADA" in txt
 saida_de(explorar.perguntas, lin, conjunto="teste", erro="valor_de_outra_pergunta")
 assert len(saida_de.valor) == t["erros_g0"]["valor_de_outra_pergunta"]
+txt = saida_de(explorar.perguntas, lin, conjunto="teste", so_erros=True)     # docs/21, M14
+assert "24 pergunta(s)" in txt and "abstém" not in txt and "G0:" in txt, "--so-erros mostra a decisão de quem errou (RAG)"
 assert explorar.marcar("de 9h30 às 18h", [[11, 14]], [[3, 7], [11, 14]]) == "de [9h30] às «18h»"   # resposta certa: só «»
 publicadas = [u for u in lin["unidades"] if u["camada"] == "gold"]
 assert not any(cg.procurar(q["termos_c"], publicadas) for q in lin["perguntas"] if q["estrato"] == "C")
@@ -121,6 +132,15 @@ with tempfile.TemporaryDirectory() as tmp:
 
     assert f"faltam {len(fila) - 3}" in saida_de(cg.conferir, lin, arq, "teste", fila, entrada=fim_da_entrada)
     assert len(arq.read_text(encoding="utf-8").splitlines()) == 3                 # retomou sem gravar nada novo
+    with arq.open("a", encoding="utf-8") as f:                                    # docs/21, B13: o arquivo editado à mão
+        f.write("\n\n" + '{"id": "p0')                                          # linhas vazias e a última cortada
+    assert list(cg.ler_decisoes(arq)) == [q["id"] for q in fila[:3]]
+for s in ("Nº 3,  Cooperativa\tde CRÉDITO ", "1ª faixa: 20°C", ""):                 # a mesma forma do base congelado
+    assert cg.normalizar(s) == base.normalizar(s), s
+uma_a = next(q for q in lin["perguntas"] if q["estrato"] == "A")                 # um termo com maiúscula e acento acha
+uid = uma_a["evidencias"][0]
+palavra = next(w for w in next(u for u in publicadas if u["id"] == uid)["conteudo"].split() if len(w) > 6 and w.isalpha())
+assert cg.procurar([palavra.upper()], [u for u in publicadas if u["id"] == uid]), palavra
 print("explorar e conferir_gabarito: resumo, etapas, caminho da p076, filtros e conferência retomável ok")
 
 # ---------------------------------------------------------------- 3. Neo4j: as linhas da carga e as consultas
@@ -260,8 +280,8 @@ with tempfile.TemporaryDirectory() as tmp:
     try:                                                          # nunca grava dentro da pasta dados
         cp.medir(base, DADOS, DADOS / "x.jsonl", chamadas[:1], perguntas, gpu_falsa, str, lambda: None, "", "", aviso=lambda *_: None)
         raise RuntimeError("deveria ter recusado")
-    except AssertionError:
-        pass
+    except SystemExit as recusa:                                  # um `if` com SystemExit: vale também com python -O
+        assert "pasta dados" in str(recusa)
 # a comparação: 140 chamadas "medidas" com tempos menores, uma diferença só de espaços e um valor trocado
 novos = []
 for pos, r in chamadas:
@@ -290,6 +310,8 @@ assert k is None or abs(1 / ((1 - 0.59) + 0.59 / k) - S) < 1e-9                 
 prev = res["tempos"]["previsto"]
 assert 1 < prev["DDR3"]["S"] < prev["teto"] and abs(prev["f"] - (tempos.VRAM - tempos.VRAM_FIXA) / tempos.S_TOTAL) < 1e-12
 assert "Aceleração medida" in cp.relatorio(res)
+r_bronze = cp.caminho_do_resumo(DADOS / "bronze" / "respostas.jsonl")             # docs/21, B14: nunca na pasta congelada
+assert r_bronze.parent == cp.AQUI / "medicoes" and DADOS.resolve() not in r_bronze.resolve().parents
 print(f"gpu: 140 chamadas selecionadas na ordem do registro; medição e comparação simuladas ok (S previsto DDR3 = {prev['DDR3']['S']:.2f})")
 
 assert impressao(DADOS) == antes, "a pasta dados mudou durante o teste"

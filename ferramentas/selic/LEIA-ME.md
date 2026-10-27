@@ -9,7 +9,7 @@ data de referência), sem um modelo lendo número em texto: onde dá para não d
 |---|---|
 | Fonte | Banco Central do Brasil, SGS, série **432** (Meta Selic definida pelo Copom), diária, % a.a., licença ODbL |
 | API | `https://api.bcb.gov.br/dados/serie/bcdata.sgs.432/dados?formato=json&dataInicial=dd/mm/aaaa&dataFinal=dd/mm/aaaa` (filtros obrigatórios desde 26/03/2025; até 10 anos por consulta) |
-| Tabela | `ferramentas/lakehouse/tabelas/fonte_selic` (Delta): serie, data, valor, unidade, capturado_em, url |
+| Tabela | `ferramentas/lakehouse/historico/fonte_selic` (Delta; fora do Git e não regenerável): serie, data, valor, unidade, capturado_em, url |
 | Ingestão | incremental: só da data seguinte à última gravada até hoje; nunca duplica uma data; uma versão Delta por atualização |
 | Consulta | o valor de data mais recente que não passa da data pedida; "não encontrei" se não houver; aviso se a tabela estiver velha |
 

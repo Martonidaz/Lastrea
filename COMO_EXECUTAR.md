@@ -190,13 +190,15 @@ python ferramentas\lakehouse\lakehouse.py exportar     # as 10 tabelas; cada exe
 python ferramentas\lakehouse\lakehouse.py conferir     # as 8 restrições de qualidade em SQL, todas vazias
 ```
 
-**O estudo 2** (`experimento2\PROTOCOLO.md`). Feito até 26/10: a geração, as paráfrases e o 2º conferente
-(`_rodar_estudo2_parte5.ps1`; 214 candidatas). O que falta, nesta ordem:
+**O estudo 2** (`experimento2\PROTOCOLO.md`; o passo a passo completo, com os commits, no `experimento2\LEIA-ME.md`).
+Feito até 26/10: a geração, as paráfrases e o 2º conferente (`ferramentas\estudo2\scripts\_rodar_estudo2_parte5.ps1`;
+214 candidatas). **Antes de tudo, os dados da geração entram no Git** (`experimento2\LEIA-ME.md`, passo 0). O que falta:
 
 ```powershell
 python experimento2\estudo2.py conferir          # você, no original; [s] sai e retoma depois de onde parou
 python experimento2\estudo2.py selar             # sorteia 88 com resposta + 32 sem e grava o SHA-256 em selo.json
 git add experimento2 ; git commit -m "estudo 2: selo"   # o selo entra no Git ANTES de qualquer resposta
+python ferramentas\estudo2\preparar_rodada.py    # confere o ambiente e grava o ambiente_rodada.json; tem de dizer "Tudo conferido"
 python experimento2\avaliar2.py responder        # a rodada ÚNICA (~1 a 2 h, só CPU); retoma se cair
 python experimento2\avaliar2.py avaliar          # RAG, RAG+V e RAG+V+P; H2; grava resultados.json
 ```
@@ -225,6 +227,9 @@ python ferramentas\selic\selic.py atualizar      # a meta Selic (SGS 432) na tab
 python ferramentas\selic\selic.py consultar      # a resposta, com a citação da série e da data
 powershell -ExecutionPolicy Bypass -File ferramentas\recaptura\agendar.ps1   # agendar todo dia (decisão sua)
 ```
+
+O que os dois acumulam fica em `ferramentas\lakehouse\historico\` e em `ferramentas\recaptura\capturas\`: fora do
+Git e **sem como regenerar** (o site de ontem já mudou). Não apague essas pastas; a cópia de segurança é a do OneDrive.
 
 ## 10. O que não usar, e por quê
 

@@ -210,6 +210,25 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 27/10, 20h10 (chat do Claude): lote 2 da revisão, defeitos baratos
+
+- **R1 (A1, M16, M23):** uma página de bloqueio no lugar do PDF não derruba mais a recaptura: a fonte inteira vai para a quarentena ("ilegível"); o script sai com 0 (igual), 1 (erro) ou 2 (quarentena), e o `rodar.ps1` repassa o código ao Agendador. O `agendar.ps1` usa `RemoteSigned` e o Python do `C:\venvs\tcc`.
+- **Painel (M5):** a V2 do detalhe da consulta usa a mesma leitura de citação do experimento (`test_painel_citacao.py`, 8 formas).
+- **Chat (M4):** as sugestões da tela vazia têm uma fonte só, o `SUGESTOES` do `iniciar_chat.py`: os quatro casos da demonstração (p016, p074, p076, p007). A linha `DEFAULT_PROMPT_SUGGESTIONS` saiu do `.env.exemplo`; um `.env` antigo que ainda a tenha vence o código, com os mesmos textos.
+- **Lakehouse (M11, B17):** o histórico do R1 e do R2 ganhou pasta própria, `ferramentas/lakehouse/historico/`, porque não se regenera; o `conectar` lê as duas pastas. O R2 recusa uma resposta de erro da API (dicionário) e trata um 404 num intervalo curto como "nada novo". `TRY_CAST` no SQL da V2.
+- **Achado novo:** a leitura pelo deltalake (`to_pyarrow_table`) às vezes deixava o processo parado no fim, depois de terminar o trabalho (uma trava entre as threads do Arrow e o Python desligando; vista aqui com deltalake 1.1 a 1.6 e pyarrow 21 a 26). O `ferramentas/lakehouse/tabela_delta.py` lê os Parquet da versão pelo próprio pyarrow; o resultado é o mesmo.
+- **Ferramentas (B13, B14, M14, M15):** `conferir_gabarito` aceita linhas em branco e uma última linha cortada, e normaliza os termos como o `base.normalizar`; o `comparar` da GPU grava o resumo sempre em `medicoes/`; `explorar --so-erros` mostra o RAG; o `linhagem.json` gravado é conferido contra o recalculado.
+- **Documentos (A6):** doc 16, passo 4 (a p074 caiu por formato, "2" contra "2 dias úteis"); doc 13 §7 (o 2º conferente automático já rodou: 83% no estudo 1, 69% no estudo 2). O texto do TCC já falava em "segundo conferente humano": não muda.
+- **Testes:** `test_painel_citacao.py` e `test_texto.py` entraram no nível 4 do `verificar.py`.
+
+## Andamento de 27/10, 19h40 (chat do Claude): lote 1 da revisão, proteger o estudo 2
+
+- **CR1:** `testes/congelamento_fecho_estudo2.json` congela os 12 arquivos de `sistema/` que a rodada carrega e não estavam congelados; `testes/test_fecho_estudo2.py` recalcula o fecho (21 arquivos) a cada execução.
+- **CR2:** `ferramentas/estudo2/preparar_rodada.py` recusa a rodada com GPU, outro modelo, digest diferente do estudo 1, modelo na memória, porta 8000 ocupada ou mudança sem commit, e grava `experimento2/ambiente_rodada.json` (versão do Ollama, digests, Python, NumPy, SHA-256 do fecho); teste com Ollama falso.
+- **E5:** os `_rodar_estudo2*.ps1` versionados em `ferramentas/estudo2/scripts/`. **E7:** CLAUDE.md (item 6 feito; os 17 do fecho em "Onde mexer"). `experimento2/LEIA-ME.md` com o passo a passo e os commits. Linha de 27/10 na seção 9 do protocolo (reforço do registro, não de método).
+- **CR3 (o Daniel, no notebook):** o commit dos dados da geração (`experimento2/LEIA-ME.md`, passo 0).
+- Decisão do Daniel (19h37): "se o uso de JavaScript for opcional, refatore para Python".
+
 ## Andamento de 27/10 (chat do Claude): a revisão do projeto inteiro
 
 - Pedido do Daniel: revisar todo o projeto e deixar documentação e código mais intuitivos e profissionais; escolheu relatório antes e lotes depois, nomes em português e três entregáveis visuais (mapa interativo do código, diagramas, CONTEXT.md com ADRs).

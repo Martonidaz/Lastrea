@@ -150,7 +150,7 @@ outra pessoa com o mesmo e-mail.
   | Sugestão | Pergunta | O que mostra |
   |---|---|---|
   | Taxa de custódia | p016 | resposta entregue (0,20%), com a fonte e a frase do trecho |
-  | Juros semestrais | p074 | a validação aprova "2 dias úteis" (errado; o certo é 4), e a consistência barra: 0 de 5 amostras repetem |
+  | Juros semestrais | p074 | a validação aprova "2 dias úteis" (errado; o certo é 4), e a consistência barra (*s* = 0), mas por formato: as amostras escreveram "2", sem a unidade, que a normalização trata como outro valor (o modelo repetiu o mesmo erro) |
   | Extrato do Tesouro | p076 | sem controle, "9h30" (errado; o certo é 18h); a V3 barra, porque o trecho citado não tem esse valor |
   | Cooperativas de crédito | p007 | a base não cobre o FGCoop; sem controle, o modelo inventa "250.000" citando o regulamento do FGC; a V1 barra |
 

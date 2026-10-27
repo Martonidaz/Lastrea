@@ -277,9 +277,11 @@ fonte, um erro de verdade vira pergunta do próximo gabarito, que é como o TCC 
 ### 7.6 A tela vazia do chat
 
 Quem abre o chat vê um aviso do escopo (de que fontes a base trata e que ela diz "Não encontrei" sem lastro) e quatro
-perguntas de exemplo, uma por fonte, todas respondidas certo pelo artefato no experimento (`chat/iniciar_chat.py`). O
-Open WebUI só lê essas duas configurações na **primeira** partida; num chat já criado, mude em Painel do
-administrador › Configurações › Interface (sugestões de prompt) e › Banners.
+perguntas de exemplo: os casos da demonstração (`chat/LEIA-ME.md`, seção 7), um entregue certo (p016), dois barrados
+por controles diferentes (p074 pela consistência, p076 pela V3) e um sem resposta na base (p007). A única fonte deles é
+`SUGESTOES`, em `chat/iniciar_chat.py`. Como o `.env` do chat tem `ENABLE_PERSISTENT_CONFIG=false`, o Open WebUI relê
+essas configurações a cada partida: o que se muda no painel dele vale só até o próximo reinício. Um `.env` antigo que
+ainda tenha a linha `DEFAULT_PROMPT_SUGGESTIONS` vence o código (os textos são os mesmos; pode apagar a linha).
 
 ### 7.7 Comandos
 

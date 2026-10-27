@@ -4,7 +4,9 @@ Confere: (1) a 1ª carga pede os últimos 10 anos, no formato de data da API, e 
 incremental: pede só a partir do dia seguinte ao último gravado e nunca duplica uma data, mesmo que a API devolva
 dias repetidos; (3) a consulta é determinística: a meta vigente numa data é a do valor mais recente até ela, com a
 citação da série e da data; (4) o time travel: a versão antiga da tabela responde com o que se sabia antes; (5) o
-aviso de frescor quando o último valor está velho; (6) sem tabela, a resposta é "não encontrei", nunca um número."""
+aviso de frescor quando o último valor está velho; (6) sem tabela, a resposta é "não encontrei", nunca um número;
+(7) se a API devolver um dicionário de erro no lugar da lista, nada é gravado (ValueError); (8) um 404 num intervalo
+curto (o valor do dia ainda não saiu) é "nada novo"; num intervalo longo, é erro."""
 import sys
 import tempfile
 from datetime import date
@@ -50,4 +52,26 @@ print("time travel: a versão 0 da tabela responde com o que se sabia em 05/11/2
 
 assert "selic.py atualizar" in selic.consultar(date(2026, 1, 30), pasta)["aviso"]
 print("aviso de frescor quando o último valor gravado está velho")
+
+for ruim in ({"error": "O sistema aceita uma janela de consulta de, no máximo, 10 anos"}, [{"data": "01/01/2026"}], "x"):
+    try:
+        selic.atualizar(lambda url: ruim, hoje=date(2026, 1, 30), pasta=pasta)
+        raise AssertionError(f"aceitou {ruim!r}")
+    except ValueError:
+        pass
+assert selic.ultima_data(pasta) == date(2025, 12, 10)
+
+
+def nao_achou(url):
+    raise selic.urllib.error.HTTPError(url, 404, "Not Found", {}, None)
+
+
+assert selic.atualizar(nao_achou, hoje=date(2025, 12, 12), pasta=pasta) == 0      # 2 dias sem valor: nada novo
+try:
+    selic.atualizar(nao_achou, hoje=date(2026, 1, 30), pasta=pasta)                # 51 dias: erro de verdade
+    raise AssertionError("um 404 num intervalo longo passou calado")
+except selic.urllib.error.HTTPError:
+    pass
+assert selic.TABELAS.name == "historico"
+print("resposta de erro da API (dicionário ou fora do formato): ValueError, e nada gravado")
 print("tudo ok")
