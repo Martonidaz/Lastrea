@@ -161,6 +161,8 @@ celular, e os testes de segurança (CSP, nenhum XSS) no `test_painel_navegador.p
 | **C. Python com Jinja2 + HTMX** (páginas montadas no servidor; o HTMX é uma biblioteca pequena que troca pedaços da página sem você escrever JavaScript) | igual ao A no visual; o código vira Python e HTML | 3 a 5 dias | médio |
 | **D. Streamlit** | o mais rápido de escrever em Python | 2 a 3 dias | a aparência é a do Streamlit (difícil de deixar "Databricks"), roda em outra porta e teria outra entrada de senha |
 
+**Decisão do Daniel (29/10, 18h23): A agora. Feito no mesmo dia** (`sistema/LEIA-ME.md`, seção 3): uma família de letra, o menu com ícones e sem números, o topo e o menu fixos, indicadores com rótulo curto e nota, a parte nova "Configuração" (o fim da visão geral), os textos de abertura mais curtos e o celular em duas colunas; o teste de navegador confere as 12 partes.
+
 **Recomendação: A agora, B ou C depois da defesa.** O painel não é prova do TCC (é demonstração), e o tempo até
 17/11 é do estudo 2 e do texto. O redesenho visual (A) dá o salto de aparência que você pediu, com risco baixo; a
 migração para Python (B, a mais próxima de "componentes prontos de plataforma") fica para depois, junto com os itens

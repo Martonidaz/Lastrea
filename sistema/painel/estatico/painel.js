@@ -275,7 +275,7 @@ function desenharComponentes() {
   if (!c) return;
   const m = c.modelo, ch = c.chat;
   const modelo = c.api.modo === 'reprodução'
-    ? componente('O modelo', null, 'respostas gravadas', [esc(m.nota), 'Para o modelo de verdade: o passo 2 (o Ollama) e o passo 3 sem <code>--reproducao</code> (<code>executar\\LEIA-ME.md</code>).'])
+    ? componente('O modelo', null, 'respostas gravadas', ['o modo reprodução não chama o modelo', 'ao vivo: passo 2 e passo 3 sem <code>--reproducao</code>'])
     : componente('O modelo', m.ok, m.ok ? 'Ollama respondendo' : m.ollama ? 'falta um modelo' : 'Ollama fora do ar',
       [`${esc(m.nomes[0])} ${m.modelo ? '✓' : '✗'} · ${esc(m.nomes[1])} ${m.embed ? '✓' : '✗'}`,
        m.ok ? esc(m.endereco) : 'Abra o Ollama (ou rode <code>ollama serve</code>); o que faltar: <code>ollama pull</code>.']);
@@ -284,8 +284,8 @@ function desenharComponentes() {
     componente('O chat', ch.ok, ch.ok ? 'no ar' : 'fora do ar', [
       `<a href="${esc(ch.endereco)}" target="_blank" rel="noopener noreferrer">${esc(ch.endereco)}</a>`,
       ch.banco_existe ? `${ch.contas === null ? 'o banco do chat não abriu' : num(ch.contas) + (ch.contas === 1 ? ' conta' : ' contas')}` : 'o banco do chat ainda não existe (o chat nunca foi aberto aqui)']) +
-    componente('O registro', true, `${num(c.registro.consultas)} consultas`, [`<span class="dado">${esc(c.registro.arquivo)}</span>`]) +
-    componente('A linhagem', c.linhagem.ok, c.linhagem.ok ? 'carregada' : 'não achada', [c.linhagem.ok ? 'as partes 6 a 10 vêm dela' : 'rode <code>python ferramentas/linhagem/exportar_linhagem.py</code>']);
+    componente('O registro', true, `${num(c.registro.consultas)} consultas`, [`<span class="dado" title="${esc(c.registro.arquivo)}">${esc(c.registro.arquivo.split(/[\\/]/).pop())}</span>`]) +
+    componente('A linhagem', c.linhagem.ok, c.linhagem.ok ? 'carregada' : 'não achada', [c.linhagem.ok ? 'a base e o experimento vêm dela' : 'rode <code>python ferramentas/linhagem/exportar_linhagem.py</code>']);
 }
 async function atualizarComponentes() {
   if (!TOKEN) return;
@@ -293,18 +293,19 @@ async function atualizarComponentes() {
   catch (e) { if (!(e instanceof NaoAutorizado)) $('#saude').innerHTML = pilula(false, 'API fora do ar', e.message); }
 }
 
-function numero(valor, rotulo) { return `<div class="painel numero"><div class="v">${valor}</div><div class="r">${rotulo}</div></div>`; }
+// um indicador: o número grande, o rótulo curto e, se houver, uma nota menor (o detalhe que antes ia no rótulo)
+function numero(valor, rotulo, nota) { return `<div class="painel numero"><div class="r">${rotulo}</div><div class="v">${valor}</div>${nota ? `<div class="nota">${nota}</div>` : ''}</div>`; }
 function desenharVisao() {
   const e = ESTADO, m = METRICAS;
   if (!e || !m) return;
   const art = m.por_variante['base-com-controles'];
   $('#numeros-visao').innerHTML =
-    numero(num(m.total), m.total === 1 ? 'consulta no registro' : 'consultas no registro') +
-    numero(m.total ? pct(m.entregues / m.total) : '—', `entregues com a fonte (${num(m.entregues)}); o resto foi "não encontrei"`) +
-    numero(num(m.chamadas), `chamadas ao modelo; o curto-circuito poupou ${num(m.chamadas_poupadas)} (cerca de 20 s de CPU cada)`) +
+    numero(num(m.total), 'Consultas', 'no registro') +
+    numero(m.total ? pct(m.entregues / m.total) : '—', 'Entregues com a fonte', `${num(m.entregues)}; o resto foi "não encontrei"`) +
+    numero(num(m.chamadas), 'Chamadas ao modelo', `o curto-circuito poupou ${num(m.chamadas_poupadas)}`) +
     (e.modo === 'reprodução'
-      ? numero('—', 'tempo do artefato: no modo reprodução o modelo não é chamado, então o tempo não vale (na CPU, ~2 min por pergunta)')
-      : numero(art ? segundos(art.segundos_mediana) : '—', 'tempo mediano do artefato (RAG+C+V) por pergunta'));
+      ? numero('—', 'Tempo do artefato', 'no modo reprodução não vale (na CPU, ~2 min)')
+      : numero(art ? segundos(art.segundos_mediana) : '—', 'Tempo do artefato', 'mediana por pergunta (RAG+C+V)'));
   desenharDias(m.por_dia);
   const motivos = Object.entries(m.motivos);
   const maxM = Math.max(1, ...motivos.map(([, n]) => n));
@@ -314,11 +315,11 @@ function desenharVisao() {
   const vs = Object.entries(m.por_variante);
   $('#tempos').innerHTML = vs.length ? `<table><thead><tr><th>variante</th><th class="n">consultas</th><th class="n">entregues</th><th class="n">mediana</th><th class="n">p90</th><th class="n">máximo</th><th class="n">chamadas</th></tr></thead><tbody>${vs.map(([v, x]) =>
     `<tr><td>${esc(curtoVariante(v))}</td><td class="n">${num(x.n)}</td><td class="n">${pct(x.entregues / x.n)}</td><td class="n">${segundos(x.segundos_mediana)}</td><td class="n">${segundos(x.segundos_p90)}</td><td class="n">${segundos(x.segundos_max)}</td><td class="n">${num(x.chamadas)}</td></tr>`).join('')}</tbody></table>
-    <p class="nada" style="margin-top:8px">p90: 9 em cada 10 consultas levaram até esse tempo. Na CPU, o artefato leva ~2 min (6 chamadas); a variante só com validação, ~20 s.</p>` : '<p class="vazio">Sem consultas ainda.</p>';
+    <p class="nota">p90: 9 em cada 10 consultas levaram até esse tempo.</p>` : '<p class="vazio">Sem consultas ainda.</p>';
   desenharS(m.consistencia);
   desenharEtapas(m.etapas || {});
   const c = e.camadas;
-  $('#camadas').innerHTML = `<div class="numeros">${numero(num(c.fontes), 'fontes (landing e bronze)')}${numero(num(c.unidades), 'unidades (silver)')}${numero(num(c.publicadas), 'publicadas (gold): a busca só vê estas')}${numero(num(c.quarentena), 'na quarentena')}</div>
+  $('#camadas').innerHTML = `<div class="numeros">${numero(num(c.fontes), 'Fontes', 'landing e bronze')}${numero(num(c.unidades), 'Unidades', 'silver')}${numero(num(c.publicadas), 'Publicadas', 'gold: a busca só vê estas')}${numero(num(c.quarentena), 'Na quarentena')}</div>
     <p style="margin-top:10px">${e.quarentena.map(q => `<span class="dado">${esc(q.id)}</span>: ${esc(q.motivo)}`).join(' · ')}</p>
     <div class="rolagem" style="margin-top:10px"><table><thead><tr><th>fonte</th><th>nome</th><th class="n">unidades</th><th class="n">quarentena</th><th>conferida em</th><th>endereço</th></tr></thead><tbody>${e.fontes.map(f =>
       `<tr><td class="dado">${esc(f.fonte)}</td><td>${esc(f.nome)}</td><td class="n">${f.unidades}</td><td class="n">${f.quarentena}</td><td>${esc(f.conferida_em || '')}</td><td>${/^https?:\/\//.test(f.url || '') ? `<a href="${esc(f.url)}" target="_blank" rel="noopener noreferrer">${esc(trunc(f.url.replace(/^https?:\/\//, ''), 48))}</a>` : esc(f.url)}</td></tr>`).join('')}</tbody></table></div>`;
@@ -1585,7 +1586,7 @@ return { tocLinhagem, tocPassos, abrirPergunta, clique };
 // ======================================================================================================
 // Navegação entre as partes, teclado e cliques
 // ======================================================================================================
-const PARTES = ['visao', 'fluxo', 'consultas', 'usuarios', 'governanca', 'linhagem', 'fontes', 'passos', 'perguntas', 'sobre', 'ajuda'];
+const PARTES = ['visao', 'fluxo', 'consultas', 'usuarios', 'governanca', 'config', 'linhagem', 'fontes', 'passos', 'perguntas', 'sobre', 'ajuda'];
 const DO_EXPERIMENTO = new Set(['linhagem', 'fontes', 'passos', 'perguntas', 'sobre']);
 let parte = null;
 function irParte(nome, { hash = true } = {}) {
@@ -1598,7 +1599,7 @@ function irParte(nome, { hash = true } = {}) {
   if (DO_EXPERIMENTO.has(nome) && !EXP) aviso(erroLinhagem || 'A linhagem do experimento ainda está carregando...');
   if (nome === 'usuarios') carregarUsuarios();
   if (nome === 'governanca') { atualizarSaude(); carregarAuditoria(); }
-  if (nome === 'visao') desenharVisao();                  // os gráficos pegam a largura da caixa, que só existe visível
+  if (nome === 'visao' || nome === 'config') desenharVisao();   // os gráficos pegam a largura da caixa, que só existe visível
 }
 let redimensionar = null;
 window.addEventListener('resize', () => { clearTimeout(redimensionar); redimensionar = setTimeout(() => { if (parte === 'visao') desenharVisao(); }, 200); });

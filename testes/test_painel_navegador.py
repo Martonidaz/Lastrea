@@ -139,6 +139,15 @@ with sync_playwright() as pw:
     if TELAS:
         p.screenshot(path=str(TELAS / "1_visao.png"), full_page=True)
 
+    # 2b. a configuração (29/10: o que antes ficava no fim da visão geral)
+    p.click("button[data-parte=config]")
+    expect(p.locator("#camadas .numero")).to_have_count(4)
+    assert "112" in p.inner_text("#camadas") and "qwen2.5:3b" in p.inner_text("#parametros")
+    assert p.locator("#variantes tbody tr").count() >= 3 and "hibrida" in p.inner_text("#algoritmos")
+    assert p.locator("#parte-visao #parametros").count() == 0
+    if TELAS:
+        p.screenshot(path=str(TELAS / "1b_configuracao.png"), full_page=True)
+
     # 3. o fluxo: os números e uma consulta passo a passo, pelo teclado
     p.click("button[data-parte=fluxo]")
     p.wait_for_selector("#tela-fluxo svg .cx[data-caixa=gulosa]")
@@ -267,7 +276,7 @@ servidor.should_exit = True
 esperados = [x for x in problemas if "401" in x or "Unauthorized" in x]       # o link usado de novo responde 401: esperado
 outros = [x for x in problemas if x not in esperados]
 assert not outros, "\n".join(outros)
-print("navegador: a página, a entrada (conta e link de uso único), as 11 partes, o passo a passo pelo teclado, a "
+print("navegador: a página, a entrada (conta e link de uso único), as 12 partes, o passo a passo pelo teclado, a "
       "senha provisória, os alertas, exportar e apagar os dados de uma pessoa (com confirmação), o celular no escuro "
       "sem rolar de lado; nenhum erro no console, nenhuma violação da CSP, nenhum XSS")
 print("tudo ok")
