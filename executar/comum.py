@@ -7,7 +7,9 @@ Cada passo é um script na sua pasta (executar/1_preparar, 2_ollama, 3_api, 4_ch
 
 Este arquivo põe a raiz do repositório no caminho do Python; daí em diante, `from sistema...` funciona.
 """
+import dataclasses
 import os
+import re
 import secrets
 import signal
 import socket
@@ -22,7 +24,7 @@ RAIZ = Path(__file__).resolve().parents[1]                 # a raiz do repositó
 sys.path.insert(0, str(RAIZ))
 sys.dont_write_bytecode = True                            # nada de __pycache__ nas pastas de executar/
 
-from sistema.configuracao import PASTA, carregar  # noqa: E402
+from sistema.configuracao import PASTA, carregar as _carregar  # noqa: E402
 
 URL_CHAT = "http://127.0.0.1:3000"
 PORTA_CHAT = 3000
@@ -51,13 +53,33 @@ def proximo(texto: str) -> None:
     print(f"\nPróximo: {texto}", flush=True)
 
 
+def local(url: str) -> str:
+    """Troca `localhost` por `127.0.0.1` num endereço deste computador.
+
+    Por quê: no Windows, o nome `localhost` dá dois endereços, primeiro o do IPv6 (::1) e depois o do IPv4
+    (127.0.0.1). O Ollama e a API só escutam no IPv4. O Python tenta o ::1 primeiro, o Windows recusa, mas só desiste
+    depois de ~2 s (ele repete a tentativa de conexão antes de aceitar a recusa), e aí o Python passa ao 127.0.0.1.
+    São ~2 s perdidos em CADA conexão: a /saude da API, que pergunta ao Ollama, passava dos 2 s de espera do
+    `responde` e nunca ficava pronta ("ainda subindo"). Com 127.0.0.1, a conexão é imediata.
+    Um endereço de outra máquina (http://192.168...) não muda."""
+    return re.sub(r"//localhost(?=[:/]|$)", "//127.0.0.1", url)
+
+
+def carregar():
+    """A configuração da Lastrea (sistema/configuracao.py, congelado), com o Ollama em 127.0.0.1 (ver `local`).
+    Só o endereço muda: o servidor, o modelo e as respostas são os mesmos."""
+    cfg = _carregar()
+    return dataclasses.replace(cfg, ollama=local(cfg.ollama))
+
+
 def url_api(cfg=None) -> str:
     cfg = cfg or carregar()
     return f"http://127.0.0.1:{cfg.porta}"
 
 
-def responde(url: str, tempo: float = 2) -> bool:
-    """A url responde com 2xx? (Sem resposta, recusa ou erro HTTP: não.)"""
+def responde(url: str, tempo: float = 5) -> bool:
+    """A url responde com 2xx em até `tempo` segundos? (Sem resposta, recusa ou erro HTTP: não.)
+    5 s de folga: a /saude da API pergunta ao Ollama antes de responder."""
     try:
         with urllib.request.urlopen(url, timeout=tempo) as r:
             return 200 <= r.status < 300

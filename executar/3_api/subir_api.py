@@ -45,7 +45,8 @@ def main() -> None:
     print(f"  subindo a API em {url} (carregando o índice) ... Ctrl+C fecha.\n")
     try:
         codigo = comum.rodar("api", [sys.executable, "-m", "sistema.api", *(["--reproducao"] if a.reproducao else [])],
-                             {**os.environ, "LASTREA_PAINEL_LINK": link}, comum.LOGS / "api.log",
+                             {**os.environ, "LASTREA_PAINEL_LINK": link, "LASTREA_OLLAMA": cfg.ollama},
+                             comum.LOGS / "api.log",
                              pronto=(f"{url}/saude", f"API no ar em {url}. Deixe este terminal aberto.\n"
                                      f"Próximo, num terminal novo: {comum.COMANDO[4]}   (sem o chat: {comum.COMANDO[5]})"))
     finally:

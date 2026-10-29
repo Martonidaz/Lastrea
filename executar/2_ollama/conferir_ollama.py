@@ -4,19 +4,21 @@ r"""Passo 2 de 5: conferir o Ollama e os dois modelos (o qwen2.5:3b, que respond
     python executar\2_ollama\conferir_ollama.py --parar    fecha o Ollama que este passo abriu
 
 Termina na hora (ou depois do download de um modelo, na primeira vez). O Ollama continua aberto depois dele:
-  1. o Ollama responde em http://localhost:11434? Se não, abre o `ollama serve` em segundo plano (o registro vai
-     para sistema\dados\ollama.log). Se o Ollama já estiver aberto como aplicativo (o ícone perto do relógio), nada
-     a fazer;
+  1. o Ollama responde em http://127.0.0.1:11434? Se não, abre o `ollama serve` em segundo plano, sem janela (o
+     registro vai para sistema\dados\ollama.log). Se o Ollama já estiver aberto como aplicativo (o ícone perto do
+     relógio), nada a fazer: abrir o aplicativo à mão antes dá no mesmo;
   2. os dois modelos estão baixados? Se faltar um, pergunta se pode baixá-lo (ollama pull; alguns GB, uma vez só).
 
 No modo reprodução (passo 3 com --reproducao), as respostas vêm gravadas do experimento e este passo não é preciso.
 """
 import argparse
+import json
 import os
 import shutil
 import signal
 import subprocess
 import sys
+import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))     # a pasta executar (o comum.py)
@@ -26,10 +28,16 @@ from sistema.modelos import ollama  # noqa: E402
 
 
 def abrir_ollama() -> int:
-    """Abre o `ollama serve` desligado deste terminal (continua aberto quando o passo termina). Devolve o PID."""
+    """Abre o `ollama serve` desligado deste terminal (continua aberto quando o passo termina). Devolve o PID.
+
+    No Windows, com um console próprio e INVISÍVEL (CREATE_NO_WINDOW). Até 29/10 era sem console nenhum
+    (DETACHED_PROCESS): aí cada programa que o Ollama abre por dentro (um por GPU que ele testa ao subir, e um por
+    modelo carregado) não tinha console para herdar e ganhava uma janela de cmd nova. Com o console invisível,
+    eles o herdam, e nenhuma janela aparece. O grupo próprio (CREATE_NEW_PROCESS_GROUP) faz o Ctrl+C deste
+    terminal não chegar ao Ollama."""
     comum.LOGS.mkdir(parents=True, exist_ok=True)
     registro = (comum.LOGS / "ollama.log").open("a", encoding="utf-8")
-    separado = ({"creationflags": subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP}
+    separado = ({"creationflags": subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP}
                 if os.name == "nt" else {"start_new_session": True})
     p = subprocess.Popen(["ollama", "serve"], stdin=subprocess.DEVNULL, stdout=registro, stderr=subprocess.STDOUT,
                          **separado)
@@ -50,8 +58,8 @@ def conferir(cfg, situacao=ollama.situacao, abrir=abrir_ollama, perguntar=input,
                              "(https://ollama.com) ou use o passo 3 com --reproducao, que não precisa dele")
         pid = abrir()
         feito.append(f"abri o Ollama (ollama serve, PID {pid}; o registro em {comum.LOGS / 'ollama.log'})")
-        if not esperar(f"{cfg.ollama}/api/tags", 60):
-            raise SystemExit("  o Ollama não respondeu em 60 s: veja o ollama.log")
+        if not esperar(f"{cfg.ollama}/api/tags", 180):          # ao subir, ele testa as GPUs: até 2 min num notebook
+            raise SystemExit("  o Ollama não respondeu em 3 min: veja o fim do sistema\\dados\\ollama.log")
         estado = situacao(cfg)
     else:
         feito.append(f"o Ollama já estava aberto em {cfg.ollama}")
@@ -65,6 +73,21 @@ def conferir(cfg, situacao=ollama.situacao, abrir=abrir_ollama, perguntar=input,
         baixar(nome)
         feito.append(f"{nome}: baixado agora")
     return feito
+
+
+ESTUDO2 = {"llama3.1:8b": "o gerador das perguntas do estudo 2", "gemma2:9b": "o 2º conferente do estudo 2"}
+
+
+def modelos_do_estudo2(cfg, baixados=None) -> list[str]:
+    """Só informa: os dois modelos do estudo 2 estão baixados? A Lastrea não os usa (COMO_EXECUTAR.md, seção 3)."""
+    if baixados is None:
+        try:
+            with urllib.request.urlopen(f"{cfg.ollama}/api/tags", timeout=5) as r:
+                baixados = {m.get("name") for m in json.loads(r.read())["models"]}
+        except (OSError, ValueError, KeyError):
+            return []
+    return [f"{nome} ({papel}): {'baixado' if nome in baixados else 'não baixado; não faz falta para a Lastrea'}"
+            for nome, papel in ESTUDO2.items()]
 
 
 def parar() -> str:
@@ -94,6 +117,8 @@ def main() -> None:
     for linha in conferir(cfg):
         print(" ", linha)
     print(f"  pronto: o Ollama responde, com {cfg.modelo} e {cfg.embed}")
+    for linha in modelos_do_estudo2(cfg):
+        print("  só para saber:", linha)
     comum.proximo(f"num terminal novo (a API fica aberta nele), {comum.COMANDO[3]}")
 
 
