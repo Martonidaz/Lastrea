@@ -16,31 +16,31 @@ O topo do chat mostra **Lastrea (Open WebUI)**: o nome vem da variável `WEBUI_N
 Open WebUI acrescenta, como pede a licença dele. O administrador tem também o painel da Lastrea, em
 `http://127.0.0.1:8000/admin`, que mostra o sistema por dentro (seção 7).
 
-Testado em 17/10/2026 com o Open WebUI 0.12.3, de ponta a ponta (seção 9), e de novo em 22/10, com o
-`python -m sistema.iniciar` e o "esqueci a senha".
+Testado em 17/10/2026 com o Open WebUI 0.12.3, de ponta a ponta (seção 9), e de novo em 22/10, com o comando único
+de então e o "esqueci a senha". Desde 29/10, quem sobe o chat é o passo 4 (`executar\4_chat\subir_chat.py`).
 
 ## O que tem nesta pasta
 
 | Arquivo | O que é | Quem usa |
 |---|---|---|
-| `iniciar_chat.py` | prepara o ambiente do chat e sobe o Open WebUI na porta 3000 | o `python -m sistema.iniciar` (ou você, sozinho: seção 2) |
-| `.env.exemplo` | o modelo da configuração do chat (vai para o Git) | o `python -m sistema.acesso`, que o copia para `.env` e preenche a chave |
-| `.env` | a configuração de verdade, com a chave da API e o segredo das sessões (fora do Git) | o `iniciar_chat.py` e o Docker |
+| `open_webui.py` | o ambiente do chat (onde fica, como se instala), a configuração com que ele sobe e a linha que o sobe na porta 3000 | o passo 4 (`executar\4_chat\subir_chat.py`), o "esqueci a senha" e os testes |
+| `.env.exemplo` | o modelo da configuração do chat (vai para o Git) | o passo 1 (ou `python -m sistema.acesso`), que o copia para `.env` e preenche a chave |
+| `.env` | a configuração de verdade, com a chave da API e o segredo das sessões (fora do Git) | o `open_webui.py` (pelo passo 4) e o Docker |
 | `docker-compose.yml` | o outro jeito de subir o chat, com o Docker Desktop | você, se preferir o Docker (seção 3) |
 | `telas/` | as telas da demonstração (a resposta com fonte e os lados a lados) | os slides e o texto |
 | `__init__.py` | faz desta pasta um pacote Python (`sistema.chat`) | o Python |
 
-## 1. Subir o chat: um comando
+## 1. Subir o chat: o passo 4
 
-Na raiz do repositório, com o ambiente do TCC ativo:
+Na raiz do repositório, com o ambiente do TCC ativo, depois dos passos 1 a 3 (`executar\LEIA-ME.md`):
 
 ```powershell
-python -m sistema.iniciar
+python executar\4_chat\subir_chat.py
 ```
 
-Ele sobe a API, o chat e o painel e abre o navegador (o passo a passo completo, do zero, está no
-`COMO_EXECUTAR.md` da raiz). Na primeira vez, cria a chave da API e o `.env` desta pasta, e instala o Open WebUI
-num ambiente próprio, o que leva alguns minutos e alguns GB:
+O terminal fica aberto com o chat; ele avisa "Chat no ar" quando o Open WebUI responde (abra pelo passo 5, ou
+direto em http://127.0.0.1:3000). Para fechar: Ctrl+C. Na primeira vez, ele instala o Open WebUI num ambiente
+próprio, o que leva alguns minutos e alguns GB:
 
 - **Por que um ambiente próprio:** o Open WebUI 0.12.3 ainda não roda no Python 3.13 (o do ambiente do TCC) e traz
   centenas de dependências com versões fixas, que brigariam com as do TCC. Ambientes separados não brigam.
@@ -50,15 +50,10 @@ num ambiente próprio, o que leva alguns minutos e alguns GB:
   `dados\webui.db`), fora da pasta do repositório: o OneDrive não sincroniza gigabytes, e o banco com os hashes das
   senhas não vai para a nuvem nem para o Git.
 
-## 2. Só o chat, sem o resto
+## 2. A API antes
 
-Se a API já estiver no ar em outro terminal (`python -m sistema.api`, ou `python -m sistema.api --reproducao`):
-
-```powershell
-python -m sistema.chat.iniciar_chat
-```
-
-Abra http://127.0.0.1:3000 quando o terminal mostrar `Uvicorn running`. Para parar: Ctrl+C.
+O chat só responde com a API no ar (o passo 3, em outro terminal: `python executar\3_api\subir_api.py`, ou com
+`--reproducao`). Se ela não estiver, o passo 4 avisa e sobe o chat assim mesmo.
 
 ## 3. Ou com Docker
 
@@ -158,7 +153,7 @@ outra pessoa com o mesmo e-mail.
   `base-sem-controles,base-com-controles`) e faça a pergunta: as duas respostas aparecem juntas. As telas da pasta
   `telas/` foram tiradas assim. Ao vivo, as consultas rodam uma de cada vez: o lado a lado com o artefato leva uns
   2,5 min.
-- **Plano B:** `python -m sistema.iniciar --reproducao`: as 106 perguntas do gabarito respondem na hora, com as
+- **Plano B:** a API com `--reproducao` (`python executar\3_api\subir_api.py --reproducao`): as 106 perguntas do gabarito respondem na hora, com as
   respostas que o experimento gravou (os modelos aparecem com "· gravado"). Uma pergunta fora do gabarito recebe um
   aviso.
 - Cada pergunta é independente: a base não lê o histórico da conversa, só a última mensagem.
@@ -181,7 +176,7 @@ outra pessoa com o mesmo e-mail.
 | Registro de consultas | SQLite local (`sistema/dados/`), fora do Git; tem e-mails e perguntas (LGPD): apague ao fim da demonstração se não for usar |
 
 Com `OFFLINE_MODE=true`, o Open WebUI tentaria carregar na partida um modelo de busca em documentos que a Lastrea
-não usa, e escreveria uma linha `ERROR ... SentenceTransformer`. O `iniciar_chat.py` e o Docker evitam isso com
+não usa, e escreveria uma linha `ERROR ... SentenceTransformer`. O `open_webui.py` e o Docker evitam isso com
 `RAG_EMBEDDING_ENGINE=ollama`; se a linha aparecer, é inofensiva.
 
 ## 9. Conferir depois de trocar a versão do Open WebUI
@@ -203,17 +198,16 @@ O `testes/test_sistema.py` cobre a API, não o Open WebUI. O roteiro seguido em 
 ## 10. Problemas comuns
 
 - **"ERR_CONNECTION_REFUSED" em http://127.0.0.1:3000:** o chat ainda não subiu. Na primeira vez, depois das
-  migrações do banco, ele leva um ou dois minutos; o `python -m sistema.iniciar` só abre o navegador quando ele
-  responde. Use 127.0.0.1, não `localhost` (no Windows, `localhost` pode ir para o IPv6, onde o chat não escuta).
+  migrações do banco, ele leva um ou dois minutos; espere a linha "Chat no ar" no terminal do passo 4. Use 127.0.0.1, não `localhost` (no Windows, `localhost` pode ir para o IPv6, onde o chat não escuta).
 - **Erro "Cannot find an appropriate cached snapshot" ao subir:** inofensivo. É o modelo de busca em documentos do
-  Open WebUI, que a Lastrea não usa; o `iniciar_chat.py` define `RAG_EMBEDDING_ENGINE=ollama`, e o erro não aparece.
+  Open WebUI, que a Lastrea não usa; o `open_webui.py` define `RAG_EMBEDDING_ENGINE=ollama`, e o erro não aparece.
 - **Nenhum modelo no seletor:** a API está no ar? Abra http://127.0.0.1:8000/saude. A chave do `.env` desta pasta é
-  a mesma do hash em `sistema/.env`? Rode `python -m sistema.acesso` de novo e reinicie (`python -m sistema.iniciar`).
-- **"A base não conseguiu consultar o modelo":** o Ollama está fechado; o `python -m sistema.iniciar` tenta abri-lo,
-  mas, se ele foi fechado depois, abra-o de novo (ou use `--reproducao`).
+  a mesma do hash em `sistema/.env`? Rode `python -m sistema.acesso` de novo e feche e abra de novo a API (passo 3) e o chat (passo 4).
+- **"A base não conseguiu consultar o modelo":** o Ollama está fechado: o passo 2 o abre de novo (ou suba a API
+  com `--reproducao`).
 - **A resposta do artefato não chega:** o limite é `AIOHTTP_CLIENT_TIMEOUT=600` (10 min); confira se o Ollama não
   está carregando outro modelo ao mesmo tempo.
 - **Porta 3000 ocupada:** o chat já está aberto em outro terminal. Se for outro programa, troque `PORTA` no
-  `iniciar_chat.py` (ou a porta no `docker-compose.yml`), em `WEBUI_URL`, em `CORS_ALLOW_ORIGIN` e nas URIs do OAuth.
-- **A instalação do Open WebUI falhou no meio:** rode de novo; o `iniciar_chat.py` refaz só o que falta. Se o `uv` não
+  `open_webui.py` (ou a porta no `docker-compose.yml`), em `WEBUI_URL`, em `CORS_ALLOW_ORIGIN` e nas URIs do OAuth.
+- **A instalação do Open WebUI falhou no meio:** rode o passo 4 de novo; ele refaz só o que falta. Se o `uv` não
   conseguir baixar o Python 3.12 (rede da empresa), instale o Python 3.12 do python.org: o `uv` o encontra sozinho.

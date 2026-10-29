@@ -1,7 +1,6 @@
 # O chat da Lastrea para o usuário comum (Open WebUI) em Docker: o outro jeito de subir, se o Docker Desktop
-# estiver instalado. O jeito de todo dia, sem Docker, é python -m sistema.iniciar (COMO_EXECUTAR.md).
-# Antes, na raiz do repositório: python -m sistema.acesso (cria o .env desta pasta) e a API no ar
-# (python -m sistema.api). Depois, nesta pasta: docker compose up -d e abra http://localhost:3000.
+# estiver instalado. O jeito de todo dia, sem Docker, são os cinco passos de executar\ (executar\LEIA-ME.md).
+# Antes, na raiz do repositório: o passo 1 (cria o .env desta pasta) e a API no ar (o passo 3). Depois, nesta pasta: docker compose up -d e abra http://localhost:3000.
 # Parar: docker compose down (as contas e as conversas ficam no volume open-webui).
 # Com o Docker, o banco do chat fica dentro do volume: o "esqueci a senha" (python -m sistema.acesso.senha) e a parte
 # Usuários do painel não o alcançam; a saída está no LEIA-ME desta pasta, "Esqueci a senha".
@@ -12,7 +11,7 @@ services:
     image: ghcr.io/open-webui/open-webui:v0.12.3
     ports:
       - "127.0.0.1:3000:8080"           # só este computador abre o chat
-    env_file: .env                      # a mesma configuração do iniciar_chat.py
+    env_file: .env                      # a mesma configuração do open_webui.py
     environment:
       # dentro do Docker, 127.0.0.1 é o próprio contêiner: a API da base, que roda no Windows, é host.docker.internal
       OPENAI_API_BASE_URL: http://host.docker.internal:8000/v1

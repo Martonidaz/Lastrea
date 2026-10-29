@@ -50,6 +50,6 @@ python experimento2\avaliar2.py avaliar
 git add experimento2\resultados.json experimento2\linhas.jsonl ; git commit -m "estudo 2: avaliação" ; git push
 ```
 
-**Durante a rodada:** não rode o `verificar.py`, a medição da GPU, o `sistema.iniciar` nem a recaptura (a ordem das
+**Durante a rodada:** não rode o `verificar.py`, a medição da GPU, a Lastrea (os passos 3 e 4 de `executar\`) nem a recaptura (a ordem das
 chamadas ao modelo faz parte do experimento, seção 3.3 do TCC). Sair do `conferir` com Ctrl+C mostra um erro que
 assusta, mas nada se perde: cada decisão já foi gravada.

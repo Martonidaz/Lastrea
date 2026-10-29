@@ -210,6 +210,34 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 29/10 (chat do Claude): cinco passos no lugar do comando único, e o COMECE_AQUI
+
+- **Pedido do Daniel (12h36):** os documentos de guia e de onde estamos estão confusos; não dá para dizer onde o TCC e o código começam e terminam. Ele pediu um comando para cada passo de subir a Lastrea, cada um na sua pasta. Escolhas dele: uma pasta por passo; **remover** o `python -m sistema.iniciar`; o mapa de entrada agora e a reorganização das pastas da raiz depois do estudo 2.
+- **`executar/`** (novo), uma pasta por passo, cada uma com um script e um LEIA-ME:
+  - `1_preparar/preparar.py`: as bibliotecas e as chaves;
+  - `2_ollama/conferir_ollama.py`: o Ollama e os modelos; `--parar` fecha o Ollama que ele abriu;
+  - `3_api/subir_api.py`: a API, que fica aberta; `--reproducao` dispensa o Ollama;
+  - `4_chat/subir_chat.py`: o chat, que fica aberto;
+  - `5_abrir/abrir_navegador.py`: o navegador.
+
+  Cada passo confere o anterior e diz qual passo resolve o que falta. O link de uso único do painel passa do passo 3 ao 5 por `sistema/dados/painel_link.txt` e é apagado ao ser usado. O que os cinco dividem está em `executar/comum.py`.
+- **Saíram:**
+  - `sistema/iniciar.py`;
+  - `sistema/chat/iniciar_chat.py`, que virou `sistema/chat/open_webui.py`, só com o ambiente, a configuração e o comando do chat.
+
+  A gravação da chave foi para o `acesso/chave_api.py` (`chaves_existem`, `gravar_chave_nova`): é a primeira parte do B9 do doc 21.
+- **Fica para depois de 05/11:** o `sistema/__init__.py` ainda cita o comando único, porque está no fecho congelado do estudo 2.
+- **`COMECE_AQUI.md`** (novo, na raiz):
+  - o TCC em 8 etapas, da pergunta à defesa, cada uma com pasta e situação;
+  - o código em dois caminhos (construir e medir; responder uma pergunta), cada um com começo e fim;
+  - o que é núcleo, prova, demonstração e "além do TCC";
+  - qual documento ler para cada coisa.
+
+  O README, o `docs/LEIA-ME`, o Guia (e o PDF dele) e o doc 13 apontam para ele.
+- **Referências atualizadas:** o `COMO_EXECUTAR` (seção 4 reescrita), o README, o CLAUDE.md, os LEIA-ME do `sistema` e do chat, os docs 13, 15 e 16, a ajuda do painel e as mensagens da API.
+- **Doc 21, lote 8:** a proposta de reorganização das pastas da raiz (`pesquisa/`, `texto/`, `lastrea/`...), com o custo e o risco. **Espera a aprovação do Daniel até 06/11.**
+- **Testes:** `testes/test_executar.py`, no nível 4. Usa dublês do Ollama, das portas e do navegador. De ponta a ponta, o passo 3 sobe a API em modo reprodução, o passo 5 a acha e gasta o link, e o Ctrl+C a fecha; no Windows, o teste manda um Ctrl+Break a um grupo de processos próprio.
+
 ## Andamento de 27/10, 20h10 (chat do Claude): lote 2 da revisão, defeitos baratos
 
 - **R1 (A1, M16, M23):** uma página de bloqueio no lugar do PDF não derruba mais a recaptura: a fonte inteira vai para a quarentena ("ilegível"); o script sai com 0 (igual), 1 (erro) ou 2 (quarentena), e o `rodar.ps1` repassa o código ao Agendador. O `agendar.ps1` usa `RemoteSigned` e o Python do `C:\venvs\tcc`.

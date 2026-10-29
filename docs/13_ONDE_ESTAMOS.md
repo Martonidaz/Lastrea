@@ -3,7 +3,8 @@
 **Data:** 26/10/2026 (a primeira versão é de 19/10) · **Entrega da documentação:** até 17/11/2026 · **Para que
 serve:** ler antes de revisar o TCC e de estudar para a defesa. Reúne, num lugar só, o que está pronto, o que falta (e
 de quem), os números que você precisa saber e o roteiro de estudo. O histórico completo e as decisões continuam no
-doc 11; as notas do texto, no doc 12; o mapa do repositório, no `README.md` da raiz.
+doc 11; as notas do texto, no doc 12; o mapa do repositório, no `README.md` da raiz; e o mapa curto, de começo a fim,
+no `COMECE_AQUI.md`.
 
 ---
 
@@ -84,7 +85,7 @@ Cada um desses números está refeito, à mão, no `estudo/EQUACOES.md`, e em Py
   `testes/verificar.py` confere cada arquivo contra a tag.
 - **As contas.** Os 7 cadernos de `estudo/` refazem os números do texto e param se algum divergir; o `estudo/EQUACOES.md` traz todas as equações e contas para fazer com lápis e papel, com exercícios e respostas.
 - **As ferramentas.** A linhagem completa (`ferramentas/linhagem/linhagem.json`), o explorador no terminal, a conferência do gabarito, o grafo para o Neo4j com 16 consultas prontas, a medição da GPU, o fluxograma e o lakehouse.
-- **A Lastrea em uso.** Um comando sobe tudo (`python -m sistema.iniciar`): a API, o chat com login, as variantes no seletor e o painel do administrador em `/admin`. Observável e governada desde 23/10 (doc 15).
+- **A Lastrea em uso.** Cinco passos, um por pasta em `executar\` (desde 29/10; antes, um comando só): a API, o chat com login, as variantes no seletor e o painel do administrador em `/admin`. Observável e governada desde 23/10 (doc 15).
 - **O repositório.** github.com/Martonidaz/Lastrea, privado, com cada pasta explicada no seu `LEIA-ME.md`, o mapa no `README.md` e o passo a passo no `COMO_EXECUTAR.md`.
 - **Os slides da defesa.** 20 slides (versão 12, com notas do apresentador) e o roteiro da demonstração no doc 16. **Congelados até você pedir**: têm erros de digitação a corrigir e vão receber o título novo, as figuras novas, o estudo 2, o L1, o R1 e o R2.
 - **O texto do TCC 16** (`tcc/TCC_16_com_glossario.pdf`, o documento de entrega): **23 páginas** de 25, mais o glossário fora do limite; a formatação do TCC 7 (lote 8, 26/10: títulos com ponto, a seção 4 "Análise e discussão dos resultados", parágrafos sem recuo); R1 e R2 na 3.2 e na 5; letra de 12 pt em figuras e tabelas; Figura 1 (visão geral em grafo), Figura 2 (fluxograma de uma pergunta), Figura 3 (risco e cobertura); Tabelas 1 a 3 e Quadros 1 a 3; 52 citações para 52 referências.
@@ -137,7 +138,7 @@ Na ordem, do geral para o detalhe:
 7. **`estudo/06`, com a seção 8:** o tamanho da amostra: por que 74 perguntas é pouco e quantas seriam o bastante.
 8. **`estudo/07`, com as seções 6 e 9:** Pareto, filas, TDD, cálculo lambda e Turing: as respostas para "e se...".
 9. **O glossário** (87 termos), para as definições curtas.
-10. **O painel** (`python -m sistema.iniciar --reproducao --sem-chat`), com as perguntas boas para mostrar no passo a passo: p076, p104, p025, p041, p074 e p068 (`ferramentas/LEIA-ME.md`, seção 3).
+10. **O painel** (o passo 1, a API com `python executar\3_api\subir_api.py --reproducao` e o passo 5), com as perguntas boas para mostrar no passo a passo: p076, p104, p025, p041, p074 e p068 (`ferramentas/LEIA-ME.md`, seção 3).
 11. **A demonstração** (`docs/16_ROTEIRO_DA_DEMONSTRACAO.md`) e **a Lastrea em uso** (`docs/15_...`, seção 2): as perguntas sobre dados pessoais, vigência das fontes e monitoramento.
 
 ## 7. Perguntas prováveis da banca

@@ -1,0 +1,160 @@
+"""Testes dos cinco passos de executar/ (subir a Lastrea), sem o Ollama e sem o Open WebUI.
+
+    python testes/test_executar.py          (na raiz do repositório; ~10 s)
+
+Confere, passo a passo, com dublês no lugar do Ollama, do navegador e das portas:
+  1. preparar: acha a biblioteca que falta; cria as chaves na primeira vez e só confere nas outras;
+  2. conferir_ollama: Ollama ausente (manda para o --reproducao), fechado (abre e espera), modelo faltando (pergunta
+     antes de baixar; "n" para); o --parar fecha o Ollama que ele abriu e não toca em outro;
+  3. subir_api: recusa a porta ocupada e a falta de chave (dizendo que o passo 1 resolve);
+  4. subir_chat: recusa sem a chave; avisa, sem parar, se a API não responde; mostra só avisos e erros do chat;
+  5. abrir_navegador: sem a API, para; com o chat, abre os dois; o link do painel vale uma vez.
+E, de ponta a ponta, de verdade: o passo 3 sobe a API em modo reprodução numa porta livre, o passo 5 a encontra e
+gasta o link, e o Ctrl+C fecha a API e apaga o link. Termina em "tudo ok".
+"""
+import dataclasses
+import importlib.util
+import os
+import signal
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parents[1]
+TMP = Path(tempfile.mkdtemp())
+os.environ["LASTREA_LOGS"] = str(TMP / "dados")       # antes de importar o comum: nada vai para sistema/dados
+sys.path.insert(0, str(RAIZ / "executar"))
+sys.dont_write_bytecode = True
+
+
+def carregar(caminho: str):
+    """Importa um passo pelo caminho (as pastas começam com número, então não dá para `import 1_preparar`)."""
+    spec = importlib.util.spec_from_file_location(Path(caminho).stem, RAIZ / "executar" / caminho)
+    modulo = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(modulo)
+    return modulo
+
+
+import comum  # noqa: E402
+
+preparar = carregar("1_preparar/preparar.py")
+p_ollama = carregar("2_ollama/conferir_ollama.py")
+p_api = carregar("3_api/subir_api.py")
+p_chat = carregar("4_chat/subir_chat.py")
+p_abrir = carregar("5_abrir/abrir_navegador.py")
+
+
+def porta_livre() -> int:
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+def para_com(funcao, *args, contem: str, **kw) -> None:
+    """A função tem de parar (SystemExit) com uma mensagem que contém `contem`."""
+    try:
+        funcao(*args, **kw)
+    except SystemExit as erro:
+        assert contem in str(erro), (contem, str(erro))
+        return
+    raise AssertionError(f"{funcao.__name__} deveria ter parado ({contem})")
+
+
+# ---------------------------------------------------------------- as peças comuns
+for numero, comando in comum.COMANDO.items():                     # cada comando aponta para um arquivo que existe
+    assert (RAIZ / comando.split()[1].replace("\\", "/")).is_file(), comando
+assert not (RAIZ / "sistema" / "iniciar.py").exists(), "o comando único saiu (29/10): os passos são os de executar/"
+with socket.socket() as s:
+    s.bind(("127.0.0.1", 0))
+    s.listen()
+    assert comum.porta_ocupada(s.getsockname()[1])
+assert not comum.porta_ocupada(porta_livre()) and not comum.responde(f"http://127.0.0.1:{porta_livre()}/", 0.5)
+link = comum.gravar_link()
+assert comum.LINK.parent == TMP / "dados" and comum.tirar_link() == link and comum.tirar_link() is None
+print("comum: os comandos existem; portas, link de uso único e registros numa pasta temporária")
+
+# ---------------------------------------------------------------- 1. preparar
+assert preparar.faltando(("json", "biblioteca_que_nao_existe")) == ["biblioteca_que_nao_existe"]
+pasta = TMP / "sistema"
+(pasta / "chat").mkdir(parents=True)
+assert preparar.preparar_chaves(pasta) is True                    # a primeira vez cria
+api_env = (pasta / ".env").read_text(encoding="utf-8")
+assert preparar.preparar_chaves(pasta) is False                   # a segunda só confere: a chave não muda
+assert (pasta / ".env").read_text(encoding="utf-8") == api_env and "OPENAI_API_KEY=tcc-" in (pasta / "chat" / ".env").read_text(encoding="utf-8")
+print("passo 1: acha a biblioteca que falta; cria as chaves uma vez e depois só confere")
+
+# ---------------------------------------------------------------- 2. o Ollama
+cfg = dataclasses.replace(comum.carregar(), ollama="http://127.0.0.1:9", chave_api_sha256="x" * 64)
+para_com(p_ollama.conferir, cfg, situacao=lambda c: {"ollama": False}, tem_ollama=lambda: False, contem="--reproducao")
+estados = iter([{"ollama": False}, {"ollama": True, "modelo": False, "embed": True}])
+abertos, baixados = [], []
+feito = p_ollama.conferir(cfg, situacao=lambda c: next(estados), tem_ollama=lambda: True,
+                          abrir=lambda: abertos.append(1) or 4242, esperar=lambda url, limite: True,
+                          perguntar=lambda texto: "s", baixar=baixados.append)
+assert abertos == [1] and baixados == [cfg.modelo] and any("PID 4242" in f for f in feito), feito
+para_com(p_ollama.conferir, cfg, situacao=lambda c: {"ollama": True, "modelo": True, "embed": False},
+         perguntar=lambda texto: "n", contem="ollama pull")
+assert "não abriu" in p_ollama.parar()                             # sem o PID gravado, não fecha nada
+dorminhoco = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+comum.PID_OLLAMA.write_text(str(dorminhoco.pid), encoding="utf-8")
+assert "fechado" in p_ollama.parar() and dorminhoco.wait(10) is not None and not comum.PID_OLLAMA.exists()
+print("passo 2: Ollama ausente, fechado e com modelo faltando; o --parar fecha só o que o passo abriu")
+
+# ---------------------------------------------------------------- 3. a API
+para_com(p_api.conferir, cfg, True, porta_ocupada=lambda porta: True, contem="ocupada")
+para_com(p_api.conferir, dataclasses.replace(cfg, chave_api_sha256=""), True, porta_ocupada=lambda porta: False,
+         contem="passo 1")
+para_com(p_api.conferir, cfg, False, porta_ocupada=lambda porta: False, contem="passo 2")   # ao vivo, sem Ollama
+p_api.conferir(cfg, True, porta_ocupada=lambda porta: False)                                # reprodução: passa
+print("passo 3: recusa a porta ocupada, a falta de chave (passo 1) e o Ollama fechado ao vivo (passo 2)")
+
+# ---------------------------------------------------------------- 4. o chat
+para_com(p_chat.conferir, TMP / "sem_chaves", contem="passo 1")
+para_com(p_chat.conferir, pasta, porta_ocupada=lambda porta: True, contem="ocupada")
+avisos = p_chat.conferir(pasta, porta_ocupada=lambda porta: False, responde=lambda url: False)
+assert len(avisos) == 1 and "passo 3" in avisos[0]
+assert p_chat.conferir(pasta, porta_ocupada=lambda porta: False, responde=lambda url: True) == []
+assert p_chat.mostrar("ERROR x") and p_chat.mostrar("INFO:     Uvicorn running on ...") and not p_chat.mostrar("INFO ok")
+print("passo 4: recusa sem a chave e com a porta ocupada; a API fora do ar é só um aviso")
+
+# ---------------------------------------------------------------- 5. o navegador
+para_com(p_abrir.abas, False, True, None, "http://127.0.0.1:8000", contem="passo 3")
+assert p_abrir.abas(True, True, "abc", "http://h:1") == [comum.URL_CHAT, "http://h:1/admin#entrada=abc"]
+assert p_abrir.abas(True, False, None, "http://h:1") == ["http://h:1/admin"]
+print("passo 5: sem a API, para; com o chat, abre os dois; o painel entra pelo link, se houver")
+
+# ---------------------------------------------------------------- de ponta a ponta: passo 3 → passo 5 → Ctrl+C
+porta = porta_livre()
+ambiente = {**os.environ, "LASTREA_PORTA": str(porta), "LASTREA_BANCO": str(TMP / "consultas.sqlite"),
+            "LASTREA_CHAVE_API_SHA256": "y" * 64, "BROWSER": "true" if os.name != "nt" else "",
+            "PYTHONIOENCODING": "utf-8"}
+# No Windows, um grupo de processos próprio: o Ctrl+Break chega ao passo 3 e à API, e não ao terminal do teste.
+grupo = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {}
+api = subprocess.Popen([sys.executable, "-u", str(RAIZ / "executar/3_api/subir_api.py"), "--reproducao"], cwd=RAIZ,
+                       env=ambiente, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8",
+                       **grupo)
+try:
+    inicio, saida = time.time(), []
+    for linha in api.stdout:
+        saida.append(linha)
+        if "API no ar" in linha or time.time() - inicio > 120:
+            break
+    assert any("API no ar" in x for x in saida), "".join(saida[-20:])
+    assert comum.LINK.exists(), "o passo 3 grava o link do painel"
+    if os.name != "nt":            # o BROWSER=true troca o navegador por um comando mudo (no Windows, abriria o de verdade)
+        r = subprocess.run([sys.executable, str(RAIZ / "executar/5_abrir/abrir_navegador.py")], cwd=RAIZ, env=ambiente,
+                           capture_output=True, text=True, encoding="utf-8", timeout=60)
+        assert r.returncode == 0 and f"127.0.0.1:{porta}/admin" in r.stdout, r.stdout + r.stderr
+        assert not comum.LINK.exists(), "o passo 5 gasta o link"
+    api.send_signal(signal.CTRL_BREAK_EVENT if os.name == "nt" else signal.SIGINT)
+    assert api.wait(30) == 0
+finally:
+    if api.poll() is None:
+        api.kill()
+assert not comum.LINK.exists() and (TMP / "dados" / "api.log").read_text(encoding="utf-8").count("Uvicorn running") == 1
+print(f"de ponta a ponta: o passo 3 subiu a API (reprodução) na porta {porta}, o passo 5 a achou e gastou o link, "
+      "e o Ctrl+C a fechou")
+print("tudo ok")

@@ -1,5 +1,7 @@
 # docs: o diário, as notas do texto e onde estamos
 
+**Por onde começar:** o `COMECE_AQUI.md`, na raiz (o TCC e o código do começo ao fim, em uma página).
+
 Os documentos de trabalho do TCC: o que foi decidido, por quê, e o que falta. Não são o TCC (ele está em `tcc/`) nem
 a documentação do código (cada pasta tem o seu `LEIA-ME.md`). Os mesmos documentos estão no Projeto do Claude
 ("TCC de Engenharia de Computação"), em `claude/`; quando um muda aqui, a cópia de lá é atualizada também.

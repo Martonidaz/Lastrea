@@ -6,7 +6,7 @@ Três jeitos de entrar; todos dão uma sessão de 12 horas, guardada só na mem�
      dele (sistema/acesso/senha.py). Um usuário comum do chat não entra;
   2. a chave da API (a OPENAI_API_KEY de sistema/chat/.env), para quando o banco do chat não está à mão (o chat
      nunca foi aberto neste computador, ou roda no Docker);
-  3. o link de uso único que o `python -m sistema.iniciar` abre no navegador (o "#entrada=..." no fim do
+  3. o link de uso único que o passo 3 (executar/3_api) cria e o passo 5 (executar/5_abrir) abre no navegador (o "#entrada=..." no fim do
      endereço): vale uma vez só, por 10 minutos. Mesmo que fique no histórico do navegador, já não serve.
 
 Proteções:
@@ -74,7 +74,7 @@ class Sessoes:
             self.erros.clear()
 
     def aceitar_link(self, link: str) -> None:
-        """Registra o link de uso único que o iniciar.py gerou (ele chega pela variável LASTREA_PAINEL_LINK)."""
+        """Registra o link de uso único que o passo 3 gerou (ele chega pela variável LASTREA_PAINEL_LINK)."""
         with self.trava:
             self.links[link] = self.relogio() + DURACAO_LINK
 

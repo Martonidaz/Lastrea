@@ -13,7 +13,7 @@
 2. Contratos: as buscas e os controles dos registros cumprem o contrato; uma busca nova entra sem mudar o
    caminho de resposta; as variantes só usam nomes que existem.
 3. Chave e configuração: geração, hash, comparação e o comando que grava os dois .env; os nomes LASTREA_ e os
-   antigos (PLATAFORMA_), que ainda valem; o ambiente que o iniciar_chat.py passa ao Open WebUI.
+   antigos (PLATAFORMA_), que ainda valem; o ambiente que o chat/open_webui.py passa ao Open WebUI.
 4. API (precisa de fastapi e httpx: pip install -r requirements.txt): a chave é exigida; os modelos;
    a resposta com a citação; o "não encontrei" sem o valor barrado; o streaming com sinal de vida; as tarefas
    do Open WebUI sem chamar o LLM; o Ollama fora do ar; o modo reprodução; o registro no SQLite.
@@ -216,16 +216,16 @@ del os.environ["PLATAFORMA_PORTA"], os.environ["LASTREA_PORTA"]
 print("chave: aleatória, guardada só como hash, comparada em tempo constante; os .env gravados e regravados; "
       "os nomes antigos (PLATAFORMA_) ainda valem")
 
-# o iniciar_chat: o .env vence o terminal, os três padrões e o lugar dos dados (fora do repositório)
-from sistema.chat import iniciar_chat  # noqa: E402
+# o open_webui: o .env vence o terminal, os três padrões e o lugar dos dados (fora do repositório)
+from sistema.chat import open_webui  # noqa: E402
 
 (TMP / "chat.env").write_text("OPENAI_API_KEY=chave-x\nWEBUI_NAME=Outro nome\n", encoding="utf-8")
 local_antes = os.environ.get("LOCALAPPDATA")
 os.environ["LOCALAPPDATA"], os.environ["OPENAI_API_KEY"] = str(TMP / "local"), "a-do-terminal"
-amb = iniciar_chat.ambiente(TMP / "chat.env")
+amb = open_webui.ambiente(TMP / "chat.env")
 assert amb["OPENAI_API_KEY"] == "chave-x" and amb["WEBUI_NAME"] == "Outro nome" and amb["RAG_EMBEDDING_ENGINE"] == "ollama"
-assert Path(amb["DATA_DIR"]) == TMP / "local" / "tcc-open-webui" / "dados" == iniciar_chat.caminhos()["dados"]
-assert iniciar_chat.comando(Path("open-webui"))[1:] == ["serve", "--host", "127.0.0.1", "--port", "3000"]
+assert Path(amb["DATA_DIR"]) == TMP / "local" / "tcc-open-webui" / "dados" == open_webui.caminhos()["dados"]
+assert open_webui.comando(Path("open-webui"))[1:] == ["serve", "--host", "127.0.0.1", "--port", "3000"]
 _gab = {q["pergunta"]: q["id"] for q in map(json.loads, (RAIZ / "experimento/dados/laboratorio/perguntas.jsonl")
                                              .read_text(encoding="utf-8").splitlines())}
 # as sugestões são os quatro casos da demonstração (chat/LEIA-ME.md, seção 7), e têm uma fonte só: o código
@@ -239,7 +239,7 @@ if local_antes is None:
     del os.environ["LOCALAPPDATA"]
 else:
     os.environ["LOCALAPPDATA"] = local_antes
-print("iniciar_chat: o .env vence o terminal; os padrões (com o aviso do escopo e 4 perguntas de exemplo, uma por fonte) e a pasta de dados fora do repositório")
+print("open_webui: o .env vence o terminal; os padrões (com o aviso do escopo e os 4 casos da demonstração) e a pasta de dados fora do repositório")
 
 # ---------------------------------------------------------------- 4. a API
 try:
@@ -253,7 +253,7 @@ else:
     from sistema.api import app as modulo_app
 
     cfg = carregar()
-    estado = modulo_app.montar_estado(cfg, reproducao=True)     # o mesmo caminho do `iniciar --reproducao`
+    estado = modulo_app.montar_estado(cfg, reproducao=True)     # o mesmo caminho do passo 3 com --reproducao
     gravada = estado.chamar.__self__                            # o objeto Gravacao por trás do método
     assert estado.modo == "reprodução" and len(estado.fontes) == 4 and sum(f["unidades"] for f in estado.fontes) == 110
     cliente = TestClient(modulo_app.criar_app(estado))

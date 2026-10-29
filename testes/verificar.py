@@ -19,6 +19,7 @@
      testes/test_recaptura.py          o R1, recaptura diária: fonte igual, fonte alterada, site fora do ar, frescor
      testes/test_selic.py              o R2, a Selic numa tabela Delta: carga incremental, consulta sem LLM, time travel
      testes/test_senha.py              o "esqueci a senha": a redefinição no banco do chat, com bcrypt
+     testes/test_executar.py           os cinco passos de executar/: dublês do Ollama e do navegador, e a API de ponta a ponta
      testes/test_painel_citacao.py     o painel e o experimento leem a citação do mesmo jeito (8 formas de "T2")
      testes/test_texto.py              o texto do TCC: citações, seções, figuras até 16 cm, numeração, glossário e Figura 3
      testes/test_painel_navegador.py   o painel num Chromium de verdade (opcional: sem o Playwright, é pulado e avisado)
@@ -63,7 +64,7 @@ def main() -> None:
         for caderno in sorted((RAIZ / "estudo").glob("0*.ipynb")):
             rodar(f"{'3. as contas do texto':30} estudo/{caderno.name}", TESTES / "rodar_caderno.py", [str(caderno)],
                   pasta=Path(tmp))
-    for teste in ("test_sistema.py", "test_papel.py", "test_estudo2.py", "test_avaliar2.py", "test_fecho_estudo2.py", "test_preparar_rodada.py", "test_lakehouse.py", "test_recaptura.py", "test_selic.py", "test_senha.py", "test_painel_citacao.py", "test_texto.py", "test_painel_navegador.py"):
+    for teste in ("test_sistema.py", "test_papel.py", "test_estudo2.py", "test_avaliar2.py", "test_fecho_estudo2.py", "test_preparar_rodada.py", "test_lakehouse.py", "test_recaptura.py", "test_selic.py", "test_senha.py", "test_executar.py", "test_painel_citacao.py", "test_texto.py", "test_painel_navegador.py"):
         rodar(f"{'4. o sistema':30} testes/{teste}", TESTES / teste, pasta=RAIZ)
     print("tudo ok")
 

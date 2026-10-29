@@ -7,12 +7,15 @@ que cada resposta entregue tem lastro numa fonte citada; a resposta sem lastro v
 
 ## Por onde começar
 
+**Primeiro, o `COMECE_AQUI.md`**: onde o TCC e o código começam e terminam, o que é núcleo e o que é a mais, em uma
+página. Este README é o mapa detalhado de cada pasta.
+
 | Quero... | Vá para |
 |---|---|
-| ler o TCC | `tcc/TCC_15.pdf` (15 páginas; o limite passou a 25 em 23/10); a fonte que o gera está em `tcc/fonte/` |
-| pôr a Lastrea de pé (o chat, a API e o painel) | `COMO_EXECUTAR.md` |
+| ler o TCC | `tcc/TCC_16.pdf` (23 de 25 páginas); o impresso em 23/10 é o `tcc/TCC_15.pdf`; a fonte que os gera está em `tcc/fonte/` |
+| pôr a Lastrea de pé (o chat, a API e o painel) | `executar/LEIA-ME.md` (os 5 passos); do zero, com a instalação: `COMO_EXECUTAR.md` |
 | entender como cada parte se liga às outras | a seção 2 deste arquivo |
-| ver o sistema por dentro | o painel: `python -m sistema.iniciar` abre `http://127.0.0.1:8000/admin` |
+| ver o sistema por dentro | o painel, em `http://127.0.0.1:8000/admin` (o passo 5 o abre) |
 | estudar as contas, com lápis e papel | `estudo/EQUACOES.md` e os cadernos de `estudo/` |
 | saber o que está pronto e o que falta | `docs/13_ONDE_ESTAMOS.md` |
 | saber o que muda no texto depois da revisão do orientador | `docs/14_FILA_DO_TEXTO.md` |
@@ -23,13 +26,15 @@ que cada resposta entregue tem lastro numa fonte citada; a resposta sem lastro v
 
 ```
 Lastrea/
+├── COMECE_AQUI.md       a entrada: o TCC e o código do começo ao fim, em uma página
 ├── README.md            este mapa
-├── COMO_EXECUTAR.md     o guia único: do zero até o chat, o painel, a senha e os testes
+├── COMO_EXECUTAR.md     a instalação do zero, a senha, os testes e os problemas comuns
 ├── requirements.txt     todas as bibliotecas Python, num pip install só
 ├── CLAUDE.md            as instruções que o Claude Code lê sozinho ao abrir a pasta (não é documentação do TCC)
-├── tcc/                 O TEXTO: o TCC 15 (.pdf e .docx) e a fonte que o gera
+├── tcc/                 O TEXTO: o TCC 16 (e o 15, impresso em 23/10), em .pdf e .docx, e a fonte que os gera
 ├── experimento/         O EXPERIMENTO, CONGELADO: o artefato, o laboratório e os dados de cada camada (seção 4)
 ├── experimento2/        O ESTUDO 2: o papel do valor fora da amostra (protocolo aprovado e congelado em 24/10)
+├── executar/            SUBIR A LASTREA: cinco passos, um por pasta (1_preparar, 2_ollama, 3_api, 4_chat, 5_abrir)
 ├── sistema/             A LASTREA EM USO: a API, o chat do usuário, o painel do administrador
 ├── ferramentas/         as ferramentas que só leem o experimento: a linhagem, o explorador, o Neo4j, a GPU, o lakehouse,
 │                        a recaptura diária das fontes (R1) e a Selic do Banco Central (R2)
@@ -44,7 +49,8 @@ Lastrea/
 | `tcc/` | o documento entregue e a fonte dele | `python build.py`, na `tcc/fonte`, para gerar o texto de novo | `tcc/LEIA-ME.md` |
 | `experimento/` | o código e os dados que produziram os resultados do TCC; congelado na tag `protocolo-congelado` | não: só se lê (o `verificar` roda o autoteste dele) | a seção 4 deste arquivo |
 | `experimento2/` | o estudo 2: protocolo pré-registrado, congelamento e o script que gera, confere e sela as perguntas novas | `python experimento2/estudo2.py ...` (no Windows) | `experimento2/PROTOCOLO.md` |
-| `sistema/` | a base servida a quem vai usá-la: o chat (Open WebUI), a API e o painel | `python -m sistema.iniciar` | `sistema/LEIA-ME.md` e `sistema/chat/LEIA-ME.md` |
+| `executar/` | os cinco passos que sobem a Lastrea, cada um na sua pasta, com um LEIA-ME | `python executar\1_preparar\preparar.py` e os outros quatro, em ordem | `executar/LEIA-ME.md` |
+| `sistema/` | a base servida a quem vai usá-la: o chat (Open WebUI), a API e o painel | nada direto: quem sobe são os passos de `executar/` | `sistema/LEIA-ME.md` e `sistema/chat/LEIA-ME.md` |
 | `ferramentas/` | a linhagem do experimento (de onde veio cada número), o que a lê, o lakehouse local (L1), a recaptura diária das fontes com quarentena (R1, `ferramentas/recaptura`) e a Selic numa tabela Delta, consultada sem LLM (R2, `ferramentas/selic`) | o explorador e a conferência do gabarito, se quiser | `ferramentas/LEIA-ME.md` |
 | `estudo/` | 7 cadernos (`.ipynb`) e o `EQUACOES.md` | os cadernos, no VS Code | `estudo/LEIA-ME.md` |
 | `testes/` | as conferências de tudo, do congelamento ao painel | `python testes/verificar.py` | `testes/LEIA-ME.md` |
@@ -72,7 +78,7 @@ O dado anda num sentido só, de cima para baixo. Cada parte lê a de cima e nunc
         ▼                                   ▼                                    ▼
  tcc/  O TEXTO                     sistema/  A LASTREA EM USO              ferramentas/linhagem/
    conteudo.txt → build.py →         chat (Open WebUI, porta 3000)            exportar_linhagem.py → linhagem.json
-   TCC_15.docx e .pdf                  → API (porta 8000) → resposta/              │
+   TCC_16.docx e .pdf                  → API (porta 8000) → resposta/              │
    os números vêm de                   → busca → modelo → controles               ├──► estudo/ (os cadernos)
    resultados_teste.json             painel do administrador (/admin) ◄───────────┼──► o painel: a base e o experimento
                                        grava só em sistema/dados/                 └──► ferramentas/neo4j (o grafo)

@@ -23,6 +23,7 @@ A ordem vai do mais básico ao mais completo: se o nível 0 falha, não adianta 
 | 4 | `testes/test_sistema.py` | o sistema decide igual ao experimento nas 106 perguntas; os contratos; a chave; a API; o painel pela API | a Lastrea em uso é o artefato que o TCC mediu, e não outra coisa |
 | 4 | `testes/test_papel.py` | o controle experimental do papel do valor (`sistema/controles/papel.py`) | escrito **antes** do controle (TDD): o teste define o que o controle tem de fazer |
 | 4 | `testes/test_senha.py` | o "esqueci a senha": a redefinição no banco do chat, com bcrypt, sem tocar nas outras contas | uma senha mal gravada trancaria o administrador fora do chat |
+| 4 | `testes/test_executar.py` | os cinco passos de `executar\` (subir a Lastrea): cada conferência, com dublês do Ollama e do navegador; de ponta a ponta, o passo 3 sobe a API em modo reprodução, o passo 5 a acha e o Ctrl+C a fecha | um passo que mandasse para o passo errado, ou deixasse a API aberta, travaria a demonstração |
 | 4 | `testes/test_painel_citacao.py` | o painel e o experimento leem a citação do modelo do mesmo jeito, em 8 formas ("T2", "[T2]", "t2", "Trecho 2"...) | um painel que dissesse "citação inválida" onde o experimento aprovou mostraria à banca outro resultado |
 | 4 | `testes/test_texto.py` | o texto do TCC: toda citação tem referência e vice-versa, as seções 1 a 5, as figuras existem e têm até 16 cm, a numeração de figuras e tabelas, o glossário igual ao gerado e os dados da Figura 3 iguais à linhagem | um número ou uma figura fora do lugar no texto entregue |
 | 4 | `testes/test_painel_navegador.py` | o painel num Chromium de verdade: as 10 partes, nenhum erro no console, nenhuma violação da CSP, nenhum XSS, o celular no escuro | só um navegador mostra o que o usuário vê e o que a política de segurança barra |
@@ -54,6 +55,7 @@ A ordem vai do mais básico ao mais completo: se o nível 0 falha, não adianta 
 | `test_sistema.py` | o nível 4: equivalência, contratos, chave, API e painel | o `verificar` | pode |
 | `test_papel.py` | o controle do papel do valor | o `verificar` | pode |
 | `test_senha.py` | o "esqueci a senha" | o `verificar` | pode |
+| `test_executar.py` | os cinco passos de subir a Lastrea | o `verificar` | pode |
 | `test_painel_citacao.py` | a citação lida pelo painel e pelo experimento | o `verificar` | pode |
 | `test_texto.py` | o texto do TCC (sem gerar o `.docx`) | o `verificar` | pode |
 | `test_painel_navegador.py` | o painel no navegador; com `LASTREA_TELAS=<pasta>`, grava as telas (claro e escuro, computador e celular) | o `verificar` | pode |

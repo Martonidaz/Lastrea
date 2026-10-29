@@ -68,7 +68,7 @@ sozinho antes da defesa.
 
 | Id | Heurística | O que se viu | Sev. | O que foi feito |
 |---|---|---|---|---|
-| C1 | H10, H6 | A tela vazia do chat não dizia do que a base trata: o assessor teria de adivinhar, e perguntas fora do escopo acabam em "Não encontrei" | **3** | ✅ 23/10: um aviso do escopo (as quatro fontes e o "Não encontrei" sem lastro) e quatro perguntas de exemplo, uma por fonte, todas respondidas certo pelo artefato no experimento (`sistema/chat/iniciar_chat.py`; testado) |
+| C1 | H10, H6 | A tela vazia do chat não dizia do que a base trata: o assessor teria de adivinhar, e perguntas fora do escopo acabam em "Não encontrei" | **3** | ✅ 23/10: um aviso do escopo (as quatro fontes e o "Não encontrei" sem lastro) e quatro perguntas de exemplo (`sistema/chat/open_webui.py`; testado). Desde 27/10, são os quatro casos da demonstração: um acerto, dois barrados e um sem resposta |
 | C2 | H1 | O artefato leva ~2 min na CPU; antes, a tela ficava parada esse tempo todo | **3** | ✅ 22/10: o andamento ao vivo ("Buscando nas 110 unidades...", "Achei 5 trechos (...)", "Tentativa 2 de 5", "Conferindo o formato do valor...") |
 | C3 | H2 | A resposta usava os termos do TCC ("abstenção", "consistência s", "V3") | 2 | ✅ 22/10: "Não encontrei uma resposta confiável na base", com o porquê em português do dia a dia ("o valor que o modelo deu não aparece no trecho que ele citou") |
 | C4 | H9 | O "Não encontrei" não dizia o que fazer | **3** | ✅ 22/10: o porquê, o trecho mais próximo da fonte (com o link) para o assessor conferir sozinho, e uma dica para perguntar de outro jeito |
@@ -128,7 +128,7 @@ dá um número que a banca reconhece: o **SUS** (*System Usability Scale*; BROOK
 
 ### 3.1 O roteiro (~15 min por pessoa)
 
-1. **Antes:** `python -m sistema.iniciar` (com o Ollama, o modelo de verdade) ou `--reproducao` (respostas gravadas,
+1. **Antes:** os cinco passos de `executar\` (com o Ollama, o modelo de verdade), ou a API com `--reproducao` (respostas gravadas,
    só para as perguntas do gabarito). Uma conta comum no chat para a pessoa (Painel do chat › Usuários › +).
 2. **Diga só isto:** "Você é assessor numa corretora. Use este chat para responder às perguntas do cartão. Pense em
    voz alta. Eu não posso ajudar; o teste é do sistema, não seu."

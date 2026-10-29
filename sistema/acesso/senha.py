@@ -12,7 +12,7 @@ tem essa função. Quem redefine é o administrador, de três jeitos:
     python -m sistema.acesso.senha --email ana@exemplo.com  pede a senha nova duas vezes, sem mostrá-la
     python -m sistema.acesso.senha --email ana@exemplo.com --provisoria   gera uma senha e a mostra uma vez
     python -m sistema.acesso.senha --listar                 só lista as contas (e-mail, nome e papel)
-    python -m sistema.acesso.senha --banco C:\\...\\webui.db  outro banco (padrão: o do sistema/chat/iniciar_chat.py)
+    python -m sistema.acesso.senha --banco C:\\...\\webui.db  outro banco (padrão: o do sistema/chat/open_webui.py)
 
 O que o comando faz, passo a passo (o mesmo que o Open WebUI 0.12.3 faz quando a senha é trocada no painel dele):
   1. acha a conta pelo e-mail, em minúsculas (o Open WebUI guarda e confere os e-mails assim);
@@ -62,7 +62,7 @@ def _abrir(banco: Path, so_leitura: bool):
     banco = Path(banco)
     if not banco.exists():
         raise ErroDeSenha(f"não achei o banco do chat em {banco}. O chat já foi aberto alguma vez neste computador "
-                          "(python -m sistema.iniciar)? Com o Docker, o banco fica dentro do volume: veja o "
+                          "(passo 4: executar\\4_chat)? Com o Docker, o banco fica dentro do volume: veja o "
                           "sistema/chat/LEIA-ME.md. Outro lugar: --banco CAMINHO.")
     alvo = banco.resolve().as_uri() + ("?mode=ro" if so_leitura else "")     # mode=ro: nem por engano escreve
     con = sqlite3.connect(alvo, uri=True, timeout=10)
@@ -178,7 +178,7 @@ def main(argumentos=None, entrada=input, pedir_senha=getpass.getpass) -> None:
     p.add_argument("--email", help="a conta (o e-mail do login)")
     p.add_argument("--provisoria", action="store_true", help="gera uma senha provisória e a mostra uma vez")
     p.add_argument("--listar", action="store_true", help="só lista as contas")
-    p.add_argument("--banco", type=Path, help="o webui.db (padrão: o do iniciar_chat, em %%LOCALAPPDATA%%)")
+    p.add_argument("--banco", type=Path, help="o webui.db (padrão: o do open_webui.py, em %%LOCALAPPDATA%%)")
     a = p.parse_args(argumentos)
     banco = a.banco or banco_padrao()
     try:
