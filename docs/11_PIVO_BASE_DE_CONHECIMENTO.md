@@ -210,6 +210,47 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 29/10, 18h (chat do Claude): o Ollama sem janelas, a API pronta, e um achado sobre o tempo
+
+**Os dois defeitos que o Daniel achou ao subir a Lastrea** (commit `f5a4d12`):
+
+- **Um monte de janelas de cmd:** o passo 2 abria o `ollama serve` sem console nenhum (`DETACHED_PROCESS`). Ao
+  subir, o Ollama abre programas por dentro (um para cada placa de vídeo que testa, um por modelo carregado), e cada
+  um, sem console para herdar, ganhava uma janela nova. Agora o Ollama sobe com um console invisível
+  (`CREATE_NO_WINDOW`), que os filhos herdam. O passo espera até 3 min: no notebook, o teste das placas de vídeo
+  levou 2 min em 29/10 (`ollama.log`). Abrir o Ollama à mão antes do passo 2 também funciona.
+- **"ainda subindo" sem fim:** a `/saude` da API pergunta ao Ollama por `http://localhost:11434`. No Windows,
+  `localhost` tenta primeiro o IPv6 (`::1`), que o Ollama não escuta, e o Windows só desiste depois de ~2 s; aí vem
+  o IPv4. A `/saude` levava mais de 2 s, e o passo 3 esperava só 2 s por resposta. O Daniel resolveu subindo a
+  espera para 10 s; a causa foi corrigida trocando `localhost` por `127.0.0.1` nos passos (`executar/comum.py`,
+  `local` e `carregar`; o passo 3 passa `LASTREA_OLLAMA` à API). A espera ficou em 5 s. A mudança local do Daniel
+  ficou guardada no notebook (`git stash list`). Nada congelado mudou: o padrão continua `localhost` em
+  `sistema/configuracao.py`, e a rodada do estudo 2 usa o mesmo endereço do estudo 1.
+
+**O achado, para o texto (precisa de aprovação):** o mesmo atraso estava no experimento. Na bronze
+(`respostas.jsonl`, 748 chamadas), a diferença entre o tempo de parede (`segundos`) e o tempo do Ollama
+(`total_duration`) nunca fica abaixo de 2,0 s: em 14/10 (piloto), ~2 s por chamada (10% do tempo); de 15/10 em
+diante, ~4 s (20%), porque cada chamada passou a consultar também o processador (`/api/ps`). Os acertos e os erros
+não mudam (o modelo recebe o mesmo pedido); só o tempo medido inclui a conexão. Sugestão para o Quadro 4: "143 s
+em média, dos quais ~14 s de conexão local no Windows". Para confirmar no notebook, com o Ollama aberto:
+`python -c "import time,urllib.request as u;[print(h, round((lambda t:(u.urlopen(f'http://{h}:11434/api/tags').read(), time.time()-t)[1])(time.time()),2)) for h in ('localhost','127.0.0.1')]"`.
+
+**Os modelos do estudo 2 na documentação:** `llama3.1:8b` (o gerador) e `gemma2:9b` (o 2º conferente), com a
+família, o papel, o tamanho e por que não precisam ser baixados de novo (`COMO_EXECUTAR.md`, seções 0 e 3); o passo
+2 mostra se estão baixados, sem exigir.
+
+**Os commits 895a987 e 8bc7652 (perguntados pelo Daniel):** são dele, de 26 e 27/10, e já estão juntos no histórico
+(o `7a741e0` os juntou). O primeiro trouxe os dados da geração do estudo 2 (as candidatas, as filtradas, o 2º
+conferente e os diários), que o protocolo exige no Git. Nada a apagar nem a juntar.
+
+**O OneDrive:** não causou os dois defeitos acima, mas um repositório Git dentro dele corre riscos (o OneDrive
+trava um arquivo enquanto sincroniza e o Git falha; conflitos viram cópias duplicadas; durante a rodada única, ele
+sincronizaria o `respostas.jsonl` a cada gravação). Recomendação: mover para `C:\dev\Lastrea` antes da rodada
+(02/11), mantendo uma cópia das duas pastas fora do Git e sem como regenerar (`ferramentas\lakehouse\historico` e
+`ferramentas\recaptura\capturas`) no OneDrive.
+
+**As análises pedidas** (Spark, Iceberg, Kafka, *streaming*, o chat na rede local, o design do painel): doc 23.
+
 ## Andamento de 29/10, 14h40 (chat do Claude): a conferência do estudo 2 numa janela
 
 O Daniel pediu o caminho crítico primeiro, e a conferência "em tkinter mesmo", como a página de conferência do
