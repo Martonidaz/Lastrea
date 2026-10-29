@@ -13,7 +13,8 @@ pelo `caminhos()`) e os testes. Este arquivo não sobe nada sozinho.
   2. `ambiente()`: as variáveis com que o Open WebUI sobe: as do sistema/chat/.env e os padrões da Lastrea (o nome,
      o aviso do escopo e as quatro perguntas de exemplo); os dados (contas e conversas) ficam em
      %LOCALAPPDATA%\\tcc-open-webui\\dados (o webui.db, que o "esqueci a senha" e o painel leem);
-  3. `comando()`: a linha que sobe o Open WebUI em http://127.0.0.1:3000.
+  3. `comando()`: a linha que sobe o Open WebUI em http://127.0.0.1:3000 (ou, com `host="0.0.0.0"`, também na rede
+     local: o passo 4 com --rede; `ip_na_rede()` acha o endereço do notebook nela).
 
 Por que o chat fica fora da pasta do repositório: o OneDrive não precisa sincronizar gigabytes de pacotes, e o
 banco do chat, com os hashes das senhas, não vai para a nuvem nem para o Git.
@@ -23,6 +24,7 @@ dependências com versões fixas, que brigariam com as do TCC (numpy, fastapi...
 import json
 import os
 import shutil
+import socket
 import subprocess
 import sys
 from pathlib import Path
@@ -32,6 +34,7 @@ from sistema.configuracao import PASTA, ler_env, pasta_do_chat
 VERSAO = "0.12.3"            # a versão testada com a Lastrea (sistema/chat/LEIA-ME.md, "Conferir depois de trocar")
 PYTHON_DO_CHAT = "3.12"
 HOST, PORTA = "127.0.0.1", 3000
+TODOS = "0.0.0.0"           # todos os endereços do computador: o da rede local também (o passo 4 com --rede)
 ENV = PASTA / "chat" / ".env"
 
 
@@ -97,8 +100,31 @@ AVISO_DO_ESCOPO = {
 }
 
 
-def ambiente(arquivo: Path = ENV) -> dict:
-    """As variáveis do Open WebUI: as do .env (que vencem as do terminal) e três padrões."""
+def ip_na_rede() -> str | None:
+    """O endereço IPv4 deste computador na rede local (ex.: 192.168.0.10), ou None se não houver rede.
+
+    O truque: "conectar" um soquete UDP a um endereço privado qualquer não envia nada (UDP não tem conexão), mas faz
+    o sistema escolher a placa de rede que levaria até lá; o endereço local dessa placa é o que os outros aparelhos
+    usam. Funciona sem internet. Se não houver rota (nenhuma rede), tenta os endereços do nome do computador."""
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect(("10.255.255.255", 1))
+            ip = s.getsockname()[0]
+            if not ip.startswith("127.") and ip != "0.0.0.0":
+                return ip
+    except OSError:
+        pass
+    try:
+        candidatos = socket.gethostbyname_ex(socket.gethostname())[2]
+    except OSError:
+        return None
+    return next((ip for ip in candidatos if not ip.startswith("127.")), None)
+
+
+def ambiente(arquivo: Path = ENV, rede: str | None = None) -> dict:
+    """As variáveis do Open WebUI: as do .env (que vencem as do terminal) e três padrões.
+    Com `rede` (o IP do notebook na rede local), o endereço da rede entra no WEBUI_URL e na lista do CORS: sem isso,
+    o navegador de outro aparelho abriria a página, mas o chat recusaria os pedidos dela (origem desconhecida)."""
     amb = {**os.environ, **ler_env(arquivo)}
     # o Open WebUI carregaria na partida um modelo próprio de busca em documentos, que a Lastrea não usa (o envio de
     # arquivos está desligado); sem internet (OFFLINE_MODE), isso apareceria como erro. Com "ollama", nada carrega.
@@ -112,8 +138,14 @@ def ambiente(arquivo: Path = ENV) -> dict:
     amb.setdefault("DEFAULT_PROMPT_SUGGESTIONS", json.dumps(SUGESTOES, ensure_ascii=False))
     amb.setdefault("WEBUI_BANNERS", json.dumps([AVISO_DO_ESCOPO], ensure_ascii=False))
     amb["DATA_DIR"] = str(caminhos()["dados"])
+    if rede:
+        endereco = f"http://{rede}:{PORTA}"
+        amb["WEBUI_URL"] = endereco
+        origens = [o for o in amb.get("CORS_ALLOW_ORIGIN", "").split(";") if o and o != "*"]
+        amb["CORS_ALLOW_ORIGIN"] = ";".join(dict.fromkeys(
+            [*origens, f"http://127.0.0.1:{PORTA}", f"http://localhost:{PORTA}", endereco]))
     return amb
 
 
-def comando(executavel: Path) -> list[str]:
-    return [str(executavel), "serve", "--host", HOST, "--port", str(PORTA)]
+def comando(executavel: Path, host: str = HOST) -> list[str]:
+    return [str(executavel), "serve", "--host", host, "--port", str(PORTA)]

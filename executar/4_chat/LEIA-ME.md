@@ -1,7 +1,8 @@
 # Passo 4: o chat
 
 ```powershell
-python executar\4_chat\subir_chat.py
+python executar\4_chat\subir_chat.py           # só neste computador
+python executar\4_chat\subir_chat.py --rede    # também para celulares e computadores da mesma rede, sem internet
 ```
 
 O chat é a tela do usuário comum: o Open WebUI, um programa aberto, ligado à API da Lastrea. Fica em
@@ -24,5 +25,25 @@ Na tela aparecem só os avisos e os erros do chat. Tudo o que ele escreve vai pa
 
 Como o chat é configurado (as quatro perguntas de exemplo, o aviso do escopo, o login com Google) está em
 `sistema\chat\LEIA-ME.md` e `sistema\chat\open_webui.py`.
+
+## Na rede local (`--rede`)
+
+Com `--rede`, o chat escuta também no endereço do notebook na rede (por exemplo, `http://192.168.0.10:3000`), e
+qualquer aparelho no mesmo roteador o abre pelo navegador. **Não precisa de internet**: um roteador sem internet, ou o
+roteador do celular com os dados móveis desligados, basta. O passo mostra o endereço ao subir.
+
+O que só você pode fazer, uma vez:
+
+1. **Deixar o Windows aceitar a conexão** na porta 3000, só em rede privada. Num PowerShell aberto como
+   administrador:
+   `New-NetFirewallRule -DisplayName "Lastrea chat" -Direction Inbound -Protocol TCP -LocalPort 3000 -Profile Private -Action Allow`
+   (para desfazer: `Remove-NetFirewallRule -DisplayName "Lastrea chat"`).
+2. **Marcar a rede do Wi-Fi como privada**: Configurações > Rede e Internet > a rede > Tipo de perfil de rede.
+3. **Criar as contas** de quem vai usar: no chat, Painel de administração > Usuários > +. Quem se cadastra sozinho
+   fica pendente até você aprovar.
+
+O que continua só neste computador: a API e o painel do administrador. Na rede eles passariam em HTTP, sem
+criptografia, com a sua senha de administrador (doc 23, seção 3.3). Numa rede de faculdade, teste antes: muitas
+isolam os aparelhos uns dos outros.
 
 **Próximo:** o passo 5 (`executar\5_abrir`), num terminal novo.

@@ -130,6 +130,20 @@ avisos = p_chat.conferir(pasta, porta_ocupada=lambda porta: False, responde=lamb
 assert len(avisos) == 1 and "passo 3" in avisos[0]
 assert p_chat.conferir(pasta, porta_ocupada=lambda porta: False, responde=lambda url: True) == []
 assert p_chat.mostrar("ERROR x") and p_chat.mostrar("INFO:     Uvicorn running on ...") and not p_chat.mostrar("INFO ok")
+# --rede: o chat escuta em todos os endereços, e o endereço da rede entra no WEBUI_URL e no CORS
+from sistema.chat import open_webui  # noqa: E402
+assert open_webui.comando(Path("ow"))[-3:] == ["127.0.0.1", "--port", "3000"]
+assert open_webui.comando(Path("ow"), open_webui.TODOS)[-3:] == ["0.0.0.0", "--port", "3000"]
+amb = open_webui.ambiente(pasta / "chat" / ".env", rede="192.168.0.10")
+assert amb["WEBUI_URL"] == "http://192.168.0.10:3000" and "http://192.168.0.10:3000" in amb["CORS_ALLOW_ORIGIN"].split(";")
+assert "http://127.0.0.1:3000" in amb["CORS_ALLOW_ORIGIN"].split(";") and "*" not in amb["CORS_ALLOW_ORIGIN"].split(";")
+assert "192.168" not in open_webui.ambiente(pasta / "chat" / ".env").get("WEBUI_URL", "")
+ip = open_webui.ip_na_rede()
+assert ip is None or (ip.count(".") == 3 and not ip.startswith("127."))
+linhas = p_chat.na_rede("192.168.0.10")
+assert "http://192.168.0.10:3000" in linhas[0] and any("-LocalPort 3000 -Profile Private" in l for l in linhas)
+para_com(p_chat.na_rede, None, contem="nenhuma rede")
+print("passo 4, --rede: 0.0.0.0, o endereço da rede no WEBUI_URL e no CORS, o firewall só mostrado; sem rede, para")
 print("passo 4: recusa sem a chave e com a porta ocupada; a API fora do ar é só um aviso")
 
 # ---------------------------------------------------------------- 5. o navegador

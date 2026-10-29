@@ -170,7 +170,7 @@ outra pessoa com o mesmo e-mail.
 | Quem entra | cadastro fechado depois do administrador; OAuth chega pendente; `DEFAULT_USER_ROLE=pending` |
 | A API da base | só aceita pedidos com a chave (a API guarda só o hash SHA-256); escuta só em 127.0.0.1 |
 | O painel da Lastrea | só a conta de **administrador** do chat (ou a chave da API) entra; 5 tentativas erradas seguidas travam o login por um minuto; a página só roda o script dela (CSP) |
-| O chat | escuta só neste computador (127.0.0.1:3000); `CORS_ALLOW_ORIGIN` só para as próprias páginas |
+| O chat | escuta só neste computador (127.0.0.1:3000); `CORS_ALLOW_ORIGIN` só para as próprias páginas. Com o passo 4 em `--rede` (29/10), escuta também no endereço da rede local, que entra no `WEBUI_URL` e no `CORS_ALLOW_ORIGIN`; a porta 3000 só abre no firewall em rede privada, e a API e o painel continuam em 127.0.0.1 |
 | Nada sai do computador | sem busca na web, sem compartilhar conversas com a comunidade, sem execução de código, `OFFLINE_MODE` (sem baixar modelos nem buscar atualizações) |
 | Valor barrado | nunca chega ao usuário comum; fica só no registro de consultas, para o administrador |
 | Registro de consultas | SQLite local (`sistema/dados/`), fora do Git; tem e-mails e perguntas (LGPD): apague ao fim da demonstração se não for usar |
