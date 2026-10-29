@@ -88,7 +88,7 @@ Controle de qualidade de dados | verificação sistemática, antes do uso, de qu
 Corretora de valores | instituição financeira autorizada a intermediar as operações de seus clientes nos mercados financeiro e de capitais, como a compra e a venda de títulos e valores mobiliários. Seção 1.
 
 @termo
-Decodificação gulosa | geração em que se escolhe, a cada passo, o *token* mais provável, o que equivale à temperatura zero; produz a resposta usual do modelo, que a base entrega ou barra. Seção 2.1.
+Decodificação gulosa | geração em que se escolhe, a cada passo, o *token* mais provável, o que equivale à temperatura zero. O nome vem dos algoritmos gulosos, que tomam a melhor decisão local em cada passo sem rever as anteriores (como os de Prim e Dijkstra em grafos); a sequência gulosa é repetível, mas não é necessariamente a mais provável como um todo. Produz a resposta gulosa, a única que a base pode entregar. Seções 2.1 e 3.2.
 
 @termo
 *Design Science Research* (DSR) | paradigma de pesquisa que constrói um artefato para resolver um problema prático e o avalia com rigor (HEVNER et al., 2004; DRESCH; LACERDA; MIGUEL, 2015). Seção 3.1.
@@ -179,6 +179,9 @@ Orquestração | a coordenação da ordem e das dependências das etapas de um *
 
 @termo
 *Pipeline* de engenharia de dados | sequência automatizada de etapas que coleta dados de fontes diferentes, transforma-os, valida-os e os entrega em formato utilizável; neste trabalho, as camadas da *Landing* à *Serving*. Seções 1 e 3.2.
+
+@termo
+Poder do teste (1 − β) | probabilidade de o teste detectar uma diferença quando ela de fato existe. Com as 74 perguntas do teste, o poder para uma redução de cinco pontos no risco era de cerca de 33%; para 80%, seriam precisas cerca de 314 perguntas pareadas (Equação 7). Seção 3.4.
 
 @termo
 Ponto flutuante | representação de números reais com precisão finita. A soma em ponto flutuante não é associativa: (0,1 + 0,2) + 0,3 difere de 0,1 + (0,2 + 0,3); por isso, somar os mesmos termos em outra ordem pode mudar o resultado (COLLANGE et al., 2015). Seção 3.3.

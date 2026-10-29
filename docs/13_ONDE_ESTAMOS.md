@@ -53,6 +53,14 @@ Cada um desses números está refeito, à mão, no `estudo/EQUACOES.md`, e em Py
 
 ## 3. O que está pronto
 
+- **O TCC 17 (29/10, o que vale agora):**
+  - o TCC 16 com seis figuras (três de conceito: as buscas e a RRF, a qualidade de dados, e a gulosa com as amostras);
+  - os Quadros 1 a 5, com o mercado na 2.6 e o ambiente na 3.3;
+  - a Tabela 3 dos testes na 4.2;
+  - IC, valor-*p*, decodificação gulosa e 17 termos definidos;
+  - o tamanho da amostra (Equação 7).
+
+  São 25 páginas. Os arquivos: `tcc/TCC_17.pdf` e `tcc/TCC_17_com_glossario.docx`; as escolhas, no `docs/22_PROPOSTA_TCC17.md`.
 - **O texto (TCC 15) e a revisão de objetividade.** O TCC 15 foi impresso e entregue ao orientador e ao coorientador
   em 23/10 (commit `4a78c55`, no `main`, que não muda até a revisão deles voltar). Um professor apontou falta de
   objetividade já no resumo, e dois professores autorizaram **até 25 páginas** (o glossário fica depois das

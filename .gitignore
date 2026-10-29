@@ -22,3 +22,6 @@ desktop.ini
 # a saída do build do texto (as cópias que valem ficam em tcc/: TCC_15.docx e .pdf)
 tcc/fonte/build/
 tcc/fonte/modelo11/
+
+# os intermediários do LaTeX das equações (o equacoes.py os refaz)
+tcc/fonte/eq/src/

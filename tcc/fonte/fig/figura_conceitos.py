@@ -103,7 +103,7 @@ def figura_qualidade() -> str:
     penwidth=1.6, width=2.55, pos="2.60,1.55!"];
   pub  [label="Publicado\\n(p registros)", fillcolor="#ffffff", width=1.5, pos="5.25,2.20!"];
   quar [label="Quarentena (q registros,\\ncada um com o motivo)", fillcolor="#d9d9d9", width=1.95, pos="5.25,0.90!"];
-  rec  [label="Reconciliação: n = p + q (nada some sem aviso)", {SEM_BORDA}, pos="3.10,0.42!"];
+  rec  [label="Reconciliação: n = p + q (nada some sem aviso)", {SEM_BORDA}, pos="3.10,0.48!"];
   lote -> regras [label="n"];
   regras -> pub [label="aprovado: p"];
   regras -> quar [label="reprovado: q"];
@@ -112,14 +112,14 @@ def figura_qualidade() -> str:
     <TR><TD COLSPAN="2"><I>Resposta</I></TD></TR>
     <TR><TD>valor</TD><TD>0,20%</TD></TR>
     <TR><TD>citação</TD><TD PORT="c" BGCOLOR="#d9d9d9">T3</TD></TR></TABLE>>,
-    shape=plaintext, style="", pos="1.05,-0.45!"];
+    shape=plaintext, style="", pos="1.05,-0.22!"];
   pk [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="3">
     <TR><TD COLSPAN="2"><I>Trechos do contexto</I></TD></TR>
     <TR><TD>T1</TD><TD>…</TD></TR><TR><TD>T2</TD><TD>…</TD></TR>
     <TR><TD PORT="t" BGCOLOR="#d9d9d9">T3</TD><TD>“… taxa de 0,20% ao ano …”</TD></TR></TABLE>>,
-    shape=plaintext, style="", pos="4.35,-0.45!"];
+    shape=plaintext, style="", pos="4.35,-0.22!"];
   nota [label="a citação é uma chave estrangeira:\\nse T3 não existisse, a resposta seria reprovada",
-        {SEM_BORDA}, pos="3.10,-1.30!"];
+        {SEM_BORDA}, pos="3.10,-1.02!"];
   fk:c -> pk:t [label=" aponta para"];
 }}"""
 
@@ -131,31 +131,34 @@ def figura_resposta() -> str:
     assert len(amostras) == 5 and gulosa["resposta"] == "0,20%" and gulosa["citacao"] == "T3"
     iguais = sum(a["resposta"] == gulosa["resposta"] for a in amostras)
     assert iguais == 5
-    caixas = "\n".join(f'  a{i} [label="{a["resposta"]}", fillcolor="#ffffff", width=0.66, '
-                       f'pos="{2.31 + 0.72 * i:.2f},1.92!"];' for i, a in enumerate(amostras))
+    caixas = "\n".join(f'  a{i} [label="{a["resposta"]}", fillcolor="#ffffff", width=0.58, '
+                       f'pos="{1.20 + 0.62 * i:.2f},0.70!"];' for i, a in enumerate(amostras))
     juntar = " ".join(f"a{i} -> c [arrowhead=none];" for i in range(5))
     s_txt = str(iguais / 5).replace(".", ",")
+    # Compacta (29/10): os quatro passos descem pelo meio; as saídas ficam à direita. Cabe abaixo do fluxograma.
     return f"""digraph resposta {{
 {CABECALHO}
-  p    [label="Pergunta e 5 trechos do contexto (T1 a T5)", fillcolor="#ffffff", pos="3.75,4.55!"];
-  g    [label="1. Resposta gulosa (temperatura 0: sempre a\\npalavra mais provável): “0,20%”, cita T3\\na única que pode ser entregue",
-        penwidth=1.6, width=3.3, pos="3.75,3.85!"];
-  v    [label="2. Validação da gulosa: V1 formato\\nV2 o trecho T3 existe · V3 “0,20%” está em T3", width=3.5, pos="3.75,3.00!"];
-  am   [label="3. Cinco amostras (temperatura 0,7, uma semente cada):\\nsó conferem a gulosa; nunca são entregues", {SEM_BORDA}, pos="3.75,2.38!"];
+  p    [label="Pergunta e\\n5 trechos\\n(T1 a T5)", fillcolor="#ffffff", width=0.85, pos="0.43,2.52!"];
+  g    [label="1. Gulosa, temperatura 0 (sempre a palavra\\nmais provável): “0,20%”, cita T3;\\na única que pode ser entregue",
+        penwidth=1.6, width=2.9, pos="2.45,2.52!"];
+  v    [label="2. Validação da gulosa: V1 formato,\\nV2 o trecho T3 existe, V3 “0,20%” está em T3", width=2.9, pos="2.45,1.72!"];
+  am   [label="3. Cinco amostras, temperatura 0,7, uma semente cada:\\nsó conferem a gulosa; nunca são entregues", {SEM_BORDA}, pos="2.45,1.16!"];
 {caixas}
-  c    [label="4. Consistência: {iguais} de 5 amostras repetem “0,20%”\\ns(x) = {s_txt} ≥ τ = 0,4", width=3.6, pos="3.75,1.20!"];
-  ok   [label="Entrega a gulosa:\\n“0,20%”, com a fonte", shape=ellipse, fillcolor="#ffffff", width=2.0, pos="3.75,0.40!"];
-  nao  [label="“Não encontrei”\\n(o motivo fica\\nno registro)", shape=ellipse, fillcolor="#d9d9d9", width=1.45, pos="0.75,0.40!"];
-  q1 [{PONTO}, pos="0.75,3.85!"]; q2 [{PONTO}, pos="0.75,3.00!"]; q3 [{PONTO}, pos="0.75,1.20!"];
+  c    [label="4. Consistência: {iguais} de 5 repetem “0,20%”:\\ns(x) = {s_txt} ≥ τ = 0,4", width=2.9, pos="2.45,0.04!"];
+  ok   [label="Entrega a gulosa:\\n“0,20%”, com a fonte", shape=ellipse, fillcolor="#ffffff", width=1.6, pos="5.15,-0.20!"];
+  nao  [label="“Não encontrei”\\n(o motivo fica\\nno registro)", shape=ellipse, fillcolor="#d9d9d9", width=1.4, pos="5.30,1.72!"];
+  q1 [{PONTO}, pos="4.20,0.16!"];
+  r1 [label="respondeu", {SEM_BORDA}, pos="1.97,2.07!"];   r2 [label="aprovada", {SEM_BORDA}, pos="2.00,1.43!"];
+  r3 [label="não consta", {SEM_BORDA}, pos="4.30,2.40!"];  r4 [label="reprovada", {SEM_BORDA}, pos="4.27,1.56!"];
+  r5 [label="não", {SEM_BORDA}, pos="4.38,0.48!"];        r6 [label="sim", {SEM_BORDA}, pos="4.08,-0.29!"];
   p -> g;
-  g -> v [label=" respondeu"];
-  v -> am [label=" aprovada  "];
+  g -> v;
+  v -> am;
   {juntar}
-  c -> ok [label=" sim"];
-  g -> q1 [arrowhead=none, label="não consta"];
-  v -> q2 [arrowhead=none, label="reprovada"];
-  c -> q3 [arrowhead=none, label="não"];
-  q1 -> q2 [arrowhead=none]; q2 -> q3 [arrowhead=none]; q3 -> nao;
+  c -> ok;
+  g -> nao;
+  v -> nao;
+  c -> q1 [arrowhead=none];  q1 -> nao;
 }}"""
 
 

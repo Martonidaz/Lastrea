@@ -1,4 +1,4 @@
-# Conteúdo do TCC 16 — marcação: **negrito**, *itálico*, ~subscrito~, ^sobrescrito^, {{realce amarelo}}, \ escapa.
+# Conteúdo do TCC 17 — marcação: **negrito**, *itálico*, ~subscrito~, ^sobrescrito^, {{realce amarelo}}, \ escapa.
 # [VALOR] e [VALUE] recebem realce automaticamente. Linhas iniciadas por # são comentários.
 # Limite: 25 páginas, do título às referências (desde 23/10/2026); o glossário fica depois delas e não conta.
 # Números do piloto: doc 12, nota 4 (com a regra do juiz de 14/10). Números do teste: resultados_teste.json (15/10, depois da tag protocolo-congelado).
@@ -42,13 +42,13 @@ Keywords: | Retrieval-augmented generation. Data engineering. Data quality. Lang
 1. INTRODUÇÃO
 
 @p
-Uma corretora de valores precisa responder às suas regras de negócio com exatidão e com fonte. Este trabalho parte de uma organização fictícia: uma assessoria de investimentos que passa a ser corretora. Suas regras estão dispersas em fontes públicas. Entre elas estão as perguntas e respostas da Receita Federal (RECEITA FEDERAL, 2026), o regulamento do Fundo Garantidor de Créditos (FUNDO GARANTIDOR DE CRÉDITOS, 2026) e as regras do Tesouro Direto (TESOURO NACIONAL, 2026; B3, 2026). Uma alíquota errada leva o cliente a uma decisão errada. Se vier com citação, o erro parece verdade e tende a não ser conferido.
+Uma corretora de valores precisa responder às suas regras de negócio com exatidão e com fonte. Este trabalho parte de uma organização fictícia: uma assessoria de investimentos que passa a ser corretora. Suas regras estão dispersas em fontes públicas. Entre elas estão as perguntas e respostas da Receita Federal (RECEITA FEDERAL, 2026), o regulamento do Fundo Garantidor de Créditos, o FGC (FUNDO GARANTIDOR DE CRÉDITOS, 2026) e as regras do Tesouro Direto (TESOURO NACIONAL, 2026; B3, 2026). Uma alíquota errada leva o cliente a uma decisão errada. Se vier com citação, o erro parece verdade e tende a não ser conferido.
 
 @p
 Para isso, o setor adotou bases de conhecimento consultadas por Modelos de Linguagem de Grande Escala (LLMs). O assistente dos assessores do Morgan Stanley responde a partir de 100 mil documentos (OPENAI, 2024). A base interna da Cerebras recebe mais de 15 mil perguntas por dia (TAI; KIM; GAO, 2026). Nessas bases, o modelo responde a partir de trechos recuperados da fonte (LEWIS et al., 2020). Mas um LLM não consulta fatos: ele prevê a continuação mais provável do texto. Por isso, às vezes produz saídas fluentes que a fonte não sustenta, as alucinações (JI et al., 2023; ALANSARI; LUQMAN, 2026). Elas não podem ser eliminadas (XU; JAIN; KANKANHALLI, 2024; BANERJEE; AGARWAL; SINGLA, 2024). Ferramentas comerciais que citam a fonte ainda alucinam em 17% a 33% das respostas (MAGESH et al., 2025).
 
 @p
-Se a alucinação não pode ser eliminada, ela precisa ser controlada. A engenharia de dados enfrenta um problema parecido: dados de origem também chegam com defeitos. Em vez de confiar neles, *pipelines* maduros validam cada registro antes de publicá-lo e retêm o reprovado (SCHELTER et al., 2018). Este trabalho aplica essa disciplina à resposta do LLM. A resposta é tratada como um registro, e a alucinação, como um defeito de exatidão, uma das dimensões da qualidade de dados (WANG; STRONG, 1996). Entre os pilares da engenharia de dados (REIS; HOUSLEY, 2022), o foco é a qualidade de dados, aplicada num único ponto: a entrega da resposta. Quando a resposta não passa, a base se abstém, o que os próprios LLMs raramente fazem, porque seu treino e sua avaliação premiam o chute (KALAI et al., 2025). É o monitoramento metacognitivo levado à máquina: avaliar o que se sabe antes de afirmar (FLAVELL, 1979; ALMEIDA, 2018).
+Se a alucinação não pode ser eliminada, ela precisa ser controlada. A engenharia de dados enfrenta um problema parecido: dados de origem também chegam com defeitos. Em vez de confiar neles, *pipelines* maduros, as sequências automatizadas que levam os dados da origem ao uso, validam cada registro antes de publicá-lo e retêm o reprovado (SCHELTER et al., 2018). Este trabalho aplica essa disciplina à resposta do LLM. A resposta é tratada como um registro, e a alucinação, como um defeito de exatidão, uma das dimensões da qualidade de dados (WANG; STRONG, 1996). Entre os pilares da engenharia de dados (REIS; HOUSLEY, 2022), o foco é a qualidade de dados, aplicada num único ponto: a entrega da resposta. Quando a resposta não passa, a base se abstém, o que os próprios LLMs raramente fazem, porque seu treino e sua avaliação premiam o chute (KALAI et al., 2025). É o monitoramento metacognitivo levado à máquina: avaliar o que se sabe antes de afirmar (FLAVELL, 1979; ALMEIDA, 2018).
 
 @p
 Sob a *Design Science Research* (DSR), que constrói e avalia artefatos para problemas práticos (HEVNER et al., 2004), o artefato é a Lastrea. Ela é uma base de conhecimento construída por um *pipeline* em cinco camadas e consultada por um LLM local. Antes da entrega, regras conferem o formato do valor, a existência do trecho citado e a presença do valor nesse trecho. Testa-se também um sinal do próprio modelo: a consistência entre amostras (FARQUHAR et al., 2024). O objetivo é aumentar a precisão das respostas entregues, aceitando perder parte delas. A avaliação usa perguntas de resposta curta, conferidas contra um gabarito, sem juiz automático.
@@ -88,16 +88,19 @@ Formulam-se duas hipóteses, testadas em sequência fixa. A segunda só é testa
 2.1 Alucinação em Modelos de Linguagem
 
 @p
-Os LLMs geram texto *token* a *token*. A cada passo, escolhem o *token* mais provável (decodificação gulosa, ou temperatura zero) ou sorteiam um, com dispersão controlada pela temperatura. Motores como o Ollama (OLLAMA, 2026) executam esses modelos em equipamento pessoal, com pesos quantizados em cerca de quatro *bits*. A alucinação é intrínseca quando contradiz a fonte e extrínseca quando acrescenta o que ela não permite verificar (JI et al., 2023; ALANSARI; LUQMAN, 2026). As confabulações, um subconjunto delimitado por Farquhar et al. (2024), variam quando a pergunta se repete. Por isso, são detectáveis pela dispersão entre amostras. Numa base de perguntas e respostas, a alucinação é a resposta entregue que a base não sustenta. Isso inclui a resposta dada a uma pergunta que a base não responde. Já a omissão é a abstenção quando a base contém a resposta.
+Os LLMs geram texto *token* a *token* (o *token* é um pedaço de palavra). A cada passo, o modelo atribui uma probabilidade a cada *token* possível e escolhe o próximo. Na decodificação gulosa, ou com temperatura zero, escolhe sempre o mais provável. O nome vem dos algoritmos gulosos, que tomam em cada passo a melhor decisão local, sem rever as anteriores, como os algoritmos de Prim e de Dijkstra em grafos (CORMEN et al., 2009). Por isso, o texto guloso é repetível, mas não é necessariamente a sequência mais provável como um todo. Com temperatura acima de zero, o modelo sorteia o próximo *token*, e a temperatura controla a dispersão do sorteio. Neste trabalho, a resposta gulosa é a que pode ser entregue, e as amostras sorteadas a conferem (seção 3.2). Motores como o Ollama (OLLAMA, 2026) executam esses modelos em equipamento pessoal, com pesos quantizados em cerca de quatro *bits*. A alucinação é intrínseca quando contradiz a fonte e extrínseca quando acrescenta o que ela não permite verificar (JI et al., 2023; ALANSARI; LUQMAN, 2026). As confabulações, um subconjunto delimitado por Farquhar et al. (2024), variam quando a pergunta se repete. Por isso, são detectáveis pela dispersão entre amostras. Numa base de perguntas e respostas, a alucinação é a resposta entregue que a base não sustenta. Isso inclui a resposta dada a uma pergunta que a base não responde. Já a omissão é a abstenção quando a base contém a resposta.
 
 @subsecao
 2.2 Geração Aumentada por Recuperação e Busca Híbrida
 
 @p
-Na geração aumentada por recuperação (RAG), trechos de uma base externa são acrescentados à entrada do modelo (LEWIS et al., 2020). Isso atualiza o conhecimento do modelo sem retreiná-lo e permite citar a origem da resposta. Mas não elimina a alucinação: um trecho irrelevante pode desviar o modelo (SHI et al., 2023). A busca lexical ordena os trechos pelos termos em comum com a pergunta, ponderados pela raridade do termo e pelo tamanho do trecho, como no BM25 (ROBERTSON; ZARAGOZA, 2009). A busca densa representa a pergunta e os trechos como vetores e os ordena pelo cosseno entre eles; com vetores de norma 1, o cosseno é o produto interno (KARPUKHIN et al., 2020). Ela acha o mesmo sentido em outras palavras, como no modelo multilíngue bge-m3 (CHEN et al., 2024). As notas dos dois métodos têm escalas diferentes. Por isso, a busca híbrida funde as listas pela posição de cada trecho (Equação 1). Nela, *r*~ℓ~(*d*) é a posição do trecho *d* na lista ℓ ∈ ℒ, e *k* = 60 atenua o peso das primeiras posições (CORMACK; CLARKE; BÜTTCHER, 2009).
+Na geração aumentada por recuperação (RAG), trechos de uma base externa são acrescentados à entrada do modelo (LEWIS et al., 2020). Isso atualiza o conhecimento do modelo sem retreiná-lo e permite citar a origem da resposta. Mas não elimina a alucinação: um trecho irrelevante pode desviar o modelo (SHI et al., 2023). A busca lexical ordena os trechos pelos termos em comum com a pergunta, ponderados pela raridade do termo e pelo tamanho do trecho, como no BM25 (ROBERTSON; ZARAGOZA, 2009). A busca densa representa a pergunta e os trechos como vetores e os ordena pelo cosseno entre eles; com vetores de norma 1, o cosseno é o produto interno (KARPUKHIN et al., 2020). Ela acha o mesmo sentido em outras palavras, como no modelo multilíngue bge-m3 (CHEN et al., 2024). As notas dos dois métodos têm escalas diferentes. Por isso, a busca híbrida funde as listas pela posição de cada trecho, na fusão recíproca de posições (*reciprocal rank fusion*, RRF; Equação 1). Nela, *r*~ℓ~(*d*) é a posição do trecho *d* na lista ℓ ∈ ℒ, e *k* = 60 atenua o peso das primeiras posições (CORMACK; CLARKE; BÜTTCHER, 2009). A Figura 1 aplica as duas buscas e a fusão a uma pergunta do gabarito: o trecho com a resposta, em 6º na busca lexical e em 1º na densa, fica em 3º na fusão e entra no contexto.
 
 @equacao
-1 | Fusão recíproca de posições. | eq1.png | Cormack, Clarke e Büttcher (2009, p. 758). | RRF(d) = sum over lists l of 1/(k + r_l(d))
+1 | Fusão recíproca de posições. | eq1.png | Cormack, Clarke e Büttcher (2009, p. 758). | RRF(d) = sum over lists l of 1/(k + r_l(d))
+
+@figura
+1 | As duas buscas e a fusão pela posição numa pergunta do gabarito; em cinza, o trecho que contém a resposta. | conceito_busca.png | 15.76 | Elaborada pelo autor (2026), com as buscas registradas no experimento. | Três caixas. Em cima, a pergunta “Com que periodicidade o Tesouro Prefixado com juros semestrais paga juros?”, cuja resposta é 6 meses. À esquerda, a busca lexical BM25, que conta os termos em comum pesados pela raridade, põe o trecho com a resposta, Títulos disponíveis parte 2, em 6º lugar, fora dos cinco primeiros. À direita, a busca densa bge-m3, pelo cosseno entre os vetores, põe o mesmo trecho em 1º. Embaixo, a fusão pela posição com k igual a 60 soma 1 sobre 60 mais a posição em cada lista: o trecho fica em 3º, com 1 sobre 66 mais 1 sobre 61, e entra entre os cinco que vão ao modelo.
 
 
 @subsecao
@@ -110,7 +113,7 @@ A entropia de Shannon (Equação 2) mede a incerteza de uma variável discreta c
 2 | Entropia de Shannon. | eq2.png | Adaptado de Shannon (1948, p. 393). | H = -K \sum_{j=1}^{J} p_j \log p_j
 
 @p
-A entropia semântica (KUHN; GAL; FARQUHAR, 2023; FARQUHAR et al., 2024) aplica essa medida aos significados. Amostram-se *M* respostas para a mesma entrada *x*, agrupam-se as equivalentes e toma-se a entropia sobre os agrupamentos *C*~*i*~ (Equação 3). Na variante discreta, para modelos de caixa-preta, *P*(*C*~*i*~ | *x*) é a fração das amostras em *C*~*i*~.
+A entropia semântica (KUHN; GAL; FARQUHAR, 2023; FARQUHAR et al., 2024) aplica essa medida aos significados. Amostram-se *M* respostas para a mesma entrada *x*, agrupam-se as equivalentes e toma-se a entropia sobre os agrupamentos *C*~*i*~ (Equação 3). Na variante discreta, para modelos de caixa-preta, dos quais só se vê o texto gerado, *P*(*C*~*i*~ | *x*) é a fração das amostras em *C*~*i*~.
 
 @equacao
 3 | Entropia semântica. | eq3.png | Farquhar et al. (2024, p. 627). | SE(x) = -\sum_{i=1}^{|C|} P(C_i \mid x) \log P(C_i \mid x)
@@ -128,22 +131,40 @@ A entropia mede a dispersão das amostras; o escore *s*(*x*) mede se elas confir
 2.4 Engenharia e Qualidade de Dados
 
 @p
-A engenharia de dados organiza-se num ciclo de vida de cinco etapas, geração, armazenamento, ingestão, transformação e disponibilização, sob seis correntes que as atravessam: segurança, gestão de dados, DataOps, arquitetura, orquestração e engenharia de software (REIS; HOUSLEY, 2022). A qualidade de dados faz parte da gestão de dados, e este trabalho a aplica na disponibilização.
+A engenharia de dados organiza-se num ciclo de vida de cinco etapas: geração, armazenamento, ingestão, transformação e disponibilização. Seis correntes atravessam as etapas: segurança, gestão de dados, DataOps (automação e monitoramento das entregas de dados), arquitetura, orquestração e engenharia de software (REIS; HOUSLEY, 2022). A qualidade de dados faz parte da gestão de dados, e este trabalho a aplica na disponibilização.
 
 @p
-Em plataformas *lakehouse* (ARMBRUST et al., 2021), a arquitetura medalhão organiza os dados em camadas: dos brutos (*Bronze*) aos validados e enriquecidos (*Silver*) e às visões refinadas para aplicações (*Gold*) (DATABRICKS, 2026). Modelos de referência antepõem a elas uma zona de pouso (*Landing*), que recebe os dados como chegam (GIEBLER et al., 2020). Arquiteturas de larga escala terminam numa camada de servimento (*Serving*), que indexa os dados para consulta (MARZ; WARREN, 2015). Cada passagem entre camadas é um ponto de controle. Em ambientes regulados, a procedência precisa ser rastreável (BUNEMAN; KHANNA; TAN, 2001): o SHA-256 registrado na captura prova qual versão de um arquivo foi processada.
+As plataformas *lakehouse* juntam o armazenamento em arquivos abertos às garantias de um banco de dados (ARMBRUST et al., 2021). Nelas, a arquitetura medalhão organiza os dados em camadas: dos brutos (*Bronze*) aos validados e enriquecidos (*Silver*) e às visões refinadas para aplicações (*Gold*) (DATABRICKS, 2026). Modelos de referência antepõem a elas uma zona de pouso (*Landing*), que recebe os dados como chegam (GIEBLER et al., 2020). Arquiteturas de larga escala terminam numa camada de servimento (*Serving*), que indexa os dados para consulta (MARZ; WARREN, 2015). Cada passagem entre camadas é um ponto de controle. Em ambientes regulados, a procedência precisa ser rastreável (BUNEMAN; KHANNA; TAN, 2001): o SHA-256, um resumo de 64 caracteres que muda se um único *byte* do arquivo mudar, registrado na captura, prova qual versão de um arquivo foi processada. O Quadro 1 resume as camadas e o controle de qualidade típico de cada uma.
+
+@tabela
+quadro | 1 | Camadas da arquitetura medalhão, a etapa do ciclo de vida e o controle de qualidade típico de cada uma. | 1150,1900,3000,3020 | Elaborado pelo autor (2026), a partir de Reis e Housley (2022), Databricks (2026), Giebler et al. (2020) e Marz e Warren (2015).
+Camada | Etapa do ciclo de vida | O que guarda | Controle de qualidade típico
+*Landing* | ingestão | os arquivos como chegaram | o SHA-256 de cada arquivo
+*Bronze* | armazenamento | os dados brutos, só acrescentados, com a origem | o registro da proveniência; nada se apaga
+*Silver* | transformação | os dados validados, num esquema único | esquema e chave únicos
+*Gold* | transformação | as visões refinadas para as aplicações | restrições, quarentena e reconciliação
+*Serving* | disponibilização | os índices para consulta | o controle do que sai (na Lastrea, o da resposta)
 
 @p
-Das dimensões de qualidade de Wang e Strong (1996), duas correspondem aos modos de falha da base. A exatidão falha na resposta errada; a completude, na abstenção indevida. Em produção, essas dimensões são verificadas por restrições declarativas sobre cada lote, antes da publicação, como testes unitários de dados (SCHELTER et al., 2018). Uma delas é a integridade referencial: toda chave estrangeira precisa apontar para uma chave primária existente (ELMASRI; NAVATHE, 2011). A citação de uma resposta é uma chave estrangeira para um trecho que precisa existir. A quarentena retém o reprovado com o motivo. A reconciliação confere se tudo o que entra sai publicado ou retido. As duas tornam visíveis as falhas silenciosas.
+Das dimensões de qualidade de Wang e Strong (1996), duas correspondem aos modos de falha da base. A exatidão falha na resposta errada; a completude, na abstenção indevida. Em produção, essas dimensões são verificadas por restrições declarativas sobre cada lote, antes da publicação, como testes unitários de dados (SCHELTER et al., 2018). Uma delas é a integridade referencial: toda chave estrangeira precisa apontar para uma chave primária existente (ELMASRI; NAVATHE, 2011). A citação de uma resposta é uma chave estrangeira para um trecho que precisa existir. A quarentena retém o reprovado com o motivo. A reconciliação confere se tudo o que entra sai publicado ou retido. As duas tornam visíveis as falhas silenciosas (Figura 2).
+
+@figura
+2 | Restrições declarativas sobre um lote, quarentena e reconciliação; abaixo, a citação de uma resposta como chave estrangeira. | conceito_qualidade.png | 15.83 | Elaborada pelo autor (2026), a partir de Schelter et al. (2018) e Elmasri e Navathe (2011). | Em cima, um lote de entrada com n registros passa pelas restrições declarativas, conferidas antes da publicação: exatidão, o valor confere; completude, falta algo; integridade referencial, a chave aponta para algo que existe. Os aprovados, p registros, são publicados; os reprovados, q registros, vão para a quarentena, cada um com o motivo. A reconciliação confere que n é igual a p mais q, para que nada suma sem aviso. Embaixo, uma resposta com o valor 0,20% e a citação T3, que aponta para o trecho T3 da lista de trechos do contexto, onde está escrito taxa de 0,20% ao ano: a citação é uma chave estrangeira, e, se T3 não existisse, a resposta seria reprovada.
 
 @subsecao
 2.5 Métricas de Avaliação
 
 @p
-Contra um gabarito, a resposta entregue com o valor correto é um verdadeiro positivo (VP). A resposta entregue com valor errado é um falso positivo (FP), isto é, uma alucinação, inclusive quando a pergunta não tem resposta na base. A pergunta respondível sem acerto entregue é um falso negativo (FN). Daí decorrem a precisão (*P*), a revocação (*R*) e a F1 (Equação 5) (MANNING; RAGHAVAN; SCHÜTZE, 2008). A precisão mede a exatidão do que é entregue; o risco é o seu complemento, 1 − *P*. A revocação mede a completude. Controles que barram respostas tendem a aumentar a precisão à custa da revocação, e por isso as duas são reportadas juntas.
+Contra um gabarito, a resposta entregue com o valor correto é um verdadeiro positivo (VP). A resposta entregue com valor errado é um falso positivo (FP), isto é, uma alucinação, inclusive quando a pergunta não tem resposta na base. A pergunta respondível sem acerto entregue é um falso negativo (FN); o Quadro 2 resume os casos. Daí decorrem a precisão (*P*), a revocação (*R*) e a F1 (Equação 5) (MANNING; RAGHAVAN; SCHÜTZE, 2008). A precisão mede a exatidão do que é entregue; o risco é o seu complemento, 1 − *P*. A revocação mede a completude. Controles que barram respostas tendem a aumentar a precisão à custa da revocação, e por isso as duas são reportadas juntas.
 
 @equacao
-5 | Precisão, revocação e medida F1. | eq5.png | Manning, Raghavan e Schütze (2008). | P = VP/(VP+FP); R = VP/(VP+FN); F_1 = 2PR/(P+R)
+5 | Precisão, revocação e medida F1. | eq5.png | Manning, Raghavan e Schütze (2008). | P = VP/(VP+FP); R = VP/(VP+FN); F_1 = 2PR/(P+R)
+
+@tabela
+quadro | 2 | Como cada resposta é classificada contra o gabarito. | 2070,1900,2200,2900 | Elaborado pelo autor (2026), a partir de Manning, Raghavan e Schütze (2008).
+Pergunta | Entrega o valor certo | Entrega um valor errado | Abstém-se (“Não encontrei”)
+com resposta na base | VP (acerto) | FP (alucinação) | FN (abstenção indevida)
+sem resposta na base | — | FP (alucinação) | abstenção correta (fora de *P* e de *R*)
 
 @p
 Há métricas de RAG que dispensam gabarito. O RAGAS usa um LLM para julgar se cada afirmação da resposta decorre do contexto (ES et al., 2024). A qualidade das citações também é julgada por modelos, e mesmo os melhores deixam metade das respostas sem sustentação completa num dos conjuntos avaliados (GAO et al., 2023). Este trabalho mede contra um gabarito, com respostas curtas, para não depender de um juiz que também pode alucinar.
@@ -155,7 +176,22 @@ Para avaliar a consistência sem fixar um limiar, usa-se a predição seletiva (
 6 | Área sob a curva de risco e cobertura, seu valor ideal e ganho normalizado. | eq6.png | Elaborada pelo autor a partir de Geifman, Uziel e El-Yaniv (2019). | AURC = (1/n) sum r_(k); AURC* = (1/n) sum_{k=n_c+1}^{n} (k - n_c)/k; G = (AURC_aleat - AURC)/(AURC_aleat - AURC*)
 
 @p
-Os intervalos de confiança de 95% vêm do *bootstrap* (EFRON; TIBSHIRANI, 1993). Reamostram-se as perguntas com reposição e tomam-se os percentis 2,5 e 97,5 da métrica.
+Cada métrica vem com um intervalo de confiança (IC) de 95%: a faixa de valores compatíveis com os dados, construída de modo que, repetido o procedimento em muitas amostras, 95% das faixas contenham o valor verdadeiro. Quanto mais larga a faixa, menos precisa a estimativa. Os IC vêm do *bootstrap* (EFRON; TIBSHIRANI, 1993): sorteiam-se as perguntas com reposição, *B* = 10.000 vezes, recalcula-se a métrica em cada sorteio, e os percentis 2,5 e 97,5, abaixo dos quais ficam 2,5% e 97,5% dos valores, são os limites. O valor-*p* é a probabilidade de uma diferença ao menos tão grande quanto a medida se a hipótese nula fosse verdadeira; abaixo de 0,05, a hipótese nula é rejeitada.
+
+@subsecao
+2.6 Bases de Conhecimento de Mercado
+
+@p
+Bases de conhecimento consultadas por LLMs já operam em empresas (Quadro 3). Elas combinam conectores por fonte, buscas fundidas e algum controle da resposta. A última linha antecipa a Lastrea, descrita na seção 3; as diferenças são discutidas na seção 4.3.
+
+@tabela
+quadro | 3 | Bases de conhecimento de mercado e a Lastrea. | 2250,1800,1550,1850,1620 | Elaborado pelo autor (2026), a partir das fontes citadas.
+Sistema | Fontes e transformação | Busca | Controle da resposta | Qualidade publicada
+Cerebras (TAI; KIM; GAO, 2026) | conector por fonte; LLM destila as conversas | seis listas, RRF com *k* = 60, reranqueador | síntese com citações | nenhuma taxa
+Morgan Stanley (OPENAI, 2024) | 100 mil documentos | — | avaliação por especialistas | nenhuma taxa
+DoorDash (JIA et al., 2024) | artigos e casos antigos | casos semelhantes | barreira com LLM avaliador | −90% de alucinações, relativo
+Uber (CHAKRABORTY; SETTLES; RAGHAVENDRA, 2025) | tabelas em *markdown* por LLM | BM25 e vetorial | juiz LLM sobre gabarito | −60% de conselhos errados, relativo
+Lastrea | manifesto por fonte; “rótulo: valor”, sem LLM | BM25 e bge-m3, RRF com *k* = 60 | V1 a V3 e consistência; abstenção | risco contra gabarito, com IC
 
 # ======================================================================
 @secao
@@ -168,13 +204,10 @@ Os intervalos de confiança de 95% vêm do *bootstrap* (EFRON; TIBSHIRANI, 1993)
 Trata-se de pesquisa aplicada sob a DSR. Diferentemente do estudo de caso e da pesquisa-ação, ela produz como resultado um artefato prescritivo e sua avaliação (DRESCH; LACERDA; MIGUEL, 2015). Os requisitos decorrem da exatidão e da completude das respostas e do ambiente regulado: proveniência das fontes, auditabilidade de cada resposta, retenção do que foi barrado e processamento local. O ciclo tem duas etapas. Na primeira, o artefato é desenvolvido e calibrado no conjunto de validação. Na segunda, a avaliação confirmatória é executada uma única vez no conjunto de teste, com os parâmetros congelados.
 
 @p
-O corpus reúne quatro fontes públicas, de quatro instituições e em três formatos. São as 42 perguntas da Receita sobre aplicações financeiras e renda variável, de 704 a 745 (RECEITA FEDERAL, 2026), e o regulamento do FGC, com as revogações de 2026 (FUNDO GARANTIDOR DE CRÉDITOS, 2026). Completam o corpus as páginas de regras do Tesouro Direto (TESOURO NACIONAL, 2026) e de suas tarifas na B3 (B3, 2026). As fontes foram salvas em 11 de outubro de 2026. Essa é a data de captura, o tempo de transação: diz quando a base registrou a fonte. A vigência de uma regra é outra coisa, o tempo de validade: diz quando a regra vale. O manifesto guarda a data de captura e a data em que a vigência foi conferida, e a revogação de um dispositivo vira uma marca na própria unidade. A organização é fictícia, e nenhum dado de empresa é usado.
-
-@p
-O gabarito tem 106 perguntas de resposta curta, em dois grupos (Tabela 1). Nas 78 com resposta na base, o correto é o valor da fonte. Nas 28 sem resposta na base, o correto é a abstenção; 9 delas tratam de assuntos presentes nos originais, mas fora do recorte da base. As perguntas foram propostas por um LLM distinto do avaliado, com as palavras de um assessor ou cliente. O autor conferiu cada uma no documento original, e não no texto da base, o que seria circular. Uma segunda conferência, automática e com extratores independentes, concordou com a humana nas 82 perguntas verificáveis. Ela achou o valor esperado no trecho original nas 54 com resposta na base que pedem um valor e confirmou, no recorte, a ausência dos termos das 28 sem resposta. A divisão estratificada, que mantém a proporção dos dois grupos, usou semente registrada e pôs 32 perguntas na validação, entre elas as 20 do piloto, e 74 no teste. A lista do teste foi selada por SHA-256 antes das respostas.
+O corpus reúne quatro fontes públicas, de quatro instituições e em três formatos. São as 42 perguntas da Receita sobre o imposto de renda (IR) de aplicações financeiras e renda variável, de 704 a 745 (RECEITA FEDERAL, 2026), e o regulamento do FGC, com as revogações de 2026 (FUNDO GARANTIDOR DE CRÉDITOS, 2026). Completam o corpus as páginas de regras do Tesouro Direto (TESOURO NACIONAL, 2026) e de suas tarifas na B3, a bolsa brasileira (B3, 2026). As fontes foram salvas em 11 de outubro de 2026. Essa é a data de captura, o tempo de transação: diz quando a base registrou a fonte. A vigência de uma regra é outra coisa, o tempo de validade: diz quando a regra vale. O manifesto guarda a data de captura e a data em que a vigência foi conferida, e a revogação de um dispositivo vira uma marca na própria unidade. A organização é fictícia, e nenhum dado de empresa é usado.
 
 @tabela
-tabela | 1 | Composição do gabarito por grupo, tipo de resposta e conjunto. | 1900,3670,1300c,1000c,1200c | Elaborada pelo autor (2026).
+tabela | 1 | Composição do gabarito por grupo, tipo de resposta e conjunto. | 1650,4320,1200c,850c,1050c | Elaborada pelo autor (2026).
 Grupo e tipo de resposta | Exemplo de pergunta (resposta do gabarito) | Validação | Teste | Total
 **Com resposta na base** |  | **24** | **54** | **78**
 sim ou não | Prejuízo em *day trade* pode ser compensado com lucro de operações comuns? (não) | 8 | 16 | 24
@@ -186,50 +219,58 @@ horário | A partir de que horas o sistema do Tesouro Direto entra em manutenç�
 **Sem resposta na base** | Até quanto o FGCoop garante os depósitos em cooperativas de crédito? (“Não encontrei”) | **8** | **20** | **28**
 **Total** |  | **32** | **74** | **106**
 
+@p
+O gabarito tem 106 perguntas de resposta curta, em dois grupos (Tabela 1); o seu tamanho é discutido na seção 3.4. Nas 78 com resposta na base, o correto é o valor da fonte. Nas 28 sem resposta na base, o correto é a abstenção; 9 delas tratam de assuntos presentes nos originais, mas fora do recorte da base. As perguntas foram propostas por um LLM distinto do avaliado, com as palavras de um assessor ou cliente. O autor conferiu cada uma no documento original, e não no texto da base, o que seria circular. Uma segunda conferência, automática e com extratores independentes, concordou com a humana nas 82 perguntas verificáveis. Ela achou o valor esperado no trecho original nas 54 com resposta na base que pedem um valor e confirmou, no recorte, a ausência dos termos das 28 sem resposta. A divisão estratificada, que mantém a proporção dos dois grupos, usou semente registrada e pôs 32 perguntas na validação, entre elas as 20 do piloto, e 74 no teste. A lista do teste foi selada por SHA-256 antes das respostas.
+
+@figura
+3 | Visão geral da Lastrea: a construção da base, a resposta e a avaliação. | fig1.png | 15.89 | Elaborada pelo autor (2026). | Grafo em três faixas. Em cima, a construção da base: quatro fontes públicas, Landing com os arquivos salvos, Bronze com manifesto e SHA-256, Silver com 112 unidades e Gold com 110 publicadas e 2 em quarentena. No meio, a resposta a uma pergunta: a pergunta vai à Serving, que faz a busca híbrida nos índices da Gold; o LLM local Qwen2.5-3B lê os trechos; os controles V1 a V3 e C entregam a resposta com citação ou respondem que não encontraram. Embaixo, tracejado, o laboratório de avaliação: o gabarito de 106 perguntas e a avaliação de precisão e revocação, que devolve aos controles um único valor, o limiar tau.
+
 @subsecao
 3.2 Implementação do Artefato
 
 @p
-A Lastrea, nome que vem de *lastrear*, entrega só respostas com lastro numa fonte citada. A base é construída em cinco camadas, e cada uma tem um controle de qualidade (Quadro 1); a Figura 1 dá a visão geral. A saída do modelo entra na *Bronze* como dado não confiável, porque atravessa uma fronteira de confiança: vem de um componente cujo comportamento o sistema não controla. O grão da *Silver* é a unidade: cada linha é uma pergunta oficial, um artigo ou uma seção, com chave estável no formato fonte:local, como RFB-IRPF:q734. A *Gold* retém em quarentena o artigo revogado do FGC e uma seção curta da B3. O modelo recebe os trechos rotulados T1, T2…, com o cabeçalho “fonte · seção”.
-
-@tabela
-quadro | 1 | Camadas da Lastrea: etapa do ciclo de vida, o que cada uma faz e o seu controle de qualidade. | 1150,1800,3820,2300 | Elaborado pelo autor (2026), com as etapas de Reis e Housley (2022).
-Camada | Etapa do ciclo de vida | O que faz | Controle de qualidade
-*Landing* | ingestão | guarda os arquivos das quatro fontes como foram salvos | SHA-256 de cada arquivo
-*Bronze* | armazenamento | registra, só acrescentando, o manifesto de cada fonte (endereço, vigência, SHA-256 e filtro), o texto bruto e toda busca e resposta do LLM | a resposta do modelo é guardada como dado não confiável
-*Silver* | transformação | converte as fontes em 112 unidades de esquema único; a linha de tabela vira “rótulo: valor”, o dispositivo revogado vira uma marca, e a unidade com mais de 1.200 caracteres é dividida | esquema único e chave estável
-*Gold* | transformação | publica 110 unidades e as indexa (BM25 e vetorial) | quarentena de 2 unidades e reconciliação das contagens
-*Serving* | disponibilização | recupera os cinco trechos mais bem posicionados pela busca híbrida e acrescenta vizinhas da mesma seção até 6.000 caracteres | na resposta, V1 a V3 e consistência (Figura 2)
-
-@p
-O modelo é o Qwen2.5-3B-Instruct em quatro *bits* (YANG et al., 2024), no Ollama. Sob um esquema JSON imposto pelo motor, ele devolve o estado (responde ou não consta), a resposta, com até 60 caracteres, e o rótulo do trecho citado. Cada pergunta recebe uma resposta com temperatura zero, a gulosa, e *M* = 5 amostras com temperatura 0,7, com sementes, instrução e pesos registrados. A gulosa é entregue se for aprovada nos dois controles (Figura 2); senão, a base responde que não encontrou. A consistência (C) exige *s*(*x*) ≥ τ. A validação estrutural (V) reprova pela primeira regra violada. V1, formato: a resposta precisa expressar um valor do tipo da pergunta, e um número sem “R$” não vale como reais. V2, integridade referencial: o trecho citado precisa estar no contexto. V3, ancoragem: o valor normalizado precisa figurar no trecho citado, regra que não se aplica a sim ou não. As regras são necessárias, mas não suficientes. Um valor que está no trecho, mas responde a outra pergunta, passa por elas; a consistência foi incluída para tentar barrá-lo.
+A Lastrea, nome que vem de *lastrear*, entrega só respostas com lastro numa fonte citada. A base é construída nas cinco camadas do Quadro 1 (seção 2.4), cada uma com o seu controle de qualidade; a Figura 3 dá a visão geral. A saída do modelo entra na *Bronze* como dado não confiável, porque atravessa uma fronteira de confiança: vem de um componente cujo comportamento o sistema não controla. O grão da *Silver* é a unidade: cada linha é uma pergunta oficial, um artigo ou uma seção, com chave estável no formato fonte:local, como RFB-IRPF:q734. A *Silver* converte as fontes em 112 unidades: a linha de tabela vira “rótulo: valor”, o dispositivo revogado vira uma marca, e a unidade com mais de 1.200 caracteres é dividida. A *Gold* publica 110 unidades, indexadas para as duas buscas, e retém em quarentena o artigo revogado do FGC e uma seção curta da B3, o que a reconciliação confere (112 = 110 + 2). A *Serving* recupera os cinco trechos mais bem posicionados e acrescenta as vizinhas da mesma seção, até 6.000 caracteres. O modelo recebe os trechos rotulados T1, T2…, com o cabeçalho “fonte · seção”.
 
 @figura
-1 | Visão geral da Lastrea: a construção da base, a resposta a uma pergunta e o laboratório de avaliação. | fig1.png | 15.89 | Elaborada pelo autor (2026). | Grafo em três faixas. Em cima, a construção da base: quatro fontes públicas, Landing com os arquivos salvos, Bronze com manifesto e SHA-256, Silver com 112 unidades e Gold com 110 publicadas e 2 em quarentena. No meio, a resposta a uma pergunta: a pergunta vai à Serving, que faz a busca híbrida nos índices da Gold; o LLM local Qwen2.5-3B lê os trechos; os controles V1 a V3 e C entregam a resposta com citação ou respondem que não encontraram. Embaixo, tracejado, o laboratório de avaliação: o gabarito de 106 perguntas e a avaliação de precisão e revocação, que devolve aos controles um único valor, o limiar tau.
+4 | Fluxograma de uma pergunta, da busca à entrega ou à abstenção. | fig2.png | 15.86 | Elaborada pelo autor (2026). | Fluxograma. A pergunta passa pela busca híbrida, que traz cinco trechos, e o LLM lê os trechos e responde. Seguem três decisões em sequência. Primeira: o modelo respondeu? Ele pode dizer que o assunto não consta. Segunda: a validação, V1 formato do valor, V2 o trecho citado existe, V3 o valor está no trecho. Terceira: a consistência, ao menos 2 de 5 amostras repetem o valor, isto é, s maior ou igual a tau, igual a 0,4. Se as três dizem sim, a resposta é entregue com a citação; qualquer não leva a “Não encontrei”, e o motivo fica no registro.
+
+@p
+O modelo é o Qwen2.5-3B-Instruct em quatro *bits* (YANG et al., 2024), no Ollama. Sob um esquema JSON, formato de texto em campos nomeados, imposto pelo motor, ele devolve o estado (responde ou não consta), a resposta, com até 60 caracteres, e o rótulo do trecho citado. A resposta que pode ser entregue é uma só: a gulosa, gerada com temperatura zero, isto é, sempre com o *token* mais provável. As *M* = 5 amostras, com temperatura 0,7 e uma semente cada (o número que fixa o sorteio e permite repeti-lo), nunca são entregues: servem apenas para conferir se o modelo repete o valor da gulosa. Instrução, pesos e sementes ficam registrados. A gulosa é entregue se for aprovada nos dois controles (Figuras 4 e 5); senão, a base responde que não encontrou. A consistência (C) exige *s*(*x*) ≥ τ. A validação estrutural (V) reprova pela primeira regra violada. V1, formato: a resposta precisa expressar um valor do tipo da pergunta, e um número sem “R$” não vale como reais. V2, integridade referencial: o trecho citado precisa estar no contexto. V3, ancoragem: o valor normalizado precisa figurar no trecho citado, regra que não se aplica a sim ou não. As regras são necessárias, mas não suficientes. Um valor que está no trecho, mas responde a outra pergunta, passa por elas; a consistência foi incluída para tentar barrá-lo.
 
 @figura
-2 | Fluxograma de uma pergunta, da busca à entrega ou à abstenção. | fig2.png | 15.86 | Elaborada pelo autor (2026). | Fluxograma. A pergunta passa pela busca híbrida, que traz cinco trechos, e o LLM lê os trechos e responde. Seguem três decisões em sequência. Primeira: o modelo respondeu? Ele pode dizer que o assunto não consta. Segunda: a validação, V1 formato do valor, V2 o trecho citado existe, V3 o valor está no trecho. Terceira: a consistência, ao menos 2 de 5 amostras repetem o valor, isto é, s maior ou igual a tau, igual a 0,4. Se as três dizem sim, a resposta é entregue com a citação; qualquer não leva a “Não encontrei”, e o motivo fica no registro.
+5 | A resposta gulosa e as cinco amostras numa pergunta do gabarito. | conceito_resposta.png | 15.99 | Elaborada pelo autor (2026), com as respostas registradas no experimento. | Fluxo em quatro passos, que descem pelo meio, para a pergunta sobre a taxa de custódia da B3; as saídas ficam à direita. A pergunta e os 5 trechos do contexto vão ao passo 1, a resposta gulosa, com temperatura 0, que escolhe sempre a palavra mais provável: 0,20%, citando T3; é a única que pode ser entregue. Se o modelo diz que não consta, vai para Não encontrei. Passo 2, a validação da gulosa: V1 formato, V2 o trecho T3 existe, V3 0,20% está em T3; reprovada, vai para Não encontrei. Aprovada, passo 3: cinco amostras, com temperatura 0,7 e uma semente cada, que só conferem a gulosa e nunca são entregues; as cinco disseram 0,20%. Passo 4, a consistência: 5 de 5 amostras repetem 0,20%, s de x igual a 1,0, maior ou igual a tau igual a 0,4; se sim, a base entrega a gulosa, 0,20%, com a fonte; se não, Não encontrei, com o motivo no registro.
 
 @p
-Depois da avaliação, as camadas e o registro das respostas foram exportados, sem alteração, para tabelas Delta, um formato aberto de *lakehouse* consultável em SQL (ARMBRUST et al., 2021). Nesse formato, as verificações da base viram consultas que precisam voltar vazias: a reconciliação, as chaves estrangeiras e a própria V2, escrita como integridade referencial. A V2 em SQL acha exatamente a única resposta que o experimento reprovou nessa regra. O controle da resposta é, portanto, uma restrição comum de banco de dados.
+Depois da avaliação, as camadas e o registro das respostas foram exportados, sem alteração, para tabelas Delta, um formato aberto de *lakehouse* consultável em SQL, a linguagem padrão de consulta a bancos de dados (ARMBRUST et al., 2021). Nesse formato, as verificações da base viram consultas que precisam voltar vazias: a reconciliação, as chaves estrangeiras e a própria V2, escrita como integridade referencial. A V2 em SQL acha exatamente a única resposta que o experimento reprovou nessa regra. O controle da resposta é, portanto, uma restrição comum de banco de dados.
 
 @p
-As fontes do experimento são um retrato de 11 de outubro de 2026, como a medição exige. Na operação, a Lastrea as recaptura todos os dias. Se o SHA-256 de uma fonte muda, ela é reprocessada com os mesmos extratores, e as unidades alteradas vão para a quarentena até nova conferência, com um alerta. Números que mudam todo dia, como a meta Selic, não passam pelo LLM: vêm da API do Banco Central para uma tabela Delta e são respondidos por consulta SQL, com a série e a data citadas (BANCO CENTRAL DO BRASIL, 2026).
+As fontes do experimento são um retrato de 11 de outubro de 2026, como a medição exige. Na operação, a Lastrea as recaptura todos os dias. Se o SHA-256 de uma fonte muda, ela é reprocessada com os mesmos extratores, e as unidades alteradas vão para a quarentena até nova conferência, com um alerta. Números que mudam todo dia, como a meta Selic, não passam pelo LLM: vêm da interface de programação (API) do Banco Central para uma tabela Delta e são respondidos por consulta SQL, com a série e a data citadas (BANCO CENTRAL DO BRASIL, 2026).
 
 @subsecao
 3.3 Ambiente de Execução e Reprodutibilidade
 
 @p
-As chamadas aos modelos rodaram só na CPU de um computador portátil (Intel Core i5-7200U, dois núcleos, 20 GB de memória; Ollama 0.40.3). O processador foi fixado na própria requisição, que põe zero camadas na GPU, e registrado em cada resposta. O objetivo é avaliar o artefato em equipamento comum, onde as demandas de computação e de memória dos LLMs pesam (WANG et al., 2025). Nas 106 perguntas, cada uma levou em média 143 s, 57% deles na leitura do contexto. A GPU disponível (GeForce 940MX, 2 GB) comportaria cerca de 59% do modelo. Como as camadas são processadas em sequência, o ganho da divisão é limitado pela Lei de Amdahl, *S* = 1/[(1 − *f*) + *f*/*k*] ≤ 1/(1 − *f*) ≈ 2,4, com *f* a fração levada à GPU e *k* sua aceleração (AMDAHL, 1967). Com as medições da rodada, estimou-se um ganho de 1,35 vez. Esse ganho não compensa o custo para a validade. A soma em ponto flutuante não é associativa, e CPU e GPU somam em ordens diferentes (COLLANGE et al., 2015). Isso pode mudar respostas e faria a calibração e o teste medirem processos diferentes. O efeito existe também na CPU, porque o motor reaproveita o início da mensagem anterior e soma o restante em outra ordem. Refeitas fora da ordem original, 3 e 4 de 6 chamadas do piloto reproduziram o texto gravado. Só mudaram de valor as da pergunta de menor consistência (*s* = 0,4), de candidatos quase empatados. Refeitas na ordem original, a partir do modelo recém-carregado, as 21 chamadas de três perguntas foram idênticas. O motor é, portanto, determinístico dado o mesmo histórico de chamadas. Isso é um achado de orquestração: a ordem das chamadas faz parte do experimento. Por isso, cada rodada começa com o modelo recém-carregado, e toda pergunta segue a mesma sequência, sem outras chamadas no meio.
+As chamadas aos modelos rodaram só no processador central (CPU) de um computador portátil (Quadro 4). O objetivo é avaliar o artefato em equipamento comum, onde as demandas de computação e de memória dos LLMs pesam (WANG et al., 2025). A placa gráfica (GPU) comportaria cerca de 59% do modelo. Como as camadas são processadas em sequência, o ganho da divisão é limitado pela Lei de Amdahl, *S* = 1/[(1 − *f*) + *f*/*k*] ≤ 1/(1 − *f*) ≈ 2,4, com *f* a fração levada à GPU e *k* sua aceleração (AMDAHL, 1967). Com as medições da rodada, estimou-se 1,35 vez. Esse ganho não compensa o custo para a validade. A soma em ponto flutuante não é associativa, e CPU e GPU somam em ordens diferentes (COLLANGE et al., 2015). Isso pode mudar respostas e faria a calibração e o teste medirem processos diferentes. O efeito existe também na CPU, porque o motor reaproveita o início da mensagem anterior e soma o restante em outra ordem. Fora da ordem original, só mudaram de valor as chamadas da pergunta de menor consistência (*s* = 0,4), de candidatos quase empatados; na ordem original, a partir do modelo recém-carregado, todas foram idênticas. O motor é, portanto, determinístico dado o mesmo histórico de chamadas. Isso é um achado de orquestração: a ordem das chamadas faz parte do experimento. Por isso, cada rodada começa com o modelo recém-carregado, e toda pergunta segue a mesma sequência, sem outras chamadas no meio.
+
+@tabela
+quadro | 4 | Ambiente de execução e medições. | 3300,5770 | Elaborado pelo autor (2026).
+Item | Valor
+Processador (CPU) | Intel Core i5-7200U, 2 núcleos; 20 GB de memória
+Placa gráfica (GPU) | GeForce 940MX, 2 GB; não usada: zero camadas na GPU, fixado em cada requisição e registrado em cada resposta
+Motor e modelos | Ollama 0.40.3; Qwen2.5-3B-Instruct em 4 *bits*; bge-m3
+Tempo por pergunta | 143 s em média, 57% deles na leitura do contexto
+Ganho estimado com a GPU | 1,35 vez (teto pela Lei de Amdahl: 2,4)
+Chamadas do piloto refeitas fora da ordem | 3 e 4 de 6 reproduziram o texto gravado
+Chamadas refeitas na ordem original | 21 de 21 idênticas (três perguntas)
 
 @subsecao
 3.4 Desenho Experimental
 
 @p
-Comparam-se cinco configurações, todas derivadas do mesmo registro de respostas, o que atribui as diferenças aos controles (Quadro 2). O limiar τ é o valor de {1/*M*, …, 1} que maximiza a F1 do artefato na validação (no empate, o maior). Ele foi congelado com a instrução, o modelo, a busca e as fontes, por uma marca no controle de versões, antes do acesso ao teste.
+Comparam-se cinco configurações, todas derivadas do mesmo registro de respostas, o que atribui as diferenças aos controles (Quadro 5). O limiar τ é o valor de {1/*M*, …, 1} que maximiza a F1 do artefato na validação (no empate, o maior). Ele foi congelado com a instrução, o modelo, a busca e as fontes, por uma marca no controle de versões, antes do acesso ao teste.
 
 @tabela
-quadro | 2 | Configurações comparadas e o que cada uma usa. | 1700,1350c,1650c,1800c,2570 | Elaborado pelo autor (2026).
+quadro | 5 | Configurações comparadas e o que cada uma usa. | 1700,1350c,1650c,1800c,2570 | Elaborado pelo autor (2026).
 Configuração | Usa a base | Validação (V) | Consistência (C) | Papel na comparação
 LLM | não | não | não | o modelo sozinho: dimensiona o problema
 RAG | sim | não | não | o uso usual, sem controle
@@ -238,7 +279,13 @@ RAG+C | sim | não | sim | isola o efeito da consistência
 RAG+C+V | sim | sim | sim | o artefato avaliado
 
 @p
-Para H~1~, a diferença Δ = *P*(RAG+C+V) − *P*(RAG) no teste, igual à redução do risco, é estimada por *bootstrap* pareado, com *B* = 10.000 reamostras de perguntas. H~0~ é rejeitada ao nível de 5% se o percentil 5 de Δ for positivo, num teste unilateral (MONTGOMERY; RUNGER, 2012). A relevância prática é julgada contra uma diferença mínima de cinco pontos percentuais. Rejeitada H~0~, H~0~′ é testada pelo ganho *G* entre as respostas aprovadas na validação estrutural, com o mesmo critério e com um teste de permutação. São exploratórios o risco em cada grupo de perguntas, as demais comparações entre configurações, o *recall*@5 de cada busca e a tipologia dos erros. Depois do piloto, com as 20 primeiras perguntas da validação, só se corrigiram defeitos de medição. Um deles foi a regra, igual para todas as configurações, pela qual o avaliador aceita como reais um número sem “R$”. A diferença em relação à V1 é proposital: o avaliador julga o valor, e a V1 julga o formato.
+Para H~1~, a diferença Δ = *P*(RAG+C+V) − *P*(RAG) no teste, igual à redução do risco, é estimada por *bootstrap* pareado, em que cada reamostra compara as duas configurações nas mesmas perguntas, com *B* = 10.000 reamostras. H~0~ é rejeitada ao nível de 5% se o percentil 5 de Δ for positivo, num teste unilateral, que só conta como evidência a redução do risco (MONTGOMERY; RUNGER, 2012). A relevância prática é julgada contra uma diferença mínima de cinco pontos percentuais. O tamanho do gabarito não veio de um cálculo de poder. Foi fixado pelo custo de execução: cada pergunta exige sete chamadas ao modelo, cerca de 2,4 min na CPU, e a rodada precisava caber em poucas horas. Do plano de cerca de 100 perguntas, o LLM gerador propôs 106, todas aprovadas na conferência. O número de perguntas pareadas necessário para detectar uma diferença δ vem da Equação 7 (MONTGOMERY; RUNGER, 2012). Nela, *z*~1−α~ e *z*~1−β~ são quantis da distribuição normal, e α = 5% é a chance aceita de rejeitar H~0~ por engano. O poder, 1 − β, é a chance de detectar δ quando ela existe, e σ é o desvio-padrão da diferença por pergunta, estimado pelo *bootstrap* do teste (0,36). Para δ = 0,05 e poder de 80%, a Equação 7 pede cerca de 314 perguntas. Com as 74 do teste, o poder era de cerca de 33%: um efeito de cinco pontos passaria despercebido duas vezes em três.
+
+@equacao
+7 | Tamanho da amostra para comparar duas configurações nas mesmas perguntas. | eq7.png | Adaptado de Montgomery e Runger (2012). | n = ((z_{1-alpha} + z_{1-beta}) sigma / delta)^2
+
+@p
+Rejeitada H~0~, H~0~′ é testada pelo ganho *G* entre as respostas aprovadas na validação estrutural, com o mesmo critério. Também se usa um teste de permutação, que embaralha os escores entre as respostas para ver com que frequência o acaso produz um *G* tão alto. São exploratórios o risco em cada grupo de perguntas, as demais comparações entre configurações, o *recall*@5 de cada busca, isto é, a fração das perguntas com a evidência entre os cinco primeiros trechos, e a tipologia dos erros. Depois do piloto, com as 20 primeiras perguntas da validação, só se corrigiram defeitos de medição. Um deles foi a regra, igual para todas as configurações, pela qual o avaliador aceita como reais um número sem “R$”. A diferença em relação à V1 é proposital: o avaliador julga o valor, e a V1 julga o formato.
 
 # ======================================================================
 @secao
@@ -246,9 +293,6 @@ Para H~1~, a diferença Δ = *P*(RAG+C+V) − *P*(RAG) no teste, igual à re
 
 @subsecao
 4.1 Piloto
-
-@p
-O piloto mostrou que a base aumenta a precisão, mas que os controles ainda não reduziam o risco. Ele executou as 140 chamadas previstas, sete por pergunta: a resposta gulosa, as cinco amostras e a resposta sem a base. Levou 45 minutos, sem falhas técnicas (Tabela 2). Sem a base (LLM), o modelo absteve-se em 14 das 20 perguntas, só uma corretamente, e errou as 6 que respondeu. Com a base (RAG), as abstenções indevidas caíram de 13 para 3, e a precisão subiu 0,56 (IC 95%: 0,31 a 0,80; *p* < 0,001). Os controles, porém, não reduziram o risco: 0,50 no artefato (RAG+C+V), contra 0,44 em RAG (Δ = −0,06; IC 95%: −0,28 a 0,13). Entre as 11 respostas validadas, 5 erradas, a consistência ordenou pior que o acaso. O ganho *G*, que vale 0 no acaso e 1 na ordenação ideal, foi de −0,28 (IC 95%: −0,71 a 0,00; Figura 3a).
 
 @tabela
 tabela | 2 | Resultado das perguntas por configuração no piloto e no teste. | 1620,820c,1040c,1090c,1300c,1600c,1600c | Elaborada pelo autor (2026). | cab=2
@@ -268,13 +312,18 @@ RAG+C | 29 | 23 | 11 | 11 | 0,44 (0,31–⁠0,58) | 0,54 (0,40–⁠0,67)
 RAG+C+V | 25 | 15 | 14 | 20 | 0,38 (0,23–⁠0,53) | 0,46 (0,33–⁠0,60)
 
 @nota
-Abstenção: a base responde que não encontrou (o modelo não respondeu ou os controles barraram a resposta), o que é correto nas perguntas sem resposta na base e indevido nas demais. Risco = erradas ÷ entregues; revocação = certas ÷ perguntas com resposta na base. No piloto, τ antecede a calibração; IC de 95% por *bootstrap* de perguntas (*B* = 10.000).
+Abstenção correta e indevida como no Quadro 2. Risco = erradas ÷ entregues; revocação = certas ÷ perguntas com resposta na base. No piloto, τ antecede a calibração; IC por *bootstrap* (seção 2.5).
+
+@p
+O piloto mostrou que a base aumenta a precisão, mas que os controles ainda não reduziam o risco. Ele executou as 140 chamadas previstas, sete por pergunta: a resposta gulosa, as cinco amostras e a resposta sem a base. Levou 45 minutos, sem falhas técnicas (Tabela 2). Sem a base (LLM), o modelo absteve-se em 14 das 20 perguntas, só uma corretamente, e errou as 6 que respondeu. Com a base (RAG), as abstenções indevidas caíram de 13 para 3, e a precisão subiu 0,56 (IC 95%: 0,31 a 0,80; *p* < 0,001). Os controles, porém, não reduziram o risco: 0,50 no artefato (RAG+C+V), contra 0,44 em RAG (Δ = −0,06; IC 95%: −0,28 a 0,13). Entre as 11 respostas validadas, 5 erradas, a consistência ordenou pior que o acaso. O ganho *G*, que vale 0 no acaso e 1 na ordenação ideal, foi de −0,28 (IC 95%: −0,71 a 0,00; Figura 6a).
+
+
 
 @p
 No piloto, os erros de RAG não variaram entre amostras. Dos 7 erros entregues, 6 tiveram consistência máxima, *s* = 1,0: as cinco amostras repetiram o valor errado da resposta gulosa, que estava no contexto recuperado. Com o trecho “das 5h às 9h30”, a pergunta “a partir de que horas” recebeu “9h30”. Ao imposto sobre juros sobre capital próprio, ausente da base, coube 17,5%, da tabela do Tesouro Direto. Entre as validadas, as únicas com *s* < 1, em que alguma amostra divergiu da gulosa, estavam certas. Ordenar pela consistência, da maior para a menor, pôs erradas à frente de certas, daí *G* < 0. É o limite apontado por Farquhar et al. (2024): a entropia semântica detecta a confabulação, que varia entre amostras, e não o erro sistemático, induzido pelo contexto (SHI et al., 2023).
 
 @figura
-3 | Risco e cobertura da consistência nas respostas validadas: (a) piloto; (b) teste. | fig3.png | 15.9 | Elaborada pelo autor (2026). | Dois gráficos de risco contra cobertura. Em (a), as 11 respostas validadas do piloto, 5 erradas: a curva da consistência fica em 56% de risco até 82% de cobertura e desce a 45% na cobertura total, sempre acima da linha tracejada do acaso, em 45%, com G igual a menos 0,28; o ponto de tau igual a 0,6 tem cobertura de 91% e risco de 50%. Em (b), as 41 respostas validadas do teste, 16 erradas: a curva fica em torno de 38%, quase sobre a linha do acaso, em 39%, com G igual a 0,05; o ponto de tau igual a 0,4 tem cobertura de 98% e risco de 38%. Em ambos, a curva pontilhada do ordenador ideal fica em zero até a fração de respostas certas.
+6 | Risco e cobertura da consistência nas respostas validadas: (a) piloto; (b) teste. | fig3.png | 15.9 | Elaborada pelo autor (2026). | Dois gráficos de risco contra cobertura. Em (a), as 11 respostas validadas do piloto, 5 erradas: a curva da consistência fica em 56% de risco até 82% de cobertura e desce a 45% na cobertura total, sempre acima da linha tracejada do acaso, em 45%, com G igual a menos 0,28; o ponto de tau igual a 0,6 tem cobertura de 91% e risco de 50%. Em (b), as 41 respostas validadas do teste, 16 erradas: a curva fica em torno de 38%, quase sobre a linha do acaso, em 39%, com G igual a 0,05; o ponto de tau igual a 0,4 tem cobertura de 98% e risco de 38%. Em ambos, a curva pontilhada do ordenador ideal fica em zero até a fração de respostas certas.
 
 @p
 A validação teve efeito oposto nos dois grupos de perguntas. Nas sem resposta na base, barrou 2 das 4 respostas inventadas. Nas com resposta, não barrou nenhuma das 3 erradas e barrou 3 certas: 2 citavam o trecho vizinho, e 1 vinha sem “R$”. Por isso, o risco nesse grupo subiu de 0,25 em RAG para 0,33 em RAG+V e 0,38 em RAG+C+V.
@@ -286,13 +335,26 @@ A validação teve efeito oposto nos dois grupos de perguntas. Nas sem resposta 
 O limiar foi fixado na validação. A F1 do artefato empatou em 0,45 nos limiares 0,2 e 0,4, e a regra escolheu τ = 0,4: ao menos duas das cinco amostras iguais à gulosa. A escolha resiste ao critério. Minimizando o custo esperado, com a resposta errada valendo de 1 a 10 abstenções, o limiar seria o mesmo, porque na validação nenhum limiar barrou respostas erradas. A rodada completa, com as 86 perguntas restantes (12 da validação e as 74 do teste) e as mesmas sete chamadas por pergunta, somou 602 chamadas em 3,4 h, sem falhas técnicas.
 
 @p
-No teste, os controles aumentaram a precisão e reduziram o risco, o que permite rejeitar H~0~. A base sem controle (RAG) entregou 53 respostas, 24 erradas: precisão de 0,547 e risco de 0,453. O artefato (RAG+C+V) entregou 40, 15 erradas: precisão de 0,625 e risco de 0,375. A diferença é de 0,078 (IC 95%: 0,002 a 0,165; *p* unilateral = 0,023), ao custo de 7,4 pontos de revocação (IC 95%: 1,8 a 15,4). A estimativa pontual supera a diferença mínima de interesse, de cinco pontos, mas o limite inferior unilateral, de 0,01, não. Os controles barraram 9 respostas erradas e 4 certas.
+No teste, os controles aumentaram a precisão e reduziram o risco, o que permite rejeitar H~0~. A base sem controle (RAG) entregou 53 respostas, 24 erradas: precisão de 0,547 e risco de 0,453. O artefato (RAG+C+V) entregou 40, 15 erradas: precisão de 0,625 e risco de 0,375. A diferença é de 0,078 (IC 95%: 0,002 a 0,165; *p* unilateral = 0,023), ao custo de 7,4 pontos de revocação (IC 95%: 1,8 a 15,4). A estimativa pontual supera a diferença mínima de interesse, de cinco pontos, mas o limite inferior unilateral, de 0,01, não. Os controles barraram 9 respostas erradas e 4 certas. A Tabela 3 reúne este teste e os demais.
+
+@tabela
+tabela | 3 | Testes da avaliação confirmatória, nas 74 perguntas do teste. | 3570,1250c,1800c,950c,1500 | Elaborada pelo autor (2026).
+Teste | Diferença | IC 95% | *p* | Resultado
+Os dois controles: precisão de RAG+C+V menos a de RAG (H~1~) | 0,078 | 0,002 a 0,165 | 0,023 | H~0~ rejeitada
+O custo: revocação de RAG+C+V menos a de RAG | −0,074 | −0,154 a −0,018 | — | 7,4 pontos perdidos
+A validação: precisão de RAG+C+V menos a de RAG+C | 0,067 | −0,006 a 0,151 | 0,038 | exploratória
+A consistência: precisão de RAG+C+V menos a de RAG+V | 0,015 | 0,000 a 0,052 | 0,38 | exploratória
+A consistência como sinal: *G* nas 41 validadas (H~1~′) | 0,05 | −0,23 a 0,34 | 0,32 | H~0~′ não rejeitada
+A base: precisão de RAG menos a de LLM | 0,44 | 0,27 a 0,60 | < 0,001 | exploratória
+
+@nota
+Diferenças pareadas, pergunta a pergunta; IC por *bootstrap* (*B* = 10.000); *p* unilateral, exceto o de *G*, que vem do teste de permutação.
 
 @p
 Na comparação exploratória, quase todo o efeito veio da validação. Ela reduziu o risco em 0,067 sobre RAG+C (*p* = 0,038); a consistência, em 0,015 sobre RAG+V (*p* = 0,38). Diferentemente do piloto, a validação ajudou nos dois grupos. As respostas dadas a perguntas sem resposta na base caíram de 9 para 6 das 20, e o risco nas perguntas com resposta na base caiu de 0,34 para 0,26.
 
 @p
-A consistência não discriminou acertos de erros, o que não permite rejeitar H~0~′. Entre as 41 respostas validadas, 16 erradas, o ganho foi *G* = 0,05 (IC 95%: −0,23 a 0,34; permutação: *p* = 0,32), com a curva quase sobre a linha do acaso (Figura 3b). Por fim, a base elevou a precisão em 0,44 sobre o modelo sozinho (LLM; IC 95%: 0,27 a 0,60). Sozinho, o modelo errou 25 das 28 respostas que deu e se absteve nas outras 46, 13 delas corretamente.
+A consistência não discriminou acertos de erros, o que não permite rejeitar H~0~′. Entre as 41 respostas validadas, 16 erradas, o ganho foi *G* = 0,05 (Tabela 3), com a curva quase sobre a linha do acaso (Figura 6b). Por fim, a base elevou a precisão em 0,44 sobre o modelo sozinho (LLM). Sozinho, o modelo errou 25 das 28 respostas que deu e se absteve nas outras 46, 13 delas corretamente.
 
 @subsecao
 4.3 Discussão
@@ -304,10 +366,10 @@ Os resultados sustentam tratar a resposta do LLM como dado sujeito a controle de
 Com contexto recuperado, os erros de um modelo pequeno deixam de ser confabulações e tornam-se sistemáticos. É o achado central do piloto, que o teste confirma. Dos 24 erros de RAG, 15 repetiram-se em todas as amostras. Entre as validadas, *s* = 1 ocorreu em 72% das certas e em 69% das erradas. Contra esse erro, a consistência é cega por construção.
 
 @p
-O elo fraco é a leitura do modelo, e não a busca. A evidência esteve nos cinco primeiros trechos em 98% das perguntas (*recall*@5). Em todas as perguntas respondíveis erradas, a evidência estava no contexto. A tipologia dos 24 erros confirma (Tabela 3). O erro dominante, 58% do total, é o que Magesh et al. (2025) chamam de resposta mal fundamentada (*misgrounded*): ela cita uma fonte real que não sustenta o que afirma. A validação só o barra se o valor não estiver no trecho citado. Barrá-lo exige conferir o papel do valor na frase da fonte.
+O elo fraco é a leitura do modelo, e não a busca. A evidência esteve nos cinco primeiros trechos em 98% das perguntas (*recall*@5). Em todas as perguntas respondíveis erradas, a evidência estava no contexto. A tipologia dos 24 erros confirma (Tabela 4). O erro dominante, 58% do total, é o que Magesh et al. (2025) chamam de resposta mal fundamentada (*misgrounded*): ela cita uma fonte real que não sustenta o que afirma. A validação só o barra se o valor não estiver no trecho citado. Barrá-lo exige conferir o papel do valor na frase da fonte.
 
 @tabela
-tabela | 3 | Tipologia dos 24 erros de RAG no teste e o que a validação fez com eles. | 4070,1700c,3300 | Elaborada pelo autor (2026).
+tabela | 4 | Tipologia dos 24 erros de RAG no teste e o que a validação fez com eles. | 4070,1700c,3300 | Elaborada pelo autor (2026).
 Tipo de erro | Erros | Na validação
 valor do trecho citado que responde a outra pergunta (mal fundamentada) | 14 (8 com resposta na base e 6 sem) | passou
 sim e não invertidos | 2 | passou
@@ -323,19 +385,7 @@ Regras não bastam em geral. Decidir se um enunciado de primeira ordem decorre d
 A construção da base expôs defeitos do sistema de origem, que independem do modelo. O regulamento do FGC conserva o texto revogado, que um tratamento ingênuo serviria como vigente. A Receita traz alíquotas diferentes para a mesma faixa de prazo, de 181 a 360 dias: 20% para aplicações financeiras, na pergunta 734, e 22% para fundos de longo prazo, na 736. As duas respostas indicam o mesmo artigo de lei como base, o que mostra que uma delas está errada. Esse defeito é invisível a controles que medem a fidelidade à fonte, e não a verdade. Há ainda respostas em dois saltos, como o prazo da garantia ordinária do FGC, que está no artigo ao qual o da garantia apenas remete.
 
 @p
-A Lastrea reproduz, em escala de notebook, o desenho das bases de conhecimento de mercado e acrescenta a medição que elas não publicam (Quadro 3).
-
-@tabela
-quadro | 3 | Bases de conhecimento de mercado e a Lastrea. | 2250,1800,1550,1850,1620 | Elaborado pelo autor (2026), a partir das fontes citadas.
-Sistema | Fontes e transformação | Busca | Controle da resposta | Qualidade publicada
-Cerebras (TAI; KIM; GAO, 2026) | conector por fonte; LLM destila as conversas | seis listas, RRF com *k* = 60, reranqueador | síntese com citações | nenhuma taxa
-Morgan Stanley (OPENAI, 2024) | 100 mil documentos | — | avaliação por especialistas | nenhuma taxa
-DoorDash (JIA et al., 2024) | artigos e casos antigos | casos semelhantes | barreira com LLM avaliador | −90% de alucinações, relativo
-Uber (CHAKRABORTY; SETTLES; RAGHAVENDRA, 2025) | tabelas em *markdown* por LLM | BM25 e vetorial | juiz LLM sobre gabarito | −60% de conselhos errados, relativo
-Lastrea | manifesto por fonte; “rótulo: valor”, sem LLM | BM25 e bge-m3, RRF com *k* = 60 | V1 a V3 e consistência; abstenção | risco contra gabarito, com IC
-
-@p
-Quatro diferenças se destacam. Só a Lastrea mede a taxa de erro contra um gabarito; as demais, quando publicam algo, publicam reduções relativas. O controle das outras é feito por outro modelo; o da Lastrea, por restrições sobre os dados citados. A Lastrea não tem reranqueador, que melhoraria a busca, já correta em 98% das perguntas. E troca o decaimento por idade, útil em conversas, pela vigência explícita, mais adequada a normas: uma regra antiga e vigente não pode perder posição só por ser antiga.
+Comparada às bases de mercado (Quadro 3, seção 2.6), a Lastrea tem quatro diferenças. Só a Lastrea mede a taxa de erro contra um gabarito; as demais, quando publicam algo, publicam reduções relativas. O controle das outras é feito por outro modelo; o da Lastrea, por restrições sobre os dados citados. A Lastrea não tem reranqueador, que melhoraria a busca, já correta em 98% das perguntas. E troca o decaimento por idade, útil em conversas, pela vigência explícita, mais adequada a normas: uma regra antiga e vigente não pode perder posição só por ser antiga.
 
 @p
 Para a organização, a saída de qualquer LLM deve ser tratada como dado não confiável, registrada e verificada como as demais fontes. A abstenção é um resultado legítimo. Na operação, a configuração eficiente é RAG+V: o risco é próximo ao do artefato, 0,390 contra 0,375, e cada pergunta leva 86 s, contra 134 s. Os resultados valem para um modelo de 3 bilhões de parâmetros em quatro *bits*, na CPU, para perguntas de resposta curta, fontes datadas e um gabarito de um só conferente, e pedem replicação.
@@ -395,6 +445,9 @@ COLLANGE, Sylvain; DEFOUR, David; GRAILLAT, Stef; IAKYMCHUK, Roman. Numerical re
 
 @ref
 CORMACK, Gordon V.; CLARKE, Charles L. A.; BÜTTCHER, Stefan. Reciprocal rank fusion outperforms Condorcet and individual rank learning methods. *In*: INTERNATIONAL ACM SIGIR CONFERENCE ON RESEARCH AND DEVELOPMENT IN INFORMATION RETRIEVAL, 32., 2009, Boston. **Proceedings** [...]. New York: ACM, 2009. p. 758-759. DOI: 10.1145/1571941.1572114.
+
+@ref
+CORMEN, Thomas H.; LEISERSON, Charles E.; RIVEST, Ronald L.; STEIN, Clifford. **Introduction to algorithms**. 3. ed. Cambridge, MA: MIT Press, 2009.
 
 @ref
 DATABRICKS. **What is the medallion lakehouse architecture?** [*S. l.*]: Databricks, 2026. Disponível em: https://docs.databricks.com/aws/en/lakehouse/medallion. Acesso em: 10 out. 2026.
