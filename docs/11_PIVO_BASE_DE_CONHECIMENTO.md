@@ -210,6 +210,30 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 29/10, 14h40 (chat do Claude): a conferência do estudo 2 numa janela
+
+O Daniel pediu o caminho crítico primeiro, e a conferência "em tkinter mesmo", como a página de conferência do
+estudo 1. Feito, sem tocar em nada congelado:
+
+- `ferramentas/estudo2/conferir_janela.py`: uma janela (tkinter, Python puro, vem com o Python do Windows). Mostra a
+  pergunta, a resposta proposta, o original inteiro (pelo extrator do `experimento/conferir.py`, não pela base) com o
+  segmento que tem o valor marcado (98 de 98 candidatas com valor), a busca nas 4 fontes e, no estrato C, onde os
+  termos-chave aparecem (■ no recorte, □ fora). Um botão por decisão e por motivo padronizado (`COMO_EXECUTAR.md`,
+  seção 9). Grava no `experimento2/conferencia.jsonl`, no formato do `estudo2.py conferir`.
+- **O 2º conferente fica oculto até a primeira decisão** de cada candidata, para as duas conferências serem
+  independentes; ao rever, ele aparece, e o filtro "divergências" lista as 48 em que ele discordou da resposta
+  proposta. Trocar uma decisão acrescenta uma linha (vale a última, como no `selar`).
+- `--estudo1`: as 13 divergências do 2º conferente no gabarito do estudo 1, em `experimento2/conferencia_estudo1.jsonl`
+  (o gabarito congelado não muda). Observação, para o Daniel conferir: as 13 são do tipo prazo, e em 12 o 2º
+  conferente respondeu o número sem a unidade ("20" para "20 anos"); a 13ª é "semestralmente" para "6 meses".
+- `testes/test_conferir_janela.py` (nível 4 do `verificar.py`): o formato, as recusas (correção sem valor do tipo,
+  correção no estrato C, descarte sem motivo), a troca de decisão, a marca do valor, o modo do estudo 1 e o `selar`
+  de ponta a ponta numa pasta temporária (88 A + 32 C, com as correções). A janela foi aberta num Linux sem tela
+  (Xvfb): teclas, filtros, aviso e fim conferidos.
+- Registrado na seção 9 do `PROTOCOLO.md` como reforço da ferramenta, não do método (o `conferencia.jsonl` estava
+  vazio). Atualizados: `experimento2/LEIA-ME.md`, `ferramentas/estudo2/LEIA-ME.md`, `COMO_EXECUTAR.md` (seção 9),
+  doc 13 e o `verificar.py`.
+
 ## Andamento de 29/10, 15h (chat do Claude): o TCC 17 aplicado
 
 - **O que entrou.** O doc 22 aplicado com as escolhas do Daniel:
