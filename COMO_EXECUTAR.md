@@ -24,8 +24,8 @@ python executar\5_abrir\abrir_navegador.py        # 5. o navegador no chat e no 
 |---|---|---|
 | Python 3.13 | o ambiente do TCC (o experimento, o sistema, os testes, os cadernos) | python.org; na instalação, marque "Add python.exe to PATH" e o "py launcher" |
 | Git | puxar e enviar o repositório | git-scm.com |
-| Ollama | rodar o modelo (qwen2.5:3b) e os embeddings (bge-m3) neste computador | ollama.com/download |
-| uns 12 GB livres | os dois modelos (~3 GB), o ambiente do chat (~4 GB) e o do TCC (~1 GB) | — |
+| Ollama | rodar os modelos neste computador: o que responde (qwen2.5:3b) e o dos embeddings (bge-m3); no estudo 2, mais dois (llama3.1:8b e gemma2:9b, seção 3) | ollama.com/download |
+| uns 12 GB livres | os dois modelos da Lastrea (~3 GB), o ambiente do chat (~4 GB) e o do TCC (~1 GB); mais ~10 GB se quiser os dois do estudo 2 | — |
 
 Opcionais: o VS Code com as extensões Python e Jupyter (os cadernos), o LibreOffice (contar as 25 páginas do texto),
 uma distribuição LaTeX com `pdflatex` e o `pdftoppm` (só para refazer as imagens das equações), o Neo4j Desktop (a
@@ -84,9 +84,22 @@ ollama list                  # confere: os dois aparecem
 
 - **Por que esses dois e nenhum outro:** são os do experimento congelado. Outro modelo daria outras respostas, e o
   sistema deixaria de ser o que o TCC mediu.
+- **Os outros dois modelos, os do estudo 2** (`experimento2\PROTOCOLO.md`). Não respondem na Lastrea; trabalharam
+  na preparação das perguntas novas, e de propósito são de famílias diferentes da do qwen (Alibaba), para que quem
+  escreve e quem confere as perguntas não "pense" como quem responde:
+
+  | Modelo | Família | Papel no estudo 2 | Tamanho | Precisa agora? |
+  |---|---|---|---|---|
+  | `llama3.1:8b` | Llama (Meta) | o **gerador**: escreveu as 244 candidatas (`estudo2.py gerar`, 26/10) | ~4,9 GB | não: a geração está feita e não se repete |
+  | `gemma2:9b` | Gemma (Google) | o **2º conferente**: respondeu às candidatas lendo o original, sem ver a resposta proposta (`estudo2.py segundo`) | ~5,4 GB | não: as respostas estão gravadas em `experimento2\segundo_*.jsonl` |
+
+  O digest (a impressão digital dos pesos) de cada um está gravado em cada candidata e no cabeçalho do
+  `segundo_estudo2.jsonl`; o passo 2 mostra se estão baixados, sem exigir. Só baixe (`ollama pull llama3.1:8b`,
+  `ollama pull gemma2:9b`) para refazer ou auditar a preparação.
 - **Precisa de `ollama serve`?** Em geral, não. Depois de instalado, o Ollama roda sozinho em segundo plano (o ícone
-  da lhama perto do relógio) e atende em `http://localhost:11434`. Se ele estiver fechado, o passo 2
-  (`executar\2_ollama`) roda o `ollama serve` sozinho. Se você rodar `ollama serve` com ele já aberto, aparece
+  da lhama perto do relógio) e atende em `http://127.0.0.1:11434`. Se ele estiver fechado, o passo 2
+  (`executar\2_ollama`) roda o `ollama serve` sozinho, sem janela. **Abrir o Ollama à mão (pelo menu Iniciar)
+  antes do passo 2 dá no mesmo:** o passo vê que ele responde e só confere os modelos. Se você rodar `ollama serve` com ele já aberto, aparece
   `bind: Only one usage of each socket address`: quer dizer que ele já estava de pé, e nada quebrou.
 - **Só na CPU:** o sistema pede, em cada chamada, que nenhuma camada do modelo vá para a GPU (como no experimento,
   seção 3.3 do TCC). Não há nada a configurar no Ollama.

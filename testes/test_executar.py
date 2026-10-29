@@ -76,6 +76,18 @@ link = comum.gravar_link()
 assert comum.LINK.parent == TMP / "dados" and comum.tirar_link() == link and comum.tirar_link() is None
 print("comum: os comandos existem; portas, link de uso único e registros numa pasta temporária")
 
+# o localhost vira 127.0.0.1 (no Windows, o localhost custa ~2 s por conexão: tenta o IPv6 antes), e só ele
+assert comum.local("http://localhost:11434") == "http://127.0.0.1:11434"
+assert comum.local("http://localhost/api") == "http://127.0.0.1/api"
+assert comum.local("http://localhostx:1") == "http://localhostx:1" and comum.local("http://192.168.0.5:11434") == "http://192.168.0.5:11434"
+assert "localhost" not in comum.carregar().ollama
+fonte_ollama = (RAIZ / "executar" / "2_ollama" / "conferir_ollama.py").read_text(encoding="utf-8")
+assert '"creationflags": subprocess.CREATE_NO_WINDOW |' in fonte_ollama and "subprocess.DETACHED_PROCESS" not in fonte_ollama
+print("comum: o Ollama em 127.0.0.1, e o ollama serve sem janelas de cmd (console invisível)")
+assert p_ollama.modelos_do_estudo2(None, {"llama3.1:8b"}) == [
+    "llama3.1:8b (o gerador das perguntas do estudo 2): baixado",
+    "gemma2:9b (o 2º conferente do estudo 2): não baixado; não faz falta para a Lastrea"]
+
 # ---------------------------------------------------------------- 1. preparar
 assert preparar.faltando(("json", "biblioteca_que_nao_existe")) == ["biblioteca_que_nao_existe"]
 pasta = TMP / "sistema"
