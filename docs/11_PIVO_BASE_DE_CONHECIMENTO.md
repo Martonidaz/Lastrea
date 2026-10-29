@@ -210,6 +210,37 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 29/10, 14h (chat do Claude): o Git sincronizado e a proposta do TCC 17
+
+- **Git (pedido do Daniel: "faça conforme for necessário sem que eu precise fazer").** A pasta do notebook tinha dois
+  commits que o GitHub não tinha:
+  - `895a987`: os dados da geração do estudo 2, isto é, o CR3, que ainda não estava no GitHub;
+  - `8bc7652`: um merge de 27/10.
+
+  Faltavam a ela os três commits da nuvem.
+
+  Como a ponte com o notebook não tem as credenciais do GitHub, os commits viajaram por pacotes do Git (`git bundle`):
+  1. a nuvem juntou tudo (`7a741e0`);
+  2. o `verificar.py` deu "tudo ok";
+  3. o resultado foi enviado ao GitHub;
+  4. o notebook avançou por *fast-forward*.
+
+  Os três ficaram no mesmo commit. Os `_rodar_estudo2*.ps1` e `.log` estão na raiz do repositório (vieram do commit
+  do Daniel); as cópias versionadas dos `.ps1` estão em `ferramentas/estudo2/scripts/`.
+- **Proposta do TCC 17** (`docs/22_PROPOSTA_TCC17.md`), em resposta ao pedido das 13h24:
+  - três figuras novas, com dados reais (`tcc/fonte/fig/figura_conceitos.py`): as buscas e a RRF da p040, a
+    qualidade de dados, e a gulosa com as amostras da p016;
+  - o Quadro 1 dividido (o genérico na 2.4);
+  - um quadro de classificação na 2.5, no lugar de mover a Tabela 1;
+  - o IC, o valor-*p* e 17 termos definidos;
+  - um quadro na 3.3;
+  - a origem das 106 perguntas (o custo de execução, sem cálculo de poder) e a Equação 7 do tamanho da amostra (33% de
+    poder com 74; ~314 para 5 pontos);
+  - a seção 2.6 com o Quadro 3;
+  - as Figuras 1 e 2 de hoje mantidas no método (a 2 trocada pela da gulosa).
+
+  **Nada aplicado ao `conteudo.txt`: espera a aprovação.**
+
 ## Andamento de 29/10 (chat do Claude): cinco passos no lugar do comando único, e o COMECE_AQUI
 
 - **Pedido do Daniel (12h36):** os documentos de guia e de onde estamos estão confusos; não dá para dizer onde o TCC e o código começam e terminam. Ele pediu um comando para cada passo de subir a Lastrea, cada um na sua pasta. Escolhas dele: uma pasta por passo; **remover** o `python -m sistema.iniciar`; o mapa de entrada agora e a reorganização das pastas da raiz depois do estudo 2.
