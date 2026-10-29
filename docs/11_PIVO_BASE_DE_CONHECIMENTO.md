@@ -210,6 +210,29 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 29/10, 19h (chat do Claude): as três decisões aplicadas (texto, rede, painel)
+
+O Daniel aprovou às 18h23 as três propostas do doc 23 e do andamento anterior:
+
+1. **Texto (TCC 17):** o Quadro 4 diz "143 s em média (57% leitura; 18% conexão local)". **Correção do número
+   sugerido antes:** os "~14 s" valiam só para o piloto; o Quadro 4 é das 106 perguntas, em que a conexão foi 25,9 s
+   de 142,6 s (18%), conferido na bronze (`segundos` − `total_duration`) e explicado no `estudo/EQUACOES.md`, 6.1
+   (os "outros" 26,5 s da decomposição eram isso). Uma 1ª forma, mais longa, quebrava a célula em duas linhas e
+   levava a Figura 6 para a página seguinte (26 páginas); a forma curta deixa 25, a última com 91%. Na seção 5,
+   uma frase: as camadas já são tabelas Delta, portáveis para o Spark, e a recaptura, para uma ingestão orientada a
+   eventos de mudança. 53 citações para 53 referências.
+2. **O chat na rede local:** `python executar\4_chat\subir_chat.py --rede` sobe o Open WebUI em `0.0.0.0`, acha o
+   IPv4 do notebook na rede (sem internet), põe esse endereço no `WEBUI_URL` e no `CORS_ALLOW_ORIGIN` e mostra o
+   comando do firewall (só rede privada), que o Daniel roda uma vez. A API e o painel continuam em 127.0.0.1.
+   Testado no `test_executar.py`; o passo a passo está no `executar/4_chat/LEIA-ME.md`.
+3. **O painel, redesenhado no código atual** (caminho A do doc 23): uma família de letra (a do sistema), uma cor de
+   destaque, o menu claro com ícones e sem números, o topo e o menu fixos, indicadores com rótulo curto e nota, os
+   textos de abertura mais curtos, uma parte nova, "Configuração" (as camadas, os parâmetros, as variantes e os
+   algoritmos, que alongavam a visão geral), e o celular com indicadores em duas colunas. Os testes de navegador
+   (CSP, XSS, teclado, celular no escuro) passam, agora com as 12 partes.
+
+`verificar.py`: tudo ok.
+
 ## Andamento de 29/10, 18h (chat do Claude): o Ollama sem janelas, a API pronta, e um achado sobre o tempo
 
 **Os dois defeitos que o Daniel achou ao subir a Lastrea** (commit `f5a4d12`):

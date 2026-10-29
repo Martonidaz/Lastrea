@@ -98,22 +98,29 @@ só se mede de verdade num conjunto novo de perguntas. Escolher duas no seletor 
 conta de **administrador** do chat (a senha é conferida no banco do Open WebUI, com o mesmo bcrypt) ou, sem o chat,
 com a chave da API (`OPENAI_API_KEY` de `sistema/chat/.env`). As partes:
 
-| Parte | O que mostra |
-|---|---|
-| 1. Visão geral | **os alertas** (o que pede atenção agora), quem está de pé (API, modelo, chat, registro, linhagem), os números do registro, os gráficos, **o tempo de cada etapa**, **as avaliações 👍 e 👎**, as camadas, os parâmetros, as variantes e os algoritmos |
-| 2. Fluxo de uma pergunta | o fluxograma, de cima para baixo, com o número de consultas em cada caixa, por variante; clicando numa caixa, o que ela faz e onde está no código; escolhendo uma consulta, o caminho dela passo a passo: a busca, os trechos, a gulosa, cada controle, o valor barrado e o texto que o usuário leu |
-| 3. Consultas | todas as consultas, com filtros, ao vivo (o painel pergunta a cada 8 s o que chegou) |
-| 4. Usuários | as contas do chat, o que cada uma perguntou, a **senha provisória** para quem esqueceu a sua e o botão **Dados** (exportar ou apagar as consultas da pessoa) |
-| 5. Governança | a ficha das fontes, as verificações de dados por camada, os dados de uma pessoa (LGPD), a retenção, a trilha de auditoria, a política e as métricas (seção 7) |
-| 6. Linhagem dos arquivos | os arquivos do experimento e as etapas que os ligam, passo a passo |
-| 7. Fontes e unidades | as 4 fontes, com o SHA-256, e as 112 unidades, com o texto de cada uma |
-| 8. Passo a passo | as 106 perguntas do gabarito, como o experimento as respondeu, até o juiz |
-| 9. Perguntas e resultado | os números do teste, recalculados pergunta a pergunta, e a tipologia dos erros |
-| 10. Conferências | as sete conferências do exportador da linhagem, os parâmetros e os hashes |
-| ? Como usar | os comandos e onde está cada coisa |
+| Grupo no menu | Parte | O que mostra |
+|---|---|---|
+| O sistema agora | Visão geral | **os alertas** (o que pede atenção agora), quem está de pé (API, modelo, chat, registro, linhagem), os quatro indicadores do registro, os gráficos, **o tempo de cada etapa** e **as avaliações 👍 e 👎** |
+| | Fluxo de uma pergunta | o fluxograma, de cima para baixo, com o número de consultas em cada caixa, por variante; clicando numa caixa, o que ela faz e onde está no código; escolhendo uma consulta, o caminho dela passo a passo: a busca, os trechos, a gulosa, cada controle, o valor barrado e o texto que o usuário leu |
+| | Consultas | todas as consultas, com filtros, ao vivo (o painel pergunta a cada 8 s o que chegou) |
+| | Usuários | as contas do chat, o que cada uma perguntou, a **senha provisória** para quem esqueceu a sua e o botão **Dados** (exportar ou apagar as consultas da pessoa) |
+| | Governança | a ficha das fontes, as verificações de dados por camada, os dados de uma pessoa (LGPD), a retenção, a trilha de auditoria, a política e as métricas (seção 7) |
+| | Configuração | as camadas da base, os parâmetros congelados, as variantes do chat e os algoritmos (até 29/10, no fim da visão geral) |
+| A base de conhecimento | Linhagem dos arquivos | os arquivos do experimento e as etapas que os ligam, passo a passo |
+| | Fontes e unidades | as 4 fontes, com o SHA-256, e as 112 unidades, com o texto de cada uma |
+| O experimento do TCC | Passo a passo | as 106 perguntas do gabarito, como o experimento as respondeu, até o juiz |
+| | Perguntas e resultado | os números do teste, recalculados pergunta a pergunta, e a tipologia dos erros |
+| | Conferências | as sete conferências do exportador da linhagem, os parâmetros e os hashes |
+| Ajuda | Como usar | os comandos e onde está cada coisa |
 
-As partes 6 a 10 são o explorador da linhagem de 16/10 (`historico/explorador-html`), agora dentro do painel e lendo o
-`ferramentas/linhagem/linhagem.json` pela API.
+Os grupos "A base de conhecimento" e "O experimento do TCC" são o explorador da linhagem de 16/10
+(`historico/explorador-html`), agora dentro do painel e lendo o `ferramentas/linhagem/linhagem.json` pela API.
+
+**O visual (redesenho de 29/10, `docs/23`, seção 4).** Uma família de letra, a do sistema (Segoe UI no Windows); uma
+cor de destaque (azul) e cores de estado só com sentido (verde, âmbar, vermelho, sempre com ícone ou palavra); o menu
+lateral claro, com ícones e sem números; o topo e o menu fixos ao rolar; indicadores com o número grande, o rótulo
+curto e uma nota menor; os textos de explicação mais curtos. O código continua o mesmo HTML, CSS e JavaScript (a
+migração para Python fica para depois da defesa); o `testes/test_painel_navegador.py` confere as 12 partes.
 
 **Segurança.** Só leitura, menos quatro ações, todas com confirmação na tela e anotadas na trilha de auditoria: a
 senha provisória (que muda só o banco do chat), exportar e apagar os dados de uma pessoa e aplicar a retenção. A página só roda o `painel.js`
