@@ -61,6 +61,7 @@ Cada um desses números está refeito, à mão, no `estudo/EQUACOES.md`, e em Py
   - o tamanho da amostra (Equação 7).
 
   São 25 páginas. Os arquivos: `tcc/TCC_17.pdf` e `tcc/TCC_17_com_glossario.docx`; as escolhas, no `docs/22_PROPOSTA_TCC17.md`.
+  - **No Google Docs**, para ler e comentar (enviado pelo Daniel em 29/10): [TCC_17_com_glossario](https://docs.google.com/document/d/1wtjNcU2O3Sk7b1L9IeKIq8Ls38qi3OOHIdxG_GxCZlE/edit). É uma cópia: a fonte continua sendo o `conteudo.txt`, e os comentários voltam para ele.
 - **O texto (TCC 15) e a revisão de objetividade.** O TCC 15 foi impresso e entregue ao orientador e ao coorientador
   em 23/10 (commit `4a78c55`, no `main`, que não muda até a revisão deles voltar). Um professor apontou falta de
   objetividade já no resumo, e dois professores autorizaram **até 25 páginas** (o glossário fica depois das
@@ -102,7 +103,7 @@ Cada um desses números está refeito, à mão, no `estudo/EQUACOES.md`, e em Py
 
 | O quê | Quem | Quando | Como |
 |---|---|---|---|
-| Estudo 2: conferir as **214 candidatas** no original (~3,5 a 4 h, em sessões; todas, para o sorteio ser justo) e decidir as 13 divergências do estudo 1 | Daniel | até 01/11 | `python experimento2\estudo2.py conferir`; os critérios e os motivos curtos estão no `COMO_EXECUTAR.md`, seção 9 |
+| Estudo 2: conferir as **214 candidatas** no original (~3,5 a 4 h, em sessões; todas, para o sorteio ser justo) e decidir as 13 divergências do estudo 1 | Daniel | até 01/11 | numa janela: `python ferramentas\estudo2\conferir_janela.py` e, para as 13 do estudo 1, `... --estudo1` (29/10; o critério de cada botão está no botão "Como conferir" e no `COMO_EXECUTAR.md`, seção 9) |
 | Estudo 2: selar, rodar uma vez (~1 a 2 h de CPU), avaliar, escrever a 4.4 | Daniel no notebook + chat do Claude | 02 a 05/11 | `estudo2.py selar`, commit do selo, `avaliar2.py responder` e `avaliar` |
 | Revisão de objetividade do texto: medir, propor frase a frase, você aprovar, aplicar | chat do Claude + Daniel | 25/10 a 05/11 | doc 18 e doc 14 (a fila) |
 | A tese nas suas palavras (até 3 frases) | Daniel | antes de fechar o resumo | doc 18, seção 8.1 |

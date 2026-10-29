@@ -206,7 +206,8 @@ Feito até 26/10: a geração, as paráfrases e o 2º conferente (`ferramentas\e
 214 candidatas). **Antes de tudo, os dados da geração entram no Git** (`experimento2\LEIA-ME.md`, passo 0). O que falta:
 
 ```powershell
-python experimento2\estudo2.py conferir          # você, no original; [s] sai e retoma depois de onde parou
+python ferramentas\estudo2\conferir_janela.py   # você, no original, numa janela; retoma de onde parou
+python ferramentas\estudo2\conferir_janela.py --estudo1   # as 13 divergências do 2º conferente no estudo 1
 python experimento2\estudo2.py selar             # sorteia 88 com resposta + 32 sem e grava o SHA-256 em selo.json
 git add experimento2 ; git commit -m "estudo 2: selo"   # o selo entra no Git ANTES de qualquer resposta
 python ferramentas\estudo2\preparar_rodada.py    # confere o ambiente e grava o ambiente_rodada.json; tem de dizer "Tudo conferido"
@@ -214,7 +215,9 @@ python experimento2\avaliar2.py responder        # a rodada ÚNICA (~1 a 2 h, s�
 python experimento2\avaliar2.py avaliar          # RAG, RAG+V e RAG+V+P; H2; grava resultados.json
 ```
 
-Na conferência, use sempre os mesmos motivos curtos (eles viram a contagem de descartes no texto):
+Na conferência, use sempre os mesmos motivos curtos (eles viram a contagem de descartes no texto). Na janela, cada
+um é um botão (as teclas entre colchetes); no terminal (`python experimento2\estudo2.py conferir`, que grava no mesmo
+arquivo), são as letras abaixo:
 
 | Tecla | Quando | Motivo |
 |---|---|---|

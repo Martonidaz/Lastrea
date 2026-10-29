@@ -29,8 +29,8 @@ uma com o seu lugar:
 | 3 | **A base** | as fontes em camadas (bronze → silver → gold): 112 unidades, 110 publicadas | `experimento\base.py` e `experimento\dados\` | feita, congelada |
 | 4 | **O gabarito** | 106 perguntas conferidas nos originais: 32 para calibrar, 74 para testar | `experimento\dados\laboratorio\perguntas.jsonl` | feita, congelada |
 | 5 | **O estudo 1** | a rodada e a avaliação: o risco cai de 0,45 para 0,38, quase todo pela validação | `experimento\avaliar.py` → `experimento\dados\laboratorio\resultados_teste.json` | feita, congelada em 15/10 |
-| 6 | **O estudo 2** | o controle novo (o papel do valor) em perguntas novas, seladas antes | `experimento2\` (o protocolo: `PROTOCOLO.md`) | **em andamento**: a sua conferência das 214 candidatas (até 01/11), depois o selo, a rodada única e a avaliação (02 a 05/11) |
-| 7 | **O texto** | o TCC 16: 23 de 25 páginas | `tcc\fonte\conteudo.txt` → `tcc\TCC_16.pdf` | revisado; falta a seção 4.4 (o estudo 2) |
+| 6 | **O estudo 2** | o controle novo (o papel do valor) em perguntas novas, seladas antes | `experimento2\` (o protocolo: `PROTOCOLO.md`) | **em andamento**: a sua conferência das 214 candidatas (até 01/11, numa janela: `python ferramentas\estudo2\conferir_janela.py`), depois o selo, a rodada única e a avaliação (02 a 05/11) |
+| 7 | **O texto** | o TCC 17: 25 de 25 páginas | `tcc\fonte\conteudo.txt` → `tcc\TCC_17.pdf` | revisado; falta a seção 4.4 (o estudo 2) |
 | 8 | **A entrega e a defesa** | o PDF, os slides e a demonstração | `tcc\` e `docs\16_ROTEIRO_DA_DEMONSTRACAO.md` | 17/11; os slides, quando você pedir |
 
 As etapas 2 a 5 estão **congeladas** (tag `protocolo-congelado`, 15/10). Nada nelas muda, e os números do texto vêm
