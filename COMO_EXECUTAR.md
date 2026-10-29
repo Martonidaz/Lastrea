@@ -18,6 +18,9 @@ python executar\4_chat\subir_chat.py              # 4. o chat (fica aberto: term
 python executar\5_abrir\abrir_navegador.py        # 5. o navegador no chat e no painel
 ```
 
+Para o chat abrir também em celulares e computadores da mesma rede (sem internet), troque o passo 4 por
+`python executar\4_chat\subir_chat.py --rede` (seção 4.1).
+
 ## 0. O que precisa estar instalado
 
 | Programa | Para quê | Onde |
@@ -136,15 +139,16 @@ Depois:
   demonstração.
 - **No painel** (`http://127.0.0.1:8000/admin`): na primeira vez depois do passo 3, abre já dentro, por um link que
   vale uma vez, por 10 minutos. Depois, entre com a mesma conta de administrador do chat. O painel mostra o sistema
-  agora (os alertas, o que está de pé, o fluxo de cada pergunta, as consultas, os usuários, a governança dos dados),
-  a base de conhecimento e o experimento do TCC.
+  agora (os alertas, o que está de pé, o fluxo de cada pergunta, as consultas, os usuários, a governança dos dados
+  e a configuração), a base de conhecimento e o experimento do TCC. **Depois de um `git pull` que mudou o painel,
+  aperte Ctrl+F5 uma vez**: o navegador guarda o visual antigo e só o troca ao recarregar sem o que guardou.
 - **Para fechar:** Ctrl+C no terminal da API e no do chat. O Ollama que o passo 2 abriu fecha com
   `python executar\2_ollama\conferir_ollama.py --parar`.
 - O que a API, o chat e o Ollama escrevem fica em `sistema\dados\api.log`, `chat.log` e `ollama.log`; uma linha
   JSON por consulta (sem e-mail nem pergunta), em `sistema\dados\eventos.jsonl`.
 - **A governança, no terminal:** `python -m sistema.governanca verificar` (as 9 verificações de dados) e
   `python -m sistema.governanca ficha` (a vigência das fontes). O resto (exportar e apagar os dados de uma pessoa,
-  a retenção) está no painel, parte 5, e no `sistema\LEIA-ME.md`, seção 7.
+  a retenção) está no painel, em Governança, e no `sistema\LEIA-ME.md`, seção 7.
 
 Outros jeitos:
 
@@ -152,12 +156,52 @@ Outros jeitos:
 |---|---|---|
 | sem o Ollama (as 106 perguntas do gabarito, com as respostas gravadas; o plano B da defesa) | 1, `subir_api.py --reproducao`, 4, 5 | o 2 |
 | só o painel, para estudar a linhagem e o experimento | 1, `subir_api.py --reproducao`, 5 | o 2 e o 4 |
+| o chat também para outros aparelhos da mesma rede, sem internet (seção 4.1) | 1, 2, 3, `subir_chat.py --rede`, 5 | nada |
 
 **Por que o chat tem um ambiente próprio:** o Open WebUI 0.12.3 ainda não roda no Python 3.13 e traz centenas de
 dependências com versões fixas, que brigariam com as do TCC. Quem cria esse ambiente é o `uv` (ele vem no
 `requirements.txt`): baixa um Python 3.12 só para o chat, sem instalar nada no sistema. As contas e as conversas
 ficam em `%LOCALAPPDATA%\tcc-open-webui\dados\webui.db`, fora do OneDrive e fora do Git, porque têm os hashes das
 senhas.
+
+### 4.1 O chat na rede local, sem internet
+
+```powershell
+python executar\4_chat\subir_chat.py --rede     # no lugar do passo 4; a API (passo 3) já aberta
+```
+
+O chat passa a escutar também no endereço do notebook na rede, e o passo mostra esse endereço (por exemplo,
+`Chat no ar em http://127.0.0.1:3000 e em http://192.168.0.10:3000`). Qualquer aparelho no mesmo roteador o abre
+pelo navegador. **Não precisa de internet:** um roteador sem internet basta, ou o roteador do celular com os dados
+móveis desligados.
+
+**Uma vez só, o que só você pode fazer:**
+
+1. **Liberar a porta 3000 no firewall do Windows, só em rede privada.** Abra o PowerShell **como administrador**
+   (menu Iniciar, PowerShell, botão direito, "Executar como administrador") e rode:
+
+   ```powershell
+   New-NetFirewallRule -DisplayName "Lastrea chat" -Direction Inbound -Protocol TCP -LocalPort 3000 -Profile Private -Action Allow
+   ```
+
+   Para desfazer: `Remove-NetFirewallRule -DisplayName "Lastrea chat"`.
+2. **Deixar a rede do Wi-Fi como privada:** Configurações > Rede e Internet > Wi-Fi > a rede > Tipo de perfil de
+   rede > Privada. Numa rede marcada como pública, a regra acima não vale, de propósito.
+3. **Criar as contas** de quem vai usar: no chat, Painel de administração > Usuários > **+**. Quem se cadastra pelo
+   Google ou pela Microsoft chega pendente, até você aprovar.
+
+**Observações:**
+
+- **O que fica só no notebook:** a API e o painel do administrador. Na rede, eles passariam em HTTP, sem
+  criptografia, com a sua senha de administrador à vista de quem estiver na mesma rede (`docs\23`, seção 3.3). O
+  chat também é HTTP: use o `--rede` só em rede confiável (a sua, ou o roteador do celular).
+- **O endereço muda de rede para rede** (e às vezes de um dia para o outro, quando o roteador distribui os
+  endereços de novo): leia sempre o que o passo mostra ao subir. Para conferir à mão: `ipconfig`, linha
+  "Endereço IPv4" do Wi-Fi.
+- **Na rede da faculdade, teste antes:** muitas redes isolam os aparelhos uns dos outros (cada um vê a internet,
+  mas não os vizinhos). O plano B é o roteador do celular.
+- **Sem o `--rede`** (o passo 4 como sempre), o chat volta a escutar só no notebook; a regra do firewall pode ficar,
+  porque sem o chat na rede não há nada escutando na porta.
 
 ## 5. Esqueci a senha do chat
 
@@ -294,11 +338,15 @@ Git e **sem como regenerar** (o site de ontem já mudou). Não apague essas past
 | `No module named fastapi` (ou numpy, bcrypt...) | o ambiente do TCC não está ativo, ou faltou o passo 2 | `C:\venvs\tcc\Scripts\Activate.ps1` e `python -m pip install -r requirements.txt` |
 | `No module named sistema` | o terminal não está na raiz do repositório | `cd C:\Users\zakin\OneDrive\Documentos\GitHub\Lastrea` |
 | "o Ollama não respondeu" | o Ollama está fechado | o passo 2 (`executar\2_ollama`) o abre; ou suba a API com `--reproducao` |
+| o passo 2 abre várias janelas de cmd, ou o passo 3 fica em "ainda subindo" | a versão anterior a 29/10 dos passos (o Ollama sem console; o `localhost`, que no Windows tenta o IPv6 antes e perde ~2 s por conexão) | `git pull`; o Ollama também pode ser aberto à mão, pelo menu Iniciar, antes do passo 2 |
 | "faltam modelos no Ollama" | um dos dois modelos não foi baixado | o passo 2 pergunta e baixa; ou `ollama pull qwen2.5:3b` e `ollama pull bge-m3` |
 | "a porta 8000 (ou 3000) já está ocupada" | a API (ou o chat) já está aberta em outro terminal | use a que está aberta, ou feche-a lá (Ctrl+C) e rode o passo de novo |
 | o chat não mostra nenhum modelo | a API não está no ar, ou a chave mudou | o passo 3 tem de estar aberto; se a chave foi trocada (`python -m sistema.acesso`), feche e abra de novo a API e o chat |
 | "A base não conseguiu consultar o modelo" | o Ollama foi fechado depois de a API subir | abra o Ollama de novo |
 | a resposta do artefato demora ~2 min | é a CPU: 6 chamadas ao modelo | normal; a variante só com validação leva ~20 s |
+| o painel com o visual antigo, depois de um `git pull` | o navegador guardou os arquivos da versão anterior | Ctrl+F5 na página do painel |
+| `--rede: este computador não está em nenhuma rede` | o Wi-Fi (ou o cabo) está desligado | conecte o notebook ao roteador (sem internet serve) e rode o passo 4 de novo |
+| o celular não abre o endereço do `--rede` | a porta não foi liberada, a rede está como pública, o endereço mudou ou a rede isola os aparelhos | confira os três itens da seção 4.1, o endereço que o passo mostrou e, no celular, se ele está no mesmo Wi-Fi |
 | o painel diz "a sessão terminou" | a API foi reiniciada, ou passaram 12 horas | entre de novo, com a conta de administrador do chat |
 | o painel diz "muitas tentativas erradas" | 5 senhas erradas em um minuto | espere o tempo que ele mostra; esqueceu a senha: passo 5 |
 | `Should I try again? (y/n)` no Git | o OneDrive prendeu um arquivo da `.git` | `n`, pause o OneDrive e repita o comando |
