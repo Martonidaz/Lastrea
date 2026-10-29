@@ -98,8 +98,9 @@ móveis desligados). O `OFFLINE_MODE=true` do chat já está ligado.
 
 1. **O chat escuta na rede**: uma opção nova no passo 4 (`subir_chat.py --rede`), que sobe o Open WebUI em
    `0.0.0.0:3000`, acrescenta o endereço do notebook (por exemplo, `http://192.168.0.10:3000`) ao `WEBUI_URL` e ao
-   `CORS_ALLOW_ORIGIN`, e mostra o endereço para os outros digitarem. **Ainda não existe**: precisa de uma mudança
-   no `sistema/chat/open_webui.py`, com teste.
+   `CORS_ALLOW_ORIGIN`, e mostra o endereço para os outros digitarem. **Feito em 29/10** (aprovado pelo Daniel):
+   `sistema/chat/open_webui.py` (`ip_na_rede`, `ambiente(rede=...)`, `comando(host)`) e o passo 4, testados no
+   `testes/test_executar.py`; o passo a passo está no `executar\4_chat\LEIA-ME.md`.
 2. **O Windows deixa entrar**, só em rede privada (você mesmo, num PowerShell de administrador, uma vez):
    `New-NetFirewallRule -DisplayName "Lastrea chat" -Direction Inbound -Protocol TCP -LocalPort 3000 -Profile Private -Action Allow`.
    A rede do Wi-Fi tem de estar marcada como **privada** nas configurações do Windows.

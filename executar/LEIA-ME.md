@@ -25,6 +25,7 @@ terminal 3:  passo 4  (o chat; fica aberto)
 | a demonstração, com o modelo de verdade | 1, 2, 3, 4, 5 | nada |
 | sem o Ollama (as 106 perguntas do gabarito, com as respostas gravadas pelo experimento; o plano B da defesa) | 1, `subir_api.py --reproducao`, 4, 5 | o 2 |
 | só o painel, para estudar o experimento e a linhagem | 1, `subir_api.py --reproducao`, 5 | o 2 e o 4 |
+| o chat também para outros aparelhos da mesma rede, sem internet | 1, 2, 3, `subir_chat.py --rede`, 5 | nada (o firewall, uma vez: `4_chat\LEIA-ME.md`) |
 
 ## Fechar
 
