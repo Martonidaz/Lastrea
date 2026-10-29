@@ -275,7 +275,7 @@ function desenharComponentes() {
   if (!c) return;
   const m = c.modelo, ch = c.chat;
   const modelo = c.api.modo === 'reprodução'
-    ? componente('O modelo', null, 'respostas gravadas', [esc(m.nota), 'Para o modelo de verdade: <code>python -m sistema.iniciar</code>, com o Ollama.'])
+    ? componente('O modelo', null, 'respostas gravadas', [esc(m.nota), 'Para o modelo de verdade: o passo 2 (o Ollama) e o passo 3 sem <code>--reproducao</code> (<code>executar\\LEIA-ME.md</code>).'])
     : componente('O modelo', m.ok, m.ok ? 'Ollama respondendo' : m.ollama ? 'falta um modelo' : 'Ollama fora do ar',
       [`${esc(m.nomes[0])} ${m.modelo ? '✓' : '✗'} · ${esc(m.nomes[1])} ${m.embed ? '✓' : '✗'}`,
        m.ok ? esc(m.endereco) : 'Abra o Ollama (ou rode <code>ollama serve</code>); o que faltar: <code>ollama pull</code>.']);
@@ -1656,7 +1656,7 @@ document.addEventListener('click', e => {
 });
 
 // ======================================================================================================
-// O começo: a entrada (ou o link de uso único do iniciar.py) e a primeira carga
+// O começo: a entrada (ou o link de uso único que o passo 3 cria e o passo 5 abre) e a primeira carga
 // ======================================================================================================
 async function carregarLinhagem() {
   try {

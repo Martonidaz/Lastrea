@@ -282,10 +282,12 @@
           <p>Teclado: nas partes com tocador, ← e → andam um passo, espaço reproduz ou pausa, Home e End vão ao início e ao fim.</p>
         </div></div>
         <div class="painel"><h3>Os comandos</h3><div class="corpo explicacao">
-          <p>Na raiz do repositório, com o ambiente do TCC ativo (o passo a passo completo está no <code>COMO_EXECUTAR.md</code>):</p>
-          <div class="formula">python -m sistema.iniciar                         # API, chat e este painel, ao vivo
-python -m sistema.iniciar --reproducao            # sem o Ollama: as respostas gravadas
-python -m sistema.iniciar --reproducao --sem-chat # só este painel, para estudar
+          <p>Na raiz do repositório, com o ambiente do TCC ativo (os cinco passos estão em <code>executar\LEIA-ME.md</code>; o 3 e o 4 ficam abertos, cada um no seu terminal):</p>
+          <div class="formula">python executar\1_preparar\preparar.py           # 1. bibliotecas e chaves
+python executar\2_ollama\conferir_ollama.py       # 2. o Ollama e os dois modelos
+python executar\3_api\subir_api.py                # 3. a API e este painel (--reproducao: sem o Ollama)
+python executar\4_chat\subir_chat.py              # 4. o chat
+python executar\5_abrir\abrir_navegador.py        # 5. o navegador no chat e neste painel
 python -m sistema.acesso.senha                    # esqueci a senha do chat
 python -m sistema.governanca verificar            # as verificações de dados, no terminal
 python testes/verificar.py                        # tudo de pé? (termina em "tudo ok")</div>

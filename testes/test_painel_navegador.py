@@ -7,7 +7,7 @@ Sem eles, o teste avisa que foi pulado e termina em "tudo ok"; o testes/test_sis
 do painel pela API. Aqui se confere o que só um navegador mostra:
 
   1. a página abre sem nenhum erro no console e sem nenhuma violação da política de conteúdo (CSP);
-  2. a entrada pela conta de administrador do chat e pelo link de uso único do iniciar.py;
+  2. a entrada pela conta de administrador do chat e pelo link de uso único do passo 3;
   3. cada parte desenha o que deve: a visão geral, o fluxo (e uma consulta passo a passo, pelo teclado), as
      consultas, os usuários (e a senha provisória, com a confirmação), a governança (os alertas, a ficha das fontes,
      as verificações, exportar e apagar os dados de uma pessoa com confirmação, a trilha de auditoria, as métricas),
@@ -239,11 +239,11 @@ with sync_playwright() as pw:
     p.click("button[data-parte=sobre]")
     assert "sete conferências" in p.inner_text("#sobre").lower()
     p.click("button[data-parte=ajuda]")
-    assert "python -m sistema.iniciar" in p.inner_text("#parte-ajuda")
+    assert "executar\\3_api\\subir_api.py" in p.inner_text("#parte-ajuda")
     p.click("#sair")
     p.wait_for_selector("#entrada:not([hidden])")
 
-    # 7. o link de uso único do iniciar.py entra sem formulário, uma vez só; e o celular, no escuro
+    # 7. o link de uso único (o do passo 3) entra sem formulário, uma vez só; e o celular, no escuro
     p = nova_pagina(viewport={"width": 390, "height": 860}, color_scheme="dark")
     p.goto(f"{BASE}/admin#entrada={LINK}")
     p.wait_for_selector("#app:not([hidden])")

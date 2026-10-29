@@ -1,7 +1,8 @@
 """python -m sistema.api                  (na raiz do repositório, com o Ollama aberto)
 python -m sistema.api --reproducao     (sem Ollama: as respostas gravadas pelo experimento)
 
-Sobe só a API (o python -m sistema.iniciar sobe a API, o chat e o painel juntos). Confere a chave e o Ollama
+Sobe a API (o passo 3, executar\\3_api\\subir_api.py, chama este arquivo e guarda o que ele escreve em
+sistema\\dados\\api.log). Confere a chave e o Ollama
 (com o qwen2.5:3b e o bge-m3 baixados), carrega o índice e sobe a API em http://127.0.0.1:8000 (LASTREA_HOST e
 LASTREA_PORTA, no sistema/.env, mudam isso). 127.0.0.1 quer dizer "só este computador": ninguém na rede
 alcança a API. Para parar: Ctrl+C.

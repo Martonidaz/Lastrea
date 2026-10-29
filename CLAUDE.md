@@ -40,8 +40,11 @@ alucinação medidos contra um gabarito.
 ```powershell
 python -m pip install -r requirements.txt           # tudo o que o TCC usa (o chat tem um ambiente próprio)
 python testes\verificar.py                          # o congelamento e os quatro níveis, ~1 min, sem o Ollama
-python -m sistema.iniciar                           # a API, o chat e o painel; Ctrl+C fecha tudo
-python -m sistema.iniciar --reproducao --sem-chat   # só a API e o painel, sem o Ollama (respostas gravadas)
+python executar\1_preparar\preparar.py              # subir a Lastrea: 5 passos, um por pasta (executar\LEIA-ME.md)
+python executar\2_ollama\conferir_ollama.py         #   2. o Ollama e os modelos
+python executar\3_api\subir_api.py                  #   3. a API (fica aberta; --reproducao: sem o Ollama)
+python executar\4_chat\subir_chat.py                #   4. o chat (fica aberto)
+python executar\5_abrir\abrir_navegador.py          #   5. o navegador no chat e no painel
 python -m sistema.acesso.senha                      # "esqueci a senha" do chat
 python ferramentas\linhagem\explorar.py pergunta p076
 cd tcc\fonte; python build.py; python medir.py; python conferir_citacoes.py; cd ..\..   # o texto
@@ -53,6 +56,7 @@ cd tcc\fonte; python build.py; python medir.py; python conferir_citacoes.py; cd 
 |---|---|
 | `experimento\` | **nunca** (congelada) |
 | `sistema\` | sim, com teste antes (como o `testes\test_papel.py`); o `test_sistema.py` não pode quebrar; **exceto os 17 do fecho do estudo 2 (abaixo)** |
+| `executar\` | sim: os cinco passos de subir a Lastrea; só chamam o que existe em `sistema\` (`testes\test_executar.py`) |
 | `ferramentas\` | sim; elas só leem o experimento e nunca gravam nele |
 | `estudo\` | os cadernos (`.ipynb`) e o `EQUACOES.md`; cada caderno confere os números oficiais com `assert` |
 | `testes\` | sim; um teste novo entra na lista do nível 4 do `verificar.py` |
@@ -71,8 +75,8 @@ O Claude Code roda no computador do Daniel; o chat do Claude roda na nuvem e gra
 na pasta, pela ponte com o app). Ficam com o **Claude Code** as tarefas que precisam do Windows, do Ollama, da GPU,
 do Neo4j Desktop ou do Git local:
 
-1. **A Lastrea no Windows, com o modelo de verdade** (pendência 21): `python -m sistema.iniciar`, seguindo o
-   `COMO_EXECUTAR.md`; o Daniel cria a conta de administrador no chat. Se algo falhar, o log está em
+1. **A Lastrea no Windows, com o modelo de verdade** (pendência 21): os cinco passos de `executar\`, seguindo o
+   `COMO_EXECUTAR.md`, seção 4; o Daniel cria a conta de administrador no chat. Se algo falhar, o log está em
    `sistema\dados\api.log`, `chat.log` e `ollama.log`.
 2. **GPU** (pendência 16, opcional): `python ferramentas\gpu\comparar_processadores.py medir` (~35 a 50 min) e depois
    `... comparar ferramentas\gpu\medicoes\gpu_AAAAMMDD-HHMM.jsonl`. Só mede; o TCC continua com os números da CPU.
