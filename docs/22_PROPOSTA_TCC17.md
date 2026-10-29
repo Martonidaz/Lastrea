@@ -3,7 +3,7 @@
 **Data:** 29/10/2026 · **Pedido do Daniel (13h24):** figuras para a busca híbrida (2.2), para a qualidade de dados
 (2.4) e para a resposta gulosa (3.2); o Quadro 1 junto da 2.4, a Tabela 1 junto da 2.5, uma tabela na 3.3, o
 Quadro 3 e as Figuras 1 e 2 no referencial teórico; de onde veio o tamanho de 106 perguntas; definir "IC" e outros
-conceitos implícitos. **Situação:** proposta. Nada foi aplicado ao `conteudo.txt`. As três figuras novas estão
+conceitos implícitos. **Situação: aplicada em 29/10** (o TCC 17), com as escolhas do Daniel: tudo aprovado; Quadro 1 dividido; as Figuras 1 e 2 de antes **mantidas** na 3.2 (agora 3 e 4) e a da gulosa **acrescentada** (Figura 5), e não trocada como o item 5 propunha; e, a pedido dele, a decodificação gulosa definida na 2.1 (o nome vem dos algoritmos gulosos; CORMEN et al., 2009). Para caber nas 25 páginas, as figuras foram comprimidas na altura e algumas mudaram de lugar; a numeração final está na seção 9. Texto original da proposta abaixo; nada foi aplicado antes da aprovação. As três figuras novas estão
 desenhadas, como rascunho, em `tcc/fonte/fig/` (o script: `figura_conceitos.py`).
 
 Cada item traz o que muda, o texto **antes → depois** e o porquê. Os números das figuras e quadros abaixo são os da
@@ -99,7 +99,7 @@ A Tabela 1 é a **composição do gabarito**: quantas perguntas de cada tipo há
 método (3.1), e o referencial teórico não deve trazer dados do próprio trabalho.
 
 O que a 2.5 precisa é de um quadro que mostre como cada resposta vira VP, FP ou FN. Esse quadro também explica a
-"abstenção correta" e a "abstenção indevida" da Tabela 3:
+"abstenção correta" e a "abstenção indevida" da Tabela 2:
 
 | Pergunta | Entrega o valor certo | Entrega um valor errado | Abstém-se ("Não encontrei") |
 |---|---|---|---|
@@ -265,7 +265,7 @@ O que muda nelas:
 
 ## 9. Numeração e páginas
 
-**A ordem nova:**
+**A ordem aplicada (29/10):** Figuras: 1 busca (2.2), 2 qualidade (2.4), 3 visão geral (3.2), 4 fluxograma (3.2), 5 gulosa (3.2), 6 risco e cobertura (4.1). Quadros como abaixo. **A ordem proposta:**
 - **Figuras:**
   - Fig. 1, busca (2.2);
   - Fig. 2, qualidade (2.4);

@@ -28,8 +28,9 @@ alucinação medidos contra um gabarito.
   está na 1ª linha; os sinais matemáticos têm espaço não separável em volta) e regenere (`tcc\LEIA-ME.md`). Nunca
   edite o `.docx` nem o `.pdf` à mão.
 - O sistema não pode decidir diferente do experimento: o `testes\test_sistema.py` confere, nas 106 perguntas.
-- A organização é fictícia: nenhum dado de empresa. Nada vai para o Google Drive. Databricks, se um dia, só num
-  workspace pessoal (Free Edition).
+- A organização é fictícia: nenhum dado de empresa. Nada vai para o Google Drive, **exceto o texto do TCC** (decisão do
+  Daniel em 29/10: o `.docx` gerado, para ler e receber comentários; a fonte continua sendo o `conteudo.txt`, e os
+  comentários voltam para ele à mão). Databricks, se um dia, só num workspace pessoal (Free Edition).
 - Segredos ficam fora do Git: `.env`, `sistema\dados\` (perguntas e e-mails), `pacotes\`. Não crie contas nem digite
   senhas pelo Daniel: a primeira conta do chat, a do administrador, é ele quem cria.
 - Explique em português e em detalhe, linha a linha: o Daniel quer aprender, e a base de matemática é fraca.

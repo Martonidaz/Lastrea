@@ -210,6 +210,46 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 29/10, 15h (chat do Claude): o TCC 17 aplicado
+
+- **O que entrou.** O doc 22 aplicado com as escolhas do Daniel:
+  - tudo aprovado;
+  - o Quadro 1 dividido;
+  - as Figuras 1 e 2 de antes **mantidas** na 3.2, mais a da gulosa;
+  - o TCC 17 no Google Docs.
+
+  Novo ao longo do trabalho: a decodificação gulosa definida na 2.1, a pedido do Daniel às 13h56. O nome vem dos
+  algoritmos gulosos (Prim e Dijkstra em grafos), com Cormen et al. (2009), referência nova conferida pelo ISBN
+  978-0-262-03384-8. O verbete do glossário foi refeito, e o glossário ganhou o termo "Poder do teste (1 − β)".
+- **Para caber em 25 páginas:**
+  - figuras comprimidas na altura, com a letra mantida em 12 pt:
+    - a visão geral, de 10,9 para 8,9 cm;
+    - o fluxograma, de 12,4 para 10,9 cm;
+    - o risco e a cobertura, de 15 para 12,8 cm;
+  - a figura da gulosa redesenhada mais baixa, com 8,6 cm;
+  - as Tabelas 1 e 2 e as Figuras 3 e 4 postas logo antes do parágrafo que as cita;
+  - a nota da Tabela 2 encurtada: o que ela repetia está agora no Quadro 2 e na 2.5;
+  - o trecho do tamanho da amostra passou da 3.1 para a 3.4, ao lado da Equação 7.
+
+- **A tabela da 4.2** (pedido das 14h06). A Tabela 3 reúne os seis testes do conjunto de teste:
+  - os dois controles (H~1~);
+  - o custo em revocação;
+  - a validação;
+  - a consistência;
+  - o *G* (H~1~′);
+  - o valor da base.
+
+  Cada linha tem a diferença, o IC 95%, o *p* e o resultado, tirados do `resultados_teste.json`. Os IC que a tabela já
+  mostra saíram de dois parágrafos. A tipologia dos erros passou a ser a Tabela 4.
+
+  **25 páginas, a última com 83%** (LibreOffice). Com o glossário, 31. São 53 citações para 53 referências.
+  - Antes, no TCC 16: frases com 17,1 palavras em média, 2 acima de 40.
+  - Agora: 17,9 em média, 2 acima de 40: a pergunta de pesquisa, que já existia, e a frase da Lei de Amdahl, em que a fórmula conta como palavras.
+- **O Google Docs** (decisão do Daniel). O `CLAUDE.md` passou a permitir o texto do TCC no Drive. O envio direto não
+  deu: o conector do Drive exige que o arquivo inteiro (3,5 MB) passe pela conversa. Ficou proposto ao Daniel:
+  - ele sobe o `tcc\TCC_17_com_glossario.docx` uma vez;
+  - ou conecta a pasta do Google Drive para computador a esta sessão, e a cópia passa a ser automática.
+
 ## Andamento de 29/10, 14h (chat do Claude): o Git sincronizado e a proposta do TCC 17
 
 - **Git (pedido do Daniel: "faça conforme for necessário sem que eu precise fazer").** A pasta do notebook tinha dois
