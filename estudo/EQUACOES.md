@@ -756,6 +756,12 @@ $$T = T_{\text{leitura}} + T_{\text{geração}} + T_{\text{outros}}$$
 Nas 106 perguntas, cada uma levou em média **142,6 s = 81,1 (leitura) + 35,0 (geração) + 26,5 (outros)**. A leitura
 do contexto é $81{,}1/142{,}6 = 57\%$ do tempo: os "57% deles na leitura do contexto" da seção 3.3.
 
+Os "outros" 26,5 s são quase todos **conexão**, e não trabalho do modelo: medido o tempo que o próprio Ollama gastou
+(`total_duration`), sobram 116,6 s; a diferença, 25,9 s ($25{,}9/142{,}6 = 18\%$), é o Python esperando a conexão
+local. No Windows, o endereço `localhost` tenta primeiro o IPv6, que o Ollama não escuta, e desiste depois de ~2 s;
+cada chamada pagava isso duas vezes (a resposta e a consulta do processador), ~4 s por chamada. As respostas não
+mudam com isso, só o tempo medido: é o "18% conexão local" do Quadro 4 (docs/11, andamento de 29/10, 18h).
+
 - **Leitura (*prefill*), limitada pelo cálculo.** O modelo lê cerca de 1.900 *tokens* do contexto de uma vez. Cada *token*
   custa cerca de $2P$ operações (uma multiplicação e uma soma por parâmetro), com $P = 2{,}77 \times 10^9$ parâmetros.
   Medido: 1.901 *tokens* em 78,4 s, ou 24,3 *tokens* por segundo. Então o processador entregou

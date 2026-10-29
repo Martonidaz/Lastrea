@@ -258,7 +258,7 @@ Item | Valor
 Processador (CPU) | Intel Core i5-7200U, 2 núcleos; 20 GB de memória
 Placa gráfica (GPU) | GeForce 940MX, 2 GB; não usada: zero camadas na GPU, fixado em cada requisição e registrado em cada resposta
 Motor e modelos | Ollama 0.40.3; Qwen2.5-3B-Instruct em 4 *bits*; bge-m3
-Tempo por pergunta | 143 s em média, 57% deles na leitura do contexto
+Tempo por pergunta | 143 s em média (57% leitura; 18% conexão local)
 Ganho estimado com a GPU | 1,35 vez (teto pela Lei de Amdahl: 2,4)
 Chamadas do piloto refeitas fora da ordem | 3 e 4 de 6 reproduziram o texto gravado
 Chamadas refeitas na ordem original | 21 de 21 idênticas (três perguntas)
@@ -401,7 +401,7 @@ Este trabalho investigou em que medida controles de qualidade aplicados à respo
 As contribuições são três. A primeira é um *pipeline* reprodutível em cinco camadas e a sua instanciação, a Lastrea, que trata cada resposta do modelo como registro sujeito a verificação, quarentena e rastreabilidade. A segunda é um protocolo de avaliação com perguntas verificáveis, perguntas sem resposta na base e configurações que isolam cada controle. A terceira é a evidência de que, com contexto recuperado, os erros de um modelo pequeno são sistemáticos e escapam à consistência. A Lastrea também foi posta em uso, com consulta por chat com login, painel do administrador e registro de cada consulta, e um teste confirma que ela decide como o artefato avaliado. Ela recaptura as fontes todos os dias, com quarentena do que muda, e responde números do dia por consulta SQL, sem o LLM.
 
 @p
-Como continuidade, propõe-se primeiro conferir o papel do valor na frase da fonte, o controle que o erro dominante pede. Depois, seguir as remissões entre unidades como uma travessia de grafo, já que cada unidade tem chave estável e pode ser exportada como grafo. Também se propõem levar ao chat um roteador entre perguntas sobre regras e perguntas sobre números do dia, testar modelos maiores, usar um reranqueador para encurtar o contexto e incluir um segundo conferente humano.
+Como continuidade, propõe-se primeiro conferir o papel do valor na frase da fonte, o controle que o erro dominante pede. Depois, seguir as remissões entre unidades como uma travessia de grafo, já que cada unidade tem chave estável e pode ser exportada como grafo. Também se propõem levar ao chat um roteador entre perguntas sobre regras e perguntas sobre números do dia, testar modelos maiores, usar um reranqueador para encurtar o contexto e incluir um segundo conferente humano. As camadas já são tabelas Delta; o mesmo *pipeline* pode ser portado para o Spark num ambiente distribuído, e a recaptura diária, para uma ingestão orientada a eventos de mudança, sem alterar os controles.
 
 # ======================================================================
 @secao-ref
