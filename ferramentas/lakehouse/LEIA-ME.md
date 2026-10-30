@@ -11,7 +11,7 @@ não PostgreSQL, SQL Server ou o Databricks agora: `docs/19_LAKEHOUSE_L1_L2.md`.
 | `python ferramentas\lakehouse\lakehouse.py sql "SELECT * FROM gold_metricas"` | uma consulta qualquer (`--versao N` lê uma versão antiga) |
 | `python ferramentas\lakehouse\lakehouse.py versoes gold_unidades` | o histórico da tabela (*time travel*) |
 
-**As tabelas.** `bronze_manifesto`, `bronze_respostas` (as 748 chamadas ao modelo), `silver_unidades` (112),
+**As tabelas.** `bronze_manifesto`, `bronze_respostas` (748 linhas: as 742 chamadas do gabarito e 6 de uma consulta avulsa de 12/10, que não entram em nenhuma métrica), `silver_unidades` (112),
 `gold_unidades` (110), `gold_quarentena` (2), `lab_perguntas` (o gabarito, 106), `lab_gulosa` (a resposta gulosa e
 V1 a V3 de cada pergunta), `lab_decisoes` (pergunta × configuração), `lab_oficial` (o `resultados_teste.json`) e
 `gold_metricas` (a Tabela 2 do TCC 17, a dos resultados, calculada em SQL). Para o Power BI: `tabelas/powerbi/metricas.parquet` e

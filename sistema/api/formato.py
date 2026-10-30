@@ -80,7 +80,7 @@ def porque(resultado) -> str:
     if motivo == "consistencia":
         c = controles.get("consistencia", {})
         return (f"perguntado de novo {c.get('m', 5)} vezes, o modelo só repetiu o mesmo valor em {c.get('iguais', 0)}; "
-                "uma resposta que muda a cada tentativa não é confiável (regra C1)")
+                "uma resposta que muda a cada tentativa não é confiável (a regra C, de consistência)")
     if motivo.startswith("papel"):
         explicacao = controles.get("papel", {}).get("explicacao", resultado.explicacao)
         regra = RE_REGRA.search(explicacao)

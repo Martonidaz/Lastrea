@@ -8,7 +8,7 @@ que cada resposta entregue tem lastro numa fonte citada; a resposta sem lastro v
 ## Por onde começar
 
 **Primeiro, o `COMECE_AQUI.md`**: onde o TCC e o código começam e terminam, o que é núcleo e o que é a mais, em uma
-página. Este README é o mapa detalhado de cada pasta.
+página. Este README é o mapa detalhado de cada pasta. Os nomes e os números, com a fonte de cada um, estão no `CONTEXT.md`.
 
 | Quero... | Vá para |
 |---|---|
@@ -29,6 +29,7 @@ Lastrea/
 ├── COMECE_AQUI.md       a entrada: o TCC e o código do começo ao fim, em uma página
 ├── README.md            este mapa
 ├── COMO_EXECUTAR.md     a instalação do zero, a senha, os testes e os problemas comuns
+├── CONTEXT.md           os nomes e os números do TCC, num lugar só (o nome do texto × o do código; de onde vem cada número)
 ├── requirements.txt     todas as bibliotecas Python, num pip install só
 ├── CLAUDE.md            as instruções que o Claude Code lê sozinho ao abrir a pasta (não é documentação do TCC)
 ├── tcc/                 O TEXTO: o TCC 17 (e o 15, impresso em 23/10), em .pdf e .docx, e a fonte que os gera
@@ -93,7 +94,7 @@ E cada seção do TCC tem o seu lugar no código, nos dados, nos cadernos e no p
 | Resumo, 1 e 1.1 | o problema, a pergunta, os objetivos e as hipóteses | — | — | `estudo/01` | — |
 | 2.1 Alucinação | gulosa (definida na 2.1) e amostras; alucinação e abstenção | `experimento/base.py` (`montar_chamada`) | — | `estudo/01` e `02` | Fluxo › 5 |
 | 2.2 RAG e busca híbrida (Equação 1, Figura 1) | BM25, busca densa e a fusão RRF | `base.py` (`Indice`: `bm25`, `densa`, `buscar`; `rrf`); `sistema/busca/` | `gold/` (índice e vetores), `bronze/buscas.jsonl` | `estudo/02`; `EQUACOES.md` §1 | Fluxo › 3; Passo a passo › BM25, densa, RRF |
-| 2.3 Consistência e entropia (Equações 2 a 4) | a entropia de Shannon, a semântica e o escore s(x) | `base.py` (`consistencia`, `entropia_semantica`); `sistema/controles/consistencia.py` | `bronze/respostas.jsonl` | `estudo/03`; `EQUACOES.md` §2 | Fluxo › 7; Passo a passo › C1 |
+| 2.3 Consistência e entropia (Equações 2 a 4) | a entropia de Shannon, a semântica e o escore s(x) | `base.py` (`consistencia`, `entropia_semantica`); `sistema/controles/consistencia.py` | `bronze/respostas.jsonl` | `estudo/03`; `EQUACOES.md` §2 | Fluxo › 7; Passo a passo › C |
 | 2.4 Engenharia e qualidade de dados (Figura 2, Quadro 1) | medalhão, SHA-256, quarentena, reconciliação, integridade | `base.py` (`ingerir`, `construir_silver`, `publicar_gold`); `sistema/camadas.py` | `landing/`, `bronze/`, `silver/`, `gold/` | `estudo/04` | Linhagem dos arquivos; Fontes e unidades |
 | 2.5 Métricas (Equações 5 e 6, Quadro 2) | P, R, F1, risco, AURC, G, *bootstrap*, IC e valor-p | `experimento/avaliar.py` e `selecao.py` | `laboratorio/resultados_teste.json` | `estudo/05`; `EQUACOES.md` §3 e §4 | Perguntas e resultado |
 | 2.6 Bases de conhecimento de mercado (Quadro 3) | Cerebras, Morgan Stanley e o que eles não publicam | — | — | `docs/17_REFERENCIAS_DE_MERCADO.md` | — |
@@ -102,7 +103,7 @@ E cada seção do TCC tem o seu lugar no código, nos dados, nos cadernos e no p
 | 3.3 Ambiente e reprodutibilidade (Quadro 4) | só CPU, a Lei de Amdahl, a soma não associativa, o tempo de conexão local | `experimento/tempos.py`; `ferramentas/gpu/` | os tempos em `bronze/respostas.jsonl` | `estudo/07` (fila M/M/1); `EQUACOES.md` §6 | — |
 | 3.4 Desenho experimental (Quadro 5, Equação 7) | as 5 configurações, o τ, H1 e H2, o tamanho da amostra | `avaliar.py` (`calibrar`, `avaliar`), `selecao.py` | `laboratorio/tau.json` | `estudo/05` e `06` | Perguntas e resultado |
 | 4.1 Piloto (Tabela 2, Figura 6a) | 20 perguntas: os controles ainda não ajudam | `avaliar.py`, `experimento/grafico.py` | doc 12, nota 4 (**não** o `laboratorio/resultados_piloto.json`: ver abaixo) | `estudo/05` | — |
-| 4.2 Avaliação confirmatória (Tabelas 2 e 3, Figura 6b) | risco 0,45 → 0,38; H1 rejeitada; G = 0,05 | `avaliar.py`, `selecao.py`, `grafico.py` | `laboratorio/resultados_teste.json` | `estudo/05`; `EQUACOES.md` §4 e §5 | Perguntas e resultado |
+| 4.2 Avaliação confirmatória (Tabelas 2 e 3, Figura 6b) | risco 0,45 → 0,38; H₀ rejeitada; G = 0,05 | `avaliar.py`, `selecao.py`, `grafico.py` | `laboratorio/resultados_teste.json` | `estudo/05`; `EQUACOES.md` §4 e §5 | Perguntas e resultado |
 | 4.3 Discussão (Tabela 4) | o erro sistemático, a tipologia dos 24 erros, os limites das regras | `ferramentas/linhagem/` (a tipologia); `sistema/controles/papel.py` (o passo seguinte) | `ferramentas/linhagem/linhagem.json` | `estudo/07` (TDD e Turing) | Passo a passo (p076, p104) |
 | 5 Considerações finais | a resposta à pergunta e a continuidade | `sistema/` (a Lastrea em uso) | — | `estudo/06` (o tamanho de um teste novo) | o painel inteiro |
 
@@ -183,7 +184,7 @@ resultados e os cadernos mantêm os códigos do experimento:
 | 4 | gabarito | o Claude propôs; o Daniel conferiu; `python conferir.py gabarito` conferiu nos originais | `laboratorio/perguntas.jsonl` (106) |
 | 5 | sorteio validação/teste | `python avaliar.py dividir` | `divisao.json` (32 + 74, com o hash do teste) |
 | 6 | piloto | `python base.py responder --limite 20` e `python avaliar.py avaliar --conjunto piloto --tau 0.6` | `bronze/buscas.jsonl` e `respostas.jsonl` |
-| 7 | rodada completa | `python base.py responder` (3,4 h) | as respostas de todas as 742 chamadas |
+| 7 | rodada completa | `python base.py responder` (3,4 h) | as 602 chamadas da rodada (742 com as 140 do piloto; `CONTEXT.md`, seção 8) |
 | 8 | calibrar o τ | `python avaliar.py calibrar` (olha só a validação) | `laboratorio/tau.json` (τ = 0,4) |
 | 9 | congelar | `git tag protocolo-congelado` | — |
 | 10 | avaliar o teste, uma vez | `python avaliar.py avaliar --conjunto teste --tau 0.4` | `laboratorio/resultados_teste.json` |

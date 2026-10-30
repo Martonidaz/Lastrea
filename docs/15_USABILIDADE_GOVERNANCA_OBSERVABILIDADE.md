@@ -66,13 +66,16 @@ sozinho antes da defesa.
 
 ### 1.3 O chat (o usuário comum: o assessor de investimentos)
 
+(Os ids desta tabela eram C1 a C5 até 29/10; viraram U1 a U5, de usabilidade, para não colidir com o C da
+consistência: `CONTEXT.md`.)
+
 | Id | Heurística | O que se viu | Sev. | O que foi feito |
 |---|---|---|---|---|
-| C1 | H10, H6 | A tela vazia do chat não dizia do que a base trata: o assessor teria de adivinhar, e perguntas fora do escopo acabam em "Não encontrei" | **3** | ✅ 23/10: um aviso do escopo (as quatro fontes e o "Não encontrei" sem lastro) e quatro perguntas de exemplo (`sistema/chat/open_webui.py`; testado). Desde 27/10, são os quatro casos da demonstração: um acerto, dois barrados e um sem resposta |
-| C2 | H1 | O artefato leva ~2 min na CPU; antes, a tela ficava parada esse tempo todo | **3** | ✅ 22/10: o andamento ao vivo ("Buscando nas 110 unidades...", "Achei 5 trechos (...)", "Tentativa 2 de 5", "Conferindo o formato do valor...") |
-| C3 | H2 | A resposta usava os termos do TCC ("abstenção", "consistência s", "V3") | 2 | ✅ 22/10: "Não encontrei uma resposta confiável na base", com o porquê em português do dia a dia ("o valor que o modelo deu não aparece no trecho que ele citou") |
-| C4 | H9 | O "Não encontrei" não dizia o que fazer | **3** | ✅ 22/10: o porquê, o trecho mais próximo da fonte (com o link) para o assessor conferir sozinho, e uma dica para perguntar de outro jeito |
-| C5 | H5 | O risco central: um valor sem lastro levaria o assessor a orientar um cliente errado | 4 | ✅ é o próprio TCC: os controles barram o valor antes que ele chegue à tela. Na linguagem de Nielsen, a Lastrea troca uma mensagem de erro (que ninguém veria, porque a resposta errada parece certa) por prevenção |
+| U1 | H10, H6 | A tela vazia do chat não dizia do que a base trata: o assessor teria de adivinhar, e perguntas fora do escopo acabam em "Não encontrei" | **3** | ✅ 23/10: um aviso do escopo (as quatro fontes e o "Não encontrei" sem lastro) e quatro perguntas de exemplo (`sistema/chat/open_webui.py`; testado). Desde 27/10, são os quatro casos da demonstração: um acerto, dois barrados e um sem resposta |
+| U2 | H1 | O artefato leva ~2 min na CPU; antes, a tela ficava parada esse tempo todo | **3** | ✅ 22/10: o andamento ao vivo ("Buscando nas 110 unidades...", "Achei 5 trechos (...)", "Tentativa 2 de 5", "Conferindo o formato do valor...") |
+| U3 | H2 | A resposta usava os termos do TCC ("abstenção", "consistência s", "V3") | 2 | ✅ 22/10: "Não encontrei uma resposta confiável na base", com o porquê em português do dia a dia ("o valor que o modelo deu não aparece no trecho que ele citou") |
+| U4 | H9 | O "Não encontrei" não dizia o que fazer | **3** | ✅ 22/10: o porquê, o trecho mais próximo da fonte (com o link) para o assessor conferir sozinho, e uma dica para perguntar de outro jeito |
+| U5 | H5 | O risco central: um valor sem lastro levaria o assessor a orientar um cliente errado | 4 | ✅ é o próprio TCC: os controles barram o valor antes que ele chegue à tela. Na linguagem de Nielsen, a Lastrea troca uma mensagem de erro (que ninguém veria, porque a resposta errada parece certa) por prevenção |
 | C6 | H8 | — | 0 | A resposta abre com o valor em negrito e depois a fonte e a frase citada; o que o controle conferiu vem numa linha em itálico, sem tabela nem jargão |
 | C7 | H3, H7 | A base responde só à última mensagem: "e no Tesouro Selic?" não funciona sozinha | 2 | ⏳ depois da defesa. Hoje: a dica do "Não encontrei" sugere perguntar com o assunto completo; está nos limites (`sistema/LEIA-ME.md`, seção 5) |
 | C8 | H4 | A mesma configuração tem três nomes: "Base com controles" (chat), "RAG+C+V" (painel, texto) e "A3" (experimento) | 1 | ⏳ mitigado: a tabela "Variantes no chat" do painel liga o nome do chat à sigla; o glossário do texto, se entrar (pergunta 1 do doc 14), resolve o resto |
@@ -92,8 +95,8 @@ sozinho antes da defesa.
 | P9 | H10 | — | 0 | "Como usar" com as partes, os comandos e onde está cada coisa no repositório; atualizado com a governança |
 
 **Resumo:** 17 pontos olhados, 4 deles sem problema (severidade 0: C6, P5, P7, P9) e 13 problemas. O único de
-severidade 4, o C5, é justamente o que os controles do TCC tratam. Os cinco de severidade 3 estão corrigidos (C1, C2,
-C4, P1, P2), e também os de severidade 1 e 2 que custavam pouco (C3, P3, P4, P6). Ficam três, de severidade 1 ou 2,
+severidade 4, o U5, é justamente o que os controles do TCC tratam. Os cinco de severidade 3 estão corrigidos (U1, U2,
+U4, P1, P2), e também os de severidade 1 e 2 que custavam pouco (U3, P3, P4, P6). Ficam três, de severidade 1 ou 2,
 para depois da defesa (C7, C8, P8).
 
 ---

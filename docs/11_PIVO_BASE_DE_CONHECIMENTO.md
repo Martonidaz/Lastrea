@@ -210,6 +210,13 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 30/10, 1h (chat do Claude): o lote 4, o CONTEXT.md e os nomes do texto na tela
+
+O `CONTEXT.md` (na raiz) é agora a fonte única dos nomes e dos números: o nome do texto × a chave do código, os 10
+grupos de termos, os nomes que não usar e de onde vem cada número (com os quatro tempos definidos). O painel, o
+explorador, as ferramentas e o chat passaram a mostrar os nomes do texto (V, C, P; LLM a RAG+C+V; com/sem resposta na
+base); as chaves dos dados não mudaram. Detalhe no doc 21, lote 4. `verificar.py`: tudo ok.
+
 ## Andamento de 29/10, 23h (chat do Claude): o lote 3, a documentação aponta para o TCC 17
 
 O Daniel aplicou à mão as duas frases no Google Doc (conferido pelo conector: as duas estão lá, sem comentários
