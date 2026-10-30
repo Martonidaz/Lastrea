@@ -43,8 +43,10 @@ if ((Resolve-Path $origem).Path -eq (Resolve-Path $Destino -ErrorAction Silently
 $sujo = & git status --porcelain
 if ($sujo) { Parar "há mudanças que ainda não foram para o GitHub:`n$($sujo -join "`n")`nFaça o commit e o push (GitHub Desktop) e rode de novo." }
 GitOk fetch origin --quiet
-$frente = & git rev-list --count "origin/$Ramo..HEAD"
-if ([int]$frente -gt 0) { Parar "há $frente commit(s) que ainda não foram para o GitHub: faça o push (GitHub Desktop) e rode de novo." }
+# cada ramo local contra o seu par no GitHub (o main com o origin/main, o de trabalho com o dele): "ahead" quer dizer
+# commit que só existe aqui. Não importa qual ramo está aberto.
+$naoEnviados = & git for-each-ref --format="%(refname:short) %(upstream:track)" refs/heads | Where-Object { $_ -match "ahead" }
+if ($naoEnviados) { Parar "há commits que ainda não foram para o GitHub:`n$($naoEnviados -join "`n")`nFaça o push (GitHub Desktop) e rode de novo." }
 if (-not (& git ls-remote --tags origin tcc15-impresso)) { Parar "a etiqueta tcc15-impresso não está no GitHub: rode  git push origin tcc15-impresso" }
 foreach ($porta in 8000, 3000) {
     if (Get-NetTCPConnection -LocalPort $porta -State Listen -ErrorAction SilentlyContinue) {
