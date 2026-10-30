@@ -47,7 +47,7 @@ navegador ──► painel/ (127.0.0.1:8000/admin): o administrador vê o sistem
 | `resposta/responder.py` | o caminho de uma pergunta, em seis passos (seção 2) | `api/app.py` | não |
 | `resposta/tipo_pedido.py` | que tipo de valor a pergunta pede (percentual, valor em reais, prazo...), para a regra V1 | `responder.py` | não |
 | `busca/` | as buscas, uma por arquivo: `hibrida_rrf.py` (a do TCC), `bm25.py`, `densa.py`, e o `REGISTRO` | `api/app.py` | não |
-| `controles/` | os controles, um por arquivo: `validacao.py` (C2), `consistencia.py` (C1), `papel.py` (C3, experimental) | `responder.py` | não |
+| `controles/` | os controles, um por arquivo: `validacao.py` (V, a validação: V1 a V3), `consistencia.py` (C), `papel.py` (P, experimental). Até 29/10, a tela os chamava C2, C1 e C3; os nomes no código e nos dados não mudam | `responder.py` | não |
 | `modelos/ollama.py` | o modelo e os embeddings pelo Ollama, com as opções do experimento (só CPU) | `api/app.py` | não |
 | `modelos/gravado.py` | o modo reprodução: as respostas que o experimento gravou, sem Ollama | `api/app.py`, os testes | não |
 | `acesso/chave_api.py` | a chave da API: aleatória, guardada só como hash, comparada em tempo constante; e a gravação dela nos dois `.env` | `api/app.py`, o painel, os passos 1 e 4 | não |
@@ -88,7 +88,7 @@ delas inventadas para perguntas que a base não cobre.
 
 **As quatro variantes do chat** (`configuracao.py`): "Base com controles" (RAG+C+V, o artefato), "Base só com validação"
 (RAG+V), "Base sem controle" (RAG) e, desde 23/10, "Base com controles e papel do valor (experimental)", o artefato
-mais o controle C3 da conclusão do TCC (`controles/papel.py`), **fora do protocolo**: não muda nenhum número do texto e
+mais o controle P, do papel do valor, da conclusão do TCC (`controles/papel.py`), **fora do protocolo**: não muda nenhum número do texto e
 só se mede de verdade num conjunto novo de perguntas. Escolher duas no seletor do chat põe as respostas lado a lado
 (a p104 mostra a diferença: o artefato entrega um valor errado; a variante do papel o barra pela regra R2).
 

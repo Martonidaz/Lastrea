@@ -297,6 +297,17 @@ vão para o CONTEXT.md e o caderno no Lote 4; o Guia do TCC 16 continua com esse
 
 ### Lote 4: CONTEXT.md e vocabulário na tela (30/10 a 01/11)
 
+**Feito em 30/10, de madrugada.** O `CONTEXT.md` na raiz, com as 10 seções acima (os tempos 143, 134, 113 e 86 s e o
+"~2 min" definidos, M25; as 748 linhas explicadas, M1 da nota). Na tela, só a exibição mudou: o painel (V, C e P; LLM
+a RAG+C+V, também nas descrições que vêm do `linhagem.json`; "com/sem resposta na base"; H₀, H₁ e H₁′), o
+`explorar.py` (`--config RAG+C+V` ou `A3`; `--estrato com` ou `A`), o `conferir_gabarito.py`, o relatório da GPU, o
+`nome` das configurações e o `grupo` das perguntas no Neo4j, a coluna `grupo` no lakehouse, o `fluxograma.html`, o
+`sistema/LEIA-ME`, o README (H₀ rejeitada), o `EQUACOES.md` (C no lugar de C1) e o doc 15 (U1–U5). O chat diz "(a
+regra C, de consistência)" (`api/formato.py`, fora do fecho). O `test_painel_navegador.py` confere que nenhuma chave
+dos dados (B0…A3, C1…C3, "estrato") aparece nas partes do experimento; a linhagem mostra os nomes dos campos dos
+arquivos, de propósito. **Ficam:** os cadernos 01 a 07 ainda dizem C1/C2 e G0/A3 no texto e nas saídas gravadas
+(mudar pede rodá-los de novo; Lote 9), e o M30.
+
 **Objetivo.** Uma fonte única de nomes, e a tela da defesa falando a língua do texto.
 
 **O que o `CONTEXT.md` terá** (na raiz; conteúdo de [ARQ A.1 a A.4], [DOC A6, M19] e o README §4):

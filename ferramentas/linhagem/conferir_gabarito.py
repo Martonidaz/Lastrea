@@ -5,15 +5,15 @@ decisão. Serve para refazer a conferência ou para um segundo conferente (traba
 vão para conferencias/<conferente>.jsonl; o gabarito congelado (experimento/dados/laboratorio) não muda.
 
   python ferramentas\\linhagem\\conferir_gabarito.py --conferente daniel                    as que faltam, retomando de onde parou
-  python ferramentas\\linhagem\\conferir_gabarito.py --conferente ana --conjunto teste --estrato C
+  python ferramentas\\linhagem\\conferir_gabarito.py --conferente ana --conjunto teste --estrato sem
   python ferramentas\\linhagem\\conferir_gabarito.py --conferente daniel --resumo           só as contagens do que já foi decidido
 
 Em cada pergunta: [c] confere  [x] corrige (pede o valor certo)  [d] descarta (pede o motivo)  [p] pula  [s] sai
 
 Como conferir (as regras da página):
-  - estrato A: o valor esperado tem de estar no trecho marcado, a pergunta tem de ter uma resposta só e o tipo
+  - com resposta na base (estrato A): o valor esperado tem de estar no trecho marcado, a pergunta tem de ter uma resposta só e o tipo
     tem de estar certo; se algo estiver errado, corrija;
-  - estrato C: o script procura na base os termos da pergunta; confira que nenhuma unidade traz o valor pedido;
+  - sem resposta na base (estrato C): o script procura na base os termos da pergunta; confira que nenhuma unidade traz o valor pedido;
   - pergunta ambígua, de opinião ou com duas respostas possíveis: descarte, com o motivo;
   - no original (PDF ou HTML), procure só o valor ("0,20%"), nunca a frase inteira: o PDF quebra as linhas.
 """
@@ -88,7 +88,8 @@ def ficha(q: dict, lin: dict, posicao: str, ind: dict | None = None) -> None:
     """Mostra uma pergunta como a ficha da página: pergunta, resposta esperada e a evidência marcada."""
     ind = ind or indices(lin)
     unid, fontes = ind["unid"], ind["fontes"]
-    titulo(f"[{posicao}] {q['id']} - estrato {q['estrato']}, {q['tipo']}, {q['conjunto']}")
+    grupo = "com resposta na base" if q["estrato"] == "A" else "sem resposta na base"
+    titulo(f"[{posicao}] {q['id']} - {grupo} ({q['estrato']}), {q['tipo']}, {q['conjunto']}")
     paragrafo(f"Pergunta: {q['pergunta']}")
     if q["estrato"] == "A":
         print(f"  Resposta esperada: {q['gabarito']}   (valor normalizado: {q['gabarito_valor']})")
@@ -159,8 +160,8 @@ def main() -> None:
     p.add_argument("--linhagem", type=Path, default=AQUI / "linhagem.json")
     p.add_argument("--saida", type=Path, help="outro arquivo de decisões (padrão: conferencias/<conferente>.jsonl)")
     p.add_argument("--conjunto", choices=("piloto", "validacao", "teste"))
-    p.add_argument("--estrato", choices=("A", "C"))
-    p.add_argument("--fonte", choices=("RFB-IRPF", "FGC", "TD", "B3-TD"), help="só as do estrato A com evidência nesta fonte")
+    p.add_argument("--estrato", choices=("A", "C", "com", "sem"), help="com (A) ou sem (C) resposta na base")
+    p.add_argument("--fonte", choices=("RFB-IRPF", "FGC", "TD", "B3-TD"), help="só as com resposta na base e evidência nesta fonte")
     p.add_argument("--refazer", action="store_true", help="mostra também as já decididas (a nova decisão vale)")
     p.add_argument("--resumo", action="store_true", help="só as contagens do que já foi decidido")
     a = p.parse_args()
@@ -169,7 +170,7 @@ def main() -> None:
     lin = json.loads(a.linhagem.read_text(encoding="utf-8"))
     arquivo = a.saida or AQUI / "conferencias" / f"{a.conferente}.jsonl"
     if not a.resumo:
-        conferir(lin, arquivo, a.conferente, fila(lin, a.conjunto, a.estrato, a.fonte), refazer=a.refazer)
+        conferir(lin, arquivo, a.conferente, fila(lin, a.conjunto, {"com": "A", "sem": "C"}.get(a.estrato, a.estrato), a.fonte), refazer=a.refazer)
     resumo(arquivo, lin)
 
 

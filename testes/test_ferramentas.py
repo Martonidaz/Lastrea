@@ -106,15 +106,15 @@ def saida_de(funcao, *args, **kw) -> str:
 
 
 txt = saida_de(explorar.resumo, lin)
-assert "A3" in txt and "0.375" in txt and "-> rejeita H0" in txt and "-> não rejeita H0'" in txt
+assert "RAG+C+V (A3)" in txt and "0.375" in txt and "-> rejeita H0" in txt and "-> não rejeita H0'" in txt
 assert saida_de(explorar.etapas, lin).count("<- ") == len(lin["ligacoes"])
 txt = saida_de(explorar.pergunta, lin, "p076")
 assert "s = 0.8" in txt and "V3 valor no trecho citado falhou" in txt and "«18h»" in txt
-assert "A3: responde que não encontrou" in txt and "G0: entrega, ERRADA" in txt
+assert "RAG+C+V (A3): responde que não encontrou" in txt and "RAG (G0): entrega, ERRADA" in txt
 saida_de(explorar.perguntas, lin, conjunto="teste", erro="valor_de_outra_pergunta")
 assert len(saida_de.valor) == t["erros_g0"]["valor_de_outra_pergunta"]
 txt = saida_de(explorar.perguntas, lin, conjunto="teste", so_erros=True)     # docs/21, M14
-assert "24 pergunta(s)" in txt and "abstém" not in txt and "G0:" in txt, "--so-erros mostra a decisão de quem errou (RAG)"
+assert "24 pergunta(s)" in txt and "abstém" not in txt and "RAG:" in txt, "--so-erros mostra a decisão de quem errou (RAG)"
 assert explorar.marcar("de 9h30 às 18h", [[11, 14]], [[3, 7], [11, 14]]) == "de [9h30] às «18h»"   # resposta certa: só «»
 publicadas = [u for u in lin["unidades"] if u["camada"] == "gold"]
 assert not any(cg.procurar(q["termos_c"], publicadas) for q in lin["perguntas"] if q["estrato"] == "C")

@@ -26,6 +26,7 @@ from pathlib import Path
 AQUI = Path(__file__).resolve().parent
 CODIGO = AQUI.parent.parent / "experimento"
 CONFIGS = ("B0", "G0", "G1", "A1", "A3")
+NOME = {"B0": "LLM", "G0": "RAG", "G1": "RAG+V", "A1": "RAG+C", "A3": "RAG+C+V"}   # os nomes do texto, no relatório
 RE_GPU = re.compile(r"gpu (\d+)%")
 
 
@@ -223,8 +224,8 @@ def relatorio(res: dict) -> str:
         linhas.append(f"  {x['pergunta']} {x['execucao']} {x['amostra']}: {x['registro']} -> {x['medicao']}")
     dec = res["decisoes"]
     linhas.append(f"Decisões ({dec['perguntas_completas']} perguntas completas): {len(dec['mudancas'])} mudanças de entrega ou acerto"
-                  + (": " + "; ".join(f"{m['pergunta']} {m['config']}" for m in dec["mudancas"][:12]) if dec["mudancas"] else ""))
-    linhas.append("Acertos (registro -> medição): " + " · ".join(f"{c} {a}->{b}" for c, (a, b) in dec["acertos_registro_x_medicao"].items()))
+                  + (": " + "; ".join(f"{m['pergunta']} {NOME.get(m['config'], m['config'])}" for m in dec["mudancas"][:12]) if dec["mudancas"] else ""))
+    linhas.append("Acertos (registro -> medição): " + " · ".join(f"{NOME.get(c, c)} {a}->{b}" for c, (a, b) in dec["acertos_registro_x_medicao"].items()))
     mr, mn = t["referencia"], t["medicao"]
     linhas += ["", "| por pergunta | referência | medição |", "|---|---|---|",
                f"| total (s) | {v(mr['total'], 1)} | {v(mn['total'], 1)} |",

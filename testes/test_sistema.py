@@ -288,7 +288,7 @@ else:
     t = chat("base-so-validacao", texto_de["p074"])
     assert t.startswith("**2 dias úteis**") and "Conferido antes de entregar: o valor tem o formato" in t, t
     t = chat("base-com-controles", texto_de["p074"])
-    assert t.startswith("**Não encontrei") and "o mesmo valor em 0" in t and "(regra C1)" in t and "2 dias" not in t, t
+    assert t.startswith("**Não encontrei") and "o mesmo valor em 0" in t and "(a regra C, de consistência)" in t and "2 dias" not in t, t
     assert "s =" not in t and "τ" not in t, t                  # os termos do TCC ficam no painel
     # p007: o FGCoop não está na base; sem controle, o modelo inventa "250.000"; a V1 barra (pede valor em reais)
     assert chat("base-sem-controles", texto_de["p007"]).startswith("**250.000**")

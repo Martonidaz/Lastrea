@@ -400,11 +400,11 @@ $$s(x) = \frac{1}{M}\sum_{j=1}^{M} \mathbb{I}\left[\, v(y_j) = v(y_0) \,\right]$
 - $\mathbb{I}[\cdot]$: a indicadora da seção 0.5; somada e dividida por *M*, dá a **fração** das amostras que repetem
   o valor da gulosa.
 
-A resposta só passa no controle C1 se $s(x) \ge \tau$, o **limiar**. Com $M = 5$, *s* só pode valer 0; 0,2; 0,4; 0,6;
+A resposta só passa no controle C, a consistência (C1 no código e nos cadernos), se $s(x) \ge \tau$, o **limiar**. Com $M = 5$, *s* só pode valer 0; 0,2; 0,4; 0,6;
 0,8 ou 1, e τ = 0,4 exige **ao menos 2 das 5** amostras iguais à gulosa ($2/5 = 0{,}4$).
 
 **Exemplo à mão (a p076):** $v(y_0)$ = 9h30; amostras 9h30, 9h30, 13h, 9h30, 9h30. As indicadoras são 1, 1, 0, 1, 1; a
-soma é 4; $s = 4/5 = 0{,}8 \ge 0{,}4$: passa no C1. (Quem barrou a p076 foi a validação: o 9h30 não está no trecho que
+soma é 4; $s = 4/5 = 0{,}8 \ge 0{,}4$: passa no C. (Quem barrou a p076 foi a validação: o 9h30 não está no trecho que
 o modelo citou. O certo era 18h.)
 
 ### 2.5 Entropia não é consistência, e estabilidade não é verdade
@@ -412,13 +412,13 @@ o modelo citou. O certo era 18h.)
 A entropia olha **só as amostras** (elas concordam entre si?); o *s* compara as amostras **com a gulosa** (elas
 confirmam o que vai ser entregue?). Três perguntas reais mostram a diferença:
 
-| Pergunta | Gulosa | As 5 amostras | Entropia | *s* | C1 | O certo |
+| Pergunta | Gulosa | As 5 amostras | Entropia | *s* | C | O certo |
 |---|---|---|---|---|---|---|
 | p076 | 9h30 | 9h30 (4 vezes), 13h | 0,5004 | 0,8 | passa | 18h |
 | p104 | 17,5% | 17,5% (5 vezes) | 0 | 1,0 | passa | 20% |
 | p074 | 2 dias úteis | "2", sem a unidade (5 vezes) | 0 | 0 | barra | 4 dias úteis |
 
-- Na p104, o modelo errou **sempre do mesmo jeito**: entropia 0, *s* = 1, e o C1 deixa passar. Uma testemunha que conta
+- Na p104, o modelo errou **sempre do mesmo jeito**: entropia 0, *s* = 1, e o C deixa passar. Uma testemunha que conta
   a mesma história errada cinco vezes é consistente, não verdadeira. É o **erro sistemático**: no teste, 15 dos 24
   erros de RAG tiveram *s* = 1.
 - Na p074, as amostras concordam entre si (entropia 0: o modelo parece seguríssimo), mas nenhuma repete o valor da
@@ -628,7 +628,7 @@ erro diferentes.
 - **E4.1** Cinco respostas, $s = (1;\ 1;\ 0{,}8;\ 0{,}8;\ 0{,}2)$ e $e = (0;\ 1;\ 0;\ 0;\ 1)$. Calcule os $r_{(k)}$, o
   AURC, o ε, o $\text{AURC}^{*}$ e o *G*.
 - **E4.2** Calcule o $\text{AURC}^{*}$ do piloto ($n = 11$ e $n_c = 6$).
-- **E4.3** No piloto, o τ era 0,6. Qual a cobertura e o risco nesse ponto (Figura 6a)? Que resposta certa o C1 barrou?
+- **E4.3** No piloto, o τ era 0,6. Qual a cobertura e o risco nesse ponto (Figura 6a)? Que resposta certa o C barrou?
 - **E4.4** Explique, sem fórmula, por que o AURC de uma fila em ordem aleatória é a taxa de erro ε.
 
 ---
@@ -1121,7 +1121,7 @@ certas.
   o empate no topo mistura uma certa e uma errada.
 - **E4.2** $\frac{1}{11}\left(\frac{1}{7} + \frac{2}{8} + \frac{3}{9} + \frac{4}{10} + \frac{5}{11}\right) = \frac{0{,}1429 + 0{,}25 + 0{,}3333 + 0{,}4 + 0{,}4545}{11} = \frac{1{,}5807}{11} = 0{,}1437$.
 - **E4.3** Com τ = 0,6, passam as de $s = 1$ e $s = 0{,}8$: 10 das 11, cobertura 91%; erradas entre elas: 5, risco 50%.
-  O C1 barrou a de $s = 0{,}4$, que estava **certa**.
+  O C barrou a de $s = 0{,}4$, que estava **certa**.
 - **E4.4** Numa ordem aleatória, cada posição da fila tem a mesma chance de ter uma resposta errada, a taxa de erro ε.
   Então o risco esperado entre as *k* primeiras é ε para todo *k*, e a média deles também.
 

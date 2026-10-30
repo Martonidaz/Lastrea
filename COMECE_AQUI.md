@@ -85,6 +85,7 @@ A Lastrea **não reimplementa** o experimento: chama as mesmas funções de `exp
 | instalar do zero (Python, Ollama, ambiente) | `COMO_EXECUTAR.md` |
 | o texto: gerar, conferir as 25 páginas e entregar | `tcc\LEIA-ME.md` |
 | entender o TCC para revisar ou defender | `docs\GUIA_DO_TCC_16.md` (escrito para o TCC 16; o que mudou no 17 está no `tcc\LEIA-ME.md`, seção 1) |
+| o nome certo de cada coisa e de onde vem cada número | `CONTEXT.md` |
 | os números e o que falta, com datas | `docs\13_ONDE_ESTAMOS.md` |
 | o mapa de cada pasta e de cada arquivo | `README.md` |
 | por que uma decisão foi tomada | `docs\11_PIVO_BASE_DE_CONHECIMENTO.md` (o diário) |
