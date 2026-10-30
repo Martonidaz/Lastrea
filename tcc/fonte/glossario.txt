@@ -19,7 +19,7 @@ Alucinação | saída fluente e aparentemente confiável que veicula informaçã
 Amostra | cada uma das *M* = 5 respostas geradas com temperatura 0,7 para a mesma pergunta, com sementes registradas; servem para medir a consistência da resposta gulosa. Seções 2.3 e 3.2.
 
 @termo
-Análise de sensibilidade | verificação de que uma decisão não muda quando muda uma premissa. Aqui, o τ escolhido pela maior F1 é o mesmo que minimiza o custo esperado com a resposta errada valendo de 1 a 10 abstenções. Seção 4.2.
+Análise de sensibilidade | verificação de que uma decisão não muda quando muda uma premissa. Aqui, o τ escolhido pela maior F1 é o mesmo que minimiza o custo da Equação 8 com uma resposta errada valendo de 1 a 10 respostas certas perdidas (λ de 1 a 10). Seção 4.2.
 
 @termo
 Ancoragem (V3) | regra da validação estrutural que exige que o valor respondido, já normalizado, figure no trecho citado. Confere a presença do valor, e não o seu papel; por isso não barra o valor que está no trecho, mas responde a outra pergunta. Não se aplica às respostas de sim ou não. Seções 3.2 e 4.3.
@@ -86,6 +86,9 @@ Controle de qualidade de dados | verificação sistemática, antes do uso, de qu
 
 @termo
 Corretora de valores | instituição financeira autorizada a intermediar as operações de seus clientes nos mercados financeiro e de capitais, como a compra e a venda de títulos e valores mobiliários. Seção 1.
+
+@termo
+Custo da decisão (*C*; λ) | soma ponderada dos dois erros de uma configuração *k* com o limiar τ: *c*~FP~ vezes as respostas erradas entregues mais *c*~FN~ vezes as respostas certas não entregues. A decisão de entregar escolhe o par (*k*, τ) de menor custo, à maneira da pesquisa operacional e da opção de rejeição de Chow (1970). Só a razão λ = *c*~FP~/*c*~FN~ importa: de RAG para RAG+C+V, o custo cai sempre que λ > 4/9. Equação 8 e seção 4.3.
 
 @termo
 Decodificação gulosa | geração em que se escolhe, a cada passo, o *token* mais provável, o que equivale à temperatura zero. O nome vem dos algoritmos gulosos, que tomam a melhor decisão local em cada passo sem rever as anteriores (como os de Prim e Dijkstra em grafos); a sequência gulosa é repetível, mas não é necessariamente a mais provável como um todo. Produz a resposta gulosa, a única que a base pode entregar. Seções 2.1 e 3.2.
@@ -157,7 +160,7 @@ Intervalo de confiança (IC 95%) | faixa entre os percentis 2,5 e 97,5 da métri
 Lei de Amdahl | limite do ganho de velocidade quando só uma fração *f* do trabalho é acelerada *k* vezes: *S* = 1/[(1 − *f*) + *f*/*k*] ≤ 1/(1 − *f*) (AMDAHL, 1967). Seção 3.3.
 
 @termo
-Limiar τ | valor mínimo do escore de consistência para que a resposta seja entregue, escolhido na validação entre 0,2, 0,4, 0,6, 0,8 e 1,0; neste trabalho, τ = 0,4: ao menos duas das cinco amostras precisam repetir o valor da resposta gulosa. Seções 2.3 e 3.4.
+Limiar τ (tau) | τ é a letra grega tau, que a estatística usa para limiares. É o valor mínimo do escore de consistência *s*(*x*) (Equação 4) para a resposta ser entregue: entrega-se se *s*(*x*) ≥ τ, e abstém-se se não. A ideia vem da predição seletiva (EL-YANIV; WIENER, 2010): quem prevê pode se abster quando a confiança fica abaixo de um limiar, e cada τ dá uma cobertura *c*(τ), a fração entregue, e um risco *r*(τ), a fração de erradas entre as entregues (seção 2.5 e Figura 6). O τ não é estimado do modelo nem dos dados do teste: com *M* = 5 amostras, os valores possíveis são 1/5 a 5/5 (0,2, 0,4, 0,6, 0,8 e 1,0); escolheu-se na validação o de maior F1 do artefato, o maior no empate, conferido pelo custo da Equação 8, e ele foi congelado antes do teste. Neste trabalho, τ = 0,4 = 2/5: ao menos duas das cinco amostras precisam repetir o valor da resposta gulosa. Seções 2.3, 2.5, 3.4 e 4.2.
 
 @termo
 Linhagem de dados | registro de onde cada dado veio e por quais transformações passou, que permite refazer o caminho e auditá-lo; também chamada proveniência (BUNEMAN; KHANNA; TAN, 2001). Seção 2.4.
@@ -176,6 +179,9 @@ Ollama | motor de inferência que executa LLMs em equipamento pessoal, com pesos
 
 @termo
 Orquestração | a coordenação da ordem e das dependências das etapas de um *pipeline* (REIS; HOUSLEY, 2022). Na Lastrea, a ordem das chamadas ao modelo faz parte do experimento: refeitas fora da ordem, algumas respostas mudam. Seção 3.3.
+
+@termo
+Pesquisa operacional | área que modela uma decisão como a escolha, entre alternativas possíveis, da que otimiza um objetivo sob restrições. Aqui, as alternativas são as configurações e os limiares, e o objetivo é o custo dos erros (Equação 8). Seção 4.3.
 
 @termo
 *Pipeline* de engenharia de dados | sequência automatizada de etapas que coleta dados de fontes diferentes, transforma-os, valida-os e os entrega em formato utilizável; neste trabalho, as camadas da *Landing* à *Serving*. Seções 1 e 3.2.
