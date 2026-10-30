@@ -207,3 +207,68 @@ def rodar(nome: str, comando: list[str], ambiente: dict, registro: Path, mostrar
         print("\n".join(f"  {linha}" for linha in ultimas))
         print(f"\n{nome} parou com o código {codigo} (as últimas linhas estão acima; tudo em {registro})")
     return codigo
+
+
+# ---------------------------------------------------------------- o túnel para a internet (o chat e o painel públicos)
+RE_TUNEL = re.compile(r"https://[a-z0-9-]+\.trycloudflare\.com")
+CLOUDFLARED_WINDOWS = (Path(r"C:\Program Files (x86)\cloudflared\cloudflared.exe"),
+                       Path(r"C:\Program Files\cloudflared\cloudflared.exe"))
+INSTALAR_CLOUDFLARED = "winget install --id Cloudflare.cloudflared"
+
+
+def achar_cloudflared() -> str:
+    """O cloudflared (o programa do túnel da Cloudflare): LASTREA_CLOUDFLARED, o do PATH ou o da pasta padrão."""
+    if os.environ.get("LASTREA_CLOUDFLARED"):
+        return os.environ["LASTREA_CLOUDFLARED"]
+    import shutil
+    if caminho := shutil.which("cloudflared"):
+        return caminho
+    for caminho in CLOUDFLARED_WINDOWS:
+        if caminho.exists():
+            return str(caminho)
+    raise SystemExit(f"  falta o cloudflared, o programa do túnel (gratuito, sem conta). Instale uma vez, num "
+                     f"PowerShell:\n    {INSTALAR_CLOUDFLARED}\n  feche e abra o terminal, e rode de novo.")
+
+
+def abrir_tunel(porta: int, registro: Path, espera: float = 60,
+                programa: list[str] | None = None) -> tuple[subprocess.Popen, str]:
+    """Abre um túnel rápido da Cloudflare (Quick Tunnel: sem conta, sem domínio, sem custo) de um endereço público
+    https://<palavras>.trycloudflare.com para http://127.0.0.1:<porta>, e devolve (o processo, o endereço).
+
+    O que isso significa: o cloudflared, rodando aqui, abre uma conexão DE SAÍDA até a Cloudflare, e os pedidos de
+    quem abre o endereço voltam por ela. Nenhuma porta do roteador nem do firewall se abre, e o endereço muda a
+    cada vez. Limites (a página da Cloudflare): sem garantia de disponibilidade, até 200 pedidos simultâneos e sem
+    Server-Sent Events. O endereço só vale enquanto este processo estiver aberto. `programa`: no teste, um dublê."""
+    registro.parent.mkdir(parents=True, exist_ok=True)
+    comando = [*(programa or [achar_cloudflared()]), "tunnel", "--no-autoupdate", "--url", f"http://127.0.0.1:{porta}"]
+    extra = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {}
+    p = subprocess.Popen(comando, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, encoding="utf-8",
+                         errors="replace", bufsize=1, **extra)
+    achado: list[str] = []
+    pronto = threading.Event()
+
+    def ler() -> None:
+        with registro.open("a", encoding="utf-8") as arquivo:
+            for linha in p.stderr:
+                arquivo.write(linha)
+                arquivo.flush()
+                if not achado and (m := RE_TUNEL.search(linha)):
+                    achado.append(m.group(0))
+                    pronto.set()
+        pronto.set()
+
+    threading.Thread(target=ler, daemon=True).start()
+    if not pronto.wait(espera) or not achado:
+        fechar(p)
+        raise SystemExit(f"  o túnel não abriu em {espera:.0f} s (sem internet? o log está em {registro}).")
+    return p, achado[0]
+
+
+def fechar(p: subprocess.Popen) -> None:
+    """Fecha um processo filho (o túnel), com educação primeiro e à força se ele não sair em 10 s."""
+    if p.poll() is None:
+        p.terminate()
+        try:
+            p.wait(10)
+        except subprocess.TimeoutExpired:
+            p.kill()

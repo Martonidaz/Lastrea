@@ -207,7 +207,7 @@ com o SHA-256 de cada arquivo, está em `testes/congelamento.json`, e o nível 0
 Para refazer a comparação com a própria tag:
 `python testes/conferir_congelamento.py --faculdade "<a pasta do repositório Faculdade>"`.
 
-**Quem escreve no repositório:** o Daniel e o Claude Code, na pasta oficial (`C:\Users\zakin\OneDrive\Documentos\GitHub\Lastrea`);
+**Quem escreve no repositório:** o Daniel e o Claude Code, na pasta oficial (`C:\Lastrea`, desde 30/10; antes, no OneDrive);
 o chat do Claude, pelo GitHub. Por isso: `git pull` antes de mexer e `git push` depois, com `python testes/verificar.py`
 em "tudo ok" antes de cada push.
 

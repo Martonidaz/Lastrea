@@ -121,10 +121,11 @@ def ip_na_rede() -> str | None:
     return next((ip for ip in candidatos if not ip.startswith("127.")), None)
 
 
-def ambiente(arquivo: Path = ENV, rede: str | None = None) -> dict:
+def ambiente(arquivo: Path = ENV, rede: str | None = None, publico: str | None = None) -> dict:
     """As variáveis do Open WebUI: as do .env (que vencem as do terminal) e três padrões.
     Com `rede` (o IP do notebook na rede local), o endereço da rede entra no WEBUI_URL e na lista do CORS: sem isso,
-    o navegador de outro aparelho abriria a página, mas o chat recusaria os pedidos dela (origem desconhecida)."""
+    o navegador de outro aparelho abriria a página, mas o chat recusaria os pedidos dela (origem desconhecida).
+    Com `publico` (o endereço https do túnel, executar/4_chat --publico), o mesmo para o endereço da internet."""
     amb = {**os.environ, **ler_env(arquivo)}
     # o Open WebUI carregaria na partida um modelo próprio de busca em documentos, que a Lastrea não usa (o envio de
     # arquivos está desligado); sem internet (OFFLINE_MODE), isso apareceria como erro. Com "ollama", nada carrega.
@@ -138,8 +139,8 @@ def ambiente(arquivo: Path = ENV, rede: str | None = None) -> dict:
     amb.setdefault("DEFAULT_PROMPT_SUGGESTIONS", json.dumps(SUGESTOES, ensure_ascii=False))
     amb.setdefault("WEBUI_BANNERS", json.dumps([AVISO_DO_ESCOPO], ensure_ascii=False))
     amb["DATA_DIR"] = str(caminhos()["dados"])
-    if rede:
-        endereco = f"http://{rede}:{PORTA}"
+    if rede or publico:
+        endereco = publico.rstrip("/") if publico else f"http://{rede}:{PORTA}"
         amb["WEBUI_URL"] = endereco
         origens = [o for o in amb.get("CORS_ALLOW_ORIGIN", "").split(";") if o and o != "*"]
         amb["CORS_ALLOW_ORIGIN"] = ";".join(dict.fromkeys(

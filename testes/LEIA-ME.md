@@ -34,6 +34,7 @@ A ordem vai do mais básico ao mais completo: se o nível 0 falha, não adianta 
 | 4 | `testes/test_executar.py` | os cinco passos de `executar\` (subir a Lastrea): cada conferência, com dublês do Ollama e do navegador; de ponta a ponta, o passo 3 sobe a API em modo reprodução, o passo 5 a acha e o Ctrl+C a fecha | um passo que mandasse para o passo errado, ou deixasse a API aberta, travaria a demonstração |
 | 4 | `testes/test_painel_citacao.py` | o painel e o experimento leem a citação do modelo do mesmo jeito, em 8 formas ("T2", "[T2]", "t2", "Trecho 2"...) | um painel que dissesse "citação inválida" onde o experimento aprovou mostraria à banca outro resultado |
 | 4 | `testes/test_robustez.py` | os caminhos de falha do lote 6 (doc 21): gold cortada e vetores apagados viram ok=False; depois de apagar uma pessoa, nenhum arquivo de dados guarda o e-mail; a fila com limite e a desistência; Host estranho → 400; a chave só serve para entrar; o `base.py` é o congelado; o 👍/👎 com textos iguais; a saída do modelo escapada; o `exportar --saida` fora do Git | uma Governança que caísse com erro 500 justo quando os dados estão errados, ou um e-mail que sobrasse depois da eliminação, contradiriam o que o TCC afirma sobre qualidade e LGPD |
+| 4 | `testes/test_compartilhar.py` | o compartilhamento pela internet (executar/6_compartilhar e o passo 4 com --publico): o código de leitura só como hash e com prazo; a sessão de leitura sem e-mails e com 403 nas ações; a vitrine que só deixa ler (recusa a senha e a chave); o túnel com um dublê do cloudflared; o CORS do chat público; no navegador, o link #leitura= | um link público que deixasse apagar dados ou mostrasse e-mails seria um incidente de segurança e de LGPD |
 | 4 | `testes/test_texto.py` | o texto do TCC: toda citação tem referência e vice-versa, as seções 1 a 5, as figuras existem e têm até 16 cm, a numeração de figuras e tabelas, o glossário igual ao gerado e os dados da Figura 3 iguais à linhagem | um número ou uma figura fora do lugar no texto entregue |
 | 4 | `testes/test_painel_navegador.py` | o painel num Chromium de verdade: as 12 partes, nenhum erro no console, nenhuma violação da CSP, nenhum XSS, o celular no escuro | só um navegador mostra o que o usuário vê e o que a política de segurança barra |
 
@@ -67,6 +68,7 @@ A ordem vai do mais básico ao mais completo: se o nível 0 falha, não adianta 
 | `test_executar.py` | os cinco passos de subir a Lastrea | o `verificar` | pode |
 | `test_painel_citacao.py` | a citação lida pelo painel e pelo experimento | o `verificar` | pode |
 | `test_robustez.py` | os caminhos de falha (segurança, LGPD, robustez) | o `verificar` | pode |
+| `test_compartilhar.py` | o painel só de leitura e o chat pela internet | o `verificar` | pode |
 | `test_texto.py` | o texto do TCC (sem gerar o `.docx`) | o `verificar` | pode |
 | `test_painel_navegador.py` | o painel no navegador; com `LASTREA_TELAS=<pasta>`, grava as telas (claro e escuro, computador e celular) | o `verificar` | pode |
 
@@ -91,7 +93,7 @@ A linha `FALHOU` diz qual nível e qual arquivo; as linhas de baixo, o erro. Os 
 |---|---|---|
 | nível 0 | um arquivo da pasta `experimento` mudou (até um fim de linha trocado pelo editor) | `git status` mostra qual; `git restore experimento` desfaz |
 | nível 0, "arquivo novo" | alguém criou um arquivo dentro de `experimento` (um gráfico, um `.csv`) | apague o arquivo novo: nada se cria dentro do experimento |
-| níveis 1 a 4, `No module named ...` | o ambiente do TCC não está ativo, ou faltou instalar | `C:\venvs\tcc\Scripts\Activate.ps1` e `python -m pip install -r requirements.txt` |
+| níveis 1 a 4, `No module named ...` | o ambiente do TCC não está ativo, ou faltou instalar | `C:\Lastrea\.venv\Scripts\Activate.ps1` e `python -m pip install -r requirements.txt` |
 | nível 3, `AssertionError` num caderno | um número recalculado não bate com o oficial | o erro aponta a célula (`[célula N]`); compare com o `resultados_teste.json` |
 | nível 4, equivalência | uma mudança no `sistema/` mudou uma decisão | desfaça a mudança ou explique a diferença: o sistema não pode decidir diferente do experimento |
 | `test_painel_navegador.py` | uma mudança no painel quebrou uma parte, ou criou um erro no console | rode só ele, com `LASTREA_TELAS=C:\temp\telas`, e olhe as telas |

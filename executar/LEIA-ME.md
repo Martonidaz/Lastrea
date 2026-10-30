@@ -1,7 +1,7 @@
 # executar: subir a Lastrea em cinco passos
 
 Cada passo tem a sua pasta, com um script e um LEIA-ME curto. Rode na **raiz do repositório**, com o ambiente do
-TCC ativo (`C:\venvs\tcc\Scripts\Activate.ps1`), na ordem. Cada passo confere o anterior e, se faltar algo, diz qual
+TCC ativo (`C:\Lastrea\.venv\Scripts\Activate.ps1`), na ordem. Cada passo confere o anterior e, se faltar algo, diz qual
 passo resolve. Ao terminar, cada um mostra o próximo comando.
 
 | # | Pasta | Comando | Termina sozinho? | O que deixa pronto |
@@ -26,6 +26,11 @@ terminal 3:  passo 4  (o chat; fica aberto)
 | sem o Ollama (as 106 perguntas do gabarito, com as respostas gravadas pelo experimento; o plano B da defesa) | 1, `subir_api.py --reproducao`, 4, 5 | o 2 |
 | só o painel, para estudar o experimento e a linhagem | 1, `subir_api.py --reproducao`, 5 | o 2 e o 4 |
 | o chat também para outros aparelhos da mesma rede, sem internet | 1, 2, 3, `subir_chat.py --rede`, 5 | nada (o firewall, uma vez: `4_chat\LEIA-ME.md`) |
+| o chat e o painel **pela internet**, para o orientador e os colegas (sem hospedar nada, sem custo) | 1, 2, 3, `subir_chat.py --publico` e, num 4º terminal, `6_compartilhar\compartilhar_painel.py` (só leitura) | o 5 (os links aparecem nos terminais); **nunca durante a rodada do estudo 2** (`6_compartilhar\LEIA-ME.md`) |
+
+**Duas pastas fora dos cinco passos.** `0_mudar_de_pasta\mudar_de_pasta.ps1` muda a Lastrea do OneDrive para
+`C:\Lastrea`, uma vez só (`COMO_EXECUTAR.md`, seção 1). `6_compartilhar\` mostra a Lastrea pela internet, com um
+túnel gratuito da Cloudflare (o LEIA-ME de lá explica o túnel e as três travas do painel só de leitura).
 
 ## Fechar
 

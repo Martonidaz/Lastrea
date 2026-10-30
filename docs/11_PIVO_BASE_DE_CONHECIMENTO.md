@@ -210,6 +210,38 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 30/10, 23h (chat do Claude): a Equação 8, a mudança para C:\Lastrea e a Lastrea pela internet
+
+O Daniel aprovou (19h41) as duas propostas do texto e pediu a mudança de pasta e o compartilhamento pela internet.
+
+1. **Texto (TCC 17).**
+   - **4.3:** a troca entre os dois erros virou a Equação 8, o custo *C*(*k*, τ) = *c*~FP~·FP + *c*~FN~·FN, minimizado
+     sobre a configuração e o limiar (pesquisa operacional; Chow, 1970, nova referência). O "4/9" que já estava no texto
+     agora é deduzido: de RAG para RAG+C+V, FP 24 → 15 e FN 25 → 29. Com FN, e não com as "abstenções indevidas" da
+     calibração, o 4/9 fica certo, e o τ não muda, porque na validação o FP é constante. A conta está no
+     `estudo/EQUACOES.md`, 9.2.
+   - **Seção 5:** a frase de generalidade (os controles não dependem do mercado financeiro).
+   - **Para caber nas 25 páginas:** o parágrafo das bases de mercado ficou mais curto, saiu da seção 5 a frase da
+     recaptura (já está na 3.2) e a Tabela 4 tem colunas equilibradas. Resultado: 25 páginas, a última com 99%;
+     54 citações para 54 referências.
+   - **Glossário (90 termos):** o τ explicado (o que é e de onde vem), o custo da decisão e a pesquisa operacional.
+2. **A mudança de pasta.** `executar/0_mudar_de_pasta/mudar_de_pasta.ps1` muda a pasta oficial para `C:\Lastrea`, com o
+   ambiente em `C:\Lastrea\.venv`. Antes de copiar, confere que tudo está no GitHub. Depois clona, copia o que o Git
+   não guarda (os `.env`, `sistema\dados`), cria o ambiente, instala e roda o `verificar`. Só apaga o `C:\venvs\tcc` e a
+   pasta antiga com "tudo ok" e um "s" do Daniel. A sintaxe foi conferida no PowerShell 7. A documentação foi
+   atualizada para o caminho novo. PROTOCOLO, seção 9: uma linha de 30/10 (o ambiente muda antes do selo).
+3. **A Lastrea pela internet.** Um túnel gratuito da Cloudflare (Quick Tunnel, sem conta): `subir_chat.py --publico` e
+   `executar/6_compartilhar/compartilhar_painel.py`. O painel público só lê, com três travas:
+   - a vitrine da porta 8010, que recusa a senha e a chave;
+   - a sessão de papel "leitor", com 403 nas ações;
+   - a máscara dos e-mails.
+
+   Testado em `testes/test_compartilhar.py` (nível 4), inclusive num Chromium.
+4. Um teste instável corrigido: o `test_painel_navegador.py` apertava as teclas antes de o passo a passo carregar
+   (falhou uma vez no verificar das 20h; agora espera, com até 10 tentativas).
+
+`verificar.py`: tudo ok.
+
 ## Andamento de 30/10, 22h (chat do Claude): os ramos no main e o lote 6 (segurança, LGPD e robustez)
 
 **Ramos.** O Daniel pediu (18h53) para levar ao `main` o que estivesse certo. O `main` não tinha conteúdo próprio

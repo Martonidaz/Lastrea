@@ -1689,6 +1689,10 @@ async function abrirPainel() {
   $('#entrada').hidden = true;
   $('#app').hidden = false;
   $('#quem').textContent = ESTADO.quem.email || ESTADO.quem.nome || '';
+  // o link público (executar/6_compartilhar): só leitura, sem e-mails; os botões que mudam algo somem (a API os recusa)
+  const soLeitura = ESTADO.quem.papel === 'leitor';
+  document.body.classList.toggle('so-leitura', soLeitura);
+  $('#aviso-leitura').hidden = !soLeitura;
   [METRICAS, CONSULTAS] = await Promise.all([pedir('/admin/metricas'), pedir('/admin/consultas?n=200').then(r => r.consultas)]);
   ULTIMA = Math.max(0, ...CONSULTAS.map(q => q.id));
   if (filtroFluxo !== 'todas' && !ESTADO.variantes.some(v => v.id === filtroFluxo)) filtroFluxo = 'todas';
@@ -1700,10 +1704,12 @@ async function abrirPainel() {
 }
 (async function iniciar() {
   const link = /(?:^|[#&])entrada=([^&]+)/.exec(location.hash || '');
-  if (link) {
+  const leitura = /(?:^|[#&])leitura=([^&]+)/.exec(location.hash || '');     // o link público, só de leitura
+  if (link || leitura) {
     try { history.replaceState(null, '', location.pathname); } catch (e) { /* tudo bem */ }
+    const corpo = link ? { link: decodeURIComponent(link[1]) } : { leitura: decodeURIComponent(leitura[1]) };
     try {
-      const s = await pedir('/admin/entrar', { metodo: 'POST', corpo: { link: decodeURIComponent(link[1]) } });
+      const s = await pedir('/admin/entrar', { metodo: 'POST', corpo });
       guardarSessao(s.token);
     } catch (e) { mostrarEntrada(e.message); return; }
   }
