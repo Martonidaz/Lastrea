@@ -54,7 +54,9 @@ navegador ──► painel/ (127.0.0.1:8000/admin): o administrador vê o sistem
 | `acesso/__main__.py` | troca a chave (gera uma nova e a grava nos dois `.env`) | você, se a chave vazar | `python -m sistema.acesso` |
 | `acesso/senha.py` | "esqueci a senha": redefine a senha de uma conta do chat no banco do Open WebUI | você; o painel (senha provisória) | `python -m sistema.acesso.senha` |
 | `painel/rotas.py` | as rotas do painel: a página, a entrada e os dados (`/admin/...`) | `api/app.py` | não |
-| `painel/sessoes.py` | quem entra no painel e por quanto tempo; 5 tentativas erradas travam 1 minuto | `rotas.py` | não |
+| `painel/sessoes.py` | quem entra no painel e por quanto tempo; 5 tentativas erradas na mesma conta travam 1 minuto | `rotas.py` | não |
+| `painel/leitura.py` | o painel **só de leitura** do link público: o código (só o hash, com prazo) e a máscara que troca e-mails por pseudônimos | `rotas.py` | não |
+| `painel/vitrine.py` | o repasse da porta 8010 que o túnel alcança: deixa passar só a página e as leituras; recusa a senha e a chave | `executar/6_compartilhar` | não |
 | `painel/metricas.py` | as contas sobre o registro: o fluxo ao vivo, os motivos, os tempos, os dias, os usuários | `rotas.py` | não |
 | `painel/estatico/` | a página do painel: `painel.html`, `painel.css` e `painel.js` (o explorador da linhagem mora dentro dele) | o navegador | não |
 | `chat/` | o Open WebUI: `open_webui.py`, o `.env.exemplo`, o `docker-compose.yml` e as telas da demonstração | o passo 4 (`executar\4_chat`) | `sistema/chat/LEIA-ME.md` |

@@ -2,14 +2,15 @@
 
 Este é o guia único para pôr a Lastrea de pé no Windows: o ambiente Python, o Ollama, o chat, o painel, a senha e os
 testes. Cada passo diz **o comando**, **o que ele faz** e **por que é assim**. No fim, os comandos que não se usam
-mais e os problemas comuns. Vale para a pasta oficial do repositório:
-`C:\Users\zakin\OneDrive\Documentos\GitHub\Lastrea`.
+mais e os problemas comuns. Vale para a pasta oficial do repositório, **`C:\Lastrea`**, com o ambiente Python dentro
+dela, em `C:\Lastrea\.venv` (desde 30/10; antes, a pasta ficava no OneDrive e o ambiente em `C:\venvs\tcc`: a seção 1
+diz como mudar).
 
 Resumo, para quem já fez a primeira vez:
 
 ```powershell
-C:\venvs\tcc\Scripts\Activate.ps1       # o ambiente do TCC
-cd C:\Users\zakin\OneDrive\Documentos\GitHub\Lastrea
+cd C:\Lastrea
+.venv\Scripts\Activate.ps1              # o ambiente do TCC: o terminal mostra (lastrea)
 git pull                                 # o que o chat do Claude enviou
 python executar\1_preparar\preparar.py           # 1. bibliotecas e chaves
 python executar\2_ollama\conferir_ollama.py       # 2. o Ollama e os dois modelos
@@ -36,44 +37,52 @@ linhagem em grafo) e o Docker Desktop (outro jeito de subir o chat).
 
 ## 1. O repositório
 
-Na primeira vez, num computador novo: `git clone https://github.com/Martonidaz/Lastrea.git`. Depois, sempre:
+Na primeira vez, num computador novo: `git clone -b tcc16-objetividade https://github.com/Martonidaz/Lastrea.git C:\Lastrea`
+e a seção 2. Depois, sempre:
+
+```powershell
+cd C:\Lastrea
+git pull
+```
+
+**Mudar a pasta antiga do OneDrive para `C:\Lastrea` (uma vez, 30/10).** Na pasta antiga, num PowerShell comum:
 
 ```powershell
 cd C:\Users\zakin\OneDrive\Documentos\GitHub\Lastrea
-git pull
+powershell -ExecutionPolicy Bypass -File executar\0_mudar_de_pasta\mudar_de_pasta.ps1
 ```
+
+O script confere que tudo está no GitHub, clona em `C:\Lastrea`, copia o que o Git não guarda (os dois `.env` e
+`sistema\dados\`), cria o ambiente `C:\Lastrea\.venv`, instala o `requirements.txt` e roda o `verificar.py`. Só
+com "tudo ok" ele pergunta se apaga o `C:\venvs\tcc` e a pasta antiga (que vai para a lixeira do OneDrive). Depois:
+no GitHub Desktop, *File › Add local repository › C:\Lastrea*; no app do Claude, conecte a pasta `C:\Lastrea`. O
+`-ExecutionPolicy Bypass` vale só para esse comando: não muda a configuração do Windows.
+
+**Por que sair do OneDrive:** o OneDrive prende arquivos da pasta `.git` enquanto sincroniza (o Git pergunta
+`Unlink of file ... failed`), leva para a nuvem o banco de consultas (com e-mails e perguntas) e a chave da API, e
+pode corromper um SQLite ou uma tabela Delta sincronizados no meio de uma escrita (doc 21, A11). Na pasta antiga,
+pause o OneDrive na rodada do estudo 2 e na defesa.
 
 **Por que `git pull` antes de mexer:** o chat do Claude também envia commits para o GitHub. Puxar antes evita que as
 duas cópias andem para lados diferentes. Depois de mudar alguma coisa: `python testes\verificar.py` em "tudo ok",
 `git add`, `git commit` e `git push`.
 
-**O OneDrive e a pasta `.git`.** O repositório mora dentro do OneDrive, que às vezes prende arquivos da pasta `.git`
-enquanto sincroniza. Se o Git disser `Unlink of file ... failed. Should I try again? (y/n)`, responda `n` (nada se
-perde) e pause o OneDrive (ícone da nuvem perto do relógio › Pausar sincronização › 2 horas) antes do próximo comando.
-
-**O OneDrive e os dados de quem pergunta (doc 21, A11).** Com o repositório no OneDrive, a pasta `sistema\dados\`
-(o banco de consultas, com e-mails e perguntas, os logs) e o `sistema\chat\.env` (a chave da API) também vão para a
-nuvem da Microsoft, e um SQLite ou uma tabela Delta sincronizados no meio de uma escrita podem corromper. Até essas
-pastas saírem do OneDrive (depois da avaliação do estudo 2, porque o caminho padrão está no `configuracao.py`,
-congelado até lá), **pause o OneDrive durante a rodada do estudo 2 e durante a defesa** (2 horas de cada vez, ou
-24 horas). A saída definitiva é mover o repositório para fora do OneDrive (por exemplo `C:\GitHub\Lastrea`), como já
-foi feito com o ambiente Python e com os dados do chat.
-
 ## 2. O ambiente Python (uma vez)
 
 ```powershell
-py -3.13 -m venv C:\venvs\tcc                    # só se ele ainda não existir
-C:\venvs\tcc\Scripts\Activate.ps1                # o terminal passa a mostrar (tcc) no começo da linha
-cd C:\Users\zakin\OneDrive\Documentos\GitHub\Lastrea
+cd C:\Lastrea
+py -3.13 -m venv --prompt lastrea .venv         # só se ele ainda não existir (o script da seção 1 já o cria)
+.venv\Scripts\Activate.ps1                      # o terminal passa a mostrar (lastrea) no começo da linha
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt        # tudo: experimento, sistema, cadernos, texto e Neo4j
 ```
 
-- **Por que o ambiente fica em `C:\venvs\tcc`, fora do repositório:** um ambiente tem milhares de arquivos, que o
-  OneDrive ficaria sincronizando; ele guarda caminhos absolutos (não pode ser movido); e não faz parte do projeto.
+- **Por que o ambiente fica dentro do repositório, em `.venv`:** fora do OneDrive, nada o sincroniza; ao lado do
+  código, é achado sozinho pelo VS Code; e o `.gitignore` o deixa fora do Git. Ele guarda caminhos absolutos: se a
+  pasta `C:\Lastrea` mudar de lugar, apague o `.venv` e crie de novo (dois comandos acima).
 - **Por que `python -m pip` e não só `pip`:** garante o pip do Python que está ativo (o do ambiente). Um `pip` solto
   pode ser o de outro Python do computador e instalar no lugar errado.
-- **Ativar a cada terminal novo:** `C:\venvs\tcc\Scripts\Activate.ps1`. Sem o `(tcc)` no começo da linha, o
+- **Ativar a cada terminal novo:** `cd C:\Lastrea` e `.venv\Scripts\Activate.ps1`. Sem o `(lastrea)` no começo da linha, o
   `python` é o do sistema, que não tem as bibliotecas.
 - **Se o Windows recusar o `Activate.ps1`** ("a execução de scripts foi desabilitada neste sistema"), rode uma vez:
   `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`. Vale só para o seu usuário e continua barrando scripts
@@ -211,6 +220,22 @@ móveis desligados.
 - **Sem o `--rede`** (o passo 4 como sempre), o chat volta a escutar só no notebook; a regra do firewall pode ficar,
   porque sem o chat na rede não há nada escutando na porta.
 
+
+### 4.2 O chat e o painel pela internet, para o orientador e os colegas
+
+Sem hospedar nada e sem custo: um túnel gratuito da Cloudflare dá um endereço `https://...trycloudflare.com` para o
+chat e outro para o painel **só de leitura**. Quem recebe só abre o link. Uma vez: `winget install --id
+Cloudflare.cloudflared`. Depois, com a API (passo 3) aberta:
+
+```powershell
+python executar\4_chat\subir_chat.py --publico                  # no lugar do passo 4: mostra o link do chat
+python executar\6_compartilhar\compartilhar_painel.py            # noutro terminal: o link do painel só de leitura
+```
+
+As contas criadas pelo link do chat ficam pendentes até você aprovar. O painel público não muda nada e não mostra
+e-mails. Os links valem enquanto os terminais estiverem abertos e mudam a cada vez. **Nunca durante a rodada do
+estudo 2.** O porquê de cada trava está em `executar\6_compartilhar\LEIA-ME.md`.
+
 ## 5. Esqueci a senha do chat
 
 | Quem esqueceu | Como |
@@ -237,7 +262,7 @@ um confere: `testes\LEIA-ME.md`. Quase metade do tempo é o PDF da Receita, lido
 
 ## 7. Estudar
 
-- **Os cadernos** (`estudo\*.ipynb`): abra no VS Code, escolha o ambiente `C:\venvs\tcc` como *kernel* (canto de
+- **Os cadernos** (`estudo\*.ipynb`): abra no VS Code, escolha o ambiente `C:\Lastrea\.venv` como *kernel* (canto de
   cima, à direita) e clique em *Run All*. Sem o VS Code: `python testes\rodar_caderno.py estudo\05_metricas.ipynb`.
 - **As equações, para lápis e papel:** `estudo\EQUACOES.md`, com exemplos resolvidos e exercícios.
 - **O caminho de cada pergunta:** o painel (parte "Passo a passo") ou, no terminal,
@@ -327,7 +352,7 @@ Git e **sem como regenerar** (o site de ontem já mudou). Não apague essas past
 | editar o `.docx` ou o `.pdf` do TCC | a próxima geração apaga a mudança | `tcc\fonte\conteudo.txt` e `python build.py` |
 | `git push --tags` no repositório Faculdade | a tag `protocolo-congelado` mora só no disco: o GitHub recusa o histórico dela | nada; ela já está conferida no Lastrea (`testes\congelamento.json`) |
 | `Set-ExecutionPolicy Unrestricted` | libera qualquer script, inclusive baixado e sem assinatura | `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` |
-| o ambiente dentro do OneDrive | milhares de arquivos sincronizando e caminhos absolutos que quebram | `C:\venvs\tcc` |
+| o repositório ou o ambiente dentro do OneDrive | milhares de arquivos sincronizando, `.git` preso, dados pessoais na nuvem | `C:\Lastrea` e `C:\Lastrea\.venv` (seção 1) |
 
 **Os comandos antigos**, para quem tiver anotações:
 
@@ -348,8 +373,8 @@ Git e **sem como regenerar** (o site de ontem já mudou). Não apague essas past
 
 | O que aparece | Por quê | O que fazer |
 |---|---|---|
-| `No module named fastapi` (ou numpy, bcrypt...) | o ambiente do TCC não está ativo, ou faltou o passo 2 | `C:\venvs\tcc\Scripts\Activate.ps1` e `python -m pip install -r requirements.txt` |
-| `No module named sistema` | o terminal não está na raiz do repositório | `cd C:\Users\zakin\OneDrive\Documentos\GitHub\Lastrea` |
+| `No module named fastapi` (ou numpy, bcrypt...) | o ambiente do TCC não está ativo, ou faltou o passo 2 | `C:\Lastrea\.venv\Scripts\Activate.ps1` e `python -m pip install -r requirements.txt` |
+| `No module named sistema` | o terminal não está na raiz do repositório | `cd C:\Lastrea` |
 | "o Ollama não respondeu" | o Ollama está fechado | o passo 2 (`executar\2_ollama`) o abre; ou suba a API com `--reproducao` |
 | o passo 2 abre várias janelas de cmd, ou o passo 3 fica em "ainda subindo" | a versão anterior a 29/10 dos passos (o Ollama sem console; o `localhost`, que no Windows tenta o IPv6 antes e perde ~2 s por conexão) | `git pull`; o Ollama também pode ser aberto à mão, pelo menu Iniciar, antes do passo 2 |
 | "faltam modelos no Ollama" | um dos dois modelos não foi baixado | o passo 2 pergunta e baixa; ou `ollama pull qwen2.5:3b` e `ollama pull bge-m3` |

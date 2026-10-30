@@ -180,8 +180,12 @@ with sync_playwright() as pw:
     assert XSS in p.inner_text("#tabela-consultas") and p.locator("img[src=x]").count() == 0
     p.click("#tabela-consultas tr.linha-c >> nth=0")                             # a mais nova: a do HTML
     p.wait_for_selector("#parte-fluxo:not([hidden]) #toc-fluxo:not([hidden])")
-    p.keyboard.press("End")
-    p.keyboard.press("ArrowLeft")
+    for _ in range(10):              # o passo a passo carrega depois do clique: as teclas valem quando ele chega
+        p.keyboard.press("End")
+        p.keyboard.press("ArrowLeft")
+        if XSS in p.inner_text("#exp-fluxo"):
+            break
+        p.wait_for_timeout(300)
     assert XSS in p.inner_text("#exp-fluxo") and p.locator("img[src=x]").count() == 0
     p.click("button[data-fc=decisao][data-v=entregou]") if p.is_visible("button[data-fc=decisao][data-v=entregou]") else None
 

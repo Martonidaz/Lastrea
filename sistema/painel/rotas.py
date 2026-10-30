@@ -5,7 +5,8 @@ busca os dados nas rotas abaixo, com o número da sessão no cabeçalho Authoriz
 ENTRAR (POST /admin/entrar, que abre uma sessão e fica na auditoria) e para o /metrics, que só tem contagens: a
 chave fica no .env do chat, e quem a lesse não deve agir como administrador sem deixar rastro (doc 21, M1).
 
-  POST /admin/entrar                      a entrada: conta de administrador do chat, chave da API ou link (sessoes.py)
+  POST /admin/entrar                      a entrada: conta de administrador do chat, chave da API, link ou o código de
+                                          leitura do link público (leitura.py: uma sessão só de leitura, sem e-mails)
   POST /admin/sair                        encerra a sessão
   GET  /admin/estado                      o que a Lastrea está usando: parâmetros, variantes, algoritmos, camadas, fontes
   GET  /admin/componentes                 quem está de pé: a API, o modelo (Ollama), o chat e o registro
@@ -37,6 +38,7 @@ não roda código.
 """
 import asyncio
 import gzip
+import json
 import logging
 import os
 import time
@@ -55,7 +57,7 @@ from ..modelos import ollama
 from ..api.formato import frase_com_valor
 from ..resposta.responder import citado
 from .. import governanca, observabilidade, retorno
-from . import metricas
+from . import leitura, metricas
 from .sessoes import Sessoes
 
 ESTATICO = Path(__file__).with_name("estatico")
@@ -213,12 +215,34 @@ def registrar(app, estado, exigir_chave) -> None:
         raise HTTPException(401, "entre no painel primeiro (POST /admin/entrar): conta de administrador do chat, "
                                  "chave da API ou link", headers={"WWW-Authenticate": "Bearer"})
 
+    def exigir_escrita(quem: dict = Depends(exigir_admin)) -> dict:
+        """As ações que mudam alguma coisa: não para a sessão só de leitura do link público (leitura.py)."""
+        if quem.get("papel") == "leitor":
+            raise HTTPException(403, "o painel está no modo só de leitura (o link público): nada pode ser mudado por aqui")
+        return quem
+
     def exigir_admin_ou_chave(authorization: str | None = Header(default=None)) -> dict:
         """O /metrics: uma sessão ou a chave da API (um coletor do Prometheus não entra no painel). Só contagens."""
         esquema, _, token = (authorization or "").partition(" ")
         if esquema.lower() == "bearer" and confere(token.strip(), estado.cfg.chave_api_sha256):
             return {"nome": "chave da API", "email": None, "como": "chave"}
         return exigir_admin(authorization)
+
+    @app.middleware("http")
+    async def so_leitura(request: Request, chamar):
+        """Para a sessão só de leitura: cada resposta JSON do /admin sai sem e-mails nem nomes (leitura.mascarar). A
+        linhagem fica de fora: só tem as perguntas do gabarito, e é grande."""
+        resposta = await chamar(request)
+        caminho = request.url.path
+        if not caminho.startswith("/admin/") or caminho in ("/admin/linhagem", "/admin/entrar"):
+            return resposta
+        esquema, _, token = request.headers.get("authorization", "").partition(" ")
+        sessao = sessoes.conferir(token.strip()) if esquema.lower() == "bearer" else None
+        if not sessao or sessao.get("papel") != "leitor" or "json" not in resposta.headers.get("content-type", ""):
+            return resposta
+        corpo = b"".join([pedaco async for pedaco in resposta.body_iterator])
+        cabecalhos = {k: v for k, v in resposta.headers.items() if k.lower() not in ("content-length", "content-type")}
+        return JSONResponse(leitura.mascarar(json.loads(corpo)), status_code=resposta.status_code, headers=cabecalhos)
 
     def sem_cache(resposta: Response) -> None:
         resposta.headers["Cache-Control"] = "no-store"             # dados do administrador não ficam no cache
@@ -243,12 +267,21 @@ def registrar(app, estado, exigir_chave) -> None:
             corpo = None
         if not isinstance(corpo, dict):
             return JSONResponse({"erro": "mande {\"email\", \"senha\"}, {\"chave\"} ou {\"link\"}"}, 400)
-        quem_tenta = ("link" if corpo.get("link") else "chave" if corpo.get("chave")
+        quem_tenta = ("link" if corpo.get("link") else "chave" if corpo.get("chave") else "leitura" if corpo.get("leitura")
                       else str(corpo.get("email", "")).strip().lower()[:200])
         espera = sessoes.travado(quem_tenta)
         if espera > 0:
             return JSONResponse({"erro": f"muitas tentativas erradas: espere {int(espera) + 1} s e tente de novo"},
                                 429, headers={"Retry-After": str(int(espera) + 1)})
+        if corpo.get("leitura"):                                   # o link público, só de leitura (leitura.py)
+            if leitura.conferir(estado.cfg.banco.parent, str(corpo["leitura"])):
+                sessoes.acertou(quem_tenta)
+                estado.registro.auditar("link de leitura", "entrada")
+                return sessoes.criar({"nome": "visitante (só leitura)", "email": None, "como": "leitura",
+                                      "papel": "leitor"})
+            sessoes.errou(quem_tenta)
+            return JSONResponse({"erro": "este link de leitura venceu ou não é mais válido: peça um novo a quem o enviou"},
+                                401)
         if corpo.get("link"):
             if sessoes.usar_link(str(corpo["link"])):
                 sessoes.acertou(quem_tenta)
@@ -295,7 +328,8 @@ def registrar(app, estado, exigir_chave) -> None:
     @app.get("/admin/estado")
     def estado_admin(resposta: Response, quem: dict = Depends(exigir_admin)):
         sem_cache(resposta)
-        return {**estado_do_sistema(estado), "quem": {c: quem.get(c) for c in ("nome", "email", "como")}}
+        return {**estado_do_sistema(estado), "quem": {**{c: quem.get(c) for c in ("nome", "email", "como")},
+                                                     "papel": quem.get("papel") or "admin"}}
 
     @app.get("/admin/componentes")
     async def componentes_admin(resposta: Response, _: dict = Depends(exigir_admin)):
@@ -346,7 +380,7 @@ def registrar(app, estado, exigir_chave) -> None:
                 "sem_conta": [u for e, u in por_email.items() if e not in emails]}
 
     @app.post("/admin/usuarios/senha-provisoria")
-    async def senha_provisoria(request: Request, quem: dict = Depends(exigir_admin)):
+    async def senha_provisoria(request: Request, quem: dict = Depends(exigir_escrita)):
         try:
             corpo = await request.json()
         except ValueError:
@@ -425,7 +459,7 @@ def registrar(app, estado, exigir_chave) -> None:
         return str(corpo.get("email", "")).strip().lower(), corpo
 
     @app.post("/admin/usuarios/exportar")
-    async def exportar(request: Request, quem: dict = Depends(exigir_admin)):
+    async def exportar(request: Request, quem: dict = Depends(exigir_escrita)):
         email, _ = await email_do_pedido(request)
         if not email:
             return JSONResponse({"erro": "mande {\"email\": \"...\"}"}, 400)
@@ -433,7 +467,7 @@ def registrar(app, estado, exigir_chave) -> None:
         return JSONResponse(saida, headers={"Cache-Control": "no-store"})
 
     @app.post("/admin/usuarios/apagar")
-    async def apagar(request: Request, quem: dict = Depends(exigir_admin)):
+    async def apagar(request: Request, quem: dict = Depends(exigir_escrita)):
         email, corpo = await email_do_pedido(request)
         if not email:
             return JSONResponse({"erro": "mande {\"email\": \"...\", \"confirmar\": true}"}, 400)
@@ -442,7 +476,7 @@ def registrar(app, estado, exigir_chave) -> None:
                                        corpo.get("confirmar") is True)
 
     @app.post("/admin/retencao")
-    async def retencao(request: Request, quem: dict = Depends(exigir_admin)):
+    async def retencao(request: Request, quem: dict = Depends(exigir_escrita)):
         _, corpo = await email_do_pedido(request)
         return await asyncio.to_thread(governanca.aplicar_retencao, estado.registro, governanca.politica(),
                                        ator(quem), corpo.get("aplicar") is True)
