@@ -13,8 +13,9 @@ alucinação medidos contra um gabarito.
 
 - O mapa das pastas e de como tudo se conecta: `README.md`. O que está pronto e o que falta: `docs\13_ONDE_ESTAMOS.md`.
 - O diário e as decisões: `docs\11_PIVO_BASE_DE_CONHECIMENTO.md`.
-- O Git: github.com/Martonidaz/Lastrea (privado, ramo `main`); a pasta oficial é
-  `C:\Users\zakin\OneDrive\Documentos\GitHub\Lastrea`.
+- O Git: github.com/Martonidaz/Lastrea (privado, ramo `main`); a pasta oficial é `C:\Lastrea` (desde 30/10; antes,
+  no OneDrive), com o ambiente Python em `C:\Lastrea\.venv`. O `executar\0_mudar_de_pasta\mudar_de_pasta.ps1` faz a
+  mudança uma vez.
 
 ## Regras que não mudam
 
@@ -36,7 +37,7 @@ alucinação medidos contra um gabarito.
 - Explique em português e em detalhe, linha a linha: o Daniel quer aprender, e a base de matemática é fraca.
 - Antes de dizer que terminou, rode `python testes\verificar.py`: tem de terminar em **"tudo ok"**.
 
-## Comandos (na raiz do repositório, com o ambiente `C:\venvs\tcc` ativo, Python 3.13)
+## Comandos (em `C:\Lastrea`, com o ambiente `.venv\Scripts\Activate.ps1` ativo, Python 3.13)
 
 ```powershell
 python -m pip install -r requirements.txt           # tudo o que o TCC usa (o chat tem um ambiente próprio)

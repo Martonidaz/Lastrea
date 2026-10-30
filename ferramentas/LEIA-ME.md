@@ -92,7 +92,7 @@ Debian 13); o Ubuntu 22.04, padrão do WSL até 2024, não serve.
 
   ```bash
   sudo apt install -y python3-venv
-  cd "/mnt/c/Users/zakin/OneDrive/Documentos/GitHub/Lastrea"
+  cd "/mnt/c/Lastrea"
   python3 -m venv ~/venv-tcc && ~/venv-tcc/bin/pip install numpy falkordblite
   PYTHONDONTWRITEBYTECODE=1 ~/venv-tcc/bin/python testes/test_ferramentas.py
   ```

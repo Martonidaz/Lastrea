@@ -437,7 +437,7 @@ else:
     r = entrar({"email": "ADMIN@exemplo.com", "senha": "senha-do-admin"})
     assert r.status_code == 200 and r.json()["email"] == "admin@exemplo.com" and len(r.json()["token"]) > 40, r.text
     S = {"Authorization": f"Bearer {r.json()['token']}"}
-    assert cliente.get("/admin/estado", headers=S).json()["quem"] == {"nome": "Daniel", "email": "admin@exemplo.com", "como": "conta do chat"}
+    assert cliente.get("/admin/estado", headers=S).json()["quem"] == {"nome": "Daniel", "email": "admin@exemplo.com", "como": "conta do chat", "papel": "admin"}
     assert entrar({"email": "usuaria@exemplo.com", "senha": "senha-da-usuaria"}).status_code == 403
     assert entrar({"chave": "errada"}).status_code == 401
     assert entrar({"link": "nao-existe"}).status_code == 401

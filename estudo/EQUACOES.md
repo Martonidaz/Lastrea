@@ -1051,7 +1051,21 @@ muda quando *r* muda? Na validação (32 perguntas, nunca o teste):
 | custo com *r* = 10 | 80 | 80 | 81 | 81 | 83 |
 
 Com qualquer *r* de 1 a 10, o menor custo fica em τ = 0,2 e 0,4, e o empate escolhe **0,4**: "a escolha resiste ao
-critério" (seção 4.2). O motivo é a linha do FP: na validação, **nenhum** limiar barrou resposta errada, então pesar
+critério" (seção 4.2).
+
+**A Equação 8 do TCC 17 (30/10), a mesma ideia escrita com FP e FN.** No texto, o custo é
+$C(k,\tau) = c_{FP}\cdot FP(k,\tau) + c_{FN}\cdot FN(k,\tau)$, minimizado sobre a configuração *k* e o limiar τ
+(o "arg min" quer dizer: o par (*k*, τ) que dá o menor *C*). O FN conta as perguntas com resposta na base que ficaram
+sem a resposta certa: as abstenções no A **mais** as erradas no A. Por que o resultado da tabela acima não muda: na
+validação, o FP é 7 em todos os τ, então as erradas no A também não mudam com τ, e o FN só difere das "abstenções no A"
+por uma constante. Somar uma constante a todos os custos não muda qual é o menor.
+
+**Exemplo à mão (o 4/9 da seção 4.3).** De RAG para RAG+C+V, no teste: FP de 24 para 15 (−9) e FN de 25 para 29 (+4,
+as 4 certas que os controles barraram). A diferença de custo é $-9\,c_{FP} + 4\,c_{FN}$, que é negativa (o custo cai)
+quando $9\,c_{FP} > 4\,c_{FN}$, isto é, $c_{FP}/c_{FN} > 4/9 \approx 0{,}44$: basta que a resposta errada custe
+mais que 44% de uma resposta certa perdida. Com a forma da tabela acima (as abstenções no A em vez do FN), a conta daria
+$-9r + 10 < 0$, ou $r > 10/9$: as 6 erradas no A que viraram abstenção contariam como perda, mas o usuário já não
+tinha a resposta certa nelas. Por isso o texto usa o FN. O motivo é a linha do FP: na validação, **nenhum** limiar barrou resposta errada, então pesar
 mais a errada não muda nada. O mesmo fato diz algo menos confortável: na validação, a consistência só barrou respostas
 certas.
 

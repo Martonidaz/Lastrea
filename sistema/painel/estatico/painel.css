@@ -427,3 +427,7 @@ td.corta { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-sp
   .numero .v { font-size: 24px; }
   .componente, .numero { padding: 12px; }
 }
+
+/* o link público, só de leitura (executar/6_compartilhar): os botões que mudam algo somem; a API os recusa de todo jeito */
+.so-leitura [data-senha], .so-leitura [data-titular], .so-leitura [data-retencao], .so-leitura [data-retencao-sim],
+.so-leitura #form-titular, .so-leitura #titular-resultado, .so-leitura #senha-gerada { display: none !important; }
