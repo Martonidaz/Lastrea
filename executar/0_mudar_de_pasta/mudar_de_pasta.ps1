@@ -30,7 +30,9 @@ function Parar([string]$texto) {
     Write-Host "`nParou, sem apagar nada: $texto" -ForegroundColor Red
     exit 1
 }
-function GitOk { & git.exe @args; if ($LASTEXITCODE -ne 0) { Parar "o comando  git $args  falhou." } }
+# sem a faxina automática do Git (gc e maintenance): na pasta do OneDrive, ela tenta apagar pastas que o OneDrive
+# segura, e o Git pergunta "Deletion of directory ... failed. Should I try again? (y/n)" (a resposta seria n)
+function GitOk { & git.exe -c gc.auto=0 -c maintenance.auto=false @args; if ($LASTEXITCODE -ne 0) { Parar "o comando  git $args  falhou." } }
 
 # ---------------------------------------------------------------------------------------------------- 1
 Passo 1 "conferindo a pasta antiga: $origem"
