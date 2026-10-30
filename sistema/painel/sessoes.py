@@ -10,8 +10,10 @@ Três jeitos de entrar; todos dão uma sessão de 12 horas, guardada só na mem�
      endereço): vale uma vez só, por 10 minutos. Mesmo que fique no histórico do navegador, já não serve.
 
 Proteções:
-  - 5 tentativas erradas em um minuto travam a entrada até a mais antiga delas fazer um minuto (contra quem
-    tenta adivinhar a senha);
+  - 5 tentativas erradas em um minuto para a MESMA conta (o mesmo e-mail digitado, a chave ou o link) travam a
+    entrada dela até a mais antiga fazer um minuto (contra quem tenta adivinhar a senha). Contar por conta, e não
+    no geral, impede que alguém trave a entrada do administrador errando de propósito numa conta qualquer (doc 21,
+    B25); por segurança, 20 erros em um minuto, somando todas, travam tudo;
   - a sessão é um número aleatório de 256 bits (secrets.token_urlsafe(32)) que só existe na memória da API:
     reiniciar a API derruba todas;
   - a página guarda o número da sessão só na aba (sessionStorage), que some ao fechá-la.
@@ -23,7 +25,8 @@ from collections import deque
 
 DURACAO = 12 * 3600          # segundos de uma sessão
 DURACAO_LINK = 10 * 60       # segundos de validade do link de uso único
-LIMITE_DE_ERROS = 5          # tentativas erradas...
+LIMITE_DE_ERROS = 5          # tentativas erradas na mesma conta...
+LIMITE_GERAL = 20            # ...ou somando todas...
 JANELA = 60                  # ...dentro de quantos segundos travam a entrada
 
 
@@ -33,7 +36,7 @@ class Sessoes:
         self.trava = threading.Lock()
         self.ativas: dict[str, dict] = {}      # token -> quem entrou e quando expira
         self.links: dict[str, float] = {}      # link de uso único -> quando expira
-        self.erros: deque[float] = deque()     # os instantes das tentativas erradas recentes
+        self.erros: dict[str, deque[float]] = {}   # conta -> os instantes das tentativas erradas recentes
 
     def criar(self, quem: dict) -> dict:
         token = secrets.token_urlsafe(32)
@@ -57,21 +60,32 @@ class Sessoes:
         with self.trava:
             self.ativas.pop(token, None)
 
-    def travado(self) -> float:
-        """Quantos segundos faltam para destravar a entrada (0 = pode tentar)."""
+    def travado(self, conta: str = "") -> float:
+        """Quantos segundos faltam para destravar a entrada desta conta (0 = pode tentar)."""
         agora = self.relogio()
         with self.trava:
-            while self.erros and self.erros[0] <= agora - JANELA:
-                self.erros.popleft()
-            return self.erros[0] + JANELA - agora if len(self.erros) >= LIMITE_DE_ERROS else 0.0
+            for chave in list(self.erros):                       # esquece os erros de mais de um minuto
+                fila = self.erros[chave]
+                while fila and fila[0] <= agora - JANELA:
+                    fila.popleft()
+                if not fila:
+                    del self.erros[chave]
+            todos = sorted(t for fila in self.erros.values() for t in fila)
+            esperas = [0.0]
+            fila = self.erros.get(conta)
+            if fila and len(fila) >= LIMITE_DE_ERROS:
+                esperas.append(fila[0] + JANELA - agora)
+            if len(todos) >= LIMITE_GERAL:
+                esperas.append(todos[0] + JANELA - agora)
+            return max(esperas)
 
-    def errou(self) -> None:
+    def errou(self, conta: str = "") -> None:
         with self.trava:
-            self.erros.append(self.relogio())
+            self.erros.setdefault(conta, deque()).append(self.relogio())
 
-    def acertou(self) -> None:
+    def acertou(self, conta: str = "") -> None:
         with self.trava:
-            self.erros.clear()
+            self.erros.pop(conta, None)
 
     def aceitar_link(self, link: str) -> None:
         """Registra o link de uso único que o passo 3 gerou (ele chega pela variável LASTREA_PAINEL_LINK)."""

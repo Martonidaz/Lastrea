@@ -388,6 +388,39 @@ enquanto o `responder` roda (pode ser feito na nuvem).
 
 ### Lote 6: segurança, LGPD e robustez da demonstração (06 a 08/11)
 
+**A parte livre foi feita em 30/10, adiantada** (a pedido do Daniel). Antes, conferi que nenhum dos 17 arquivos
+congelados do fecho importa os arquivos que este lote toca (`api/app.py`, `api/formato.py`, `painel/rotas.py`,
+`painel/sessoes.py`, `registro.py`, `retorno.py`, `observabilidade.py`, `governanca.py`, `acesso/senha.py`,
+`executar/comum.py`): a rodada do estudo 2 não passa por eles, e o `test_fecho_estudo2.py` continua confirmando os
+17 intactos. Os testes vieram primeiro (M18): `testes/test_robustez.py`, no nível 4, falhou no primeiro achado antes
+das correções e passa depois.
+
+| Achado | O que mudou |
+|---|---|
+| A9 (parte livre) | `governanca.verificacoes` não levanta mais erro: cada leitura que falha vira `ok=False` com o erro no detalhe; a gold é lida sem a trava do `camadas.py`, e o hash dos ids virou a 10ª verificação. O cache do painel se refaz quando um arquivo das camadas muda. `/admin/saude` e `/metrics` respondem 200 com a gold cortada ou os vetores apagados |
+| A10 (1 a 4) | O `api.log` não leva a pergunta nem o e-mail (só o pseudônimo); `VACUUM` depois de cada `DELETE`; o painel e o terminal avisam que as conversas ficam no Open WebUI; só as 3 cópias mais novas do `webui.db`. Testado: depois de apagar, nenhum arquivo da pasta de dados contém o e-mail |
+| A11 (aviso) | A frase da política (`onde`) corrigida; o `COMO_EXECUTAR.md` (seção 1) manda pausar o OneDrive na rodada e na defesa |
+| M1 | A chave da API só serve para entrar (`POST /admin/entrar`, auditado) e para o `/metrics`; uma conta de administrador não recebe senha provisória pelo painel (403; só no terminal) |
+| M2 | A fila espera no máximo 300 s (`ESPERA_FILA`) e responde "a base está ocupada"; quem fecha a conexão enquanto espera não chama o modelo; a espera vai em `execucao.fila_s` (não nas etapas, para não distorcer a fração de cada etapa); o painel mostra "respondendo desde HH:MM · N na fila" |
+| M3 | Na subida, o SHA-256 do `base.py` carregado contra o `testes/congelamento.json` e, ao vivo, o digest dos dois modelos contra a gold e a bronze. Se não bater: alerta crítico (a API não para) |
+| M6 | `Registro.textos` devolve todas as consultas de cada texto; `retorno.ligar` escolhe pelo e-mail de quem avaliou e pela mais recente antes da avaliação; sobrando mais de uma, `ambigua=True` (o painel escreve "provável") |
+| M7 | As métricas viraram *gauge* sem `_total` (`lastrea_consultas`, `lastrea_avaliacoes`, `..._segundos_soma`) |
+| M8 | O chat usa a frase do controle congelado (`validacao.EXPLICACAO`) para V1 a V3, e o `PEDIDO` vem de lá |
+| M10 | `governanca.exportar_titular`, `apagar_titular` e `aplicar_retencao`, chamadas pelo terminal e pelo painel |
+| B1 | As leituras do registro nas rotas `async` passaram para `asyncio.to_thread` |
+| B24 | `executar/comum.girar`: o log gira acima de 5 MB, guardando 3 anteriores |
+| B25 | `TrustedHostMiddleware` (127.0.0.1, localhost, host.docker.internal); a trava da entrada conta por conta (5 erros), com um teto geral de 20 por minuto |
+| B26 | A entrada recusada vai para a auditoria só com o pseudônimo do que se digitou |
+| B27 | A resposta do modelo entra no Markdown com os sinais escapados; o e-mail do cabeçalho só vale com a forma de um e-mail |
+| B28 | O `exportar --saida` recusa gravar dentro do repositório fora de `sistema/dados/`. O cadastro que "reabre" (plausível) não foi reproduzido aqui (não há Open WebUI na nuvem); fica mitigado pelo `DEFAULT_USER_ROLE=pending` |
+
+**Contratos que mudaram de propósito** (e os testes junto): a chave no cabeçalho do `/admin` → 401; os nomes das
+métricas; 10 verificações em vez de 9; a trava por conta; o `TestClient` com `Host: 127.0.0.1`.
+
+**Fica para depois da avaliação do estudo 2 (≈05/11):** A9 em `camadas.py` (`DadosInconsistentes` no lugar de
+`SystemExit`) e A11 em `configuracao.py` (os padrões em `%LOCALAPPDATA%\lastrea\dados`, com a cópia pelo
+`sqlite3.backup`). **Depois de 17/11:** o HMAC no pseudônimo (A10, 5) e as sessões ligadas ao chat.
+
 | | |
 |---|---|
 | **Objetivo** | Fechar as perguntas previsíveis da banca de engenharia e tirar riscos da demonstração ao vivo, antes do ensaio |

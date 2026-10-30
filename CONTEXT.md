@@ -94,7 +94,7 @@ Quando um documento e este arquivo discordarem, vale este arquivo, e o documento
 | **consulta** e **registro de consultas** | cada pergunta feita ao chat ou à API, gravada no `sistema/dados/consultas.sqlite` (fora do Git: tem e-mails) |
 | **evento** | uma linha JSON por consulta, sem e-mail nem pergunta (`eventos.jsonl`) |
 | **modo ao vivo** × **modo reprodução** | o modelo de verdade, pelo Ollama × as respostas gravadas pelo experimento, sem o Ollama (o plano B da defesa) |
-| **verificação de dados**, **política**, **ficha da fonte** | as 9 verificações por camada; `sistema/politica_de_dados.json`; dono, recorte e vigência de cada fonte |
+| **verificação de dados**, **política**, **ficha da fonte** | as 10 verificações por camada; `sistema/politica_de_dados.json`; dono, recorte e vigência de cada fonte |
 | **pseudônimo** | o e-mail trocado por um código na trilha de auditoria e nos eventos |
 | **L1** / **L2** | o *lakehouse* local (tabelas Delta + DuckDB, feito) / no Databricks Free Edition (depois da defesa) |
 | **recaptura diária** | baixa as 4 fontes, compara o SHA-256 e põe em quarentena o que mudou (`ferramentas/recaptura`). A quarentena dela é "pendente de reconferência", não a quarentena da Gold |

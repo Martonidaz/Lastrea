@@ -210,6 +210,20 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 30/10, 22h (chat do Claude): os ramos no main e o lote 6 (segurança, LGPD e robustez)
+
+**Ramos.** O Daniel pediu (18h53) para levar ao `main` o que estivesse certo. O `main` não tinha conteúdo próprio
+(só os merges dos PRs #1 a #3), então o PR #4 levou todo o `tcc16-objetividade` para lá; os dois ficaram iguais. O
+ramo `estudo2-desvio3-proposta` já estava inteiro no de trabalho (a proposta do desvio 3 foi aceita em 25/10).
+O stash antigo do notebook (`tempo=10` no `comum.py`, já substituído pelo commit f5a4d12) foi apagado. O TCC 15
+impresso (commit `4a78c55`, doc 14) não estava em ramo nenhum: ganhou a tag `tcc15-impresso` no notebook. Ficam com
+o Daniel duas ações que o acesso da nuvem ao GitHub não permite: enviar a tag e apagar o ramo velho no site. O
+CLAUDE.md agora diz que o `main` recebe o ramo de trabalho por PR a cada lote.
+
+**Lote 6.** A parte livre, adiantada (doc 21, lote 6, com a tabela do que mudou). Os 17 arquivos do fecho do estudo
+2 não foram tocados e não importam nenhum dos arquivos alterados. `testes/test_robustez.py` (novo, no nível 4)
+escrito antes das correções. `verificar.py`: tudo ok.
+
 ## Andamento de 30/10, noite (chat do Claude): o lote 5, os ADRs e os diagramas
 
 Adiantado para não disputar a CPU com a rodada: 17 ADRs em `docs/adr/` e seis diagramas Mermaid em

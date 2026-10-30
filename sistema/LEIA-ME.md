@@ -37,7 +37,7 @@ navegador ──► painel/ (127.0.0.1:8000/admin): o administrador vê o sistem
 | `camadas.py` | a leitura das camadas do medalhão (gold, quarentena, manifesto) e o catálogo das fontes | a API e o painel | não |
 | `registro.py` | o registro das consultas e a trilha de auditoria, em `sistema/dados/consultas.sqlite` (fora do Git: tem e-mails e perguntas); exportar e apagar os dados de uma pessoa | a API e o painel | não |
 | `politica_de_dados.json` | a política de dados **como dado**: o dono e o prazo de cada fonte, a retenção do registro, os limites dos alertas (seção 7) | `governanca.py`, `observabilidade.py`, o painel | não; muda-se editando |
-| `governanca.py` | a ficha das fontes (dono, vigência, revisar até), as 9 verificações de dados por camada, a retenção e o pseudônimo | o painel; você | `python -m sistema.governanca ficha \| verificar \| retencao \| exportar EMAIL \| apagar EMAIL --confirmar` |
+| `governanca.py` | a ficha das fontes (dono, vigência, revisar até), as 10 verificações de dados por camada, a retenção e o pseudônimo | o painel; você | `python -m sistema.governanca ficha \| verificar \| retencao \| exportar EMAIL \| apagar EMAIL --confirmar` |
 | `observabilidade.py` | o log estruturado (`eventos.jsonl`), o tempo por etapa, as métricas no formato do Prometheus e os alertas | a API e o painel | não |
 | `retorno.py` | as avaliações 👍 e 👎 do chat, lidas do banco do Open WebUI (só leitura) e ligadas à consulta | o painel | não |
 | `.env.exemplo` | o modelo do `.env` da API (o `.env` de verdade guarda o hash da chave e fica fora do Git) | o `python -m sistema.acesso` | não |
@@ -96,7 +96,10 @@ só se mede de verdade num conjunto novo de perguntas. Escolher duas no seletor 
 
 `http://127.0.0.1:8000/admin`. O passo 5 abre o painel já dentro, pelo link de uso único que o passo 3 criou; depois, entra-se com a
 conta de **administrador** do chat (a senha é conferida no banco do Open WebUI, com o mesmo bcrypt) ou, sem o chat,
-com a chave da API (`OPENAI_API_KEY` de `sistema/chat/.env`). As partes:
+com a chave da API (`OPENAI_API_KEY` de `sistema/chat/.env`), digitada na tela de entrada. A chave **só serve para
+entrar** (desde 30/10, lote 6, M1): mandada direto no cabeçalho de uma rota `/admin/...`, ela recebe 401, para que
+quem a lesse no `.env` não agisse como administrador sem deixar a entrada na auditoria. Pelo painel, também não se
+troca a senha de uma conta de administrador (essa, só no terminal: `python -m sistema.acesso.senha`). As partes:
 
 | Grupo no menu | Parte | O que mostra |
 |---|---|---|
@@ -149,12 +152,16 @@ que um controle barrou aparece só aqui, nunca para o usuário comum.
 6. **Observabilidade:** o tempo de cada etapa e a execução gravados em cada consulta; o log estruturado, uma linha por
    consulta, sem e-mail nem pergunta; `/metrics` no formato do Prometheus (e 401 sem a sessão); uma avaliação 👎 no
    banco do chat ligada à consulta certa.
-7. **Governança:** a ficha das fontes (e as que vencem em 2027 viram alerta); as 9 verificações de dados (um byte
+7. **Governança:** a ficha das fontes (e as que vencem em 2027 viram alerta); as 10 verificações de dados (um byte
    trocado num original da landing é pego); exportar e apagar os dados de uma pessoa (sem `confirmar`, só conta); a
    retenção; a trilha de auditoria, em que quem teve os dados apagados aparece só pelo pseudônimo.
 
 O "esqueci a senha" tem o seu teste (`testes/test_senha.py`), e o painel num navegador de verdade também
-(`testes/test_painel_navegador.py`, opcional).
+(`testes/test_painel_navegador.py`, opcional). Os caminhos de falha (lote 6 do doc 21) estão no
+`testes/test_robustez.py`: dados corrompidos viram ok=False (não erro 500); depois de apagar uma pessoa, nenhum
+arquivo de `sistema/dados/` guarda o e-mail dela; a fila com limite ("a base está ocupada") e a desistência; um Host
+estranho recebe 400 (DNS *rebinding*); a chave só serve para entrar; o `base.py` carregado é o congelado; o 👍/👎
+com textos iguais; a saída do modelo escapada no Markdown; o `exportar --saida` não grava onde o Git vê.
 
 ## 5. Limites (o que dizer se perguntarem)
 
@@ -237,14 +244,19 @@ quatro coisas, todas no painel (parte 5) e no terminal:
 - **Acesso** (art. 18, II): exportar, em JSON, todas as consultas de uma pessoa, com o texto que ela leu.
 - **Eliminação** (art. 18, VI): apagar as consultas de uma pessoa. Sem `"confirmar": true`, a API **só conta** quantas
   seriam apagadas (o painel mostra a conta e pede a confirmação); com ele, apaga, e o e-mail dela na trilha de
-  auditoria vira o pseudônimo.
+  auditoria vira o pseudônimo. Desde 30/10 (lote 6, A10), o registro passa pelo `VACUUM` logo depois (sem ele, os
+  bytes apagados continuavam no arquivo), o `api.log` não leva mais a pergunta nem o e-mail (só o pseudônimo) e só
+  ficam as 3 cópias mais novas do banco do chat. **O que a Lastrea não apaga:** as conversas e os 👍/👎 da pessoa
+  ficam no banco do Open WebUI, que a Lastrea só lê. O painel avisa, depois de apagar: elas se apagam no próprio
+  chat (Painel do administrador › Usuários › a conta), e cada usuário pode apagar as conversas dele.
 - **Retenção** (art. 15 e 16, o término do tratamento): o que passou de 180 dias pode ser apagado. Nada é apagado
   sozinho; o administrador aplica, e a trilha guarda quando e quantas.
 - **Registro das operações** (art. 37): a trilha de auditoria (tabela `auditoria`): entradas no painel (e as
   recusadas), senhas provisórias, exportações, eliminações e retenções, com quem fez e quando.
 
 **O pseudônimo** é `pessoa:` + os 12 primeiros caracteres do SHA-256 do e-mail em minúsculas. Ele permite contar
-consultas por pessoa no log sem escrever o e-mail. **Limite, para dizer se perguntarem:** é uma pseudonimização
+consultas por pessoa no log sem escrever o e-mail. A auditoria também guarda só o pseudônimo do que se digitou numa
+entrada recusada (às vezes é a senha, escrita no campo do e-mail). **Limite, para dizer se perguntarem:** é uma pseudonimização
 (art. 13, § 4º), não uma anonimização: quem já tem a lista de e-mails do chat recalcula o hash e acha a pessoa. Serve
 para o e-mail não se espalhar por logs copiados; não esconde a pessoa de quem tem acesso ao banco do chat. O passo
 seguinte seria um HMAC, com uma chave guardada fora do registro.
@@ -256,8 +268,10 @@ Três peças, cada uma para uma pergunta (`observabilidade.py`):
 - **"O que aconteceu?"** O log estruturado `sistema/dados/eventos.jsonl`: uma linha JSON por consulta, com o número
   dela no registro, a variante, a decisão, o motivo, as chamadas, **o tempo de cada etapa** (busca, gulosa, amostras,
   controles) e a execução (modo, modelo, τ, M, k, controles). Sem e-mail nem pergunta: um log costuma ser copiado.
-- **"Quanto?"** `GET /metrics`, no formato de texto do Prometheus, com a sessão do painel: consultas por variante e
-  decisão, motivos, chamadas, segundos por etapa, componentes de pé, dias até cada fonte vencer e avaliações.
+- **"Quanto?"** `GET /metrics`, no formato de texto do Prometheus, com a sessão do painel ou a chave da API (um
+  coletor não entra no painel; ali só há contagens): consultas por variante e decisão, motivos, chamadas, segundos
+  por etapa, componentes de pé, dias até cada fonte vencer e avaliações. Todas são *gauge*, sem `_total`: as contagens
+  vêm do registro, que diminui com a retenção e a eliminação, e um *counter* do Prometheus só pode crescer.
 - **"O que precisa de atenção agora?"** Os alertas, no alto da visão geral, os críticos primeiro:
 
 | Alerta | Nível | Limite (na política) | Por que esse limite |
@@ -294,7 +308,7 @@ ainda tenha a linha `DEFAULT_PROMPT_SUGGESTIONS` vence o código (os textos são
 
 ```powershell
 python -m sistema.governanca ficha                         # a ficha das fontes e a vigência
-python -m sistema.governanca verificar                     # as 9 verificações (código 1 se alguma falhar)
+python -m sistema.governanca verificar                     # as 10 verificações (código 1 se alguma falhar)
 python -m sistema.governanca retencao                      # quantas passaram do prazo; --aplicar apaga
 python -m sistema.governanca exportar pessoa@exemplo.com --saida dados.json
 python -m sistema.governanca apagar pessoa@exemplo.com --confirmar
