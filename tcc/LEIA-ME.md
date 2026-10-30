@@ -2,36 +2,33 @@
 
 **Lastrea: Base de Conhecimento com Controle de Qualidade de Dados para Mitigar Alucinações de Modelos de Linguagem**
 (Daniel Marton Barbosa; orientador: Prof. Dr. Bruno Bustamante Ferreira Leonor; coorientador: Prof. Dr. Benedito
-Manoel de Almeida). A versão atual é a **15**, de 22/10/2026. A documentação é entregue até **17/11/2026**.
+Manoel de Almeida). A versão atual é a **17**, de 29/10/2026, no ramo `tcc16-objetividade`. A documentação é entregue até **17/11/2026**.
 
 | Arquivo | O que é | Para quê |
 |---|---|---|
-| `TCC_15.pdf` | o TCC 15, 15 páginas do título às referências, gerado pelo LibreOffice (o limite passou a 25 em 23/10) | ler e revisar; para entregar, exporte o PDF pelo Word (seção 3) |
-| `TCC_15.docx` | o mesmo documento, em Word | abrir no Word e exportar o PDF da entrega. **Não edite à mão**: a próxima geração apaga a mudança |
-| `TCC_15_com_glossario.docx` e `.pdf` | o TCC com o glossário (75 termos) depois das referências: 20 páginas | a versão que se entrega: desde 24/10 o glossário fica depois das referências, fora das 25 páginas |
+| `TCC_17_com_glossario.docx` e `.pdf` | **o documento de entrega**: as 25 páginas do título às referências e, depois delas, o glossário (88 termos), que não conta no limite; 31 páginas ao todo | abrir no Word e exportar o PDF da entrega (seção 3) |
+| `TCC_17.docx` e `.pdf` | o mesmo texto sem o glossário: 25 páginas, a última com 91% (no LibreOffice) | conferir o limite de páginas |
+| `TCC_16*` e `TCC_15*` | as versões anteriores: o TCC 16 (24/10, 23 páginas) e o TCC 15, **impresso e entregue aos orientadores em 23/10** (15 páginas; os hashes estão no doc 14) | comparar; o TCC 15 é o que os orientadores estão lendo |
 | `glossario_referencia.md` | definições de termos do trabalho, cada uma com a referência de onde veio, em texto livre | material de apoio; não entra no TCC |
 | `fonte/` | tudo o que gera os arquivos acima: o texto (`conteudo.txt`), as figuras, as equações e os scripts | `fonte/LEIA-ME.md` |
 
-As versões anteriores (12, 13 e 14) estão em `historico/textos/`.
+**Nunca edite o `.docx` nem o `.pdf` à mão:** a próxima geração apaga a mudança. Edite só o `fonte/conteudo.txt`.
+As versões 12 a 14 estão em `historico/textos/`. No Google Docs há uma cópia do `TCC_17_com_glossario` para ler e
+comentar (o link está no doc 13); os comentários voltam à mão para o `conteudo.txt`.
 
-## 1. O que mudou do TCC 14 para o 15
+## 1. O que o TCC 17 tem (e o que mudou desde o 15 impresso)
 
-Só o nome do sistema: o artefato passou a se chamar **Lastrea** (de *lastrear*, dar lastro: toda resposta entregue
-tem lastro numa fonte citada; sem lastro, "Não encontrei"). O título do TCC não muda (doc 11, decisão de 18/10).
-
-| Onde | Antes | Agora |
+| | TCC 15 (impresso, 23/10) | TCC 17 (29/10) |
 |---|---|---|
-| Resumo | "desenvolveu-se um *pipeline* em cinco camadas" | "desenvolveu-se a Lastrea, um *pipeline* em cinco camadas" |
-| *Abstract* | "a five-layer pipeline was developed" | "Lastrea, a five-layer pipeline, was developed" |
-| 1 Introdução (4º parágrafo) | "Sob a DSR, voltada à construção e à avaliação de artefatos [...], o artefato é uma versão pequena" | "Sob a DSR, que constrói e avalia artefatos [...], o artefato, a Lastrea, é uma versão pequena" |
-| 3.2 Implementação | "A Figura 1 sintetiza o artefato." | "A Figura 1 sintetiza a Lastrea, nome que vem de *lastrear*: toda resposta entregue tem lastro numa fonte citada." |
-| Figura 1 (legenda) | "Arquitetura do artefato e do laboratório de avaliação." | "Arquitetura da Lastrea e do laboratório de avaliação." |
-| 5 Considerações finais | "As contribuições são um *pipeline* reprodutível" | "As contribuições são a Lastrea, um *pipeline* reprodutível" |
+| Páginas (título às referências) | 15 (o limite era 15) | 25, a última com 91% (o limite passou a 25 em 23/10) |
+| Figuras | 2 | 6: as duas buscas e a RRF (2.2), a qualidade de dados (2.4), a visão geral da Lastrea e o fluxograma de uma pergunta (3.2), a gulosa e as amostras (3.2) e o risco e a cobertura (4.1 e 4.2) |
+| Tabelas e quadros | 1 tabela | 4 tabelas (o gabarito, os resultados, os testes da 4.2 e a tipologia dos erros) e 5 quadros (o medalhão, a classificação das respostas, o mercado, o ambiente e as configurações) |
+| Equações | 6 | 7 (a 7ª: o tamanho da amostra, na 3.4) |
+| Glossário | 75 termos, contava nas páginas | 88 termos, depois das referências e fora do limite |
+| Citações e referências | 43 e 43 | 53 e 53 |
 
-Na introdução, "voltada à construção e à avaliação de" virou "que constrói e avalia" para o nome caber sem acrescentar
-uma linha: aquele parágrafo terminava no fim de uma linha, e uma linha a mais empurrava o texto até a 16ª página.
-Os números, as tabelas, as figuras e as referências são os mesmos do TCC 14: continuam 15 páginas (a última com 92% no
-LibreOffice) e 43 citações para 43 referências.
+Como cada mudança foi decidida: a revisão de objetividade nos docs 14 e 18 (TCC 16) e a proposta aprovada do TCC 17
+no doc 22. A linha a linha está no registro (seção 5).
 
 ## 2. Como gerar de novo
 
@@ -39,34 +36,33 @@ Edite só o `fonte/conteudo.txt` (a marcação está na primeira linha dele) e, 
 
 ```powershell
 cd tcc\fonte
-python build.py                 # conteudo.txt -> build\TCC_15_artigo.docx e a cópia tcc\TCC_15.docx
-python medir.py                 # o PDF pelo LibreOffice (tcc\TCC_15.pdf) e quanto cada página ocupa; avisa se passar de 15
-python conferir_citacoes.py     # toda citação tem referência, e toda referência é citada
-python build.py --glossario     # a versão com o glossário (e python medir.py --glossario para o PDF dela)
+python glossario_fonte.py       # só se mudou um termo do glossário
+python build.py                 # conteudo.txt -> build\TCC_17_artigo.docx e a cópia tcc\TCC_17.docx
+python medir.py                 # o PDF pelo LibreOffice (tcc\TCC_17.pdf) e quanto cada página ocupa; avisa se passar de 25
+python conferir_citacoes.py     # toda citação tem referência, e toda referência é citada: "nenhuma" nas duas listas
+python build.py --glossario     # o documento de entrega, com o glossário (tcc\TCC_17_com_glossario.docx)
+python medir.py --glossario     # o PDF dele
 cd ..\..
 ```
 
-O passo a passo de cada script, das figuras e das equações: `fonte/LEIA-ME.md`.
+O passo a passo de cada script, das figuras e das equações: `fonte/LEIA-ME.md`. O `python testes\test_texto.py`
+(no `verificar.py`) confere as citações, as seções, as figuras até 16 cm, a numeração e o glossário.
 
 ## 3. Antes de entregar
 
-1. Abra o `TCC_15.docx` no Word e exporte o PDF (Arquivo › Exportar › Criar PDF).
-2. Confira as **25 páginas**, do título às referências (o glossário não conta). O LibreOffice e o Word quebram as linhas quase igual, mas não
-   exatamente; no LibreOffice, a última página ocupa 92% (sobra menos de 0,1 página).
-3. Se o Word passar de 15, o ajuste mais barato é a largura da Figura 2 (hoje 13,5 cm: o 4º campo da linha que
-   começa com `2 | Risco e cobertura` no `conteudo.txt`). O `python medir.py` mostra onde cada página termina.
+1. Abra o `TCC_17_com_glossario.docx` no Word e exporte o PDF (Arquivo › Exportar › Criar PDF).
+2. Confira as **25 páginas**, do título às referências (o glossário vem depois e não conta). O LibreOffice e o Word
+   quebram as linhas quase igual, mas não exatamente; no LibreOffice, a última página ocupa 91%.
+3. Se o Word passar de 25, o ajuste mais barato é liberar uma ou duas linhas antes de uma figura ou tabela que tenha
+   pulado para a página seguinte (o `python medir.py` mostra onde cada página termina). A largura de cada figura é o
+   4º campo da linha dela no `conteudo.txt` (a Figura 6, por exemplo, começa com `6 | Risco e cobertura`).
 
 ## 4. O texto durante a revisão dos orientadores
 
-**Desde 24/10:** a revisão de objetividade (doc 18) é feita no ramo `tcc16-objetividade`, que vai virar o TCC 16 com
-até 25 páginas. O `main` continua igual ao TCC 15 impresso; quando a revisão deles voltar, as anotações são aplicadas
-sobre o TCC 16 (as que tocarem frases já mudadas são conferidas uma a uma). O registro de 23/10 fica abaixo.
-
-
 O TCC 15 foi impresso e entregue ao orientador e ao coorientador em 23/10/2026 (commit `4a78c55`; os hashes estão no
-doc 14). Até eles devolverem, o `conteudo.txt` **não muda**: a versão impressa e a do repositório continuam iguais, e
-as anotações deles se aplicam sem confusão. O que surgir para o texto (inclusive a troca de "*pipeline*" decidida em
-22/10) está na fila do `docs/14_FILA_DO_TEXTO.md` e será aplicado de uma vez, junto com as correções deles.
+doc 14). O `main` continua igual a ele até a revisão voltar. A revisão de objetividade (doc 18), o TCC 16 e o TCC 17
+estão no ramo `tcc16-objetividade`. Quando as anotações dos orientadores voltarem, elas são aplicadas sobre o TCC 17;
+as que tocarem frases que já mudaram são conferidas uma a uma, contra o TCC 15 impresso.
 
 ## 5. Registro das revisões
 

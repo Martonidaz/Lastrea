@@ -1,7 +1,7 @@
 # 15 — A Lastrea em uso: usabilidade (Nielsen), governança e observabilidade
 
-**Data:** 23/10/2026 · **Situação:** feito no sistema, **fora das 15 páginas** (o texto está parado durante a revisão
-do orientador; ver o doc 14). Serve para três coisas: a defesa (o que responder se a banca perguntar "e a experiência
+**Data:** 23/10/2026 · **Situação:** feito no sistema, **fora do texto do TCC** (que hoje tem 25 páginas: o TCC 17; o
+painel foi redesenhado em 29/10, doc 23). Serve para três coisas: a defesa (o que responder se a banca perguntar "e a experiência
 de quem usa?" ou "e os dados das pessoas?"), um possível apêndice (pergunta 2 do doc 14) e o que fazer depois.
 
 Nada aqui muda uma decisão do artefato nem um número do TCC: o `testes/test_sistema.py` continua provando, nas 106

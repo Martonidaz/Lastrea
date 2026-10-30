@@ -1,6 +1,6 @@
 """Roda todas as verificações do repositório, em ordem, e para na primeira falha. Na raiz do repositório:
 
-  python testes/verificar.py                        o congelamento e os quatro níveis (cerca de 1 minuto, sem Ollama)
+  python testes/verificar.py                        o congelamento e os quatro níveis (3 a 5 minutos, sem Ollama)
   python testes/verificar.py --neo4j-senha SENHA    o mesmo, conferindo as 16 consultas no Neo4j Desktop (iniciado)
 
   0. testes/conferir_congelamento.py   a pasta experimento igual à da tag protocolo-congelado (SHA-256 de cada arquivo)

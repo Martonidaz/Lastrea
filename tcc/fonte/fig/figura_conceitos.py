@@ -1,4 +1,4 @@
-"""As figuras de conceito do TCC 16 (pedido do Daniel em 29/10/2026): cada uma desenha um mecanismo que o texto
+"""As figuras de conceito do TCC 17, Figuras 1, 2 e 5 (pedido do Daniel em 29/10/2026): cada uma desenha um mecanismo que o texto
 descreve só em palavras.
 
   conceito_busca.png     seção 2.2: as duas buscas (BM25 e bge-m3) e a fusão pela posição (Equação 1), com os números

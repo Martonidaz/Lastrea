@@ -40,7 +40,7 @@ alucinação medidos contra um gabarito.
 
 ```powershell
 python -m pip install -r requirements.txt           # tudo o que o TCC usa (o chat tem um ambiente próprio)
-python testes\verificar.py                          # o congelamento e os quatro níveis, ~1 min, sem o Ollama
+python testes\verificar.py                          # o congelamento e os quatro níveis, 3 a 5 min, sem o Ollama
 python executar\1_preparar\preparar.py              # subir a Lastrea: 5 passos, um por pasta (executar\LEIA-ME.md)
 python executar\2_ollama\conferir_ollama.py         #   2. o Ollama e os modelos
 python executar\3_api\subir_api.py                  #   3. a API (fica aberta; --reproducao: sem o Ollama)

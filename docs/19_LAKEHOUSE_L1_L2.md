@@ -74,7 +74,7 @@ doc 18.
 
 ## 5. O que o L1 entregaria (para decidir)
 
-1. `ferramentas/lakehouse/exportar.py`: lê a Bronze, a Silver, a Gold e os resultados congelados do `experimento/`
+1. `ferramentas/lakehouse/lakehouse.py exportar` (na proposta, um `exportar.py` à parte; ficou um comando do `lakehouse.py`): lê a Bronze, a Silver, a Gold e os resultados congelados do `experimento/`
    (só leitura) e grava tabelas Delta em `ferramentas/lakehouse/tabelas/` (fora do Git, regenerável).
 2. As restrições V1 a V3 e as verificações da governança como consultas SQL que precisam voltar vazias; um teste no
    nível 4 do `verificar.py` confere que as contagens batem com o experimento (112 = 110 + 2; as respostas do teste).
@@ -101,7 +101,7 @@ qualidade em SQL, todas vazias, entre elas o **V2 escrito como integridade refer
 a única pergunta reprovada em V2 no experimento; *time travel* (a versão anterior continua legível) e Parquet para o
 Power BI. Teste: `testes/test_lakehouse.py`, no nível 4 do `verificar.py`.
 
-(A "Tabela 1" acima é a tabela de resultados do TCC 15; no TCC 16 ela é a **Tabela 2**.)
+(A "Tabela 1" acima é a tabela de resultados do TCC 15; no TCC 16 e no TCC 17 ela é a **Tabela 2**.)
 
 **26/10: o L1 ganhou duas fontes vivas.** O R1 (`ferramentas/recaptura`) grava a cada recaptura as tabelas
 `recaptura_fontes` e `recaptura_quarentena`, em modo de acréscimo, uma versão por dia; o R2 (`ferramentas/selic`)

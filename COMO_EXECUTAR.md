@@ -217,13 +217,15 @@ fechado. Detalhes, inclusive com o Docker: `sistema\chat\LEIA-ME.md`, seção 5.
 ## 6. Conferir que tudo está de pé
 
 ```powershell
-python testes\verificar.py       # cerca de 1 minuto, sem o Ollama: tem de terminar em "tudo ok"
+python testes\verificar.py       # 3 a 5 minutos, sem o Ollama: tem de terminar em "tudo ok"
 ```
 
 Ele roda, em ordem: o congelamento (a pasta `experimento` igual à da tag `protocolo-congelado`), o artefato com
 dublês, os dados reais, as contas de cada caderno de estudo, o sistema (a equivalência com o experimento, a API e o
-painel), o controle do papel do valor, o "esqueci a senha" e, se o Playwright estiver instalado, o painel num
-navegador. O que cada um confere: `testes\LEIA-ME.md`.
+painel), o controle do papel do valor, o estudo 2 (os filtros, o avaliador congelado, o fecho da rodada, a
+conferência antes da rodada e a janela de conferência), o lakehouse, a recaptura, a Selic, o "esqueci a senha", os
+cinco passos de `executar\`, o texto do TCC e, se o Playwright estiver instalado, o painel num navegador. O que cada
+um confere: `testes\LEIA-ME.md`. Quase metade do tempo é o PDF da Receita, lido nos testes da recaptura.
 
 ## 7. Estudar
 
@@ -237,14 +239,17 @@ navegador. O que cada um confere: `testes\LEIA-ME.md`.
 
 ```powershell
 cd tcc\fonte
-python build.py                  # conteudo.txt -> build\TCC_15_artigo.docx e as cópias tcc\TCC_15.docx
+python build.py                  # conteudo.txt -> build\TCC_17_artigo.docx e a cópia tcc\TCC_17.docx
 python medir.py                  # o PDF pelo LibreOffice e quanto cada página ocupa (limite: 25, sem o glossário)
 python conferir_citacoes.py      # toda citação tem referência, e toda referência é citada
+python build.py --glossario       # o documento de entrega: tcc\TCC_17_com_glossario.docx
+python medir.py --glossario      # e o PDF dele
 cd ..\..
 ```
 
 Edite só o `tcc\fonte\conteudo.txt` (a marcação está na primeira linha dele) e gere de novo. **Nunca edite o .docx
-à mão**: a próxima geração apaga a mudança. O passo a passo completo está em `tcc\LEIA-ME.md`.
+à mão**: a próxima geração apaga a mudança. Para entregar, exporte o PDF do `TCC_17_com_glossario.docx` pelo Word e
+confira as 25 páginas (o glossário vem depois e não conta). O passo a passo completo está em `tcc\LEIA-ME.md`.
 
 ## 9. Ferramentas opcionais
 

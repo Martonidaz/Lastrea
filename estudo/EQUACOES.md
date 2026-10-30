@@ -473,9 +473,9 @@ abstenções. No C: 1 resposta inventada e 2 abstenções.
 3. $R = 4/(4 + 3) = 4/7 = 0{,}571$ (repare: $VP + FN = 7$, as perguntas do A).
 4. $F_1 = \frac{2 \times 0{,}667 \times 0{,}571}{0{,}667 + 0{,}571} = \frac{0{,}762}{1{,}238} = 0{,}615$.
 
-### 3.3 A Tabela 1 do teste, refeita à mão
+### 3.3 A Tabela 2 do teste, refeita à mão
 
-O teste tem 74 perguntas: 54 do estrato A e 20 do C. Da Tabela 1, as entregues certas são o VP e as entregues
+O teste tem 74 perguntas: 54 do estrato A e 20 do C. Da Tabela 2 (Tabela 1 até o TCC 15), as entregues certas são o VP e as entregues
 erradas, o FP; a revocação divide o VP por 54.
 
 | Configuração | certas (VP) | erradas (FP) | entregues | *P* | risco | *R* = VP/54 | F1 |
@@ -512,7 +512,7 @@ corretora, a resposta errada com citação custa mais que a abstenção, que dev
 - **E3.1** Refaça a linha do RAG+V da tabela: *P*, risco, *R* e F1.
 - **E3.2** No piloto (15 perguntas do A e 5 do C), RAG entregou 9 certas e 7 erradas, e RAG+C+V, 5 certas e 5
   erradas. Calcule o risco e a revocação dos dois. Os controles ajudaram no piloto?
-- **E3.3** Na Tabela 1 do teste, RAG+V tem 25 certas, 16 erradas, 14 abstenções corretas e 19 indevidas. Quantas das
+- **E3.3** Na Tabela 2 do teste, RAG+V tem 25 certas, 16 erradas, 14 abstenções corretas e 19 indevidas. Quantas das
   16 erradas são do estrato A e quantas do C? Qual o risco de RAG+V só no estrato A?
 - **E3.4** Por que a F1 não serve, sozinha, para escolher entre RAG e RAG+C+V numa corretora? (Olhe as duas F1 da
   tabela.)
@@ -531,7 +531,7 @@ Sobre *n* respostas, cada uma com o seu escore $s_i$ e o indicador de erro $e_i$
 - a **cobertura** $c(\tau)$: a fração das respostas com $s_i \ge \tau$, isto é, quanto ainda é entregue;
 - o **risco** $r(\tau)$: a fração de erradas **entre** as entregues.
 
-Cada τ dá um ponto (cobertura, risco), e os pontos formam a **curva de risco e cobertura** (a Figura 2 do TCC).
+Cada τ dá um ponto (cobertura, risco), e os pontos formam a **curva de risco e cobertura** (a Figura 6 do TCC 17; a Figura 2 até o TCC 15).
 
 ### 4.2 A fila e os empates: $r_{(k)}$
 
@@ -604,7 +604,7 @@ quatro blocos:
 7. $G = \frac{0{,}3902 - 0{,}3765}{0{,}3902 - 0{,}0933} = \frac{0{,}0137}{0{,}2969} = 0{,}046$: os "*G* = 0,05" do texto.
 
 A curva fica quase sobre a linha do acaso (0,39): 29 das 41 respostas têm $s = 1$, e, entre elas, 11 estão erradas.
-O ponto de τ = 0,4 da Figura 2b tem cobertura $40/41 = 98\%$ (só a de $s = 0$ fica de fora) e risco $15/40 = 38\%$.
+O ponto de τ = 0,4 da Figura 6b tem cobertura $40/41 = 98\%$ (só a de $s = 0$ fica de fora) e risco $15/40 = 38\%$.
 
 ### 4.6 O piloto: um ganho negativo
 
@@ -628,7 +628,7 @@ erro diferentes.
 - **E4.1** Cinco respostas, $s = (1;\ 1;\ 0{,}8;\ 0{,}8;\ 0{,}2)$ e $e = (0;\ 1;\ 0;\ 0;\ 1)$. Calcule os $r_{(k)}$, o
   AURC, o ε, o $\text{AURC}^{*}$ e o *G*.
 - **E4.2** Calcule o $\text{AURC}^{*}$ do piloto ($n = 11$ e $n_c = 6$).
-- **E4.3** No piloto, o τ era 0,6. Qual a cobertura e o risco nesse ponto (Figura 2a)? Que resposta certa o C1 barrou?
+- **E4.3** No piloto, o τ era 0,6. Qual a cobertura e o risco nesse ponto (Figura 6a)? Que resposta certa o C1 barrou?
 - **E4.4** Explique, sem fórmula, por que o AURC de uma fila em ordem aleatória é a taxa de erro ε.
 
 ---
