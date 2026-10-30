@@ -210,6 +210,19 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 30/10, noite (chat do Claude): o lote 5, os ADRs e os diagramas
+
+Adiantado para não disputar a CPU com a rodada: 17 ADRs em `docs/adr/` e seis diagramas Mermaid em
+`docs/diagramas/` (componentes, uma pergunta em sequência, fluxo de dados, os estados do estudo 2, a implantação no
+notebook e o modelo de domínio). Só descrevem o que existe; nenhuma decisão mudou. Detalhe no doc 21, lote 5.
+Nada no texto do TCC, no experimento ou no código mudou; `verificar.py`: tudo ok.
+
+Duas perguntas do Daniel (30/10, 18h17), respondidas no chat: **não** mudar o domínio para *pipelines* de engenharia
+de dados nem reescrever o TCC como Pesquisa Operacional (o experimento, o gabarito e o congelamento são do domínio
+atual; mudar agora invalida o que está medido). Propostas no lugar, esperando a aprovação dele: uma frase de
+generalidade na seção 5 e um parágrafo com uma equação que formaliza a entrega como decisão de custo mínimo
+(c_e · erradas + c_a · abstenções indevidas, sobre τ e a configuração).
+
 ## Andamento de 30/10, 1h (chat do Claude): o lote 4, o CONTEXT.md e os nomes do texto na tela
 
 O `CONTEXT.md` (na raiz) é agora a fonte única dos nomes e dos números: o nome do texto × a chave do código, os 10

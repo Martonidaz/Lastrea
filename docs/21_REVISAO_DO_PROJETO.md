@@ -338,6 +338,14 @@ arquivos, de propósito. **Ficam:** os cadernos 01 a 07 ainda dizem C1/C2 e G0/A
 
 ### Lote 5: ADRs e diagramas de arquitetura (02 a 05/11, durante a rodada)
 
+**Feito em 30/10, adiantado (antes da rodada).** Os 17 ADRs em `docs/adr/` (os 12 da tabela, os três candidatos
+curtos como 13 a 15, o fecho do estudo 2 como 16 e os cinco passos de `executar/` como 17), com o índice em
+`docs/adr/LEIA-ME.md`; os seis diagramas em `docs/diagramas/`, com o índice no `LEIA-ME.md` de lá. Os ADRs 12 e 17
+já descrevem os cinco passos e o `sistema/chat/open_webui.py` (as notas de 27/10 ainda falavam do comando único).
+Os seis renderizam no Mermaid (conferido com o `mmdc`; dois cuidados: nada de ";" nos rótulos, que o Mermaid lê como
+fim de linha, nem parênteses dentro de uma classe, que ele lê como método). Os caminhos citados existem. **Falta você
+ler e aprovar** (pelo GitHub, que desenha os diagramas sozinho); o D4 é atualizado depois da rodada.
+
 **Objetivo.** Registrar as decisões e desenhar o sistema. É só escrita: não toca código nem gasta a CPU do notebook
 enquanto o `responder` roda (pode ser feito na nuvem).
 
