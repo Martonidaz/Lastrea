@@ -10,15 +10,26 @@ foi conferido antes de entregar.
 Barrada: "Não encontrei", o porquê, **onde conferir na fonte** (o trecho mais próximo que a busca achou, sem
 nenhum valor: a abstenção devolve o assessor à fonte, como diz o TCC) e o que a base cobre (Nielsen, heurística 9:
 ajudar a reconhecer e a sair do erro). Nunca o valor que os controles barraram, que o usuário poderia tomar como
-resposta."""
+resposta.
+
+Uma frase só por bloqueio (doc 21, M8): os bloqueios da validação (V1 a V3) usam a frase do próprio controle
+congelado (controles/validacao.py), a mesma que o painel mostra. E a resposta do modelo é texto, não Markdown
+(B27): os sinais que o Markdown interpreta são escapados, para que uma saída como "[clique](http://...)" ou "<img>"
+apareça como texto, e não como link ou imagem."""
 import re
 
 from ..congelado import base
+from ..controles.validacao import EXPLICACAO, PEDIDO   # noqa: F401  (PEDIDO: uma fonte só, a do controle)
 
 LIMITE_FRASE = 300      # caracteres da frase citada
-PEDIDO = {"percentual": "um percentual", "valor": "um valor em reais", "prazo": "um prazo", "horario": "um horário",
-          "booleano": "sim ou não", "numero": "um número"}
+RE_MARKDOWN = re.compile(r"([\\`*_{}\[\]<>()#+!|~])")   # os sinais que o Markdown (e o HTML) interpretam
 RE_REGRA = re.compile(r"\s*\((regra [A-Z]\d)\)\s*$")
+
+
+def escapar(texto: str) -> str:
+    """O texto como texto: cada sinal do Markdown com uma barra antes, e as quebras de linha viram espaço (uma
+    resposta curta não tem parágrafos; uma quebra abriria um título ou uma lista)."""
+    return RE_MARKDOWN.sub(r"\\\1", " ".join(str(texto).split()))
 
 
 def frase_com_valor(unidade: dict, resposta: str, tipo: str | None) -> str | None:
@@ -69,14 +80,13 @@ def porque(resultado) -> str:
         return "o modelo leu os trechos mais próximos da base e não achou a resposta neles"
     if motivo == "falha_tecnica":
         return "a resposta do modelo veio incompleta ou fora do formato; vale perguntar de novo"
-    if motivo == "validacao:formato":
-        pedido = PEDIDO.get(resultado.tipo)
-        return (f"a pergunta pede {pedido}, e a resposta do modelo não veio nesse formato (regra V1)" if pedido else
-                "a resposta do modelo não é um valor curto, como um percentual, um prazo ou sim/não (regra V1)")
-    if motivo == "validacao:citacao_inexistente":
-        return "a resposta do modelo não indicou de qual trecho da fonte o valor veio (regra V2)"
-    if motivo == "validacao:sem_ancoragem":
-        return "o valor que o modelo deu não aparece no trecho da fonte que ele mesmo citou (regra V3)"
+    if motivo.startswith("validacao:"):                  # a frase do controle congelado, a mesma do painel
+        gravada = controles.get("validacao", {}).get("explicacao")
+        if gravada:
+            return gravada
+        chave = motivo.split(":", 1)[1]
+        chave = "formato_sem_tipo" if chave == "formato" and PEDIDO.get(resultado.tipo) is None else chave
+        return EXPLICACAO[chave].format(pedido=PEDIDO.get(resultado.tipo))
     if motivo == "consistencia":
         c = controles.get("consistencia", {})
         return (f"perguntado de novo {c.get('m', 5)} vezes, o modelo só repetiu o mesmo valor em {c.get('iguais', 0)}; "
@@ -97,7 +107,7 @@ def texto(resultado, fontes: list[dict], com_controles: bool, indice=None) -> st
                           f"{link_da_fonte(mais_perto, fontes)}. Ele pode não ter a resposta.")
         partes.append(cobertura(fontes) + " Ajuda dizer o produto, o prazo ou a situação exata.")
         return "\n\n".join(partes)
-    partes = [f"**{resultado.resposta}**"]
+    partes = [f"**{escapar(resultado.resposta)}**"]
     u = resultado.citacao
     if u:
         partes.append("Fonte: " + link_da_fonte(u, fontes))

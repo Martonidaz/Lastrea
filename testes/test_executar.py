@@ -76,6 +76,20 @@ link = comum.gravar_link()
 assert comum.LINK.parent == TMP / "dados" and comum.tirar_link() == link and comum.tirar_link() is None
 print("comum: os comandos existem; portas, link de uso único e registros numa pasta temporária")
 
+# o log gira quando passa do limite (B24, lote 6): o atual vira .1, o .1 vira .2...; ficam 3 anteriores
+log = TMP / "girar" / "api.log"
+log.parent.mkdir()
+for n in range(5):
+    log.write_text(f"rodada {n}\n" + "x" * 100, encoding="utf-8")
+    comum.girar(log, maximo=50)
+assert not log.exists() and sorted(p.name for p in log.parent.iterdir()) == ["api.log.1", "api.log.2", "api.log.3"]
+assert (log.parent / "api.log.1").read_text(encoding="utf-8").startswith("rodada 4")
+assert (log.parent / "api.log.3").read_text(encoding="utf-8").startswith("rodada 2")
+log.write_text("pequeno", encoding="utf-8")
+comum.girar(log, maximo=50)
+assert log.read_text(encoding="utf-8") == "pequeno"                     # abaixo do limite, nada muda
+print("comum: o api.log gira acima de 5 MB, guardando os 3 anteriores")
+
 # o localhost vira 127.0.0.1 (no Windows, o localhost custa ~2 s por conexão: tenta o IPv6 antes), e só ele
 assert comum.local("http://localhost:11434") == "http://127.0.0.1:11434"
 assert comum.local("http://localhost/api") == "http://127.0.0.1/api"

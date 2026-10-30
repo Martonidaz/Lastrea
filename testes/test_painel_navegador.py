@@ -204,7 +204,7 @@ with sync_playwright() as pw:
     p.wait_for_selector("#parte-governanca:not([hidden])")
     assert p.input_value("#titular-email") == "mal@exemplo.com"
     expect(p.locator("#ficha-fontes tbody tr")).to_have_count(4)
-    assert "9 de 9 passaram" in p.inner_text("#verificacoes") and "Nada a apagar" in p.inner_text("#retencao")
+    assert "10 de 10 passaram" in p.inner_text("#verificacoes") and "Nada a apagar" in p.inner_text("#retencao")
     with p.expect_download() as baixado:
         p.click("#titular-exportar")
     exportado = json.loads(Path(baixado.value.path()).read_text(encoding="utf-8"))

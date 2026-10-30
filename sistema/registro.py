@@ -24,6 +24,10 @@ A tabela `auditoria` registra o que o administrador faz (entrar, gerar senha pro
 dados de alguém, aplicar a retenção): quem, quando, o quê e sobre quem. Ela não é apagada pela retenção, e quem
 teve os dados apagados aparece nela só por um pseudônimo (o começo do SHA-256 do e-mail).
 
+Apagar de verdade. Um DELETE do SQLite só marca as páginas como livres: os bytes da pergunta e do e-mail ficam
+no arquivo até serem reaproveitados. Por isso `apagar_usuario` e `apagar_antes` rodam o VACUUM em seguida, que
+reescreve o arquivo sem as páginas livres (doc 21, A10).
+
 Todas as consultas SQL usam parâmetros (?), nunca texto colado: uma pergunta com aspas ou com
 "'; DROP TABLE" é gravada como texto, sem virar comando (injeção de SQL)."""
 import json
@@ -137,14 +141,15 @@ class Registro:
             saida.append(d)
         return saida
 
-    def textos(self, n: int = 2000) -> dict[str, int]:
-        """O texto que o usuário leu -> o id da consulta, nas n mais recentes: liga a avaliação (👍/👎) que o
-        usuário deu no chat à consulta que a gerou (sistema/retorno.py)."""
-        mapa = {}
+    def textos(self, n: int = 2000) -> dict[str, list[dict]]:
+        """O texto que o usuário leu -> as consultas que o produziram ({id, em, usuario}), nas n mais recentes: liga
+        a avaliação (👍/👎) que o usuário deu no chat à consulta que a gerou (sistema/retorno.py). Uma lista, e não
+        um id só: numa demonstração, duas pessoas fazem a mesma pergunta e leem o mesmo texto (doc 21, M6)."""
+        mapa: dict[str, list[dict]] = {}
         for r in reversed(self.ultimas(n)):
             texto = (r["detalhes"] or {}).get("texto")
             if texto:
-                mapa[texto.strip()] = r["id"]
+                mapa.setdefault(texto.strip(), []).append({"id": r["id"], "em": r["em"], "usuario": r["usuario"]})
         return mapa
 
     # ------------------------------------------------------------------------------------- governança (LGPD)
@@ -155,8 +160,17 @@ class Registro:
 
     def apagar_antes(self, limite: str) -> int:
         """Apaga as consultas anteriores a `limite` (o prazo de retenção da política de dados)."""
-        with self.trava, self._conectar() as con, con:
-            return con.execute("DELETE FROM consultas WHERE em < ?", (limite,)).rowcount
+        with self.trava:
+            with self._conectar() as con, con:
+                apagadas = con.execute("DELETE FROM consultas WHERE em < ?", (limite,)).rowcount
+            self._compactar()
+        return apagadas
+
+    def _compactar(self) -> None:
+        """O VACUUM: reescreve o arquivo sem as páginas que o DELETE deixou livres (os bytes apagados somem do disco).
+        Fora de uma transação (o SQLite não aceita VACUUM dentro de uma)."""
+        with self._conectar() as con:
+            con.execute("VACUUM")
 
     def exportar_usuario(self, email: str) -> list[dict]:
         """Tudo o que o registro guarda de uma pessoa (o direito de acesso da LGPD, art. 18), sem os detalhes
@@ -164,8 +178,8 @@ class Registro:
         with self._conectar() as con:
             con.row_factory = sqlite3.Row
             linhas = con.execute("SELECT id, em, usuario, variante, pergunta, entregou, resposta, citacao, motivo, "
-                                 "detalhes FROM consultas WHERE lower(usuario) = lower(?) ORDER BY id",
-                                 (email,)).fetchall()
+                                 "detalhes FROM consultas WHERE lower(trim(usuario)) = lower(?) ORDER BY id",
+                                 ((email or "").strip(),)).fetchall()
         saida = []
         for r in linhas:
             d = dict(r)
@@ -177,12 +191,16 @@ class Registro:
         """Apaga todas as consultas de uma pessoa (o direito de eliminação da LGPD, art. 18). Com o `pseudonimo`,
         troca também o e-mail dela na trilha de auditoria (um "exportar" de antes, uma entrada recusada) pelo
         pseudônimo: a trilha continua contando o que aconteceu, sem dizer a quem."""
-        with self.trava, self._conectar() as con, con:
-            apagadas = con.execute("DELETE FROM consultas WHERE lower(usuario) = lower(?)", (email,)).rowcount
-            if pseudonimo:
-                for coluna in ("alvo", "quem"):
-                    con.execute(f"UPDATE auditoria SET {coluna} = ? WHERE lower({coluna}) = lower(?)", (pseudonimo, email))
-            return apagadas
+        email = (email or "").strip()
+        with self.trava:
+            with self._conectar() as con, con:
+                apagadas = con.execute("DELETE FROM consultas WHERE lower(trim(usuario)) = lower(?)", (email,)).rowcount
+                if pseudonimo:
+                    for coluna in ("alvo", "quem"):
+                        con.execute(f"UPDATE auditoria SET {coluna} = ? WHERE lower({coluna}) = lower(?)",
+                                    (pseudonimo, email))
+            self._compactar()
+        return apagadas
 
     def auditar(self, quem: str, acao: str, alvo: str | None = None, detalhe: dict | None = None) -> int:
         linha = (datetime.now(timezone.utc).isoformat(timespec="seconds"), quem or "?", acao, alvo,

@@ -42,6 +42,7 @@ from pathlib import Path
 import bcrypt
 
 MINIMO = 8                 # caracteres
+COPIAS_GUARDADAS = 3       # cópias do banco do chat que ficam (cada uma tem as senhas e as conversas: doc 21, A10)
 MAXIMO_BYTES = 72          # o limite do bcrypt (o Open WebUI usa o mesmo, PASSWORD_BCRYPT_MAX_BYTES)
 # um hash qualquer, para a conferência de um e-mail que não existe gastar o mesmo tempo que a de um que existe
 # (sem isso, o tempo de resposta diria quais e-mails têm conta)
@@ -123,6 +124,13 @@ def copiar(banco: Path) -> Path:
         destino = banco.with_name(f"{banco.name}.copia-{datetime.now():%Y%m%d-%H%M%S}-{n}")
     with closing(sqlite3.connect(banco, timeout=10)) as origem, closing(sqlite3.connect(destino)) as copia:
         origem.backup(copia)
+    # só as COPIAS_GUARDADAS mais novas ficam: cada cópia guarda as senhas (com hash) e as conversas de todos
+    velhas = sorted(banco.parent.glob(f"{banco.name}.copia-*"), key=lambda a: a.stat().st_mtime_ns)[:-COPIAS_GUARDADAS]
+    for velha in velhas:
+        try:
+            velha.unlink()
+        except OSError:                                      # aberta por outro programa: fica para a próxima
+            pass
     return destino
 
 

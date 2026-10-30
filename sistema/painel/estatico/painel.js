@@ -288,7 +288,10 @@ function desenharComponentes() {
       [`${esc(m.nomes[0])} ${m.modelo ? '✓' : '✗'} · ${esc(m.nomes[1])} ${m.embed ? '✓' : '✗'}`,
        m.ok ? esc(m.endereco) : 'Abra o Ollama (ou rode <code>ollama serve</code>); o que faltar: <code>ollama pull</code>.']);
   $('#componentes').innerHTML =
-    componente('A API', true, `no ar · ${c.api.modo}`, [`desde ${esc(quando(c.api.desde))}`, 'http://127.0.0.1:8000']) + modelo +
+    componente('A API', true, `no ar · ${c.api.modo}`, [`desde ${esc(quando(c.api.desde))}`,
+      c.api.ocupada_desde ? `respondendo uma pergunta desde ${esc(quando(c.api.ocupada_desde))}${c.api.na_fila ? ` · ${num(c.api.na_fila)} na fila` : ''}` : 'livre: nenhuma pergunta em andamento',
+      c.integridade && c.integridade.ok === false ? '<span class="erro">o código ou os modelos não são os do experimento (veja os alertas)</span>' : 'código e modelos do experimento ✓',
+      'http://127.0.0.1:8000']) + modelo +
     componente('O chat', ch.ok, ch.ok ? 'no ar' : 'fora do ar', [
       `<a href="${esc(ch.endereco)}" target="_blank" rel="noopener noreferrer">${esc(ch.endereco)}</a>`,
       ch.banco_existe ? `${ch.contas === null ? 'o banco do chat não abriu' : num(ch.contas) + (ch.contas === 1 ? ' conta' : ' contas')}` : 'o banco do chat ainda não existe (o chat nunca foi aberto aqui)']) +
@@ -387,7 +390,7 @@ function desenharRetorno() {
       return `<span>${esc(curtoVariante(v))}</span><div class="trilho duplo" title="${x.positivas} 👍 e ${x.negativas} 👎"><span class="s1" style="width:${100 * x.positivas / n}%"></span><span class="s2" style="width:${100 * x.negativas / n}%"></span></div><span class="dado">${x.positivas} 👍 · ${x.negativas} 👎</span>`;
     }).join('')}</div>
     <div class="rolagem" style="margin-top:10px"><table><thead><tr><th></th><th>quando</th><th>motivo e comentário</th><th>consulta</th></tr></thead><tbody>${r.ultimas.slice(0, 8).map(a =>
-      `<tr><td>${a.nota > 0 ? '👍' : '👎'}</td><td style="white-space:nowrap">${esc(quando(a.em))}</td><td>${esc([a.motivo, a.comentario].filter(Boolean).join(' · ') || '—')}</td><td>${a.consulta ? `<button type="button" class="link" data-consulta="${a.consulta}">#${a.consulta} no fluxo</button>` : '<span class="nada">não achada</span>'}</td></tr>`).join('')}</tbody></table></div>`;
+      `<tr><td>${a.nota > 0 ? '👍' : '👎'}</td><td style="white-space:nowrap">${esc(quando(a.em))}</td><td>${esc([a.motivo, a.comentario].filter(Boolean).join(' · ') || '—')}</td><td>${a.consulta ? `<button type="button" class="link" data-consulta="${a.consulta}">#${a.consulta} no fluxo</button>${a.ambigua ? ' <span class="nada" title="Mais de uma consulta produziu este mesmo texto: esta é a mais provável (a de quem avaliou, a mais recente antes da avaliação).">provável</span>' : ''}` : '<span class="nada">não achada</span>'}</td></tr>`).join('')}</tbody></table></div>`;
 }
 function desenharGovernanca() {
   const g = SAUDE;
@@ -464,7 +467,7 @@ $('#form-titular').addEventListener('submit', ev => ev.preventDefault());
 async function apagarTitular(email) {
   try {
     const r = await pedir('/admin/usuarios/apagar', { metodo: 'POST', corpo: { email, confirmar: true } });
-    $('#titular-resultado').innerHTML = `<p>${veredito(true, 'apagado')} ${num(r.apagadas)} ${r.apagadas === 1 ? 'consulta' : 'consultas'} de ${esc(email)}. Na trilha de auditoria, a pessoa agora aparece só pelo pseudônimo.</p>`;
+    $('#titular-resultado').innerHTML = `<p>${veredito(true, 'apagado')} ${num(r.apagadas)} ${r.apagadas === 1 ? 'consulta' : 'consultas'} de ${esc(email)}. Na trilha de auditoria, a pessoa agora aparece só pelo pseudônimo.</p>${r.aviso ? `<p class="nada">${esc(r.aviso)}</p>` : ''}`;
     await recarregarDados();
   } catch (e) { if (!(e instanceof NaoAutorizado)) $('#titular-resultado').innerHTML = `<p class="erro">${esc(e.message)}</p>`; }
 }

@@ -256,7 +256,7 @@ else:
     estado = modulo_app.montar_estado(cfg, reproducao=True)     # o mesmo caminho do passo 3 com --reproducao
     gravada = estado.chamar.__self__                            # o objeto Gravacao por trás do método
     assert estado.modo == "reprodução" and len(estado.fontes) == 4 and sum(f["unidades"] for f in estado.fontes) == 110
-    cliente = TestClient(modulo_app.criar_app(estado))
+    cliente = TestClient(modulo_app.criar_app(estado), base_url="http://127.0.0.1:8000")   # o Host da API (B25)
     H = {"Authorization": f"Bearer {CHAVE}"}
     texto_de = {q["id"]: q["pergunta"] for q in perguntas}
 
@@ -403,14 +403,15 @@ else:
     for ruim in ("rotas.py", "..%2Frotas.py", "painel.html", "x.js"):
         assert cliente.get(f"/admin/estatico/{ruim}").status_code == 404, ruim
 
-    # sem entrar, nenhum dado; a chave da API vale no cabeçalho, como no resto da API
+    # sem entrar, nenhum dado; a chave da API no cabeçalho também não: ela só serve para entrar (M1, lote 6)
     DADOS_ADMIN = ("/admin/estado", "/admin/componentes", "/admin/metricas", "/admin/consultas", "/admin/consultas/1",
                    "/admin/usuarios", "/admin/linhagem")
     for caminho in DADOS_ADMIN:
-        for cabecalho in ({}, {"Authorization": "Bearer errada"}, {"Authorization": f"Basic {CHAVE}"}):
+        for cabecalho in ({}, {"Authorization": "Bearer errada"}, {"Authorization": f"Basic {CHAVE}"}, H):
             assert cliente.get(caminho, headers=cabecalho).status_code == 401, (caminho, cabecalho)
     assert cliente.post("/admin/usuarios/senha-provisoria", json={"email": "x@y"}).status_code == 401
-    adm = cliente.get("/admin/estado", headers=H).json()
+    SC = {"Authorization": "Bearer " + cliente.post("/admin/entrar", json={"chave": CHAVE}).json()["token"]}
+    adm = cliente.get("/admin/estado", headers=SC).json()
     camadas = adm["camadas"]
     assert adm["sistema"] == "Lastrea" and adm["modo"] == "reprodução" and adm["parametros"]["tau"] == TAU
     assert camadas["fontes"] == 4 and camadas["publicadas"] == 110 == sum(f["unidades"] for f in adm["fontes"])
@@ -438,10 +439,11 @@ else:
     S = {"Authorization": f"Bearer {r.json()['token']}"}
     assert cliente.get("/admin/estado", headers=S).json()["quem"] == {"nome": "Daniel", "email": "admin@exemplo.com", "como": "conta do chat"}
     assert entrar({"email": "usuaria@exemplo.com", "senha": "senha-da-usuaria"}).status_code == 403
-    assert entrar({"email": "admin@exemplo.com", "senha": "errada"}).status_code == 401
     assert entrar({"chave": "errada"}).status_code == 401
     assert entrar({"link": "nao-existe"}).status_code == 401
-    assert entrar({"email": "x", "senha": "y"}).status_code == 401              # 5ª tentativa errada em menos de 1 min
+    assert entrar({"email": "x", "senha": "y"}).status_code == 401              # erros em outras contas não travam esta
+    for _ in range(5):                                                         # 5 erros na mesma conta em menos de 1 min
+        assert entrar({"email": "admin@exemplo.com", "senha": "errada"}).status_code == 401
     r = entrar({"email": "admin@exemplo.com", "senha": "senha-do-admin"})      # travado: nem a senha certa entra
     assert r.status_code == 429 and "espere" in r.json()["erro"] and 0 < int(r.headers["retry-after"]) <= 61
     relogio[0] += 61                                                           # passou um minuto: destrava
@@ -464,8 +466,8 @@ else:
     assert cliente.post("/admin/sair", headers=S).json() == {"ok": True}
     assert cliente.get("/admin/estado", headers=S).status_code == 401          # saiu: a sessão acabou
     S = {"Authorization": "Bearer " + entrar({"email": "admin@exemplo.com", "senha": "senha-do-admin"}).json()["token"]}
-    print("painel, entrada: conta de administrador do chat (comum recusada), chave, link de uso único, 5 erros travam "
-          "1 min, sessão de 12 h, sair; sem o banco do chat, a dica da chave")
+    print("painel, entrada: conta de administrador do chat (comum recusada), chave, link de uso único, 5 erros na mesma "
+          "conta travam 1 min, sessão de 12 h, sair; sem o banco do chat, a dica da chave")
 
     # as consultas e uma consulta passo a passo
     linhas = estado.registro.ultimas(1000)
@@ -528,6 +530,7 @@ else:
     # quem está de pé, e a linhagem do experimento (comprimida quando o navegador aceita)
     c = cliente.get("/admin/componentes", headers=S).json()
     assert c["api"]["ok"] and c["modelo"]["ok"] and "reprodução" in c["modelo"]["nota"] and c["registro"]["consultas"] == len(linhas)
+    assert c["integridade"]["ok"] and c["integridade"]["base_py"]["ok"], c["integridade"]      # o base.py é o congelado
     assert c["chat"]["banco_existe"] and c["chat"]["contas"] == 2 and c["linhagem"]["ok"]
     r = cliente.get("/admin/linhagem", headers={**S, "Accept-Encoding": "gzip"})
     assert r.status_code == 200 and len(r.json()["perguntas"]) == 106 and r.headers["cache-control"] == "no-store"
@@ -555,7 +558,7 @@ else:
     assert abs(sum(e["fracao"] for e in m["etapas"]["base-com-controles"].values()) - 1) < 0.01
     r = cliente.get("/metrics", headers=S)
     assert r.status_code == 200 and r.headers["content-type"].startswith("text/plain")
-    assert 'lastrea_consultas_total{variante="base-com-papel",decisao="nao_encontrei"} 1' in r.text, r.text
+    assert 'lastrea_consultas{variante="base-com-papel",decisao="nao_encontrei"} 1' in r.text, r.text     # gauge (M7)
     assert 'lastrea_componente_de_pe{componente="api"} 1' in r.text and 'lastrea_fonte_dias_para_revisar{fonte="FGC"}' in r.text
     assert cliente.get("/metrics").status_code == 401
 
@@ -574,14 +577,15 @@ else:
     av = cliente.get("/admin/avaliacoes", headers=S).json()
     assert av["total"] == 1 and av["por_variante"] == {"base-com-controles": {"positivas": 0, "negativas": 1}}, av
     assert av["ultimas"][0]["consulta"] == entregue["id"] and av["ultimas"][0]["email"] == "admin@exemplo.com"
-    assert 'lastrea_avaliacoes_total{variante="base-com-controles",nota="negativa"} 1' in cliente.get("/metrics", headers=S).text
+    assert av["ultimas"][0]["ambigua"] is False
+    assert 'lastrea_avaliacoes{variante="base-com-controles",nota="negativa"} 1' in cliente.get("/metrics", headers=S).text
     print("observabilidade: o tempo de cada etapa e a execução de cada consulta no registro; o log estruturado, uma linha "
           "por consulta, sem e-mail nem pergunta; /metrics no formato do Prometheus; a avaliação 👎 do chat ligada à consulta")
 
     # ----------------------------------------------------------------- governança (23/10)
     g = cliente.get("/admin/saude", headers=S).json()
     assert [f["fonte"] for f in g["ficha"]] == ["B3-TD", "FGC", "RFB-IRPF", "TD"] and all(f["dono"] and f["revisar_ate"] for f in g["ficha"])
-    assert len(g["verificacoes"]) == 9 and all(v["ok"] for v in g["verificacoes"]), g["verificacoes"]
+    assert len(g["verificacoes"]) == 10 and all(v["ok"] for v in g["verificacoes"]), g["verificacoes"]   # + o hash dos ids (A9)
     assert g["retencao"]["dias"] == 180 and g["retencao"]["passaram"] == 0 and g["retencao"]["total"] == len(linhas)
     assert all(a["nivel"] in ("crítico", "atenção") for a in g["alertas"])
     pol = governanca.politica()
@@ -608,7 +612,7 @@ else:
     r = cliente.post("/admin/usuarios/apagar", headers=S, json={"email": "usuaria@exemplo.com"}).json()
     assert r == {"email": "usuaria@exemplo.com", "seriam_apagadas": n, "apagadas": 0}          # sem confirmar, só conta
     r = cliente.post("/admin/usuarios/apagar", headers=S, json={"email": "usuaria@exemplo.com", "confirmar": True}).json()
-    assert r["apagadas"] == n and estado.registro.exportar_usuario("usuaria@exemplo.com") == []
+    assert r["apagadas"] == n and estado.registro.exportar_usuario("usuaria@exemplo.com") == [] and "Open WebUI" in r["aviso"]
     with contextlib.closing(sqlite3.connect(estado.cfg.banco)) as con, con:               # uma consulta de 2025
         con.execute("UPDATE consultas SET em = '2025-01-01T00:00:00+00:00' WHERE id = (SELECT MIN(id) FROM consultas)")
     assert cliente.post("/admin/retencao", headers=S, json={}).json()["passaram"] == 1    # sem aplicar, só conta
@@ -620,7 +624,7 @@ else:
     assert apagou["detalhe"] == {"consultas": n} and cliente.get("/admin/auditoria").status_code == 401
     assert "usuaria@exemplo.com" not in json.dumps(acoes)           # o "exportar" de antes também virou pseudônimo
     assert next(a for a in acoes if a["acao"] == "exportar")["alvo"] == apagou["alvo"]
-    print("governança: a ficha das fontes com dono e vigência (vencida vira alerta), 9 verificações de dados por camada "
+    print("governança: a ficha das fontes com dono e vigência (vencida vira alerta), 10 verificações de dados por camada "
           "(um byte trocado na landing é pego), exportar e apagar os dados de uma pessoa, a retenção de 180 dias e a "
           "trilha de auditoria, com pseudônimo para quem teve os dados apagados")
 

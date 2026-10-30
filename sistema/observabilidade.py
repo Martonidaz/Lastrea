@@ -19,6 +19,11 @@ Por que esses limites. "Não encontrei" acima de 60% nas últimas 20: no teste d
 base cobre. O p90 do artefato acima de 240 s: no experimento, a média foi de 134 s (estudo 07). São pontos de
 partida, para ajustar com o uso; o importante é que estejam escritos, e não na cabeça de alguém.
 
+Por que gauge, e não counter (doc 21, M7). No Prometheus, um counter só cresce; se diminui, a ferramenta entende
+que o programa reiniciou e soma errado. Aqui as contagens vêm do registro, que diminui quando a retenção ou a
+eliminação (LGPD) apagam consultas. Então todas são gauge ("o valor agora"), sem o sufixo _total, que no
+Prometheus é reservado aos counters.
+
 Nada aqui muda uma decisão: só lê o registro e os componentes."""
 import json
 import threading
@@ -104,15 +109,15 @@ def prometheus(linhas: list[dict], componentes: dict | None = None, ficha: list[
             motivos[r["motivo"] or "?"] += 1
         for e, s in (r.get("etapas") or {}).items():
             etapas[(r["variante"], e)] += s
-    metrica("lastrea_consultas_total", "counter", "Consultas respondidas, por variante e decisão.",
+    metrica("lastrea_consultas", "gauge", "Consultas no registro, por variante e decisão.",
             [({"variante": v, "decisao": d}, n) for (v, d), n in sorted(contagem.items())])
-    metrica("lastrea_nao_encontrei_total", "counter", "Consultas sem resposta entregue, por motivo.",
+    metrica("lastrea_nao_encontrei", "gauge", "Consultas sem resposta entregue, por motivo.",
             [({"motivo": m}, n) for m, n in sorted(motivos.items())])
-    metrica("lastrea_chamadas_modelo_total", "counter", "Chamadas ao LLM, por variante.",
+    metrica("lastrea_chamadas_modelo", "gauge", "Chamadas ao LLM das consultas no registro, por variante.",
             [({"variante": v}, n) for v, n in sorted(chamadas.items())])
-    metrica("lastrea_consulta_segundos_total", "counter", "Soma do tempo das consultas, por variante (dividida por "
-            "lastrea_consultas_total, dá o tempo médio).", [({"variante": v}, round(s, 3)) for v, s in sorted(segundos.items())])
-    metrica("lastrea_etapa_segundos_total", "counter", "Soma do tempo de cada etapa (busca, gulosa, amostras, controles).",
+    metrica("lastrea_consulta_segundos_soma", "gauge", "Soma do tempo das consultas, por variante (dividida por "
+            "lastrea_consultas, dá o tempo médio).", [({"variante": v}, round(s, 3)) for v, s in sorted(segundos.items())])
+    metrica("lastrea_etapa_segundos_soma", "gauge", "Soma do tempo de cada etapa (busca, gulosa, amostras, controles).",
             [({"variante": v, "etapa": e}, round(s, 3)) for (v, e), s in sorted(etapas.items())])
     if componentes is not None:
         metrica("lastrea_componente_de_pe", "gauge", "1 se o componente responde, 0 se não.",
@@ -125,7 +130,7 @@ def prometheus(linhas: list[dict], componentes: dict | None = None, ficha: list[
         notas = defaultdict(int)
         for a in avaliacoes:
             notas[(a.get("variante") or "?", "positiva" if a["nota"] > 0 else "negativa")] += 1
-        metrica("lastrea_avaliacoes_total", "counter", "Avaliações (👍/👎) que os usuários deram no chat.",
+        metrica("lastrea_avaliacoes", "gauge", "Avaliações (👍/👎) que os usuários deram no chat.",
                 [({"variante": v, "nota": n}, c) for (v, n), c in sorted(notas.items())])
     return "\n".join(saida) + "\n"
 
@@ -139,6 +144,13 @@ def alertas(linhas: list[dict], componentes: dict, ficha: list[dict], verificaco
         saida.append({"nivel": nivel, "titulo": titulo, "detalhe": detalhe, "onde": onde})
 
     modelo, chat = componentes.get("modelo", {}), componentes.get("chat", {})
+    inte = componentes.get("integridade", {})
+    if not inte.get("ok", True):
+        partes = [f"{nome}: {x.get('erro') or 'diferente do experimento'}" for nome, x in inte.items()
+                  if isinstance(x, dict) and not x.get("ok")]
+        alerta("crítico", "o código ou os modelos não são os congelados do experimento", "; ".join(partes) + ". As "
+               "respostas podem não ser as que o TCC mediu: confira LASTREA_CODIGO no sistema/.env e os modelos do "
+               "Ollama (passo 2).", "visao")
     if not modelo.get("ok", True):
         alerta("crítico", "o modelo não responde", "o Ollama está fechado ou falta um dos modelos: as perguntas vão "
                "receber um aviso de erro. Abra o Ollama (passo 2: executar\\2_ollama).", "visao")
