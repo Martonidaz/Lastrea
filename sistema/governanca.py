@@ -59,10 +59,13 @@ def ficha_das_fontes(armazenamento, pol: dict, hoje: date | None = None) -> list
     hoje = hoje or date.today()
     aviso = pol["alertas"]["fonte_revisar_aviso_dias"]
     publicadas, quarentena = {}, {}
-    for u in armazenamento.unidades_publicadas():
-        publicadas[u["fonte"]] = publicadas.get(u["fonte"], 0) + 1
-    for u in armazenamento.quarentena():
-        quarentena[u["fonte"]] = quarentena.get(u["fonte"], 0) + 1
+    try:                                     # uma gold corrompida não derruba a ficha: as contagens ficam vazias
+        for u in armazenamento.unidades_publicadas():
+            publicadas[u["fonte"]] = publicadas.get(u["fonte"], 0) + 1
+        for u in armazenamento.quarentena():
+            quarentena[u["fonte"]] = quarentena.get(u["fonte"], 0) + 1
+    except (Exception, SystemExit):          # as verificações de dados mostram o que houve
+        publicadas, quarentena = {}, {}
     ficha = []
     for f, e in sorted({e["fonte"]: e for e in armazenamento.manifesto()}.items()):
         regra = pol["fontes"].get(f, {})
@@ -92,66 +95,101 @@ def _sha256(arquivo: Path) -> str:
 
 
 def verificacoes(armazenamento, registro=None) -> list[dict]:
-    """Cada verificação: {camada, nome, ok, detalhe}. Só leitura."""
+    """Cada verificação: {camada, nome, ok, detalhe}. Só leitura.
+
+    Um dado corrompido (um arquivo cortado, ilegível ou apagado) é exatamente o que estas verificações existem para
+    relatar: por isso nenhuma delas levanta erro. Se um arquivo nem abre, a verificação dele sai com ok=False e o
+    erro no detalhe, e as que dependem dele também (doc 21, A9). A gold é lida aqui sem a trava do `camadas.py`
+    (que para o programa quando o hash dos ids não bate), e o hash vira uma verificação a mais."""
     resultado = []
 
     def conferir(camada: str, nome: str, ok: bool, detalhe: str) -> None:
         resultado.append({"camada": camada, "nome": nome, "ok": bool(ok), "detalhe": detalhe})
 
+    def tentar(camada: str, nome: str, passo):
+        """Roda `passo`; se o dado nem abrir, registra a falha e devolve None (quem depende dele também falha)."""
+        try:
+            return passo()
+        except (Exception, SystemExit) as erro:                # SystemExit: as travas do código congelado
+            conferir(camada, nome, False, f"não deu para ler: {type(erro).__name__}: {erro}"[:400])
+            return None
+
     dados = Path(armazenamento.dados)
-    manifesto = {e["fonte"]: e for e in armazenamento.manifesto()}
+    manifesto = tentar("Bronze", "o manifesto da bronze abre", lambda: {e["fonte"]: e for e in armazenamento.manifesto()})
 
     # Landing: cada original é o que a bronze registrou (a prova de qual versão foi processada)
-    errados = []
-    for f, e in sorted(manifesto.items()):
-        arquivo = dados / "landing" / e["arquivo"]
-        if not arquivo.exists() or _sha256(arquivo) != e["sha256"]:
-            errados.append(e["arquivo"])
-    conferir("Landing", "o SHA-256 de cada original é o do manifesto", not errados,
-             f"{len(manifesto)} arquivos conferidos" if not errados else "diferente ou ausente: " + ", ".join(errados))
+    if manifesto is not None:
+        errados = []
+        for f, e in sorted(manifesto.items()):
+            arquivo = dados / "landing" / e["arquivo"]
+            if not arquivo.exists() or _sha256(arquivo) != e["sha256"]:
+                errados.append(e["arquivo"])
+        conferir("Landing", "o SHA-256 de cada original é o do manifesto", not errados,
+                 f"{len(manifesto)} arquivos conferidos" if not errados else "diferente ou ausente: " + ", ".join(errados))
 
-    # Bronze: o manifesto está completo (sem isso, não há proveniência)
-    campos = ("fonte", "nome", "url", "arquivo", "sha256", "vigencia_conferida_em", "extrator")
-    incompletos = [f for f, e in manifesto.items() if any(not e.get(c) for c in campos)]
-    conferir("Bronze", "o manifesto tem fonte, URL, hash, vigência e extrator de cada ingestão", not incompletos,
-             f"{len(manifesto)} fontes completas" if not incompletos else "incompletas: " + ", ".join(incompletos))
+        # Bronze: o manifesto está completo (sem isso, não há proveniência)
+        campos = ("fonte", "nome", "url", "arquivo", "sha256", "vigencia_conferida_em", "extrator")
+        incompletos = [f for f, e in manifesto.items() if any(not e.get(c) for c in campos)]
+        conferir("Bronze", "o manifesto tem fonte, URL, hash, vigência e extrator de cada ingestão", not incompletos,
+                 f"{len(manifesto)} fontes completas" if not incompletos else "incompletas: " + ", ".join(incompletos))
 
     # Silver: esquema único, ids únicos, e cada unidade aponta para a versão da fonte que está no manifesto
-    silver = base.ler_jsonl(dados / "silver" / "unidades.jsonl")
-    obrigatorios = ("id", "fonte", "nome_fonte", "secao", "titulo", "texto", "ordem", "vigencia", "_fonte_sha256")
-    fora = [u.get("id", "?") for u in silver if any(c not in u for c in obrigatorios)]
-    conferir("Silver", "toda unidade segue o esquema único", not fora,
-             f"{len(silver)} unidades com os {len(obrigatorios)} campos" if not fora else f"fora do esquema: {fora[:5]}")
-    ids = [u["id"] for u in silver]
-    repetidos = sorted({i for i in ids if ids.count(i) > 1})
-    conferir("Silver", "os ids das unidades são únicos", not repetidos,
-             f"{len(ids)} ids distintos" if not repetidos else f"repetidos: {repetidos[:5]}")
-    orfas = [u["id"] for u in silver if manifesto.get(u["fonte"], {}).get("sha256") != u["_fonte_sha256"]]
-    conferir("Silver", "cada unidade veio da versão da fonte que está no manifesto (proveniência)", not orfas,
-             "todas apontam para o SHA-256 registrado" if not orfas else f"de outra versão: {orfas[:5]}")
+    silver = tentar("Silver", "a silver abre", lambda: base.ler_jsonl(dados / "silver" / "unidades.jsonl"))
+    ids = None
+    if silver is not None:
+        obrigatorios = ("id", "fonte", "nome_fonte", "secao", "titulo", "texto", "ordem", "vigencia", "_fonte_sha256")
+        fora = [u.get("id", "?") for u in silver if any(c not in u for c in obrigatorios)]
+        conferir("Silver", "toda unidade segue o esquema único", not fora,
+                 f"{len(silver)} unidades com os {len(obrigatorios)} campos" if not fora else f"fora do esquema: {fora[:5]}")
+        ids = [u.get("id") for u in silver]
+        repetidos = sorted({i for i in ids if ids.count(i) > 1}, key=str)
+        conferir("Silver", "os ids das unidades são únicos", not repetidos,
+                 f"{len(ids)} ids distintos" if not repetidos else f"repetidos: {repetidos[:5]}")
+        if manifesto is not None:
+            orfas = [u.get("id") for u in silver if manifesto.get(u.get("fonte"), {}).get("sha256") != u.get("_fonte_sha256")]
+            conferir("Silver", "cada unidade veio da versão da fonte que está no manifesto (proveniência)", not orfas,
+                     "todas apontam para o SHA-256 registrado" if not orfas else f"de outra versão: {orfas[:5]}")
 
-    # Gold: a reconciliação e o índice
-    gold, quarentena = armazenamento.unidades_publicadas(), armazenamento.quarentena()
-    ids_gold, ids_quar = {u["id"] for u in gold}, {u["id"] for u in quarentena}
-    conferir("Gold", "reconciliação: silver = gold + quarentena, sem sobra nem falta",
-             set(ids) == ids_gold | ids_quar and not ids_gold & ids_quar,
-             f"{len(silver)} = {len(gold)} + {len(quarentena)}")
-    sem_motivo = [u["id"] for u in quarentena if not u.get("motivo")]
-    conferir("Gold", "toda unidade retida tem o motivo", not sem_motivo,
-             "; ".join(f"{u['id']}: {u.get('motivo')}" for u in quarentena) if not sem_motivo else f"sem motivo: {sem_motivo}")
-    info = armazenamento.indice_info()
-    vetores = np.load(dados / "gold" / "embeddings.npy")
-    normas = np.linalg.norm(vetores, axis=1)
-    conferir("Gold", "um vetor de norma 1 por unidade publicada",
-             vetores.shape == (info["unidades"], info["dimensao"]) and bool(np.allclose(normas, 1, atol=1e-3)),
-             f"{vetores.shape[0]} × {vetores.shape[1]}; normas de {normas.min():.4f} a {normas.max():.4f}")
+    # Gold: o que a publicação gravou (indice.json), a reconciliação e os vetores
+    info = tentar("Gold", "o registro da publicação (gold/indice.json) abre", armazenamento.indice_info)
+    gold = tentar("Gold", "a gold publicada abre", lambda: base.ler_jsonl(dados / "gold" / "unidades.jsonl"))
+    quarentena = tentar("Gold", "a quarentena abre", armazenamento.quarentena)
+    ids_gold = None
+    if gold is not None:
+        ids_gold = {u.get("id") for u in gold}
+        if info is not None:
+            atual = base.sha12("\n".join(str(u.get("id")) for u in gold))
+            conferir("Gold", "o hash dos ids da gold é o que a publicação gravou", atual == info.get("ids_sha"),
+                     f"{len(gold)} unidades; hash {atual}" + ("" if atual == info.get("ids_sha") else
+                                                              f", e a publicação gravou {info.get('ids_sha')}"))
+    if gold is not None and quarentena is not None and ids is not None:
+        ids_quar = {u.get("id") for u in quarentena}
+        conferir("Gold", "reconciliação: silver = gold + quarentena, sem sobra nem falta",
+                 set(ids) == ids_gold | ids_quar and not ids_gold & ids_quar,
+                 f"{len(silver)} = {len(gold)} + {len(quarentena)}")
+    if quarentena is not None:
+        sem_motivo = [u.get("id") for u in quarentena if not u.get("motivo")]
+        conferir("Gold", "toda unidade retida tem o motivo", not sem_motivo,
+                 "; ".join(f"{u['id']}: {u.get('motivo')}" for u in quarentena) if not sem_motivo else f"sem motivo: {sem_motivo}")
+    vetores = tentar("Gold", "um vetor de norma 1 por unidade publicada", lambda: np.load(dados / "gold" / "embeddings.npy"))
+    if vetores is not None and info is not None:
+        normas = np.linalg.norm(vetores, axis=1) if vetores.ndim == 2 and len(vetores) else np.array([0.0])
+        conferir("Gold", "um vetor de norma 1 por unidade publicada",
+                 vetores.shape == (info.get("unidades"), info.get("dimensao")) and bool(np.allclose(normas, 1, atol=1e-3)),
+                 f"{' × '.join(map(str, vetores.shape))}; normas de {normas.min():.4f} a {normas.max():.4f}")
 
     # Registro (o consumo): toda citação entregue aponta para uma unidade publicada
     if registro is not None:
-        citadas = [r for r in registro.ultimas(100000) if r.get("citacao")]
-        quebradas = sorted({r["citacao"] for r in citadas if r["citacao"] not in ids_gold})
-        conferir("Registro", "integridade referencial: toda citação entregue aponta para uma unidade publicada",
-                 not quebradas, f"{len(citadas)} citações conferidas" if not quebradas else f"sem unidade: {quebradas[:5]}")
+        citadas = tentar("Registro", "o registro de consultas abre",
+                         lambda: [r for r in registro.ultimas(100000) if r.get("citacao")])
+        if citadas is not None:
+            if ids_gold is None:
+                conferir("Registro", "integridade referencial: toda citação entregue aponta para uma unidade publicada",
+                         False, "não deu para conferir: a gold não abriu")
+            else:
+                quebradas = sorted({r["citacao"] for r in citadas if r["citacao"] not in ids_gold})
+                conferir("Registro", "integridade referencial: toda citação entregue aponta para uma unidade publicada",
+                         not quebradas, f"{len(citadas)} citações conferidas" if not quebradas else f"sem unidade: {quebradas[:5]}")
     return resultado
 
 
@@ -160,6 +198,51 @@ def limite_da_retencao(pol: dict, agora: datetime | None = None) -> str:
     """A data (ISO, UTC) antes da qual uma consulta já passou do prazo de retenção."""
     agora = agora or datetime.now(timezone.utc)
     return (agora - timedelta(days=pol["registro_de_consultas"]["retencao_dias"])).isoformat(timespec="seconds")
+
+
+def exportar_titular(registro, email: str, quem: str) -> dict:
+    """Tudo o que o registro guarda de uma pessoa (LGPD, art. 18, II: o acesso), com a ação na auditoria. O mesmo
+    para o terminal e o painel (doc 21, M10)."""
+    email = (email or "").strip().lower()
+    linhas = registro.exportar_usuario(email)
+    registro.auditar(quem, "exportar", email, {"consultas": len(linhas)})
+    return {"email": email, "exportado_em": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "politica": "sistema/politica_de_dados.json", "consultas": linhas}
+
+
+AVISO_DO_CHAT = ("As consultas saíram do registro da Lastrea. As conversas desta pessoa e as avaliações (👍/👎) "
+                 "ficam no banco do Open WebUI, que a Lastrea só lê: apague-as no chat (Painel do administrador › "
+                 "Usuários › a conta › apagar), e o próprio usuário pode apagar as conversas dele.")
+
+
+def apagar_titular(registro, email: str, quem: str, confirmar: bool) -> dict:
+    """Apaga as consultas de uma pessoa (LGPD, art. 18, VI: a eliminação). Sem `confirmar`, só conta. Na auditoria,
+    a pessoa passa a aparecer só pelo pseudônimo."""
+    email = (email or "").strip().lower()
+    if not confirmar:
+        return {"email": email, "seriam_apagadas": len(registro.exportar_usuario(email)), "apagadas": 0}
+    apagadas = registro.apagar_usuario(email, pseudonimo(email))
+    registro.auditar(quem, "apagar", pseudonimo(email), {"consultas": apagadas})
+    return {"email": email, "apagadas": apagadas, "aviso": AVISO_DO_CHAT}
+
+
+def aplicar_retencao(registro, pol: dict, quem: str, aplicar: bool) -> dict:
+    """Conta (ou, com `aplicar`, apaga) as consultas que passaram do prazo da política de dados."""
+    limite = limite_da_retencao(pol)
+    if not aplicar:
+        return {"antes_de": limite, "passaram": registro.contar_antes(limite), "apagadas": 0}
+    apagadas = registro.apagar_antes(limite)
+    registro.auditar(quem, "retencao", None, {"antes_de": limite, "apagadas": apagadas})
+    return {"antes_de": limite, "passaram": 0, "apagadas": apagadas}
+
+
+def saida_permitida(arquivo: Path) -> bool:
+    """Um arquivo com dados pessoais pode ir para `arquivo`? Não, se cair dentro do repositório fora de
+    sistema/dados: o Git o veria e um commit o levaria ao GitHub (doc 21, B28)."""
+    arquivo, raiz = Path(arquivo).resolve(), PASTA.parent.resolve()
+    if not arquivo.is_relative_to(raiz):
+        return True
+    return arquivo.is_relative_to((PASTA / "dados").resolve())
 
 
 def main(argumentos: list[str] | None = None) -> int:
@@ -193,34 +276,32 @@ def main(argumentos: list[str] | None = None) -> int:
             print(f"{'ok    ' if v['ok'] else 'FALHOU'} {v['camada']:9} {v['nome']}: {v['detalhe']}")
         return 1 if falhas else 0
     if args.comando == "retencao":
-        limite = limite_da_retencao(pol)
-        n = registro.contar_antes(limite)
+        r = aplicar_retencao(registro, pol, "terminal", args.aplicar)
         dias = pol["registro_de_consultas"]["retencao_dias"]
         if not args.aplicar:
-            print(f"{n} consultas são anteriores a {limite[:10]} (prazo de {dias} dias); para apagar: --aplicar")
-            return 0
-        apagadas = registro.apagar_antes(limite)
-        registro.auditar("terminal", "retencao", None, {"antes_de": limite, "apagadas": apagadas})
-        print(f"{apagadas} consultas apagadas (anteriores a {limite[:10]})")
+            print(f"{r['passaram']} consultas são anteriores a {r['antes_de'][:10]} (prazo de {dias} dias); "
+                  "para apagar: --aplicar")
+        else:
+            print(f"{r['apagadas']} consultas apagadas (anteriores a {r['antes_de'][:10]})")
         return 0
     if args.comando == "exportar":
-        linhas = registro.exportar_usuario(args.email)
-        texto = json.dumps({"email": args.email, "exportado_em": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-                            "consultas": linhas}, ensure_ascii=False, indent=2)
-        registro.auditar("terminal", "exportar", args.email, {"consultas": len(linhas)})
+        if args.saida and not saida_permitida(args.saida):
+            print(f"Não gravei: {args.saida} fica dentro do repositório, onde o Git veria os dados pessoais. Use uma "
+                  "pasta fora dele ou sistema\\dados\\ (fora do Git).", file=sys.stderr)
+            return 2
+        r = exportar_titular(registro, args.email, "terminal")
+        texto = json.dumps(r, ensure_ascii=False, indent=2)
         if args.saida:
             args.saida.write_text(texto, encoding="utf-8")
-            print(f"{len(linhas)} consultas de {args.email} gravadas em {args.saida}")
+            print(f"{len(r['consultas'])} consultas de {r['email']} gravadas em {args.saida}")
         else:
             print(texto)
         return 0
-    n = len(registro.exportar_usuario(args.email))
+    r = apagar_titular(registro, args.email, "terminal", args.confirmar)
     if not args.confirmar:
-        print(f"{n} consultas de {args.email} seriam apagadas; para apagar: --confirmar (não tem volta)")
+        print(f"{r['seriam_apagadas']} consultas de {r['email']} seriam apagadas; para apagar: --confirmar (não tem volta)")
         return 0
-    apagadas = registro.apagar_usuario(args.email, pseudonimo(args.email))
-    registro.auditar("terminal", "apagar", pseudonimo(args.email), {"consultas": apagadas})
-    print(f"{apagadas} consultas de {args.email} apagadas")
+    print(f"{r['apagadas']} consultas de {r['email']} apagadas. {r['aviso']}")
     return 0
 
 

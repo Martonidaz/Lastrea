@@ -51,6 +51,14 @@ duas cópias andem para lados diferentes. Depois de mudar alguma coisa: `python 
 enquanto sincroniza. Se o Git disser `Unlink of file ... failed. Should I try again? (y/n)`, responda `n` (nada se
 perde) e pause o OneDrive (ícone da nuvem perto do relógio › Pausar sincronização › 2 horas) antes do próximo comando.
 
+**O OneDrive e os dados de quem pergunta (doc 21, A11).** Com o repositório no OneDrive, a pasta `sistema\dados\`
+(o banco de consultas, com e-mails e perguntas, os logs) e o `sistema\chat\.env` (a chave da API) também vão para a
+nuvem da Microsoft, e um SQLite ou uma tabela Delta sincronizados no meio de uma escrita podem corromper. Até essas
+pastas saírem do OneDrive (depois da avaliação do estudo 2, porque o caminho padrão está no `configuracao.py`,
+congelado até lá), **pause o OneDrive durante a rodada do estudo 2 e durante a defesa** (2 horas de cada vez, ou
+24 horas). A saída definitiva é mover o repositório para fora do OneDrive (por exemplo `C:\GitHub\Lastrea`), como já
+foi feito com o ambiente Python e com os dados do chat.
+
 ## 2. O ambiente Python (uma vez)
 
 ```powershell
@@ -146,7 +154,7 @@ Depois:
   `python executar\2_ollama\conferir_ollama.py --parar`.
 - O que a API, o chat e o Ollama escrevem fica em `sistema\dados\api.log`, `chat.log` e `ollama.log`; uma linha
   JSON por consulta (sem e-mail nem pergunta), em `sistema\dados\eventos.jsonl`.
-- **A governança, no terminal:** `python -m sistema.governanca verificar` (as 9 verificações de dados) e
+- **A governança, no terminal:** `python -m sistema.governanca verificar` (as 10 verificações de dados) e
   `python -m sistema.governanca ficha` (a vigência das fontes). O resto (exportar e apagar os dados de uma pessoa,
   a retenção) está no painel, em Governança, e no `sistema\LEIA-ME.md`, seção 7.
 

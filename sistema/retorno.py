@@ -14,6 +14,11 @@ dois textos são iguais, a avaliação é daquela consulta. Antes de comparar, s
 <details type="reasoning">...</details> que o Open WebUI guarda no começo da mensagem quando a resposta veio com o
 andamento ao vivo (reasoning_content): o usuário viu esse bloco recolhido, mas ele não é a resposta.
 
+Textos iguais (doc 21, M6). Numa demonstração, várias pessoas fazem a mesma pergunta e leem o mesmo texto; antes,
+a avaliação ia para a última consulta com aquele texto, de quem quer que fosse. Agora (`ligar`): primeiro, as
+consultas de quem avaliou (o e-mail); entre elas, a mais recente antes da avaliação. Se sobrar mais de uma
+candidata, a avaliação vai marcada como `ambigua`: o painel avisa que a ligação é provável, não certa.
+
 Só leitura: o banco do chat é aberto em modo somente leitura (mode=ro), e nada aqui o altera. Conferido com o
 Open WebUI 0.12.3; uma versão sem a tabela `feedback` devolve uma lista vazia."""
 import json
@@ -68,9 +73,20 @@ def _texto_da_mensagem(con, tabelas: set, meta: dict) -> str | None:
     return None
 
 
-def avaliacoes(webui_db: Path, textos: dict[str, int] | None = None) -> list[dict]:
-    """As avaliações, da mais antiga para a mais nova: {em, email, variante, nota, motivo, comentario, consulta}.
-    `textos` é o mapa texto lido -> id da consulta (Registro.textos); sem ele, `consulta` fica None."""
+def ligar(candidatos: list[dict], email: str | None, quando: str) -> tuple[int | None, bool]:
+    """(o id da consulta avaliada, se a ligação é ambígua). `candidatos`: as consultas com o mesmo texto
+    ({id, em, usuario}); `quando`: a data da avaliação (ISO, UTC, o mesmo formato do registro)."""
+    if not candidatos:
+        return None, False
+    email = (email or "").strip().lower()
+    mesmos = [c for c in candidatos if email and (c.get("usuario") or "").strip().lower() == email] or candidatos
+    antes = [c for c in mesmos if c["em"] <= quando] or mesmos
+    return max(antes, key=lambda c: (c["em"], c["id"]))["id"], len(mesmos) > 1
+
+
+def avaliacoes(webui_db: Path, textos: dict[str, list[dict]] | None = None) -> list[dict]:
+    """As avaliações, da mais antiga para a mais nova: {em, email, variante, nota, motivo, comentario, consulta,
+    ambigua}. `textos` é o mapa texto lido -> consultas (Registro.textos); sem ele, `consulta` fica None."""
     banco = Path(webui_db)
     if not banco.exists():
         return []
@@ -89,10 +105,11 @@ def avaliacoes(webui_db: Path, textos: dict[str, int] | None = None) -> list[dic
             if nota is None:
                 continue
             texto = _texto_da_mensagem(con, tabelas, meta)
-            saida.append({"em": datetime.fromtimestamp(int(criado or 0), timezone.utc).isoformat(timespec="seconds"),
-                          "email": emails.get(usuario), "variante": data.get("model_id"), "nota": nota,
+            em = datetime.fromtimestamp(int(criado or 0), timezone.utc).isoformat(timespec="seconds")
+            consulta, ambigua = ligar(textos.get(resposta_lida(texto)) or [], emails.get(usuario), em)
+            saida.append({"em": em, "email": emails.get(usuario), "variante": data.get("model_id"), "nota": nota,
                           "motivo": data.get("reason") or None, "comentario": data.get("comment") or None,
-                          "consulta": textos.get(resposta_lida(texto))})
+                          "consulta": consulta, "ambigua": ambigua})
     return saida
 
 

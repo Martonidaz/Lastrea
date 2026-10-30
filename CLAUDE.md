@@ -100,8 +100,10 @@ do Neo4j Desktop ou do Git local:
 8. **O estudo 2, depois da conferência e do selo:** `python ferramentas\estudo2\preparar_rodada.py` (tem de dizer
    "Tudo conferido"), `python experimento2\avaliar2.py responder` (a rodada única, ~1 a 2 h) e `... avaliar`. O `avaliar2.py` está congelado (`experimento2\congelamento_avaliar2.json`).
 
-**O ramo de trabalho** é o `tcc16-objetividade`: a revisão do texto, o estudo 2 e o L1. O `main` continua igual ao
-TCC 15 impresso até a revisão dos orientadores voltar.
+**O ramo de trabalho** é o `tcc16-objetividade`: a revisão do texto, o estudo 2 e o L1. O `main` recebe o ramo de
+trabalho por um *pull request* a cada lote terminado com o `verificar.py` em "tudo ok" (decisão do Daniel em 30/10;
+PRs #1 a #4). O TCC 15 impresso fica na tag `tcc15-impresso` (commit `4a78c55`, doc 14). Não crie outros ramos:
+uma proposta vai num commit do ramo de trabalho ou numa seção de doc.
 
 O texto do TCC, a estatística, as análises e os documentos (`docs\`) ficam com o chat do Claude. Ao terminar uma
 tarefa, registre no doc 11 uma entrada "Andamento de \<data\> (Claude Code)", com o que mudou e os resultados, para o

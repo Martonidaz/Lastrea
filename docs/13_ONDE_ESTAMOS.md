@@ -170,7 +170,7 @@ Na ordem, do geral para o detalhe:
 | Por que o nome Lastrea? | de *lastrear*, dar lastro: toda resposta entregue tem lastro numa fonte citada; sem lastro, "Não encontrei" (3.2) |
 | O que vem depois? | 5: conferir o papel do valor na frase da fonte (já há um protótipo testado, no chat como variante experimental), seguir remissões entre unidades, modelos maiores e um segundo conferente humano (o automático já rodou: 83% no gabarito do estudo 1) |
 | A Lastrea é um *pipeline*? | pela DSR, o *pipeline* em cinco camadas é o método; a Lastrea é a instanciação dele, a base de conhecimento que ele constrói e serve (doc 14, item 3) |
-| E os dados pessoais de quem pergunta? A base está atualizada? Como saber se o sistema está bem? | `docs/15_...`, seção 2: a retenção, exportar e apagar (LGPD), a vigência de cada fonte, as 9 verificações, os alertas e os limites de cada um |
+| E os dados pessoais de quem pergunta? A base está atualizada? Como saber se o sistema está bem? | `docs/15_...`, seção 2: a retenção, exportar e apagar (LGPD), a vigência de cada fonte, as 10 verificações, os alertas e os limites de cada um |
 | A interface foi avaliada? | `docs/15_...`, seção 1: as 10 heurísticas de Nielsen, com severidade; o limite de um avaliador só (~31% dos problemas, Nielsen e Landauer, 1993) e o teste com usuários proposto |
 | Por que não pôr a base inteira no *prompt*? (~74 mil caracteres, abaixo dos 200 mil *tokens* da recomendação da Anthropic) | doc 17, seção 5: o contexto de 4.096 *tokens* na CPU; a leitura já é 57% dos 143 s |
 | O LLM, num escopo tão limitado, não é um *chatbot* comum? | doc 18, seção 8.2: ele é uma etapa de extração do *pipeline*, e por isso a saída passa por controles |

@@ -125,10 +125,29 @@ def tirar_link() -> str | None:
 
 # ---------------------------------------------------------------- rodar um programa que fica aberto (a API, o chat)
 
+LOG_MAXIMO = 5 * 1024 * 1024        # bytes de um log antes de girar (doc 21, B24)
+LOGS_GUARDADOS = 3                  # api.log.1, .2 e .3: os anteriores
+
+
+def girar(registro: Path, maximo: int = LOG_MAXIMO, guardar: int = LOGS_GUARDADOS) -> None:
+    """Se o log passou de `maximo`, ele vira registro.1 (o .1 vira .2, e assim por diante; o mais velho sai) e um
+    arquivo novo começa. Sem isso, o api.log cresce para sempre, com o registro de cada consulta."""
+    if not registro.exists() or registro.stat().st_size < maximo:
+        return
+    for n in range(guardar, 0, -1):
+        velho = registro.with_name(f"{registro.name}.{n}")
+        if n == guardar:
+            velho.unlink(missing_ok=True)
+        elif velho.exists():
+            velho.replace(registro.with_name(f"{registro.name}.{n + 1}"))
+    registro.replace(registro.with_name(f"{registro.name}.1"))
+
+
 def rodar(nome: str, comando: list[str], ambiente: dict, registro: Path, mostrar=lambda linha: True,
           pronto: tuple[str, str] | None = None) -> int:
     """Roda o programa NESTE terminal até ele sair ou até o Ctrl+C.
 
+    - Antes de começar, o log gira se passou de 5 MB (`girar`): ficam o atual e os 3 anteriores.
     - Cada linha que ele escreve vai inteira para `registro` (sistema/dados/api.log ou chat.log) e, se `mostrar`
       deixar, para a tela, com [nome] na frente.
     - `pronto` = (url, mensagem): quando a url responder, a mensagem aparece (o "pode ir para o próximo passo").
@@ -136,6 +155,7 @@ def rodar(nome: str, comando: list[str], ambiente: dict, registro: Path, mostrar
       sair, ele é fechado à força. Devolve o código de saída do programa.
     """
     registro.parent.mkdir(parents=True, exist_ok=True)
+    girar(registro)
     ambiente = {**ambiente, "PYTHONIOENCODING": "utf-8", "PYTHONUNBUFFERED": "1"}
     with registro.open("a", encoding="utf-8") as arquivo:
         p = subprocess.Popen(comando, cwd=RAIZ, env=ambiente, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
