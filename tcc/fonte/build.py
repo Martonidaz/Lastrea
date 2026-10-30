@@ -1,9 +1,9 @@
-"""Monta o TCC 15 (.docx) sobre o pacote do TCC 11, copiando a formatação de cada tipo de bloco.
+"""Monta o TCC (a versão é a constante VERSAO, hoje 17) em .docx sobre o pacote do TCC 11, copiando a formatação de cada tipo de bloco.
 
 Entrada: conteudo.txt (marcação descrita no cabeçalho do arquivo), eq/*.png e as figuras de fig/ (fig1 a fig3 e conceito_*).
 Saída:   build/TCC_17_artigo.docx e a cópia que vale, ../TCC_17.docx (na pasta tcc)
          com --glossario: build/TCC_17_com_glossario.docx e ../TCC_17_com_glossario.docx
-Depois:  python medir.py (o PDF e as 15 páginas) e python conferir_citacoes.py
+Depois:  python medir.py (o PDF e as 25 páginas) e python conferir_citacoes.py
 """
 from __future__ import annotations
 

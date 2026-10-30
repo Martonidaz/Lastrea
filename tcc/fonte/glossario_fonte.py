@@ -106,7 +106,7 @@ def gerar() -> str:
     """O glossario.txt, na marcação do conteudo.txt, a partir de TERMOS (o teste testes/test_texto.py compara os dois)."""
     nomes = [t for t, _ in TERMOS]
     assert len(nomes) == len(set(nomes)), "termo repetido"
-    linhas = ["# Glossário do TCC 16 (gerado por glossario_fonte.py; edite lá, não aqui).", "",
+    linhas = ["# Glossário do TCC 17 (gerado por glossario_fonte.py; edite lá, não aqui).", "",
               "@secao-nova-pagina", "GLOSSÁRIO", "",
               "@p", "Termos e siglas usados no trabalho, em ordem alfabética, com a seção ou a equação em que aparecem.", ""]
     for termo, definicao in sorted(TERMOS, key=lambda x: chave(x[0])):

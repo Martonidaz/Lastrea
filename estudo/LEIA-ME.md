@@ -52,7 +52,7 @@ número). Os cadernos só leem; nada que eles façam muda o experimento.
 
 **Os números oficiais que os cadernos conferem:** o BM25 da p076 (19,142), a RRF, as entropias, a tabela de VP, FP e
 FN, o AURC (0,3765), o *G* (0,0463), a permutação (*p* = 0,3219), o *bootstrap* de H1 (Δ = 0,0778; IC de 0,0020 a
-0,1650; *p* = 0,0227), os IC da Tabela 1 e o empate da F1 na calibração (0,45 em τ = 0,2 e em τ = 0,4).
+0,1650; *p* = 0,0227), os IC da Tabela 2 e o empate da F1 na calibração (0,45 em τ = 0,2 e em τ = 0,4).
 
 ## 3. Nomes no texto e no código
 

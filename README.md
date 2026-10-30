@@ -12,7 +12,7 @@ página. Este README é o mapa detalhado de cada pasta.
 
 | Quero... | Vá para |
 |---|---|
-| ler o TCC | `tcc/TCC_16.pdf` (23 de 25 páginas); o impresso em 23/10 é o `tcc/TCC_15.pdf`; a fonte que os gera está em `tcc/fonte/` |
+| ler o TCC | `tcc/TCC_17_com_glossario.pdf` (o documento de entrega: 25 páginas e o glossário depois delas); o impresso em 23/10 é o `tcc/TCC_15.pdf`; a fonte que os gera está em `tcc/fonte/`, e o guia, em `tcc/LEIA-ME.md` |
 | pôr a Lastrea de pé (o chat, a API e o painel) | `executar/LEIA-ME.md` (os 5 passos); do zero, com a instalação: `COMO_EXECUTAR.md` |
 | entender como cada parte se liga às outras | a seção 2 deste arquivo |
 | ver o sistema por dentro | o painel, em `http://127.0.0.1:8000/admin` (o passo 5 o abre) |
@@ -31,7 +31,7 @@ Lastrea/
 ├── COMO_EXECUTAR.md     a instalação do zero, a senha, os testes e os problemas comuns
 ├── requirements.txt     todas as bibliotecas Python, num pip install só
 ├── CLAUDE.md            as instruções que o Claude Code lê sozinho ao abrir a pasta (não é documentação do TCC)
-├── tcc/                 O TEXTO: o TCC 16 (e o 15, impresso em 23/10), em .pdf e .docx, e a fonte que os gera
+├── tcc/                 O TEXTO: o TCC 17 (e o 15, impresso em 23/10), em .pdf e .docx, e a fonte que os gera
 ├── experimento/         O EXPERIMENTO, CONGELADO: o artefato, o laboratório e os dados de cada camada (seção 4)
 ├── experimento2/        O ESTUDO 2: o papel do valor fora da amostra (protocolo aprovado e congelado em 24/10)
 ├── executar/            SUBIR A LASTREA: cinco passos, um por pasta (1_preparar, 2_ollama, 3_api, 4_chat, 5_abrir)
@@ -78,7 +78,7 @@ O dado anda num sentido só, de cima para baixo. Cada parte lê a de cima e nunc
         ▼                                   ▼                                    ▼
  tcc/  O TEXTO                     sistema/  A LASTREA EM USO              ferramentas/linhagem/
    conteudo.txt → build.py →         chat (Open WebUI, porta 3000)            exportar_linhagem.py → linhagem.json
-   TCC_16.docx e .pdf                  → API (porta 8000) → resposta/              │
+   TCC_17.docx e .pdf                  → API (porta 8000) → resposta/              │
    os números vêm de                   → busca → modelo → controles               ├──► estudo/ (os cadernos)
    resultados_teste.json             painel do administrador (/admin) ◄───────────┼──► o painel: a base e o experimento
                                        grava só em sistema/dados/                 └──► ferramentas/neo4j (o grafo)
@@ -91,19 +91,26 @@ E cada seção do TCC tem o seu lugar no código, nos dados, nos cadernos e no p
 | Seção do TCC | O que ela diz | No código | Nos dados | Para estudar | No painel |
 |---|---|---|---|---|---|
 | Resumo, 1 e 1.1 | o problema, a pergunta, os objetivos e as hipóteses | — | — | `estudo/01` | — |
-| 2.1 Alucinação | gulosa e amostras; alucinação e abstenção | `experimento/base.py` (`montar_chamada`) | — | `estudo/01` e `02` | Fluxo › 5 |
-| 2.2 RAG e busca híbrida (Equação 1) | BM25, busca densa e a fusão RRF | `base.py` (`Indice`: `bm25`, `densa`, `buscar`; `rrf`); `sistema/busca/` | `gold/` (índice e vetores), `bronze/buscas.jsonl` | `estudo/02`; `EQUACOES.md` §1 | Fluxo › 3; Passo a passo › BM25, densa, RRF |
+| 2.1 Alucinação | gulosa (definida na 2.1) e amostras; alucinação e abstenção | `experimento/base.py` (`montar_chamada`) | — | `estudo/01` e `02` | Fluxo › 5 |
+| 2.2 RAG e busca híbrida (Equação 1, Figura 1) | BM25, busca densa e a fusão RRF | `base.py` (`Indice`: `bm25`, `densa`, `buscar`; `rrf`); `sistema/busca/` | `gold/` (índice e vetores), `bronze/buscas.jsonl` | `estudo/02`; `EQUACOES.md` §1 | Fluxo › 3; Passo a passo › BM25, densa, RRF |
 | 2.3 Consistência e entropia (Equações 2 a 4) | a entropia de Shannon, a semântica e o escore s(x) | `base.py` (`consistencia`, `entropia_semantica`); `sistema/controles/consistencia.py` | `bronze/respostas.jsonl` | `estudo/03`; `EQUACOES.md` §2 | Fluxo › 7; Passo a passo › C1 |
-| 2.4 Engenharia e qualidade de dados | medalhão, SHA-256, quarentena, reconciliação, integridade | `base.py` (`ingerir`, `construir_silver`, `publicar_gold`); `sistema/camadas.py` | `landing/`, `bronze/`, `silver/`, `gold/` | `estudo/04` | Linhagem dos arquivos; Fontes e unidades |
-| 2.5 Métricas (Equações 5 e 6) | P, R, F1, risco, AURC, G e *bootstrap* | `experimento/avaliar.py` e `selecao.py` | `laboratorio/resultados_teste.json` | `estudo/05`; `EQUACOES.md` §3 e §4 | Perguntas e resultado |
-| 3.1 Corpus e gabarito | as 4 fontes, as 106 perguntas, a conferência dupla, a divisão | `base.py bronze`, `experimento/conferir.py`, `avaliar.py dividir` | `landing/`, `laboratorio/perguntas.jsonl` e `divisao.json` | `estudo/01` e `04` | Fontes e unidades; Conferências |
-| 3.2 Implementação (Figura 1) | as cinco camadas, o modelo, a validação V1 a V3 e a decisão | `base.py`; `sistema/resposta/responder.py` (as mesmas funções) | `gold/`, `bronze/respostas.jsonl` | `estudo/02` a `04` | Fluxo de uma pergunta (todas as caixas) |
-| 3.3 Ambiente e reprodutibilidade | só CPU, a Lei de Amdahl, a soma não associativa | `experimento/tempos.py`; `ferramentas/gpu/` | os tempos em `bronze/respostas.jsonl` | `estudo/07` (fila M/M/1); `EQUACOES.md` §6 | — |
-| 3.4 Desenho experimental | as 5 configurações, o τ, H1 e H2 | `avaliar.py` (`calibrar`, `avaliar`), `selecao.py` | `laboratorio/tau.json` | `estudo/05` e `06` | Perguntas e resultado |
-| 4.1 Piloto (Tabela 1, Figura 2a) | 20 perguntas: os controles ainda não ajudam | `avaliar.py`, `experimento/grafico.py` | `laboratorio/resultados_piloto.json` | `estudo/05` | — |
-| 4.2 Avaliação confirmatória (Tabela 1, Figura 2b) | risco 0,45 → 0,38; H1 rejeitada; G = 0,05 | `avaliar.py`, `selecao.py`, `grafico.py` | `laboratorio/resultados_teste.json` | `estudo/05`; `EQUACOES.md` §4 e §5 | Perguntas e resultado |
-| 4.3 Discussão | o erro sistemático, a tipologia dos 24 erros, os limites das regras | `ferramentas/linhagem/` (a tipologia); `sistema/controles/papel.py` (o passo seguinte) | `ferramentas/linhagem/linhagem.json` | `estudo/07` (TDD e Turing) | Passo a passo (p076, p104) |
+| 2.4 Engenharia e qualidade de dados (Figura 2, Quadro 1) | medalhão, SHA-256, quarentena, reconciliação, integridade | `base.py` (`ingerir`, `construir_silver`, `publicar_gold`); `sistema/camadas.py` | `landing/`, `bronze/`, `silver/`, `gold/` | `estudo/04` | Linhagem dos arquivos; Fontes e unidades |
+| 2.5 Métricas (Equações 5 e 6, Quadro 2) | P, R, F1, risco, AURC, G, *bootstrap*, IC e valor-p | `experimento/avaliar.py` e `selecao.py` | `laboratorio/resultados_teste.json` | `estudo/05`; `EQUACOES.md` §3 e §4 | Perguntas e resultado |
+| 2.6 Bases de conhecimento de mercado (Quadro 3) | Cerebras, Morgan Stanley e o que eles não publicam | — | — | `docs/17_REFERENCIAS_DE_MERCADO.md` | — |
+| 3.1 Corpus e gabarito (Tabela 1) | as 4 fontes, as 106 perguntas, a conferência dupla, a divisão | `base.py bronze`, `experimento/conferir.py`, `avaliar.py dividir` | `landing/`, `laboratorio/perguntas.jsonl` e `divisao.json` | `estudo/01` e `04` | Fontes e unidades; Conferências |
+| 3.2 Implementação (Figuras 3 a 5) | as cinco camadas, o modelo, a validação V1 a V3 e a decisão | `base.py`; `sistema/resposta/responder.py` (as mesmas funções) | `gold/`, `bronze/respostas.jsonl` | `estudo/02` a `04` | Fluxo de uma pergunta (todas as caixas) |
+| 3.3 Ambiente e reprodutibilidade (Quadro 4) | só CPU, a Lei de Amdahl, a soma não associativa, o tempo de conexão local | `experimento/tempos.py`; `ferramentas/gpu/` | os tempos em `bronze/respostas.jsonl` | `estudo/07` (fila M/M/1); `EQUACOES.md` §6 | — |
+| 3.4 Desenho experimental (Quadro 5, Equação 7) | as 5 configurações, o τ, H1 e H2, o tamanho da amostra | `avaliar.py` (`calibrar`, `avaliar`), `selecao.py` | `laboratorio/tau.json` | `estudo/05` e `06` | Perguntas e resultado |
+| 4.1 Piloto (Tabela 2, Figura 6a) | 20 perguntas: os controles ainda não ajudam | `avaliar.py`, `experimento/grafico.py` | doc 12, nota 4 (**não** o `laboratorio/resultados_piloto.json`: ver abaixo) | `estudo/05` | — |
+| 4.2 Avaliação confirmatória (Tabelas 2 e 3, Figura 6b) | risco 0,45 → 0,38; H1 rejeitada; G = 0,05 | `avaliar.py`, `selecao.py`, `grafico.py` | `laboratorio/resultados_teste.json` | `estudo/05`; `EQUACOES.md` §4 e §5 | Perguntas e resultado |
+| 4.3 Discussão (Tabela 4) | o erro sistemático, a tipologia dos 24 erros, os limites das regras | `ferramentas/linhagem/` (a tipologia); `sistema/controles/papel.py` (o passo seguinte) | `ferramentas/linhagem/linhagem.json` | `estudo/07` (TDD e Turing) | Passo a passo (p076, p104) |
 | 5 Considerações finais | a resposta à pergunta e a continuidade | `sistema/` (a Lastrea em uso) | — | `estudo/06` (o tamanho de um teste novo) | o painel inteiro |
+
+**Os números do piloto (4.1) têm três registros, e o texto usa um só.** O texto e a Tabela 2 usam o doc 12, nota 4:
+o piloto julgado com a regra do juiz de 14/10, com o τ do piloto (0,6), e Δ = −0,06. O
+`experimento/dados/laboratorio/resultados_piloto.json` foi gravado **antes** dessa regra (dá Δ = 0,00) e fica como
+registro do que rodou em 13/10. O `ferramentas/linhagem/linhagem.json` (`resumo.piloto`) recalcula o piloto pelas
+funções de hoje, e por isso pode diferir em uma resposta. Na dúvida, vale o doc 12, nota 4.
 
 **O caminho de uma pergunta**, do chat à resposta: o chat manda a pergunta à API; a busca híbrida devolve 20
 unidades; as 5 primeiras e as vizinhas viram o contexto; o modelo responde (a gulosa, com temperatura 0); a validação
@@ -122,7 +129,7 @@ no painel (parte 2, "Fluxo de uma pergunta"); o mesmo desenho, para imprimir: `f
    piloto). Os cadernos de `estudo/` refazem as contas e param se algum número divergir.
 4. **Separação dentro do experimento.** A base (`base.py`) não lê o gabarito, e o laboratório (`avaliar.py`) não chama
    o modelo. O único valor que passa do laboratório para a base é o τ.
-5. **Cada parte se testa sozinha, sem o Ollama:** `python testes/verificar.py`, em cerca de 1 minuto.
+5. **Cada parte se testa sozinha, sem o Ollama:** `python testes/verificar.py`, em 3 a 5 minutos.
 
 São as ideias da arquitetura medalhão aplicadas ao repositório inteiro: camadas lidas num sentido só, verificação em
 cada passagem e o original preservado.
@@ -139,7 +146,7 @@ isso nenhum arquivo foi acrescentado a ela (nem um LEIA-ME), e o `README.md` de 
 | `avaliar.py` | o laboratório: julgar contra o gabarito, métricas, *bootstrap*, dividir, calibrar o τ, avaliar o teste | o modo reprodução do sistema e os testes | não |
 | `selecao.py` | as contas da predição seletiva: AURC, *G* e o teste de permutação | `avaliar.py` | não |
 | `conferir.py` | a conferência **automática** do gabarito, direto nos originais da landing | rodou em 15/10 | não |
-| `grafico.py` | a figura de risco e cobertura (Figura 3 no TCC 16) | rodou em 15/10; o texto usa `tcc/fonte/fig/figura3.py` | não |
+| `grafico.py` | a figura de risco e cobertura (Figura 6 no TCC 17) | rodou em 15/10; o texto usa `tcc/fonte/fig/figura3.py` | não |
 | `tempos.py` | os tempos da rodada e a Lei de Amdahl (seção 3.3) | o doc 12, nota 1 | pode: só lê e imprime |
 | `test_base.py` | o autoteste do artefato, com um LLM falso que planta alucinações conhecidas | o `verificar` (nível 1) | pelo `verificar` |
 | `README.md` | os comandos de 11 a 15/10, com o nome antigo da pasta | — | não |
@@ -182,7 +189,7 @@ resultados e os cadernos mantêm os códigos do experimento:
 | 10 | avaliar o teste, uma vez | `python avaliar.py avaliar --conjunto teste --tau 0.4` | `laboratorio/resultados_teste.json` |
 | 11 | tempos | `python tempos.py` | — |
 | 12 | linhagem | `python ferramentas/linhagem/exportar_linhagem.py` | `ferramentas/linhagem/linhagem.json` |
-| 13 | texto | `python build.py`, na `tcc/fonte` | `tcc/TCC_15.docx` |
+| 13 | texto | `python build.py`, na `tcc/fonte` (hoje gera o TCC 17) | `tcc/TCC_15.docx` (na época) |
 
 ## 6. O repositório
 

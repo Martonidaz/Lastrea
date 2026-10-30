@@ -275,6 +275,17 @@ Agrupados por área. Cada linha leva a nota de origem. Os itens marcados "depois
 
 ### Lote 3: a documentação aponta para o TCC 16 (29 a 31/10)
 
+**Feito em 29/10, 23h, já para o TCC 17** (o texto passou do 16 ao 17 no mesmo dia): `tcc/LEIA-ME.md` reescrito como
+guia prático (os arquivos, o que mudou desde o 15 impresso, os comandos com `--glossario`, a entrega pelo Word);
+`tcc/fonte/LEIA-ME.md`, `build.py` e o glossário com TCC 17, 88 termos, 7 equações e as seis figuras; o README com
+o TCC 17, a numeração das figuras, tabelas e quadros por seção e **os três registros do piloto (A5)**; o
+`COMO_EXECUTAR.md` (seções 6 e 8); o tempo do `verificar` (3 a 5 min) e a lista completa dos testes no
+`testes/LEIA-ME.md` (M17, sem a opção `--rapido`); Tabela 1 → 2 e Figura 2 → 6 no `EQUACOES.md`, no `estudo/LEIA-ME`,
+no lakehouse, no doc 19 e nos comentários dos cadernos 01 e 05 (os `assert` não mudaram) (M26); as quatro pastas
+novas no `ferramentas/LEIA-ME.md` (M27); o "slide 17" do doc 16 e o `exportar.py` do doc 19 (B33); docs 13, 14 e 15.
+M32 já tinha entrado à tarde. **Ficam:** M25 (os quatro tempos) e M30 (o caderno 01 explica o resumo do TCC 15), que
+vão para o CONTEXT.md e o caderno no Lote 4; o Guia do TCC 16 continua com esse nome até o Lote 8.
+
 | | |
 |---|---|
 | **Objetivo** | Quem abrir qualquer porta de entrada cai no TCC 16 certo, com os comandos certos |

@@ -210,6 +210,12 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 29/10, 23h (chat do Claude): o lote 3, a documentação aponta para o TCC 17
+
+O Daniel aplicou à mão as duas frases no Google Doc (conferido pelo conector: as duas estão lá, sem comentários
+ainda). Em seguida, o lote 3 do doc 21, já para o TCC 17: o detalhe está no doc 21, na seção do lote 3. Nada no
+texto do TCC, no experimento ou no código mudou; `verificar.py`: tudo ok.
+
 ## Andamento de 29/10, 19h (chat do Claude): as três decisões aplicadas (texto, rede, painel)
 
 O Daniel aprovou às 18h23 as três propostas do doc 23 e do andamento anterior:

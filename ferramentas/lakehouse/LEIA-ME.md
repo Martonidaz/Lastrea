@@ -14,7 +14,7 @@ não PostgreSQL, SQL Server ou o Databricks agora: `docs/19_LAKEHOUSE_L1_L2.md`.
 **As tabelas.** `bronze_manifesto`, `bronze_respostas` (as 748 chamadas ao modelo), `silver_unidades` (112),
 `gold_unidades` (110), `gold_quarentena` (2), `lab_perguntas` (o gabarito, 106), `lab_gulosa` (a resposta gulosa e
 V1 a V3 de cada pergunta), `lab_decisoes` (pergunta × configuração), `lab_oficial` (o `resultados_teste.json`) e
-`gold_metricas` (a Tabela 1 do TCC, calculada em SQL). Para o Power BI: `tabelas/powerbi/metricas.parquet` e
+`gold_metricas` (a Tabela 2 do TCC 17, a dos resultados, calculada em SQL). Para o Power BI: `tabelas/powerbi/metricas.parquet` e
 `decisoes.parquet` (Obter dados › Parquet).
 
 **As restrições** (`RESTRICOES` no script): id único na Gold; reconciliação 112 = 110 + 2; chaves estrangeiras
