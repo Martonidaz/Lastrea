@@ -332,7 +332,7 @@ A validação teve efeito oposto nos dois grupos de perguntas. Nas sem resposta 
 4.2 Avaliação Confirmatória
 
 @p
-O limiar foi fixado na validação. A F1 do artefato empatou em 0,45 nos limiares 0,2 e 0,4, e a regra escolheu τ = 0,4: ao menos duas das cinco amostras iguais à gulosa. A escolha resiste ao critério. Minimizando o custo esperado, com a resposta errada valendo de 1 a 10 abstenções, o limiar seria o mesmo, porque na validação nenhum limiar barrou respostas erradas. A rodada completa, com as 86 perguntas restantes (12 da validação e as 74 do teste) e as mesmas sete chamadas por pergunta, somou 602 chamadas em 3,4 h, sem falhas técnicas.
+O limiar foi fixado na validação. A F1 do artefato empatou em 0,45 nos limiares 0,2 e 0,4, e a regra escolheu τ = 0,4: ao menos duas das cinco amostras iguais à gulosa. A escolha resiste ao critério. Minimizando o custo da Equação 8 (seção 4.3), com uma resposta errada valendo de 1 a 10 respostas certas perdidas, o limiar seria o mesmo, porque na validação nenhum limiar barrou respostas erradas. A rodada completa, com as 86 perguntas restantes (12 da validação e as 74 do teste) e as mesmas sete chamadas por pergunta, somou 602 chamadas em 3,4 h, sem falhas técnicas.
 
 @p
 No teste, os controles aumentaram a precisão e reduziram o risco, o que permite rejeitar H~0~. A base sem controle (RAG) entregou 53 respostas, 24 erradas: precisão de 0,547 e risco de 0,453. O artefato (RAG+C+V) entregou 40, 15 erradas: precisão de 0,625 e risco de 0,375. A diferença é de 0,078 (IC 95%: 0,002 a 0,165; *p* unilateral = 0,023), ao custo de 7,4 pontos de revocação (IC 95%: 1,8 a 15,4). A estimativa pontual supera a diferença mínima de interesse, de cinco pontos, mas o limite inferior unilateral, de 0,01, não. Os controles barraram 9 respostas erradas e 4 certas. A Tabela 3 reúne este teste e os demais.
@@ -360,7 +360,10 @@ A consistência não discriminou acertos de erros, o que não permite rejeitar H
 4.3 Discussão
 
 @p
-Os resultados sustentam tratar a resposta do LLM como dado sujeito a controle de qualidade. Na comparação exploratória, a validação, que confere a resposta contra os dados citados, respondeu por quase toda a redução do risco. A consistência, sinal do próprio modelo, não discriminou acertos de erros. A troca foi favorável: para cada resposta certa perdida, os controles barraram 2,25 erradas. Ela compensa sempre que uma resposta errada custar mais que 4/9 de uma abstenção indevida, o que, numa corretora, é o caso. Por isso a F1, que pesa os dois erros igualmente, não melhorou (Δ = −0,010) e não é o critério adequado aqui.
+Os resultados sustentam tratar a resposta do LLM como dado sujeito a controle de qualidade. Na comparação exploratória, a validação, que confere a resposta contra os dados citados, respondeu por quase toda a redução do risco. A consistência, sinal do próprio modelo, não discriminou acertos de erros. A troca foi favorável quando a entrega é tratada como decisão de custo mínimo, como na pesquisa operacional e na opção de rejeição de Chow (1970): escolhem-se a configuração *k* ∈ 𝒦 e o limiar τ ∈ 𝒯 de menor custo (Equação 8), em que *c*~FP~ é o custo de cada resposta errada entregue e *c*~FN~, o de cada certa não entregue. De RAG para RAG+C+V, os falsos positivos caíram de 24 para 15, e os falsos negativos subiram de 25 para 29. O custo cai se 9*c*~FP~ > 4*c*~FN~: basta que uma resposta errada custe mais que 4/9 de uma certa perdida, o que, numa corretora, é o caso. A F1, que pesa os dois erros igualmente, não melhorou (Δ = −0,010) e não é o critério adequado aqui.
+
+@equacao
+8 | Custo da decisão de entregar, minimizado sobre a configuração e o limiar. | eq8.png | Adaptado de Chow (1970). | C(k, tau) = c_FP FP(k, tau) + c_FN FN(k, tau); (k*, tau*) = argmin over k in K and tau in T of C(k, tau)
 
 @p
 Com contexto recuperado, os erros de um modelo pequeno deixam de ser confabulações e tornam-se sistemáticos. É o achado central do piloto, que o teste confirma. Dos 24 erros de RAG, 15 repetiram-se em todas as amostras. Entre as validadas, *s* = 1 ocorreu em 72% das certas e em 69% das erradas. Contra esse erro, a consistência é cega por construção.
@@ -369,7 +372,7 @@ Com contexto recuperado, os erros de um modelo pequeno deixam de ser confabulaç
 O elo fraco é a leitura do modelo, e não a busca. A evidência esteve nos cinco primeiros trechos em 98% das perguntas (*recall*@5). Em todas as perguntas respondíveis erradas, a evidência estava no contexto. A tipologia dos 24 erros confirma (Tabela 4). O erro dominante, 58% do total, é o que Magesh et al. (2025) chamam de resposta mal fundamentada (*misgrounded*): ela cita uma fonte real que não sustenta o que afirma. A validação só o barra se o valor não estiver no trecho citado. Barrá-lo exige conferir o papel do valor na frase da fonte.
 
 @tabela
-tabela | 4 | Tipologia dos 24 erros de RAG no teste e o que a validação fez com eles. | 4070,1700c,3300 | Elaborada pelo autor (2026).
+tabela | 4 | Tipologia dos 24 erros de RAG no teste e o que a validação fez com eles. | 3770,2100c,3200 | Elaborada pelo autor (2026).
 Tipo de erro | Erros | Na validação
 valor do trecho citado que responde a outra pergunta (mal fundamentada) | 14 (8 com resposta na base e 6 sem) | passou
 sim e não invertidos | 2 | passou
@@ -385,7 +388,7 @@ Regras não bastam em geral. Decidir se um enunciado de primeira ordem decorre d
 A construção da base expôs defeitos do sistema de origem, que independem do modelo. O regulamento do FGC conserva o texto revogado, que um tratamento ingênuo serviria como vigente. A Receita traz alíquotas diferentes para a mesma faixa de prazo, de 181 a 360 dias: 20% para aplicações financeiras, na pergunta 734, e 22% para fundos de longo prazo, na 736. As duas respostas indicam o mesmo artigo de lei como base, o que mostra que uma delas está errada. Esse defeito é invisível a controles que medem a fidelidade à fonte, e não a verdade. Há ainda respostas em dois saltos, como o prazo da garantia ordinária do FGC, que está no artigo ao qual o da garantia apenas remete.
 
 @p
-Comparada às bases de mercado (Quadro 3, seção 2.6), a Lastrea tem quatro diferenças. Só a Lastrea mede a taxa de erro contra um gabarito; as demais, quando publicam algo, publicam reduções relativas. O controle das outras é feito por outro modelo; o da Lastrea, por restrições sobre os dados citados. A Lastrea não tem reranqueador, que melhoraria a busca, já correta em 98% das perguntas. E troca o decaimento por idade, útil em conversas, pela vigência explícita, mais adequada a normas: uma regra antiga e vigente não pode perder posição só por ser antiga.
+Ante as bases de mercado (Quadro 3), só a Lastrea mede a taxa de erro contra um gabarito; as demais, quando publicam algo, publicam reduções relativas. Ela controla por restrições sobre os dados citados, e não por outro modelo, e não tem reranqueador, que melhoraria a busca, já correta em 98% das perguntas. E troca o decaimento por idade, útil em conversas, pela vigência explícita: uma regra antiga e vigente não pode perder posição só por ser antiga.
 
 @p
 Para a organização, a saída de qualquer LLM deve ser tratada como dado não confiável, registrada e verificada como as demais fontes. A abstenção é um resultado legítimo. Na operação, a configuração eficiente é RAG+V: o risco é próximo ao do artefato, 0,390 contra 0,375, e cada pergunta leva 86 s, contra 134 s. Os resultados valem para um modelo de 3 bilhões de parâmetros em quatro *bits*, na CPU, para perguntas de resposta curta, fontes datadas e um gabarito de um só conferente, e pedem replicação.
@@ -398,10 +401,10 @@ Para a organização, a saída de qualquer LLM deve ser tratada como dado não c
 Este trabalho investigou em que medida controles de qualidade aplicados à resposta antes da entrega mitigam alucinações numa base de conhecimento das regras de negócio de uma corretora, consultada por um LLM local. A base elevou a precisão do modelo de 0,11 para 0,55. Os controles a elevaram para 0,63, ao custo de 7 pontos de revocação. O ganho é estatisticamente significativo, mas modesto, e veio quase todo da validação estrutural, um controle determinístico sobre os dados citados. A consistência entre amostras, sinal do próprio modelo, não discriminou respostas corretas de erradas (*G* = 0,05). Com contexto recuperado, o erro dominante é ler errado um trecho certo, e esse erro se repete entre as amostras.
 
 @p
-As contribuições são três. A primeira é um *pipeline* reprodutível em cinco camadas e a sua instanciação, a Lastrea, que trata cada resposta do modelo como registro sujeito a verificação, quarentena e rastreabilidade. A segunda é um protocolo de avaliação com perguntas verificáveis, perguntas sem resposta na base e configurações que isolam cada controle. A terceira é a evidência de que, com contexto recuperado, os erros de um modelo pequeno são sistemáticos e escapam à consistência. A Lastrea também foi posta em uso, com consulta por chat com login, painel do administrador e registro de cada consulta, e um teste confirma que ela decide como o artefato avaliado. Ela recaptura as fontes todos os dias, com quarentena do que muda, e responde números do dia por consulta SQL, sem o LLM.
+As contribuições são três. A primeira é um *pipeline* reprodutível em cinco camadas e a sua instanciação, a Lastrea, que trata cada resposta do modelo como registro sujeito a verificação, quarentena e rastreabilidade. A segunda é um protocolo de avaliação com perguntas verificáveis, perguntas sem resposta na base e configurações que isolam cada controle. A terceira é a evidência de que, com contexto recuperado, os erros de um modelo pequeno são sistemáticos e escapam à consistência. Nada nos controles depende do mercado financeiro: eles pedem só respostas curtas e uma fonte versionada que as contenha, como o dicionário de dados e as regras de qualidade de um *pipeline*. A Lastrea também foi posta em uso, com chat, painel do administrador e registro de cada consulta, e um teste confirma que ela decide como o artefato avaliado.
 
 @p
-Como continuidade, propõe-se primeiro conferir o papel do valor na frase da fonte, o controle que o erro dominante pede. Depois, seguir as remissões entre unidades como uma travessia de grafo, já que cada unidade tem chave estável e pode ser exportada como grafo. Também se propõem levar ao chat um roteador entre perguntas sobre regras e perguntas sobre números do dia, testar modelos maiores, usar um reranqueador para encurtar o contexto e incluir um segundo conferente humano. As camadas já são tabelas Delta; o mesmo *pipeline* pode ser portado para o Spark num ambiente distribuído, e a recaptura diária, para uma ingestão orientada a eventos de mudança, sem alterar os controles.
+Como continuidade, propõe-se primeiro conferir o papel do valor na frase da fonte, o controle que o erro dominante pede. Depois, seguir as remissões entre unidades como uma travessia de grafo, já que cada unidade tem chave estável. Também se propõem levar ao chat um roteador entre regras e números do dia, testar modelos maiores, usar um reranqueador para encurtar o contexto e incluir um segundo conferente humano. As camadas já são tabelas Delta; o mesmo *pipeline* pode ser portado para o Spark num ambiente distribuído, e a recaptura diária, para uma ingestão orientada a eventos de mudança, sem alterar os controles.
 
 # ======================================================================
 @secao-ref
@@ -436,6 +439,9 @@ CHAKRABORTY, Arnab; SETTLES, Christopher; RAGHAVENDRA, Adi. **Enhanced agentic-R
 
 @ref
 CHEN, Jianlv; XIAO, Shitao; ZHANG, Peitian; LUO, Kun; LIAN, Defu; LIU, Zheng. M3-Embedding: multi-linguality, multi-functionality, multi-granularity text embeddings through self-knowledge distillation. *In*: FINDINGS OF THE ASSOCIATION FOR COMPUTATIONAL LINGUISTICS: ACL 2024, Bangkok. **Proceedings** [...]. [*S. l.*]: ACL, 2024. p. 2318-2335. DOI: 10.18653/v1/2024.findings-acl.137.
+
+@ref
+CHOW, C. K. On optimum recognition error and reject tradeoff. **IEEE Transactions on Information Theory**, v. 16, n. 1, p. 41-46, 1970. DOI: 10.1109/TIT.1970.1054406.
 
 @ref
 CHURCH, Alonzo. A note on the *Entscheidungsproblem*. **The Journal of Symbolic Logic**, v. 1, n. 1, p. 40-41, 1936.

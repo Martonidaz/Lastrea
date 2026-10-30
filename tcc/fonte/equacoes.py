@@ -25,6 +25,9 @@ EQ = {
            r"G = \frac{\mathrm{AURC}_{\mathrm{aleat}} - \mathrm{AURC}}{\mathrm{AURC}_{\mathrm{aleat}} - \mathrm{AURC}^{*}}",
     # TCC 17 (29/10): o tamanho da amostra pareada para um teste z unilateral (Montgomery; Runger, 2012)
     "eq7": r"n = \left( \frac{(z_{1-\alpha} + z_{1-\beta})\,\sigma}{\delta} \right)^{2}",
+    # TCC 17 (30/10): o custo da decisão de entregar (Chow, 1970), minimizado sobre a configuração k e o limiar τ
+    "eq8": r"C(k,\tau) = c_{\mathrm{FP}}\,\mathrm{FP}(k,\tau) + c_{\mathrm{FN}}\,\mathrm{FN}(k,\tau) \qquad "
+           r"(k^{*},\tau^{*}) = \operatorname*{arg\,min}_{k \in \mathcal{K},\; \tau \in \mathcal{T}} C(k,\tau)",
 }
 
 
