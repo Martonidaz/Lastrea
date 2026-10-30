@@ -4,9 +4,10 @@
 resposta com a fonte, ou "Não encontrei" com o motivo. O administrador acompanha tudo no painel. O sistema **não
 reimplementa nada do experimento**: chama as funções congeladas de `experimento/base.py` (a busca, a mensagem, os
 controles), e o `testes/test_sistema.py` prova, pergunta por pergunta, que ele decide igual ao experimento. Não faz
-parte das 15 páginas: é a demonstração da defesa e o começo do que vem depois dela (seção 6).
+parte das 25 páginas do texto: é a demonstração da defesa e o começo do que vem depois dela (seção 6).
 
-Para subir: `python -m sistema.iniciar`, na raiz do repositório (o passo a passo: `COMO_EXECUTAR.md`).
+Para subir: os cinco passos de `executar\` (o mapa: `executar\LEIA-ME.md`). Esta pasta tem o que eles sobem; não
+tem nenhum comando de subir.
 
 ```
 navegador ──► chat/ (Open WebUI, 127.0.0.1:3000): contas com senha bcrypt, Google ou Microsoft
@@ -30,7 +31,6 @@ navegador ──► painel/ (127.0.0.1:8000/admin): o administrador vê o sistem
 
 | Arquivo ou pasta | O que é | Quem chama | Rodar? |
 |---|---|---|---|
-| `iniciar.py` | sobe a API, o chat e o painel juntos, confere o Ollama e as chaves, abre o navegador; Ctrl+C fecha tudo | você | `python -m sistema.iniciar` (`--reproducao`, `--sem-chat`, `--sem-navegador`) |
 | `configuracao.py` | os padrões (os do experimento), a leitura do `.env` e as quatro variantes do chat | todos | não |
 | `congelado.py` | a ponte para `experimento/base.py`: importa as funções congeladas, sem copiar nada | busca, controles, modelos, resposta, camadas | não |
 | `contratos.py` | o que uma busca e um controle precisam ter para entrar no sistema | quem escreve uma busca ou um controle novo | não |
@@ -41,25 +41,25 @@ navegador ──► painel/ (127.0.0.1:8000/admin): o administrador vê o sistem
 | `observabilidade.py` | o log estruturado (`eventos.jsonl`), o tempo por etapa, as métricas no formato do Prometheus e os alertas | a API e o painel | não |
 | `retorno.py` | as avaliações 👍 e 👎 do chat, lidas do banco do Open WebUI (só leitura) e ligadas à consulta | o painel | não |
 | `.env.exemplo` | o modelo do `.env` da API (o `.env` de verdade guarda o hash da chave e fica fora do Git) | o `python -m sistema.acesso` | não |
-| `api/app.py` | as rotas: `/saude`, `/v1/models`, `/v1/chat/completions`, `/perguntar`, `/fontes` | o chat, os testes | pelo `iniciar` |
+| `api/app.py` | as rotas: `/saude`, `/v1/models`, `/v1/chat/completions`, `/perguntar`, `/fontes` | o chat, os testes | pelo passo 3 (`executar\3_api`) |
 | `api/formato.py` | o texto que o usuário lê: o valor, a fonte com o link e a frase do trecho, ou "Não encontrei" | `api/app.py` | não |
-| `api/__main__.py` | sobe só a API | você, se quiser | `python -m sistema.api` (ou `--reproducao`) |
+| `api/__main__.py` | sobe a API (confere a chave e o Ollama antes) | o passo 3, que guarda o que ela escreve no `api.log` | pelo passo 3 |
 | `resposta/responder.py` | o caminho de uma pergunta, em seis passos (seção 2) | `api/app.py` | não |
 | `resposta/tipo_pedido.py` | que tipo de valor a pergunta pede (percentual, valor em reais, prazo...), para a regra V1 | `responder.py` | não |
 | `busca/` | as buscas, uma por arquivo: `hibrida_rrf.py` (a do TCC), `bm25.py`, `densa.py`, e o `REGISTRO` | `api/app.py` | não |
-| `controles/` | os controles, um por arquivo: `validacao.py` (C2), `consistencia.py` (C1), `papel.py` (C3, experimental) | `responder.py` | não |
+| `controles/` | os controles, um por arquivo: `validacao.py` (V, a validação: V1 a V3), `consistencia.py` (C), `papel.py` (P, experimental). Até 29/10, a tela os chamava C2, C1 e C3; os nomes no código e nos dados não mudam | `responder.py` | não |
 | `modelos/ollama.py` | o modelo e os embeddings pelo Ollama, com as opções do experimento (só CPU) | `api/app.py` | não |
 | `modelos/gravado.py` | o modo reprodução: as respostas que o experimento gravou, sem Ollama | `api/app.py`, os testes | não |
-| `acesso/chave_api.py` | a chave da API: aleatória, guardada só como hash, comparada em tempo constante | `api/app.py`, o painel | não |
-| `acesso/__main__.py` | gera a chave e a grava nos dois `.env` | o `iniciar` (na primeira vez) | `python -m sistema.acesso` troca a chave |
+| `acesso/chave_api.py` | a chave da API: aleatória, guardada só como hash, comparada em tempo constante; e a gravação dela nos dois `.env` | `api/app.py`, o painel, os passos 1 e 4 | não |
+| `acesso/__main__.py` | troca a chave (gera uma nova e a grava nos dois `.env`) | você, se a chave vazar | `python -m sistema.acesso` |
 | `acesso/senha.py` | "esqueci a senha": redefine a senha de uma conta do chat no banco do Open WebUI | você; o painel (senha provisória) | `python -m sistema.acesso.senha` |
 | `painel/rotas.py` | as rotas do painel: a página, a entrada e os dados (`/admin/...`) | `api/app.py` | não |
 | `painel/sessoes.py` | quem entra no painel e por quanto tempo; 5 tentativas erradas travam 1 minuto | `rotas.py` | não |
 | `painel/metricas.py` | as contas sobre o registro: o fluxo ao vivo, os motivos, os tempos, os dias, os usuários | `rotas.py` | não |
 | `painel/estatico/` | a página do painel: `painel.html`, `painel.css` e `painel.js` (o explorador da linhagem mora dentro dele) | o navegador | não |
-| `chat/` | o Open WebUI: `iniciar_chat.py`, o `.env.exemplo`, o `docker-compose.yml` e as telas da demonstração | o `iniciar` | `sistema/chat/LEIA-ME.md` |
-| `dados/` | criada na primeira vez: o registro das consultas, o log estruturado (`eventos.jsonl`) e os logs (`api.log`, `chat.log`, `ollama.log`); fora do Git | — | não |
-| `__init__.py` (em cada pasta) | fazem de cada pasta um pacote Python; o de cima resume o sistema | o Python | não |
+| `chat/` | o Open WebUI: `open_webui.py`, o `.env.exemplo`, o `docker-compose.yml` e as telas da demonstração | o passo 4 (`executar\4_chat`) | `sistema/chat/LEIA-ME.md` |
+| `dados/` | criada no passo 1: o registro das consultas, o log estruturado (`eventos.jsonl`), os logs (`api.log`, `chat.log`, `ollama.log`) e o link do painel entre os passos 3 e 5; fora do Git | — | não |
+| `__init__.py` (em cada pasta) | fazem de cada pasta um pacote Python; o de cima resume o sistema (e ainda cita o comando único de antes de 29/10: ele está no fecho congelado do estudo 2 e só muda depois da avaliação) | o Python | não |
 
 A regra das dependências é a mesma do repositório: as setas só descem. A API conhece o caminho de resposta; o caminho
 conhece os contratos, não os algoritmos; os algoritmos conhecem o código congelado; ninguém importa a API.
@@ -88,32 +88,39 @@ delas inventadas para perguntas que a base não cobre.
 
 **As quatro variantes do chat** (`configuracao.py`): "Base com controles" (RAG+C+V, o artefato), "Base só com validação"
 (RAG+V), "Base sem controle" (RAG) e, desde 23/10, "Base com controles e papel do valor (experimental)", o artefato
-mais o controle C3 da conclusão do TCC (`controles/papel.py`), **fora do protocolo**: não muda nenhum número do texto e
+mais o controle P, do papel do valor, da conclusão do TCC (`controles/papel.py`), **fora do protocolo**: não muda nenhum número do texto e
 só se mede de verdade num conjunto novo de perguntas. Escolher duas no seletor do chat põe as respostas lado a lado
 (a p104 mostra a diferença: o artefato entrega um valor errado; a variante do papel o barra pela regra R2).
 
 ## 3. O painel do administrador
 
-`http://127.0.0.1:8000/admin`. O `iniciar` abre o painel já dentro, por um link de uso único; depois, entra-se com a
+`http://127.0.0.1:8000/admin`. O passo 5 abre o painel já dentro, pelo link de uso único que o passo 3 criou; depois, entra-se com a
 conta de **administrador** do chat (a senha é conferida no banco do Open WebUI, com o mesmo bcrypt) ou, sem o chat,
 com a chave da API (`OPENAI_API_KEY` de `sistema/chat/.env`). As partes:
 
-| Parte | O que mostra |
-|---|---|
-| 1. Visão geral | **os alertas** (o que pede atenção agora), quem está de pé (API, modelo, chat, registro, linhagem), os números do registro, os gráficos, **o tempo de cada etapa**, **as avaliações 👍 e 👎**, as camadas, os parâmetros, as variantes e os algoritmos |
-| 2. Fluxo de uma pergunta | o fluxograma, de cima para baixo, com o número de consultas em cada caixa, por variante; clicando numa caixa, o que ela faz e onde está no código; escolhendo uma consulta, o caminho dela passo a passo: a busca, os trechos, a gulosa, cada controle, o valor barrado e o texto que o usuário leu |
-| 3. Consultas | todas as consultas, com filtros, ao vivo (o painel pergunta a cada 8 s o que chegou) |
-| 4. Usuários | as contas do chat, o que cada uma perguntou, a **senha provisória** para quem esqueceu a sua e o botão **Dados** (exportar ou apagar as consultas da pessoa) |
-| 5. Governança | a ficha das fontes, as verificações de dados por camada, os dados de uma pessoa (LGPD), a retenção, a trilha de auditoria, a política e as métricas (seção 7) |
-| 6. Linhagem dos arquivos | os arquivos do experimento e as etapas que os ligam, passo a passo |
-| 7. Fontes e unidades | as 4 fontes, com o SHA-256, e as 112 unidades, com o texto de cada uma |
-| 8. Passo a passo | as 106 perguntas do gabarito, como o experimento as respondeu, até o juiz |
-| 9. Perguntas e resultado | os números do teste, recalculados pergunta a pergunta, e a tipologia dos erros |
-| 10. Conferências | as sete conferências do exportador da linhagem, os parâmetros e os hashes |
-| ? Como usar | os comandos e onde está cada coisa |
+| Grupo no menu | Parte | O que mostra |
+|---|---|---|
+| O sistema agora | Visão geral | **os alertas** (o que pede atenção agora), quem está de pé (API, modelo, chat, registro, linhagem), os quatro indicadores do registro, os gráficos, **o tempo de cada etapa** e **as avaliações 👍 e 👎** |
+| | Fluxo de uma pergunta | o fluxograma, de cima para baixo, com o número de consultas em cada caixa, por variante; clicando numa caixa, o que ela faz e onde está no código; escolhendo uma consulta, o caminho dela passo a passo: a busca, os trechos, a gulosa, cada controle, o valor barrado e o texto que o usuário leu |
+| | Consultas | todas as consultas, com filtros, ao vivo (o painel pergunta a cada 8 s o que chegou) |
+| | Usuários | as contas do chat, o que cada uma perguntou, a **senha provisória** para quem esqueceu a sua e o botão **Dados** (exportar ou apagar as consultas da pessoa) |
+| | Governança | a ficha das fontes, as verificações de dados por camada, os dados de uma pessoa (LGPD), a retenção, a trilha de auditoria, a política e as métricas (seção 7) |
+| | Configuração | as camadas da base, os parâmetros congelados, as variantes do chat e os algoritmos (até 29/10, no fim da visão geral) |
+| A base de conhecimento | Linhagem dos arquivos | os arquivos do experimento e as etapas que os ligam, passo a passo |
+| | Fontes e unidades | as 4 fontes, com o SHA-256, e as 112 unidades, com o texto de cada uma |
+| O experimento do TCC | Passo a passo | as 106 perguntas do gabarito, como o experimento as respondeu, até o juiz |
+| | Perguntas e resultado | os números do teste, recalculados pergunta a pergunta, e a tipologia dos erros |
+| | Conferências | as sete conferências do exportador da linhagem, os parâmetros e os hashes |
+| Ajuda | Como usar | os comandos e onde está cada coisa |
 
-As partes 6 a 10 são o explorador da linhagem de 16/10 (`historico/explorador-html`), agora dentro do painel e lendo o
-`ferramentas/linhagem/linhagem.json` pela API.
+Os grupos "A base de conhecimento" e "O experimento do TCC" são o explorador da linhagem de 16/10
+(`historico/explorador-html`), agora dentro do painel e lendo o `ferramentas/linhagem/linhagem.json` pela API.
+
+**O visual (redesenho de 29/10, `docs/23`, seção 4).** Uma família de letra, a do sistema (Segoe UI no Windows); uma
+cor de destaque (azul) e cores de estado só com sentido (verde, âmbar, vermelho, sempre com ícone ou palavra); o menu
+lateral claro, com ícones e sem números; o topo e o menu fixos ao rolar; indicadores com o número grande, o rótulo
+curto e uma nota menor; os textos de explicação mais curtos. O código continua o mesmo HTML, CSS e JavaScript (a
+migração para Python fica para depois da defesa); o `testes/test_painel_navegador.py` confere as 12 partes.
 
 **Segurança.** Só leitura, menos quatro ações, todas com confirmação na tela e anotadas na trilha de auditoria: a
 senha provisória (que muda só o banco do chat), exportar e apagar os dados de uma pessoa e aplicar a retenção. A página só roda o `painel.js`
@@ -279,7 +286,7 @@ fonte, um erro de verdade vira pergunta do próximo gabarito, que é como o TCC 
 Quem abre o chat vê um aviso do escopo (de que fontes a base trata e que ela diz "Não encontrei" sem lastro) e quatro
 perguntas de exemplo: os casos da demonstração (`chat/LEIA-ME.md`, seção 7), um entregue certo (p016), dois barrados
 por controles diferentes (p074 pela consistência, p076 pela V3) e um sem resposta na base (p007). A única fonte deles é
-`SUGESTOES`, em `chat/iniciar_chat.py`. Como o `.env` do chat tem `ENABLE_PERSISTENT_CONFIG=false`, o Open WebUI relê
+`SUGESTOES`, em `chat/open_webui.py`. Como o `.env` do chat tem `ENABLE_PERSISTENT_CONFIG=false`, o Open WebUI relê
 essas configurações a cada partida: o que se muda no painel dele vale só até o próximo reinício. Um `.env` antigo que
 ainda tenha a linha `DEFAULT_PROMPT_SUGGESTIONS` vence o código (os textos são os mesmos; pode apagar a linha).
 

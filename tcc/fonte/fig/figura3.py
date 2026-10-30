@@ -1,7 +1,7 @@
-"""Figura 3 do TCC 16 (Figura 2 nas versões 14 e 15): curva de risco e cobertura da consistência entre as respostas validadas,
+"""Figura 6 do TCC 17 (Figura 3 no TCC 16; Figura 2 nas versões 14 e 15): curva de risco e cobertura da consistência entre as respostas validadas,
 (a) no piloto e (b) no teste. Mesmo cálculo do laboratório (selecao.curva_esperada: risco esperado sob
 desempate aleatório), no estilo das figuras do texto: tons de cinza, Times (TeX Gyre Termes),
-letra de 12 pt na página: 15,9 cm de largura, inserida sem redução, com um painel embaixo do outro.
+letra de 12 pt na página: 15,9 cm de largura e 12,8 de altura (TCC 17), inserida sem redução, com um painel embaixo do outro.
 Uso: python figura3.py  ->  fig3.png (600 dpi) e fig3.pdf.
 Dados: as respostas aprovadas na validação estrutural (RAG+V; G1 no código do experimento), com a consistência s e o acerto pelo juiz
 (regra do R$ de 14/10). Piloto: 13/10/2026, τ = 0,6. Teste: 15/10/2026, τ = 0,4, depois da tag
@@ -47,7 +47,7 @@ def pct(x: float) -> str:
 
 
 L = 12                                                         # tamanho da letra, em pontos, na página
-fig, eixos = plt.subplots(2, 1, figsize=(15.9 / 2.54, 15.0 / 2.54), sharex=True)
+fig, eixos = plt.subplots(2, 1, figsize=(15.9 / 2.54, 12.8 / 2.54), sharex=True)
 for ax, (titulo, dados, tau) in zip(eixos, PAINEIS):
     s = np.array([v[0] for v in dados.values()])
     e = np.array([v[1] for v in dados.values()], dtype=float)

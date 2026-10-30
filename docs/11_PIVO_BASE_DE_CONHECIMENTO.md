@@ -210,6 +210,219 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 30/10, noite (chat do Claude): o lote 5, os ADRs e os diagramas
+
+Adiantado para não disputar a CPU com a rodada: 17 ADRs em `docs/adr/` e seis diagramas Mermaid em
+`docs/diagramas/` (componentes, uma pergunta em sequência, fluxo de dados, os estados do estudo 2, a implantação no
+notebook e o modelo de domínio). Só descrevem o que existe; nenhuma decisão mudou. Detalhe no doc 21, lote 5.
+Nada no texto do TCC, no experimento ou no código mudou; `verificar.py`: tudo ok.
+
+Duas perguntas do Daniel (30/10, 18h17), respondidas no chat: **não** mudar o domínio para *pipelines* de engenharia
+de dados nem reescrever o TCC como Pesquisa Operacional (o experimento, o gabarito e o congelamento são do domínio
+atual; mudar agora invalida o que está medido). Propostas no lugar, esperando a aprovação dele: uma frase de
+generalidade na seção 5 e um parágrafo com uma equação que formaliza a entrega como decisão de custo mínimo
+(c_e · erradas + c_a · abstenções indevidas, sobre τ e a configuração).
+
+## Andamento de 30/10, 1h (chat do Claude): o lote 4, o CONTEXT.md e os nomes do texto na tela
+
+O `CONTEXT.md` (na raiz) é agora a fonte única dos nomes e dos números: o nome do texto × a chave do código, os 10
+grupos de termos, os nomes que não usar e de onde vem cada número (com os quatro tempos definidos). O painel, o
+explorador, as ferramentas e o chat passaram a mostrar os nomes do texto (V, C, P; LLM a RAG+C+V; com/sem resposta na
+base); as chaves dos dados não mudaram. Detalhe no doc 21, lote 4. `verificar.py`: tudo ok.
+
+## Andamento de 29/10, 23h (chat do Claude): o lote 3, a documentação aponta para o TCC 17
+
+O Daniel aplicou à mão as duas frases no Google Doc (conferido pelo conector: as duas estão lá, sem comentários
+ainda). Em seguida, o lote 3 do doc 21, já para o TCC 17: o detalhe está no doc 21, na seção do lote 3. Nada no
+texto do TCC, no experimento ou no código mudou; `verificar.py`: tudo ok.
+
+## Andamento de 29/10, 19h (chat do Claude): as três decisões aplicadas (texto, rede, painel)
+
+O Daniel aprovou às 18h23 as três propostas do doc 23 e do andamento anterior:
+
+1. **Texto (TCC 17):** o Quadro 4 diz "143 s em média (57% leitura; 18% conexão local)". **Correção do número
+   sugerido antes:** os "~14 s" valiam só para o piloto; o Quadro 4 é das 106 perguntas, em que a conexão foi 25,9 s
+   de 142,6 s (18%), conferido na bronze (`segundos` − `total_duration`) e explicado no `estudo/EQUACOES.md`, 6.1
+   (os "outros" 26,5 s da decomposição eram isso). Uma 1ª forma, mais longa, quebrava a célula em duas linhas e
+   levava a Figura 6 para a página seguinte (26 páginas); a forma curta deixa 25, a última com 91%. Na seção 5,
+   uma frase: as camadas já são tabelas Delta, portáveis para o Spark, e a recaptura, para uma ingestão orientada a
+   eventos de mudança. 53 citações para 53 referências.
+2. **O chat na rede local:** `python executar\4_chat\subir_chat.py --rede` sobe o Open WebUI em `0.0.0.0`, acha o
+   IPv4 do notebook na rede (sem internet), põe esse endereço no `WEBUI_URL` e no `CORS_ALLOW_ORIGIN` e mostra o
+   comando do firewall (só rede privada), que o Daniel roda uma vez. A API e o painel continuam em 127.0.0.1.
+   Testado no `test_executar.py`; o passo a passo está no `executar/4_chat/LEIA-ME.md`.
+3. **O painel, redesenhado no código atual** (caminho A do doc 23): uma família de letra (a do sistema), uma cor de
+   destaque, o menu claro com ícones e sem números, o topo e o menu fixos, indicadores com rótulo curto e nota, os
+   textos de abertura mais curtos, uma parte nova, "Configuração" (as camadas, os parâmetros, as variantes e os
+   algoritmos, que alongavam a visão geral), e o celular com indicadores em duas colunas. Os testes de navegador
+   (CSP, XSS, teclado, celular no escuro) passam, agora com as 12 partes.
+
+`verificar.py`: tudo ok.
+
+## Andamento de 29/10, 18h (chat do Claude): o Ollama sem janelas, a API pronta, e um achado sobre o tempo
+
+**Os dois defeitos que o Daniel achou ao subir a Lastrea** (commit `f5a4d12`):
+
+- **Um monte de janelas de cmd:** o passo 2 abria o `ollama serve` sem console nenhum (`DETACHED_PROCESS`). Ao
+  subir, o Ollama abre programas por dentro (um para cada placa de vídeo que testa, um por modelo carregado), e cada
+  um, sem console para herdar, ganhava uma janela nova. Agora o Ollama sobe com um console invisível
+  (`CREATE_NO_WINDOW`), que os filhos herdam. O passo espera até 3 min: no notebook, o teste das placas de vídeo
+  levou 2 min em 29/10 (`ollama.log`). Abrir o Ollama à mão antes do passo 2 também funciona.
+- **"ainda subindo" sem fim:** a `/saude` da API pergunta ao Ollama por `http://localhost:11434`. No Windows,
+  `localhost` tenta primeiro o IPv6 (`::1`), que o Ollama não escuta, e o Windows só desiste depois de ~2 s; aí vem
+  o IPv4. A `/saude` levava mais de 2 s, e o passo 3 esperava só 2 s por resposta. O Daniel resolveu subindo a
+  espera para 10 s; a causa foi corrigida trocando `localhost` por `127.0.0.1` nos passos (`executar/comum.py`,
+  `local` e `carregar`; o passo 3 passa `LASTREA_OLLAMA` à API). A espera ficou em 5 s. A mudança local do Daniel
+  ficou guardada no notebook (`git stash list`). Nada congelado mudou: o padrão continua `localhost` em
+  `sistema/configuracao.py`, e a rodada do estudo 2 usa o mesmo endereço do estudo 1.
+
+**O achado, para o texto (precisa de aprovação):** o mesmo atraso estava no experimento. Na bronze
+(`respostas.jsonl`, 748 chamadas), a diferença entre o tempo de parede (`segundos`) e o tempo do Ollama
+(`total_duration`) nunca fica abaixo de 2,0 s: em 14/10 (piloto), ~2 s por chamada (10% do tempo); de 15/10 em
+diante, ~4 s (20%), porque cada chamada passou a consultar também o processador (`/api/ps`). Os acertos e os erros
+não mudam (o modelo recebe o mesmo pedido); só o tempo medido inclui a conexão. Sugestão para o Quadro 4: "143 s
+em média, dos quais ~14 s de conexão local no Windows". Para confirmar no notebook, com o Ollama aberto:
+`python -c "import time,urllib.request as u;[print(h, round((lambda t:(u.urlopen(f'http://{h}:11434/api/tags').read(), time.time()-t)[1])(time.time()),2)) for h in ('localhost','127.0.0.1')]"`.
+
+**Os modelos do estudo 2 na documentação:** `llama3.1:8b` (o gerador) e `gemma2:9b` (o 2º conferente), com a
+família, o papel, o tamanho e por que não precisam ser baixados de novo (`COMO_EXECUTAR.md`, seções 0 e 3); o passo
+2 mostra se estão baixados, sem exigir.
+
+**Os commits 895a987 e 8bc7652 (perguntados pelo Daniel):** são dele, de 26 e 27/10, e já estão juntos no histórico
+(o `7a741e0` os juntou). O primeiro trouxe os dados da geração do estudo 2 (as candidatas, as filtradas, o 2º
+conferente e os diários), que o protocolo exige no Git. Nada a apagar nem a juntar.
+
+**O OneDrive:** não causou os dois defeitos acima, mas um repositório Git dentro dele corre riscos (o OneDrive
+trava um arquivo enquanto sincroniza e o Git falha; conflitos viram cópias duplicadas; durante a rodada única, ele
+sincronizaria o `respostas.jsonl` a cada gravação). Recomendação: mover para `C:\dev\Lastrea` antes da rodada
+(02/11), mantendo uma cópia das duas pastas fora do Git e sem como regenerar (`ferramentas\lakehouse\historico` e
+`ferramentas\recaptura\capturas`) no OneDrive.
+
+**As análises pedidas** (Spark, Iceberg, Kafka, *streaming*, o chat na rede local, o design do painel): doc 23.
+
+## Andamento de 29/10, 14h40 (chat do Claude): a conferência do estudo 2 numa janela
+
+O Daniel pediu o caminho crítico primeiro, e a conferência "em tkinter mesmo", como a página de conferência do
+estudo 1. Feito, sem tocar em nada congelado:
+
+- `ferramentas/estudo2/conferir_janela.py`: uma janela (tkinter, Python puro, vem com o Python do Windows). Mostra a
+  pergunta, a resposta proposta, o original inteiro (pelo extrator do `experimento/conferir.py`, não pela base) com o
+  segmento que tem o valor marcado (98 de 98 candidatas com valor), a busca nas 4 fontes e, no estrato C, onde os
+  termos-chave aparecem (■ no recorte, □ fora). Um botão por decisão e por motivo padronizado (`COMO_EXECUTAR.md`,
+  seção 9). Grava no `experimento2/conferencia.jsonl`, no formato do `estudo2.py conferir`.
+- **O 2º conferente fica oculto até a primeira decisão** de cada candidata, para as duas conferências serem
+  independentes; ao rever, ele aparece, e o filtro "divergências" lista as 48 em que ele discordou da resposta
+  proposta. Trocar uma decisão acrescenta uma linha (vale a última, como no `selar`).
+- `--estudo1`: as 13 divergências do 2º conferente no gabarito do estudo 1, em `experimento2/conferencia_estudo1.jsonl`
+  (o gabarito congelado não muda). Observação, para o Daniel conferir: as 13 são do tipo prazo, e em 12 o 2º
+  conferente respondeu o número sem a unidade ("20" para "20 anos"); a 13ª é "semestralmente" para "6 meses".
+- `testes/test_conferir_janela.py` (nível 4 do `verificar.py`): o formato, as recusas (correção sem valor do tipo,
+  correção no estrato C, descarte sem motivo), a troca de decisão, a marca do valor, o modo do estudo 1 e o `selar`
+  de ponta a ponta numa pasta temporária (88 A + 32 C, com as correções). A janela foi aberta num Linux sem tela
+  (Xvfb): teclas, filtros, aviso e fim conferidos.
+- Registrado na seção 9 do `PROTOCOLO.md` como reforço da ferramenta, não do método (o `conferencia.jsonl` estava
+  vazio). Atualizados: `experimento2/LEIA-ME.md`, `ferramentas/estudo2/LEIA-ME.md`, `COMO_EXECUTAR.md` (seção 9),
+  doc 13 e o `verificar.py`.
+
+## Andamento de 29/10, 15h (chat do Claude): o TCC 17 aplicado
+
+- **O que entrou.** O doc 22 aplicado com as escolhas do Daniel:
+  - tudo aprovado;
+  - o Quadro 1 dividido;
+  - as Figuras 1 e 2 de antes **mantidas** na 3.2, mais a da gulosa;
+  - o TCC 17 no Google Docs.
+
+  Novo ao longo do trabalho: a decodificação gulosa definida na 2.1, a pedido do Daniel às 13h56. O nome vem dos
+  algoritmos gulosos (Prim e Dijkstra em grafos), com Cormen et al. (2009), referência nova conferida pelo ISBN
+  978-0-262-03384-8. O verbete do glossário foi refeito, e o glossário ganhou o termo "Poder do teste (1 − β)".
+- **Para caber em 25 páginas:**
+  - figuras comprimidas na altura, com a letra mantida em 12 pt:
+    - a visão geral, de 10,9 para 8,9 cm;
+    - o fluxograma, de 12,4 para 10,9 cm;
+    - o risco e a cobertura, de 15 para 12,8 cm;
+  - a figura da gulosa redesenhada mais baixa, com 8,6 cm;
+  - as Tabelas 1 e 2 e as Figuras 3 e 4 postas logo antes do parágrafo que as cita;
+  - a nota da Tabela 2 encurtada: o que ela repetia está agora no Quadro 2 e na 2.5;
+  - o trecho do tamanho da amostra passou da 3.1 para a 3.4, ao lado da Equação 7.
+
+- **A tabela da 4.2** (pedido das 14h06). A Tabela 3 reúne os seis testes do conjunto de teste:
+  - os dois controles (H~1~);
+  - o custo em revocação;
+  - a validação;
+  - a consistência;
+  - o *G* (H~1~′);
+  - o valor da base.
+
+  Cada linha tem a diferença, o IC 95%, o *p* e o resultado, tirados do `resultados_teste.json`. Os IC que a tabela já
+  mostra saíram de dois parágrafos. A tipologia dos erros passou a ser a Tabela 4.
+
+  **25 páginas, a última com 83%** (LibreOffice). Com o glossário, 31. São 53 citações para 53 referências.
+  - Antes, no TCC 16: frases com 17,1 palavras em média, 2 acima de 40.
+  - Agora: 17,9 em média, 2 acima de 40: a pergunta de pesquisa, que já existia, e a frase da Lei de Amdahl, em que a fórmula conta como palavras.
+- **O Google Docs** (decisão do Daniel). O `CLAUDE.md` passou a permitir o texto do TCC no Drive. O envio direto não
+  deu: o conector do Drive exige que o arquivo inteiro (3,5 MB) passe pela conversa. Ficou proposto ao Daniel:
+  - ele sobe o `tcc\TCC_17_com_glossario.docx` uma vez;
+  - ou conecta a pasta do Google Drive para computador a esta sessão, e a cópia passa a ser automática.
+
+## Andamento de 29/10, 14h (chat do Claude): o Git sincronizado e a proposta do TCC 17
+
+- **Git (pedido do Daniel: "faça conforme for necessário sem que eu precise fazer").** A pasta do notebook tinha dois
+  commits que o GitHub não tinha:
+  - `895a987`: os dados da geração do estudo 2, isto é, o CR3, que ainda não estava no GitHub;
+  - `8bc7652`: um merge de 27/10.
+
+  Faltavam a ela os três commits da nuvem.
+
+  Como a ponte com o notebook não tem as credenciais do GitHub, os commits viajaram por pacotes do Git (`git bundle`):
+  1. a nuvem juntou tudo (`7a741e0`);
+  2. o `verificar.py` deu "tudo ok";
+  3. o resultado foi enviado ao GitHub;
+  4. o notebook avançou por *fast-forward*.
+
+  Os três ficaram no mesmo commit. Os `_rodar_estudo2*.ps1` e `.log` estão na raiz do repositório (vieram do commit
+  do Daniel); as cópias versionadas dos `.ps1` estão em `ferramentas/estudo2/scripts/`.
+- **Proposta do TCC 17** (`docs/22_PROPOSTA_TCC17.md`), em resposta ao pedido das 13h24:
+  - três figuras novas, com dados reais (`tcc/fonte/fig/figura_conceitos.py`): as buscas e a RRF da p040, a
+    qualidade de dados, e a gulosa com as amostras da p016;
+  - o Quadro 1 dividido (o genérico na 2.4);
+  - um quadro de classificação na 2.5, no lugar de mover a Tabela 1;
+  - o IC, o valor-*p* e 17 termos definidos;
+  - um quadro na 3.3;
+  - a origem das 106 perguntas (o custo de execução, sem cálculo de poder) e a Equação 7 do tamanho da amostra (33% de
+    poder com 74; ~314 para 5 pontos);
+  - a seção 2.6 com o Quadro 3;
+  - as Figuras 1 e 2 de hoje mantidas no método (a 2 trocada pela da gulosa).
+
+  **Nada aplicado ao `conteudo.txt`: espera a aprovação.**
+
+## Andamento de 29/10 (chat do Claude): cinco passos no lugar do comando único, e o COMECE_AQUI
+
+- **Pedido do Daniel (12h36):** os documentos de guia e de onde estamos estão confusos; não dá para dizer onde o TCC e o código começam e terminam. Ele pediu um comando para cada passo de subir a Lastrea, cada um na sua pasta. Escolhas dele: uma pasta por passo; **remover** o `python -m sistema.iniciar`; o mapa de entrada agora e a reorganização das pastas da raiz depois do estudo 2.
+- **`executar/`** (novo), uma pasta por passo, cada uma com um script e um LEIA-ME:
+  - `1_preparar/preparar.py`: as bibliotecas e as chaves;
+  - `2_ollama/conferir_ollama.py`: o Ollama e os modelos; `--parar` fecha o Ollama que ele abriu;
+  - `3_api/subir_api.py`: a API, que fica aberta; `--reproducao` dispensa o Ollama;
+  - `4_chat/subir_chat.py`: o chat, que fica aberto;
+  - `5_abrir/abrir_navegador.py`: o navegador.
+
+  Cada passo confere o anterior e diz qual passo resolve o que falta. O link de uso único do painel passa do passo 3 ao 5 por `sistema/dados/painel_link.txt` e é apagado ao ser usado. O que os cinco dividem está em `executar/comum.py`.
+- **Saíram:**
+  - `sistema/iniciar.py`;
+  - `sistema/chat/iniciar_chat.py`, que virou `sistema/chat/open_webui.py`, só com o ambiente, a configuração e o comando do chat.
+
+  A gravação da chave foi para o `acesso/chave_api.py` (`chaves_existem`, `gravar_chave_nova`): é a primeira parte do B9 do doc 21.
+- **Fica para depois de 05/11:** o `sistema/__init__.py` ainda cita o comando único, porque está no fecho congelado do estudo 2.
+- **`COMECE_AQUI.md`** (novo, na raiz):
+  - o TCC em 8 etapas, da pergunta à defesa, cada uma com pasta e situação;
+  - o código em dois caminhos (construir e medir; responder uma pergunta), cada um com começo e fim;
+  - o que é núcleo, prova, demonstração e "além do TCC";
+  - qual documento ler para cada coisa.
+
+  O README, o `docs/LEIA-ME`, o Guia (e o PDF dele) e o doc 13 apontam para ele.
+- **Referências atualizadas:** o `COMO_EXECUTAR` (seção 4 reescrita), o README, o CLAUDE.md, os LEIA-ME do `sistema` e do chat, os docs 13, 15 e 16, a ajuda do painel e as mensagens da API.
+- **Doc 21, lote 8:** a proposta de reorganização das pastas da raiz (`pesquisa/`, `texto/`, `lastrea/`...), com o custo e o risco. **Espera a aprovação do Daniel até 06/11.**
+- **Testes:** `testes/test_executar.py`, no nível 4. Usa dublês do Ollama, das portas e do navegador. De ponta a ponta, o passo 3 sobe a API em modo reprodução, o passo 5 a acha e gasta o link, e o Ctrl+C a fecha; no Windows, o teste manda um Ctrl+Break a um grupo de processos próprio.
+
 ## Andamento de 27/10, 20h10 (chat do Claude): lote 2 da revisão, defeitos baratos
 
 - **R1 (A1, M16, M23):** uma página de bloqueio no lugar do PDF não derruba mais a recaptura: a fonte inteira vai para a quarentena ("ilegível"); o script sai com 0 (igual), 1 (erro) ou 2 (quarentena), e o `rodar.ps1` repassa o código ao Agendador. O `agendar.ps1` usa `RemoteSigned` e o Python do `C:\venvs\tcc`.

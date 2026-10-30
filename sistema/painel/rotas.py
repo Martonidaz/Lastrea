@@ -156,7 +156,7 @@ def registrar(app, estado, exigir_chave) -> None:
     sessoes = Sessoes()
     estado.sessoes = sessoes
     estado.iniciado_em = time.strftime("%Y-%m-%dT%H:%M:%S%z")
-    if os.environ.get("LASTREA_PAINEL_LINK"):                     # o link de uso único do iniciar.py
+    if os.environ.get("LASTREA_PAINEL_LINK"):                     # o link de uso único do passo 3
         sessoes.aceitar_link(os.environ["LASTREA_PAINEL_LINK"])
     controles_por_variante = {v.id: v.controles for v in VARIANTES}
     cache_linhagem: dict = {}

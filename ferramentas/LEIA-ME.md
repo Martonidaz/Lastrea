@@ -19,8 +19,12 @@ ferramentas/
 ├── neo4j/
 │   ├── carregar.py             põe a linhagem num Neo4j (tudo com MERGE: rodar de novo não duplica)
 │   └── consultas.cypher        16 consultas prontas, cada uma com o resultado esperado
-└── gpu/
-    └── comparar_processadores.py   mede o modelo na GPU e compara com o registro da CPU → medicoes/
+├── gpu/
+│   └── comparar_processadores.py   mede o modelo na GPU e compara com o registro da CPU → medicoes/
+├── lakehouse/                  L1: as camadas como tabelas Delta, consultadas em SQL pelo DuckDB (LEIA-ME próprio)
+├── recaptura/                  R1: a recaptura diária das 4 fontes, com SHA-256 e quarentena (LEIA-ME próprio)
+├── selic/                      R2: a meta Selic do Banco Central numa tabela Delta, sem o LLM (LEIA-ME próprio)
+└── estudo2/                    o que cerca o estudo 2: a janela de conferência e a conferência antes da rodada
 ```
 
 | Arquivo | O que é | Quem chama | Rodar? |
@@ -33,13 +37,18 @@ ferramentas/
 | `neo4j/carregar.py` | a carga da linhagem num banco de grafos | você, com o Neo4j aberto | opcional (seção 5) |
 | `neo4j/consultas.cypher` | as consultas para colar no Neo4j Browser | você | opcional (seção 5) |
 | `gpu/comparar_processadores.py` | a medição da GPU, fora do protocolo | você | opcional, ~35 a 50 min (seção 6) |
+| `lakehouse/` | o L1: as 10 tabelas Delta, as 8 restrições de qualidade em SQL e a Tabela 2 recalculada | você | `python ferramentas\lakehouse\lakehouse.py exportar` (`lakehouse/LEIA-ME.md`) |
+| `recaptura/` | o R1: baixa as 4 fontes, compara o SHA-256 e põe em quarentena o que mudou | você (ou a tarefa diária, se você agendar) | `python ferramentas\recaptura\recapturar.py` (`recaptura/LEIA-ME.md`) |
+| `selic/` | o R2: a série 432 do Banco Central numa tabela Delta, consultada sem o LLM | você | `python ferramentas\selic\selic.py atualizar` (`selic/LEIA-ME.md`) |
+| `estudo2/` | a janela da sua conferência das candidatas e a conferência do ambiente antes da rodada única | você | `python ferramentas\estudo2\conferir_janela.py` (`estudo2/LEIA-ME.md`) |
 
-O teste de tudo isto mora em `testes/test_ferramentas.py` (seção 1).
+Os testes: `testes/test_ferramentas.py` (linhagem, explorador, gabarito, Neo4j e GPU; seção 1), `test_lakehouse.py`,
+`test_recaptura.py`, `test_selic.py`, `test_conferir_janela.py` e `test_preparar_rodada.py`, todos no `verificar.py`.
 
 **Dois nomes parecidos:** o `ferramentas/linhagem/conferir_gabarito.py` é a conferência **humana** (você lê e decide);
 o `experimento/conferir.py`, congelado, foi a conferência **automática** do gabarito nos originais, em 15/10.
 
-## 1. Conferir que tudo funciona (1 minuto)
+## 1. Conferir que tudo funciona (cerca de 1 minuto)
 
 ```powershell
 python testes\test_ferramentas.py
@@ -125,7 +134,7 @@ abri-lo, todos sem o Ollama e sem o Claude:
 
 | Jeito | Comando | Para quê |
 |---|---|---|
-| **no painel** (o mais completo) | `python -m sistema.iniciar --reproducao --sem-chat` e, no painel, as partes 5 a 9 | ver com gráficos e clicar de uma coisa na outra; serve para a apresentação |
+| **no painel** (o mais completo) | a API com `python executar\3_api\subir_api.py --reproducao`, o passo 5 e, no painel, as partes 5 a 9 | ver com gráficos e clicar de uma coisa na outra; serve para a apresentação |
 | **no terminal** | `python ferramentas\linhagem\explorar.py ...` (abaixo) | consultar rápido, copiar um trecho |
 | a página de 16/10, **com dois cliques** | `historico\explorador-html\explorador.html` | a versão antiga, com os dados embutidos; abre sem nada instalado |
 
@@ -180,10 +189,10 @@ dele.
 Abra `ferramentas\fluxograma\fluxograma.html` com dois cliques: é uma página só, sem nada para instalar, que funciona
 sem internet (sem ela, as letras são as do sistema). Mostra, de cima para baixo, o que acontece a cada pergunta (o
 chat, a API, a busca, o contexto, a gulosa, a validação, as amostras, a entrega), a engenharia de dados que roda uma
-vez antes (landing → serving) e as três variantes do seletor. Para imprimir: Ctrl+P no navegador.
+vez antes (landing → serving) e as variantes do seletor. Para imprimir: Ctrl+P no navegador.
 
-O mesmo desenho, com o número de consultas em cada caixa e o caminho de cada consulta, está no painel (parte 2,
-"Fluxo de uma pergunta").
+O mesmo desenho, com o número de consultas em cada caixa e o caminho de cada consulta, está no painel ("Fluxo de uma
+pergunta").
 
 ## 5. A linhagem no Neo4j (opcional)
 

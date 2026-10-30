@@ -7,7 +7,7 @@ Sem eles, o teste avisa que foi pulado e termina em "tudo ok"; o testes/test_sis
 do painel pela API. Aqui se confere o que só um navegador mostra:
 
   1. a página abre sem nenhum erro no console e sem nenhuma violação da política de conteúdo (CSP);
-  2. a entrada pela conta de administrador do chat e pelo link de uso único do iniciar.py;
+  2. a entrada pela conta de administrador do chat e pelo link de uso único do passo 3;
   3. cada parte desenha o que deve: a visão geral, o fluxo (e uma consulta passo a passo, pelo teclado), as
      consultas, os usuários (e a senha provisória, com a confirmação), a governança (os alertas, a ficha das fontes,
      as verificações, exportar e apagar os dados de uma pessoa com confirmação, a trilha de auditoria, as métricas),
@@ -139,6 +139,15 @@ with sync_playwright() as pw:
     if TELAS:
         p.screenshot(path=str(TELAS / "1_visao.png"), full_page=True)
 
+    # 2b. a configuração (29/10: o que antes ficava no fim da visão geral)
+    p.click("button[data-parte=config]")
+    expect(p.locator("#camadas .numero")).to_have_count(4)
+    assert "112" in p.inner_text("#camadas") and "qwen2.5:3b" in p.inner_text("#parametros")
+    assert p.locator("#variantes tbody tr").count() >= 3 and "hibrida" in p.inner_text("#algoritmos")
+    assert p.locator("#parte-visao #parametros").count() == 0
+    if TELAS:
+        p.screenshot(path=str(TELAS / "1b_configuracao.png"), full_page=True)
+
     # 3. o fluxo: os números e uma consulta passo a passo, pelo teclado
     p.click("button[data-parte=fluxo]")
     p.wait_for_selector("#tela-fluxo svg .cx[data-caixa=gulosa]")
@@ -236,14 +245,19 @@ with sync_playwright() as pw:
         p.screenshot(path=str(TELAS / "7_passos.png"), full_page=True)
     p.click("button[data-parte=perguntas]")
     assert p.locator("#tabela-perguntas tr.linha-p").count() == 74 and "0,08" in p.inner_text("#resultado")
+    # os nomes do texto na tela (CONTEXT.md; doc 21, A8): nenhuma chave dos dados à vista
+    visivel = p.inner_text("#parte-perguntas") + p.inner_text("#parte-passos") + p.inner_text("#parte-fontes")   # a linhagem mostra os nomes dos campos dos arquivos, de propósito
+    assert "RAG+C+V" in visivel and "H₀ rejeitada" in visivel, "a tela fala como o texto"
+    restos = re.findall(r"\b(?:B0|G0|G1|A1|A3|C1|C2|C3)\b|estrato", visivel)
+    assert not restos, f"chaves dos dados à vista: {sorted(set(restos))}"
     p.click("button[data-parte=sobre]")
     assert "sete conferências" in p.inner_text("#sobre").lower()
     p.click("button[data-parte=ajuda]")
-    assert "python -m sistema.iniciar" in p.inner_text("#parte-ajuda")
+    assert "executar\\3_api\\subir_api.py" in p.inner_text("#parte-ajuda")
     p.click("#sair")
     p.wait_for_selector("#entrada:not([hidden])")
 
-    # 7. o link de uso único do iniciar.py entra sem formulário, uma vez só; e o celular, no escuro
+    # 7. o link de uso único (o do passo 3) entra sem formulário, uma vez só; e o celular, no escuro
     p = nova_pagina(viewport={"width": 390, "height": 860}, color_scheme="dark")
     p.goto(f"{BASE}/admin#entrada={LINK}")
     p.wait_for_selector("#app:not([hidden])")
@@ -267,7 +281,7 @@ servidor.should_exit = True
 esperados = [x for x in problemas if "401" in x or "Unauthorized" in x]       # o link usado de novo responde 401: esperado
 outros = [x for x in problemas if x not in esperados]
 assert not outros, "\n".join(outros)
-print("navegador: a página, a entrada (conta e link de uso único), as 11 partes, o passo a passo pelo teclado, a "
+print("navegador: a página, a entrada (conta e link de uso único), as 12 partes, o passo a passo pelo teclado, a "
       "senha provisória, os alertas, exportar e apagar os dados de uma pessoa (com confirmação), o celular no escuro "
       "sem rolar de lado; nenhum erro no console, nenhuma violação da CSP, nenhum XSS")
 print("tudo ok")

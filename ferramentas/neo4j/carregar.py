@@ -13,7 +13,7 @@ O modelo (detalhes no ferramentas\\LEIA-ME.md, seção 5):
   (:Pergunta)-[:RECUPEROU {pos_bm25, pos_densa, pos_hibrida, rrf, rotulo, papel}]->(:Unidade)
   (:Pergunta)-[:TEVE_RESPOSTA]->(:Resposta)-[:CITOU {rotulo}]->(:Unidade)
   (:Pergunta)-[:BARRADA_POR {detalhe}]->(:Controle)                                     C1, V1, V2, V3
-  (:Pergunta)-[:ENTREGUE_POR {acerto}]->(:Configuracao)                                 B0, G0, G1, A1, A3
+  (:Pergunta)-[:ENTREGUE_POR {acerto}]->(:Configuracao)                                 B0, G0, G1, A1, A3 (nome: LLM ... RAG+C+V)
 
 Tudo com MERGE: rodar de novo não duplica nada. Os dados vêm só do linhagem.json (gerado pelo
 exportar_linhagem.py, que confere o registro antes); este script não lê a pasta dados.
@@ -27,6 +27,7 @@ from pathlib import Path
 AQUI = Path(__file__).resolve().parent
 LOTE = 500                                   # linhas por transação: grande o bastante para ser rápido
 CONFIGS = ("B0", "G0", "G1", "A1", "A3")
+NOME_CONFIG = {"B0": "LLM", "G0": "RAG", "G1": "RAG+V", "A1": "RAG+C", "A3": "RAG+C+V"}   # os nomes do texto
 CAMADAS = ("Landing", "Bronze", "Silver", "Gold", "Serving", "Laboratório")
 CONTROLES = {"C1": ("consistência", "s = fração das 5 amostras com o mesmo valor da gulosa; barra se s < τ"),
              "V1": ("formato", "a resposta é um valor do tipo pedido?"),
@@ -55,7 +56,7 @@ ETAPAS = [
     ("unidades nos arquivos", "UNWIND $linhas AS l MATCH (u:Unidade {id: l.unidade}) MATCH (a:Arquivo {id: l.arquivo}) "
                               "MERGE (u)-[:GRAVADA_EM]->(a)", "unidade_arquivo"),
     ("controles", "UNWIND $linhas AS l MERGE (c:Controle {id: l.id}) SET c.nome = l.nome, c.descricao = l.descricao", "controles"),
-    ("configurações", "UNWIND $linhas AS l MERGE (c:Configuracao {id: l.id}) SET c.descricao = l.descricao", "configuracoes"),
+    ("configurações", "UNWIND $linhas AS l MERGE (c:Configuracao {id: l.id}) SET c.nome = l.nome, c.descricao = l.descricao", "configuracoes"),
     ("perguntas", "UNWIND $linhas AS l MERGE (q:Pergunta {id: l.id}) SET q += l.props "
                   "WITH q MATCH (a:Arquivo {id: 'laboratorio/perguntas.jsonl'}) MERGE (q)-[:GRAVADA_EM]->(a)", "perguntas"),
     ("evidências", "UNWIND $linhas AS l MATCH (q:Pergunta {id: l.pergunta}) MATCH (u:Unidade {id: l.unidade}) "
@@ -104,7 +105,7 @@ def montar_linhas(lin: dict) -> dict:
             {"unidade": u["id"], "arquivo": "silver/unidades.jsonl"},
             {"unidade": u["id"], "arquivo": "gold/unidades.jsonl" if u["camada"] == "gold" else "gold/quarentena.jsonl"})],
         "controles": [{"id": c, "nome": n, "descricao": d} for c, (n, d) in CONTROLES.items()],
-        "configuracoes": [{"id": c, "descricao": lin["parametros"]["configuracoes"][c]} for c in CONFIGS],
+        "configuracoes": [{"id": c, "nome": NOME_CONFIG[c], "descricao": lin["parametros"]["configuracoes"][c]} for c in CONFIGS],
         "perguntas": [], "evidencias": [], "recuperou": [], "respostas": [], "citacoes": [], "barradas": [], "entregas": [],
     }
     assert all(c in CAMADAS for c in camada_do_arquivo.values())
@@ -112,7 +113,8 @@ def montar_linhas(lin: dict) -> dict:
         dec, cons = p["decisao"], p["consistencia"]
         gul = next(c for c in p["chamadas"] if c["execucao"] == "rag" and c["amostra"] == -1)
         out["perguntas"].append({"id": p["id"], "props": {
-            "texto": p["pergunta"], "estrato": p["estrato"], "tipo": p["tipo"], "gabarito": p["gabarito"],
+            "texto": p["pergunta"], "estrato": p["estrato"],
+            "grupo": "com resposta na base" if p["estrato"] == "A" else "sem resposta na base", "tipo": p["tipo"], "gabarito": p["gabarito"],
             "gabarito_valor": p["gabarito_valor"], "conjunto": p["conjunto"], "piloto": p["piloto"],
             "s": cons["s"], "entropia": cons["entropia"], "valor_gulosa": cons["gulosa"], "motivo": dec["motivo"],
             "erro_g0": p["erro_g0"], "evidencia_no_contexto": p["evidencia_no_contexto"], "n_trechos": len(p["contexto"]),

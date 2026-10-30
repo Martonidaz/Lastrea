@@ -1,41 +1,40 @@
-"""Sobe o chat da Lastrea (o Open WebUI, para o usuário comum) neste computador, sem Docker.
+"""O chat da Lastrea (o Open WebUI, para o usuário comum): onde ele fica, como se instala e com que configuração sobe.
 
-    python -m sistema.iniciar               o jeito de todo dia: sobe a API, este chat e o painel juntos
-    python -m sistema.chat.iniciar_chat     só o chat (a API tem de estar no ar em outro terminal: python -m sistema.api)
+Quem usa: o passo 4 (executar\\4_chat\\subir_chat.py), o "esqueci a senha" (sistema/acesso/senha.py, que acha o banco
+pelo `caminhos()`) e os testes. Este arquivo não sobe nada sozinho.
 
-O que este arquivo faz, na ordem:
-  1. confere o sistema/chat/.env, com a chave da API; se faltar, cria (o mesmo que python -m sistema.acesso);
-  2. na primeira vez, prepara o ambiente do chat em %LOCALAPPDATA%\\tcc-open-webui\\venv:
+  1. `preparar()`: na primeira vez, cria o ambiente do chat em %LOCALAPPDATA%\\tcc-open-webui\\venv:
        - o Open WebUI 0.12.3 ainda não roda no Python 3.13 (o do ambiente do TCC), então ele tem um ambiente
          próprio, com o Python 3.12;
        - quem cria esse ambiente é o uv (https://docs.astral.sh/uv/), que vem no requirements.txt: ele baixa um
          Python 3.12 só para o chat, sem instalar nada no sistema nem mexer no Python do TCC;
        - depois, o uv instala o Open WebUI 0.12.3 nele (alguns GB e alguns minutos, uma vez só); se um dia a
          versão instalada for outra, ele reinstala a 0.12.3, a testada com a Lastrea;
-  3. lê o .env e sobe o Open WebUI em http://127.0.0.1:3000, com os dados (contas e conversas) em
-     %LOCALAPPDATA%\\tcc-open-webui\\dados (o webui.db, que o "esqueci a senha" e o painel leem).
+  2. `ambiente()`: as variáveis com que o Open WebUI sobe: as do sistema/chat/.env e os padrões da Lastrea (o nome,
+     o aviso do escopo e as quatro perguntas de exemplo); os dados (contas e conversas) ficam em
+     %LOCALAPPDATA%\\tcc-open-webui\\dados (o webui.db, que o "esqueci a senha" e o painel leem);
+  3. `comando()`: a linha que sobe o Open WebUI em http://127.0.0.1:3000 (ou, com `host="0.0.0.0"`, também na rede
+     local: o passo 4 com --rede; `ip_na_rede()` acha o endereço do notebook nela).
 
 Por que o chat fica fora da pasta do repositório: o OneDrive não precisa sincronizar gigabytes de pacotes, e o
 banco do chat, com os hashes das senhas, não vai para a nuvem nem para o Git.
 Por que não `pip install open-webui` no ambiente do TCC: além do Python 3.13, o Open WebUI traz centenas de
 dependências com versões fixas, que brigariam com as do TCC (numpy, fastapi...). Ambientes separados não brigam.
-Para parar: Ctrl+C.
 """
 import json
 import os
 import shutil
+import socket
 import subprocess
 import sys
 from pathlib import Path
 
-if __package__ in (None, ""):                    # rodado como arquivo (python sistema\chat\iniciar_chat.py)
-    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-
-from sistema.configuracao import PASTA, ler_env, pasta_do_chat  # noqa: E402
+from sistema.configuracao import PASTA, ler_env, pasta_do_chat
 
 VERSAO = "0.12.3"            # a versão testada com a Lastrea (sistema/chat/LEIA-ME.md, "Conferir depois de trocar")
 PYTHON_DO_CHAT = "3.12"
 HOST, PORTA = "127.0.0.1", 3000
+TODOS = "0.0.0.0"           # todos os endereços do computador: o da rede local também (o passo 4 com --rede)
 ENV = PASTA / "chat" / ".env"
 
 
@@ -82,14 +81,6 @@ def preparar() -> Path:
     return c["open_webui"]
 
 
-def garantir_chave() -> None:
-    """Sem a chave no .env do chat, o Open WebUI não teria como falar com a API: cria a chave e os dois .env."""
-    if not ler_env(ENV).get("OPENAI_API_KEY"):
-        from sistema.acesso.__main__ import main as gerar_chave
-        print("Falta a chave da API em sistema/chat/.env: criando agora (o mesmo que python -m sistema.acesso) ...")
-        gerar_chave()
-
-
 SUGESTOES = [   # os quatro casos da demonstração (chat/LEIA-ME.md, seção 7): um acerto, dois barrados e um sem resposta
     {"title": ["Taxa de custódia", "da B3 no Tesouro Direto"],                                  # p016: entregue certo
      "content": "Qual a taxa de custódia anual cobrada pela B3 no Tesouro Direto?"},
@@ -109,8 +100,31 @@ AVISO_DO_ESCOPO = {
 }
 
 
-def ambiente(arquivo: Path = ENV) -> dict:
-    """As variáveis do Open WebUI: as do .env (que vencem as do terminal) e três padrões."""
+def ip_na_rede() -> str | None:
+    """O endereço IPv4 deste computador na rede local (ex.: 192.168.0.10), ou None se não houver rede.
+
+    O truque: "conectar" um soquete UDP a um endereço privado qualquer não envia nada (UDP não tem conexão), mas faz
+    o sistema escolher a placa de rede que levaria até lá; o endereço local dessa placa é o que os outros aparelhos
+    usam. Funciona sem internet. Se não houver rota (nenhuma rede), tenta os endereços do nome do computador."""
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect(("10.255.255.255", 1))
+            ip = s.getsockname()[0]
+            if not ip.startswith("127.") and ip != "0.0.0.0":
+                return ip
+    except OSError:
+        pass
+    try:
+        candidatos = socket.gethostbyname_ex(socket.gethostname())[2]
+    except OSError:
+        return None
+    return next((ip for ip in candidatos if not ip.startswith("127.")), None)
+
+
+def ambiente(arquivo: Path = ENV, rede: str | None = None) -> dict:
+    """As variáveis do Open WebUI: as do .env (que vencem as do terminal) e três padrões.
+    Com `rede` (o IP do notebook na rede local), o endereço da rede entra no WEBUI_URL e na lista do CORS: sem isso,
+    o navegador de outro aparelho abriria a página, mas o chat recusaria os pedidos dela (origem desconhecida)."""
     amb = {**os.environ, **ler_env(arquivo)}
     # o Open WebUI carregaria na partida um modelo próprio de busca em documentos, que a Lastrea não usa (o envio de
     # arquivos está desligado); sem internet (OFFLINE_MODE), isso apareceria como erro. Com "ollama", nada carrega.
@@ -124,25 +138,14 @@ def ambiente(arquivo: Path = ENV) -> dict:
     amb.setdefault("DEFAULT_PROMPT_SUGGESTIONS", json.dumps(SUGESTOES, ensure_ascii=False))
     amb.setdefault("WEBUI_BANNERS", json.dumps([AVISO_DO_ESCOPO], ensure_ascii=False))
     amb["DATA_DIR"] = str(caminhos()["dados"])
+    if rede:
+        endereco = f"http://{rede}:{PORTA}"
+        amb["WEBUI_URL"] = endereco
+        origens = [o for o in amb.get("CORS_ALLOW_ORIGIN", "").split(";") if o and o != "*"]
+        amb["CORS_ALLOW_ORIGIN"] = ";".join(dict.fromkeys(
+            [*origens, f"http://127.0.0.1:{PORTA}", f"http://localhost:{PORTA}", endereco]))
     return amb
 
 
-def comando(executavel: Path) -> list[str]:
-    return [str(executavel), "serve", "--host", HOST, "--port", str(PORTA)]
-
-
-def main() -> None:
-    garantir_chave()
-    executavel = preparar()
-    caminhos()["dados"].mkdir(parents=True, exist_ok=True)
-    print(f"Open WebUI em http://{HOST}:{PORTA}: abra quando aparecer 'Uvicorn running' (Ctrl+C para parar).\n"
-          "A primeira conta criada vira a do administrador. O chat conversa com a API em http://127.0.0.1:8000: "
-          "ela tem de estar no ar (python -m sistema.api em outro terminal, ou use python -m sistema.iniciar).")
-    try:
-        subprocess.run(comando(executavel), env=ambiente())
-    except KeyboardInterrupt:
-        pass
-
-
-if __name__ == "__main__":
-    main()
+def comando(executavel: Path, host: str = HOST) -> list[str]:
+    return [str(executavel), "serve", "--host", host, "--port", str(PORTA)]

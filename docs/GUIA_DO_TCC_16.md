@@ -2,6 +2,8 @@
 
 **26/10/2026 · para o Daniel revisar tudo antes da próxima etapa.** Substitui o "Guia do TCC" de 13/10, que fica
 nesta pasta como retrato daquele dia. Os detalhes estão nos documentos citados; aqui está o essencial, em ordem.
+O mapa curto (onde o TCC e o código começam e terminam) é o `COMECE_AQUI.md`, na raiz; a subida da Lastrea, desde
+29/10, são os cinco passos de `executar\`.
 
 ---
 

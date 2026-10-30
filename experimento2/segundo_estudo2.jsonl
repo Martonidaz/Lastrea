@@ -1,0 +1,156 @@
+{"modelo": "gemma2:9b", "digest": "ff02c3702f322b9e075e9568332d96c0a7028002f1a5a056e0a6784320a4db0b", "ollama": "0.40.6", "em": "2026-10-26T06:15:55+00:00"}
+{"id": "c0001", "tipo": "booleano", "gabarito": "sim", "segundo": "sim", "concorda": true}
+{"id": "c0002", "tipo": "booleano", "gabarito": "sim", "segundo": "sim", "concorda": true}
+{"id": "c0003", "tipo": "numero", "gabarito": "2", "segundo": "não consta", "concorda": false}
+{"id": "c0004", "tipo": "booleano", "gabarito": "sim", "segundo": "não", "concorda": false}
+{"id": "c0005", "tipo": "booleano", "gabarito": "sim", "segundo": "sim", "concorda": true}
+{"id": "c0006", "tipo": "booleano", "gabarito": "Não", "segundo": "não", "concorda": true}
+{"id": "c0007", "tipo": "numero", "gabarito": "1", "segundo": "Banco Central do Brasil", "concorda": false}
+{"id": "c0008", "tipo": "percentual", "gabarito": "oitenta por cento", "segundo": "80%", "concorda": true}
+{"id": "c0009", "tipo": "percentual", "gabarito": "90%", "segundo": "90%", "concorda": true}
+{"id": "c0010", "tipo": "percentual", "gabarito": "100%", "segundo": "100%", "concorda": true}
+{"id": "c0011", "tipo": "numero", "gabarito": "doze", "segundo": "12", "concorda": true}
+{"id": "c0012", "tipo": "prazo", "gabarito": "quatro anos", "segundo": "4 anos", "concorda": true}
+{"id": "c0013", "tipo": "numero", "gabarito": "2", "segundo": "I - titular do crédito é aquele em cujo nome o crédito estiver registrado na escrituração da instituição associada ou aquele designado em título por ela emitido ou aceito, prevalecendo, em qualquer caso, o registro de titularidade mantido pela entidade registradora de que trata o art. 11 do Regulamento do FGC; e\nII - devem ser somados os créditos de cada credor identificado pelo respectivo CPF ou CNPJ contra todas as instituições associadas do mesmo conglomerado financeiro.", "concorda": false}
+{"id": "c0014", "tipo": "numero", "gabarito": "11", "segundo": "11", "concorda": true}
+{"id": "c0015", "tipo": "booleano", "gabarito": "sim", "segundo": "não", "concorda": false}
+{"id": "c0016", "tipo": "booleano", "gabarito": "sim", "segundo": "sim", "concorda": true}
+{"id": "c0017", "tipo": "numero", "gabarito": "2015", "segundo": "2015", "concorda": true}
+{"id": "c0018", "tipo": "numero", "gabarito": "9.959", "segundo": "Lei nº 9.959, de 27 de janeiro de 2000", "concorda": true}
+{"id": "c0019", "tipo": "booleano", "gabarito": "não", "segundo": "não", "concorda": true}
+{"id": "c0020", "tipo": "numero", "gabarito": "1991", "segundo": "1991", "concorda": true}
+{"id": "c0021", "tipo": "booleano", "gabarito": "sim", "segundo": "Lei nº 8.383, de 30 de dezembro de 1991", "concorda": false}
+{"id": "c0022", "tipo": "numero", "gabarito": "2", "segundo": "não consta", "concorda": false}
+{"id": "c0023", "tipo": "numero", "gabarito": "2015", "segundo": "2015", "concorda": true}
+{"id": "c0025", "tipo": "booleano", "gabarito": "Sim", "segundo": "sim", "concorda": true}
+{"id": "c0026", "tipo": "numero", "gabarito": "2000", "segundo": "2000", "concorda": true}
+{"id": "c0028", "tipo": "numero", "gabarito": "9.959", "segundo": "Lei nº 9.959, de 27 de janeiro de 2000", "concorda": true}
+{"id": "c0029", "tipo": "numero", "gabarito": "31", "segundo": "não consta", "concorda": false}
+{"id": "c0030", "tipo": "booleano", "gabarito": "não", "segundo": "não consta", "concorda": true}
+{"id": "c0031", "tipo": "numero", "gabarito": "1.585", "segundo": "31 de agosto de 2015", "concorda": false}
+{"id": "c0032", "tipo": "numero", "gabarito": "58", "segundo": "58", "concorda": true}
+{"id": "c0033", "tipo": "booleano", "gabarito": "sim", "segundo": "não consta", "concorda": false}
+{"id": "c0034", "tipo": "booleano", "gabarito": "sim", "segundo": "sim", "concorda": true}
+{"id": "c0035", "tipo": "booleano", "gabarito": "sim", "segundo": "não consta", "concorda": false}
+{"id": "c0036", "tipo": "valor", "gabarito": "R$ 10.000,00", "segundo": "R$ 10.000,00", "concorda": true}
+{"id": "c0037", "tipo": "valor", "gabarito": "R$ 2.000,00", "segundo": "R$ 2.000,00", "concorda": true}
+{"id": "c0038", "tipo": "numero", "gabarito": "10.000", "segundo": "10.000", "concorda": true}
+{"id": "c0039", "tipo": "prazo", "gabarito": "60 dias", "segundo": "60 dias", "concorda": true}
+{"id": "c0040", "tipo": "valor", "gabarito": "R$ 20.000,00", "segundo": "R$ 20.000,00", "concorda": true}
+{"id": "c0041", "tipo": "valor", "gabarito": "R$ 10,00 por ação", "segundo": "R$ 10,00", "concorda": true}
+{"id": "c0042", "tipo": "numero", "gabarito": "2025", "segundo": "1", "concorda": false}
+{"id": "c0043", "tipo": "numero", "gabarito": "3", "segundo": "3", "concorda": true}
+{"id": "c0044", "tipo": "numero", "gabarito": "14.754", "segundo": "Lei nº 14.754, de 12 de dezembro de 2023", "concorda": true}
+{"id": "c0045", "tipo": "booleano", "gabarito": "não", "segundo": "sim", "concorda": false}
+{"id": "c0046", "tipo": "numero", "gabarito": "1995", "segundo": "1995", "concorda": true}
+{"id": "c0047", "tipo": "numero", "gabarito": "seis", "segundo": "seis", "concorda": true}
+{"id": "c0048", "tipo": "numero", "gabarito": "1585", "segundo": "Instrução Normativa RFB nº 1.585, de 31 de agosto de 2015", "concorda": true}
+{"id": "c0050", "tipo": "booleano", "gabarito": "sim", "segundo": "sim", "concorda": true}
+{"id": "c0051", "tipo": "prazo", "gabarito": "até seis meses", "segundo": "aplicações com prazo de até seis meses", "concorda": true}
+{"id": "c0052", "tipo": "prazo", "gabarito": "180 dias", "segundo": "180 dias", "concorda": true}
+{"id": "c0053", "tipo": "booleano", "gabarito": "sim", "segundo": "sim", "concorda": true}
+{"id": "c0054", "tipo": "numero", "gabarito": "11.033", "segundo": "", "concorda": false}
+{"id": "c0055", "tipo": "numero", "gabarito": "2", "segundo": "bolsas de valores ou no mercado de balcão organizado", "concorda": false}
+{"id": "c0056", "tipo": "numero", "gabarito": "3", "segundo": "não consta", "concorda": false}
+{"id": "c0057", "tipo": "numero", "gabarito": "3", "segundo": "25%, 20%, 30%", "concorda": false}
+{"id": "c0059", "tipo": "numero", "gabarito": "1995", "segundo": "1995", "concorda": true}
+{"id": "c0061", "tipo": "booleano", "gabarito": "sim", "segundo": "sim", "concorda": true}
+{"id": "c0062", "tipo": "numero", "gabarito": "2018", "segundo": "2018", "concorda": true}
+{"id": "c0063", "tipo": "booleano", "gabarito": "não", "segundo": "não", "concorda": true}
+{"id": "c0064", "tipo": "numero", "gabarito": "8.383", "segundo": "Lei nº 8.383, de 1991", "concorda": true}
+{"id": "c0065", "tipo": "numero", "gabarito": "3", "segundo": "Tesouro Selic, Tesouro IPCA e Tesouro Prefixado", "concorda": false}
+{"id": "c0066", "tipo": "booleano", "gabarito": "sim", "segundo": "pode ser negociada", "concorda": false}
+{"id": "c0067", "tipo": "numero", "gabarito": "3", "segundo": "pelo menos 1", "concorda": false}
+{"id": "c0068", "tipo": "booleano", "gabarito": "sim", "segundo": "sim", "concorda": true}
+{"id": "c0069", "tipo": "booleano", "gabarito": "sim", "segundo": "maior volatilidade no mercado", "concorda": false}
+{"id": "c0070", "tipo": "booleano", "gabarito": "sim", "segundo": "no vencimento", "concorda": false}
+{"id": "c0071", "tipo": "numero", "gabarito": "3", "segundo": "3", "concorda": true}
+{"id": "c0072", "tipo": "booleano", "gabarito": "sim", "segundo": "sim", "concorda": true}
+{"id": "c0073", "tipo": "percentual", "gabarito": "1%", "segundo": "não consta", "concorda": false}
+{"id": "c0074", "tipo": "booleano", "gabarito": "sim", "segundo": "sim", "concorda": true}
+{"id": "c0076", "tipo": "numero", "gabarito": "2", "segundo": "2", "concorda": true}
+{"id": "c0077", "tipo": "booleano", "gabarito": "Não", "segundo": "não", "concorda": true}
+{"id": "c0078", "tipo": "booleano", "gabarito": "Não", "segundo": "não", "concorda": true}
+{"id": "c0079", "tipo": "booleano", "gabarito": "sim", "segundo": "sim", "concorda": true}
+{"id": "c0080", "tipo": "prazo", "gabarito": "1º dia útil após a solicitação de resgate", "segundo": "a partir das 13h do 1º dia útil após a solicitação de resgate", "concorda": true}
+{"id": "c0081", "tipo": "booleano", "gabarito": "sim", "segundo": "PEPS", "concorda": false}
+{"id": "c0083", "tipo": "booleano", "gabarito": "sim", "segundo": "sim", "concorda": true}
+{"id": "c0085", "tipo": "booleano", "gabarito": "não", "segundo": "não", "concorda": true}
+{"id": "c0086", "tipo": "numero", "gabarito": "1", "segundo": "não consta", "concorda": false}
+{"id": "c0087", "tipo": "numero", "gabarito": "2", "segundo": "não consta", "concorda": false}
+{"id": "c0088", "tipo": "booleano", "gabarito": "sim", "segundo": "sim", "concorda": true}
+{"id": "c0089", "tipo": "percentual", "gabarito": "90%", "segundo": "90%", "concorda": true}
+{"id": "c0090", "tipo": "percentual", "gabarito": "100%", "segundo": "100%", "concorda": true}
+{"id": "c0091", "tipo": "booleano", "gabarito": "Sim", "segundo": "1% (um por cento) do total dos saldos das contas cobertas pela garantia, no conjunto das instituições associadas.", "concorda": false}
+{"id": "c0092", "tipo": "numero", "gabarito": "doze", "segundo": "12", "concorda": true}
+{"id": "c0093", "tipo": "prazo", "gabarito": "quatro anos", "segundo": "a cada quatro anos", "concorda": true}
+{"id": "c0094", "tipo": "booleano", "gabarito": "Não", "segundo": "não", "concorda": true}
+{"id": "c0095", "tipo": "valor", "gabarito": "Well, R$400.000.000,00", "segundo": "R$400.000.000,00", "concorda": true}
+{"id": "c0097", "tipo": "numero", "gabarito": "11", "segundo": "não consta", "concorda": false}
+{"id": "c0098", "tipo": "booleano", "gabarito": "sim", "segundo": "não", "concorda": false}
+{"id": "c0101", "tipo": "booleano", "gabarito": "sim", "segundo": "entidade registradora", "concorda": false}
+{"id": "c0103", "tipo": "booleano", "gabarito": "sim", "segundo": "sim", "concorda": true}
+{"id": "c0104", "tipo": "booleano", "gabarito": "sim", "segundo": "sim", "concorda": true}
+{"id": "c0107", "tipo": "booleano", "gabarito": "sim", "segundo": "Sim", "concorda": true}
+{"id": "c0108", "tipo": "numero", "gabarito": "2000", "segundo": "2000", "concorda": true}
+{"id": "c0109", "tipo": "numero", "gabarito": "31 de agosto", "segundo": "31 de agosto de 2015", "concorda": true}
+{"id": "c0110", "tipo": "numero", "gabarito": "9.959, 12.350", "segundo": "Lei nº 9.959, de 27 de janeiro de 2000, art. 8º, § 3º; Lei nº 12.350, de 20 de dezembro de 2010, art. 45, § 3º; e Instrução Normativa RFB nº 1.585, de 31 de agosto de 2015, art. 65, § 5º", "concorda": true}
+{"id": "c0111", "tipo": "numero", "gabarito": "9959", "segundo": "Lei nº 9.959, de 27 de janeiro de 2000, art. 8º, § 5º; e Instrução Normativa RFB nº 1.585, de 31 de agosto de 2015, art. 65, § 9º", "concorda": true}
+{"id": "c0112", "tipo": "booleano", "gabarito": "não", "segundo": "não", "concorda": true}
+{"id": "c0113", "tipo": "numero", "gabarito": "58", "segundo": "58", "concorda": true}
+{"id": "c0115", "tipo": "numero", "gabarito": "1.585", "segundo": "Instrução Normativa RFB nº 1.585, de 31 de agosto de 2015", "concorda": true}
+{"id": "c0117", "tipo": "booleano", "gabarito": "sim", "segundo": "não consta", "concorda": false}
+{"id": "c0118", "tipo": "booleano", "gabarito": "sim", "segundo": "sim", "concorda": true}
+{"id": "c0120", "tipo": "booleano", "gabarito": "sim", "segundo": "sim", "concorda": true}
+{"id": "c0121", "tipo": "valor", "gabarito": "R$ 10,00", "segundo": "não consta", "concorda": false}
+{"id": "c0122", "tipo": "numero", "gabarito": "1.000", "segundo": "1000", "concorda": true}
+{"id": "c0123", "tipo": "prazo", "gabarito": "30 dias", "segundo": "30 dias", "concorda": true}
+{"id": "c0124", "tipo": "numero", "gabarito": "1000", "segundo": "1000", "concorda": true}
+{"id": "c0126", "tipo": "valor", "gabarito": "R$ 10.000,00", "segundo": "R$ 10.000,00", "concorda": true}
+{"id": "c0128", "tipo": "prazo", "gabarito": "60 dias", "segundo": "60", "concorda": false}
+{"id": "c0129", "tipo": "valor", "gabarito": "R$ 15.500,00", "segundo": "R$ 15.500,00", "concorda": true}
+{"id": "c0130", "tipo": "numero", "gabarito": "12.000", "segundo": "10.000", "concorda": false}
+{"id": "c0131", "tipo": "valor", "gabarito": "R$ 12.000,00", "segundo": "R$ 12.000,00", "concorda": true}
+{"id": "c0132", "tipo": "valor", "gabarito": "R$ 10.000,00", "segundo": "R$ 10.000,00", "concorda": true}
+{"id": "c0133", "tipo": "prazo", "gabarito": "60 dias", "segundo": "60 dias", "concorda": true}
+{"id": "c0134", "tipo": "booleano", "gabarito": "sim", "segundo": "não consta", "concorda": false}
+{"id": "c0136", "tipo": "valor", "gabarito": "R$ 20.000,00", "segundo": "R$ 20.000,00", "concorda": true}
+{"id": "c0137", "tipo": "numero", "gabarito": "20.000", "segundo": "20.000", "concorda": true}
+{"id": "c0138", "tipo": "prazo", "gabarito": "60 dias", "segundo": "não consta", "concorda": false}
+{"id": "c0139", "tipo": "booleano", "gabarito": "sim", "segundo": "Não ocorrendo o encerramento ou exercício da opção", "concorda": false}
+{"id": "c0140", "tipo": "booleano", "gabarito": "sim", "segundo": "sim", "concorda": true}
+{"id": "c0141", "tipo": "numero", "gabarito": "2026", "segundo": "2025", "concorda": false}
+{"id": "c0142", "tipo": "booleano", "gabarito": "Nao", "segundo": "não", "concorda": true}
+{"id": "c0143", "tipo": "numero", "gabarito": "6", "segundo": "6", "concorda": true}
+{"id": "c0144", "tipo": "numero", "gabarito": "1", "segundo": "seis meses e um dia", "concorda": false}
+{"id": "c0145", "tipo": "numero", "gabarito": "24", "segundo": "acima de vinte e quatro meses", "concorda": true}
+{"id": "c0146", "tipo": "numero", "gabarito": "1.585", "segundo": "Instrução Normativa RFB nº 1.585, de 31 de agosto de 2015", "concorda": true}
+{"id": "c0147", "tipo": "numero", "gabarito": "2015", "segundo": "2015", "concorda": true}
+{"id": "c0148", "tipo": "prazo", "gabarito": "seis meses", "segundo": "não consta", "concorda": false}
+{"id": "c0149", "tipo": "numero", "gabarito": "180", "segundo": "180", "concorda": true}
+{"id": "c0150", "tipo": "numero", "gabarito": "720", "segundo": "720", "concorda": true}
+{"id": "c0151", "tipo": "numero", "gabarito": "13.043", "segundo": "13.043", "concorda": true}
+{"id": "c0152", "tipo": "numero", "gabarito": "2004", "segundo": ":", "concorda": false}
+{"id": "c0154", "tipo": "booleano", "gabarito": "Sim", "segundo": "sim", "concorda": true}
+{"id": "c0155", "tipo": "numero", "gabarito": "2", "segundo": "7", "concorda": false}
+{"id": "c0156", "tipo": "numero", "gabarito": "13.097", "segundo": "Lei nº 13.097, de 19 de janeiro de 2015", "concorda": true}
+{"id": "c0157", "tipo": "numero", "gabarito": "19", "segundo": "19 de janeiro", "concorda": true}
+{"id": "c0158", "tipo": "booleano", "gabarito": "sim", "segundo": "sim", "concorda": true}
+{"id": "c0160", "tipo": "numero", "gabarito": "8.981", "segundo": "Lei nº 8.981, de 20 de janeiro de 1995, art. 68, inciso III; e Instrução Normativa RFB nº 1.585, de 31 de agosto de 2015, art. 55, inciso I", "concorda": true}
+{"id": "c0164", "tipo": "numero", "gabarito": "8.383 e 2.159-70", "segundo": "Regulamento do Imposto sobre a Renda – RIR/2018, art. 147, Lei nº 8.383, de 1991, art. 65; e Medida Provisória nº 2.159-70, de 24 de agosto de 2001, art. 2º", "concorda": false}
+{"id": "c0165", "tipo": "booleano", "gabarito": "sim", "segundo": "sim", "concorda": true}
+{"id": "c0166", "tipo": "numero", "gabarito": "17/08/2018", "segundo": "17/08/2018", "concorda": true}
+{"id": "c0167", "tipo": "booleano", "gabarito": "sim", "segundo": "sim", "concorda": true}
+{"id": "c0168", "tipo": "numero", "gabarito": "2", "segundo": "2", "concorda": true}
+{"id": "c0169", "tipo": "numero", "gabarito": "3", "segundo": "Não consta", "concorda": false}
+{"id": "c0170", "tipo": "booleano", "gabarito": "sim", "segundo": "não", "concorda": false}
+{"id": "c0171", "tipo": "booleano", "gabarito": "sim", "segundo": "sim", "concorda": true}
+{"id": "c0172", "tipo": "booleano", "gabarito": "sim", "segundo": "sim", "concorda": true}
+{"id": "c0174", "tipo": "booleano", "gabarito": "sim", "segundo": "sim", "concorda": true}
+{"id": "c0175", "tipo": "booleano", "gabarito": "sim", "segundo": "sim", "concorda": true}
+{"id": "c0176", "tipo": "numero", "gabarito": "3", "segundo": "3", "concorda": true}
+{"id": "c0178", "tipo": "numero", "gabarito": "2", "segundo": "2", "concorda": true}
+{"id": "c0179", "tipo": "numero", "gabarito": "1", "segundo": "não consta", "concorda": false}
+{"id": "c0180", "tipo": "horario", "gabarito": "5h", "segundo": "Das 18h às 5h", "concorda": false}
+{"id": "c0181", "tipo": "booleano", "gabarito": "sim", "segundo": "finais de semana e/ou feriados", "concorda": false}
+{"id": "c0183", "tipo": "numero", "gabarito": "2018", "segundo": "2018", "concorda": true}

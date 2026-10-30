@@ -11,8 +11,15 @@ Resumo, para quem já fez a primeira vez:
 C:\venvs\tcc\Scripts\Activate.ps1       # o ambiente do TCC
 cd C:\Users\zakin\OneDrive\Documentos\GitHub\Lastrea
 git pull                                 # o que o chat do Claude enviou
-python -m sistema.iniciar                # a API, o chat e o painel; Ctrl+C fecha tudo
+python executar\1_preparar\preparar.py           # 1. bibliotecas e chaves
+python executar\2_ollama\conferir_ollama.py       # 2. o Ollama e os dois modelos
+python executar\3_api\subir_api.py                # 3. a API (fica aberta: terminal 2)
+python executar\4_chat\subir_chat.py              # 4. o chat (fica aberto: terminal 3)
+python executar\5_abrir\abrir_navegador.py        # 5. o navegador no chat e no painel
 ```
+
+Para o chat abrir também em celulares e computadores da mesma rede (sem internet), troque o passo 4 por
+`python executar\4_chat\subir_chat.py --rede` (seção 4.1).
 
 ## 0. O que precisa estar instalado
 
@@ -20,8 +27,8 @@ python -m sistema.iniciar                # a API, o chat e o painel; Ctrl+C fech
 |---|---|---|
 | Python 3.13 | o ambiente do TCC (o experimento, o sistema, os testes, os cadernos) | python.org; na instalação, marque "Add python.exe to PATH" e o "py launcher" |
 | Git | puxar e enviar o repositório | git-scm.com |
-| Ollama | rodar o modelo (qwen2.5:3b) e os embeddings (bge-m3) neste computador | ollama.com/download |
-| uns 12 GB livres | os dois modelos (~3 GB), o ambiente do chat (~4 GB) e o do TCC (~1 GB) | — |
+| Ollama | rodar os modelos neste computador: o que responde (qwen2.5:3b) e o dos embeddings (bge-m3); no estudo 2, mais dois (llama3.1:8b e gemma2:9b, seção 3) | ollama.com/download |
+| uns 12 GB livres | os dois modelos da Lastrea (~3 GB), o ambiente do chat (~4 GB) e o do TCC (~1 GB); mais ~10 GB se quiser os dois do estudo 2 | — |
 
 Opcionais: o VS Code com as extensões Python e Jupyter (os cadernos), o LibreOffice (contar as 25 páginas do texto),
 uma distribuição LaTeX com `pdflatex` e o `pdftoppm` (só para refazer as imagens das equações), o Neo4j Desktop (a
@@ -80,60 +87,121 @@ ollama list                  # confere: os dois aparecem
 
 - **Por que esses dois e nenhum outro:** são os do experimento congelado. Outro modelo daria outras respostas, e o
   sistema deixaria de ser o que o TCC mediu.
+- **Os outros dois modelos, os do estudo 2** (`experimento2\PROTOCOLO.md`). Não respondem na Lastrea; trabalharam
+  na preparação das perguntas novas, e de propósito são de famílias diferentes da do qwen (Alibaba), para que quem
+  escreve e quem confere as perguntas não "pense" como quem responde:
+
+  | Modelo | Família | Papel no estudo 2 | Tamanho | Precisa agora? |
+  |---|---|---|---|---|
+  | `llama3.1:8b` | Llama (Meta) | o **gerador**: escreveu as 244 candidatas (`estudo2.py gerar`, 26/10) | ~4,9 GB | não: a geração está feita e não se repete |
+  | `gemma2:9b` | Gemma (Google) | o **2º conferente**: respondeu às candidatas lendo o original, sem ver a resposta proposta (`estudo2.py segundo`) | ~5,4 GB | não: as respostas estão gravadas em `experimento2\segundo_*.jsonl` |
+
+  O digest (a impressão digital dos pesos) de cada um está gravado em cada candidata e no cabeçalho do
+  `segundo_estudo2.jsonl`; o passo 2 mostra se estão baixados, sem exigir. Só baixe (`ollama pull llama3.1:8b`,
+  `ollama pull gemma2:9b`) para refazer ou auditar a preparação.
 - **Precisa de `ollama serve`?** Em geral, não. Depois de instalado, o Ollama roda sozinho em segundo plano (o ícone
-  da lhama perto do relógio) e atende em `http://localhost:11434`. Se ele estiver fechado, o `python -m
-  sistema.iniciar` roda o `ollama serve` sozinho. Se você rodar `ollama serve` com ele já aberto, aparece
+  da lhama perto do relógio) e atende em `http://127.0.0.1:11434`. Se ele estiver fechado, o passo 2
+  (`executar\2_ollama`) roda o `ollama serve` sozinho, sem janela. **Abrir o Ollama à mão (pelo menu Iniciar)
+  antes do passo 2 dá no mesmo:** o passo vê que ele responde e só confere os modelos. Se você rodar `ollama serve` com ele já aberto, aparece
   `bind: Only one usage of each socket address`: quer dizer que ele já estava de pé, e nada quebrou.
 - **Só na CPU:** o sistema pede, em cada chamada, que nenhuma camada do modelo vá para a GPU (como no experimento,
   seção 3.3 do TCC). Não há nada a configurar no Ollama.
 
-## 4. Subir tudo: a API, o chat e o painel
+## 4. Subir a Lastrea, em cinco passos
+
+Cada passo tem a sua pasta em `executar\`, com um script e um LEIA-ME curto (o mapa dos cinco:
+`executar\LEIA-ME.md`). Rode na raiz do repositório, com o ambiente do TCC ativo, na ordem. Cada passo confere o
+anterior e, se faltar algo, diz qual passo resolve; ao terminar, mostra o próximo comando.
 
 ```powershell
-python -m sistema.iniciar
+python executar\1_preparar\preparar.py           # 1. bibliotecas e chaves (cria os dois .env na 1ª vez)
+python executar\2_ollama\conferir_ollama.py       # 2. o Ollama e os dois modelos (abre o Ollama; pergunta antes de baixar)
+python executar\3_api\subir_api.py                # 3. a API em http://127.0.0.1:8000 — FICA ABERTA (terminal 2)
+python executar\4_chat\subir_chat.py              # 4. o chat em http://127.0.0.1:3000 — FICA ABERTO (terminal 3)
+python executar\5_abrir\abrir_navegador.py        # 5. abre o navegador no chat e no painel do administrador
 ```
 
-O que ele faz, dizendo cada passo no terminal:
-
-1. confere as bibliotecas e cria as chaves na primeira vez (o `sistema\.env` e o `sistema\chat\.env`, fora do Git);
-2. confere o Ollama e os dois modelos (abre o Ollama se preciso; se faltar um modelo, pergunta se pode baixá-lo);
-3. sobe a API em `http://127.0.0.1:8000` e espera ela carregar o índice;
-4. sobe o chat em `http://127.0.0.1:3000`. **Na primeira vez**, instala o Open WebUI num ambiente próprio, com o
-   Python 3.12, em `%LOCALAPPDATA%\tcc-open-webui` (alguns minutos e alguns GB, uma vez só), e o Open WebUI prepara o
-   banco dele (mais um ou dois minutos);
-5. abre o navegador no chat e no painel do administrador.
+1. **Preparar** confere as bibliotecas e, na primeira vez, cria a chave da API e os dois arquivos de configuração
+   (`sistema\.env` e `sistema\chat\.env`, fora do Git). Termina na hora.
+2. **O Ollama** confere se ele responde (se não, abre o `ollama serve`) e se os dois modelos estão baixados (se
+   falta um, pergunta antes de baixar). Termina na hora; o Ollama continua aberto.
+3. **A API** sobe e avisa "API no ar" quando o índice carregou. **Este terminal fica aberto.**
+4. **O chat** sobe o Open WebUI. **Na primeira vez**, instala-o num ambiente próprio, com o Python 3.12, em
+   `%LOCALAPPDATA%\tcc-open-webui` (alguns minutos e alguns GB, uma vez só), e o Open WebUI prepara o banco dele
+   (mais um ou dois minutos). Avisa "Chat no ar". **Este terminal fica aberto.**
+5. **O navegador** abre o chat e o painel. Termina na hora.
 
 Depois:
 
 - **No chat** (`http://127.0.0.1:3000`): a **primeira conta criada vira a do administrador**. Crie a sua logo. As
   quatro variantes da base aparecem no seletor de modelos (a quarta, a do papel do valor, é experimental, fora do
-  protocolo). Na tela vazia, um aviso diz do que a base trata e há quatro perguntas de exemplo, uma por fonte.
-- **No painel** (`http://127.0.0.1:8000/admin`): ele abre já dentro, por um link que vale uma vez, por 10 minutos.
-  Depois, entre com a mesma conta de administrador do chat. O painel mostra o sistema agora (os alertas, o que está de pé, o
-  fluxo de cada pergunta, as consultas, os usuários, a governança dos dados), a base de conhecimento e o experimento
-  do TCC.
-- **Para parar:** Ctrl+C no terminal do `iniciar`. Ele fecha tudo o que abriu.
+  protocolo). Na tela vazia, um aviso diz do que a base trata, e há quatro perguntas de exemplo: os casos da
+  demonstração.
+- **No painel** (`http://127.0.0.1:8000/admin`): na primeira vez depois do passo 3, abre já dentro, por um link que
+  vale uma vez, por 10 minutos. Depois, entre com a mesma conta de administrador do chat. O painel mostra o sistema
+  agora (os alertas, o que está de pé, o fluxo de cada pergunta, as consultas, os usuários, a governança dos dados
+  e a configuração), a base de conhecimento e o experimento do TCC. **Depois de um `git pull` que mudou o painel,
+  aperte Ctrl+F5 uma vez**: o navegador guarda o visual antigo e só o troca ao recarregar sem o que guardou.
+- **Para fechar:** Ctrl+C no terminal da API e no do chat. O Ollama que o passo 2 abriu fecha com
+  `python executar\2_ollama\conferir_ollama.py --parar`.
 - O que a API, o chat e o Ollama escrevem fica em `sistema\dados\api.log`, `chat.log` e `ollama.log`; uma linha
   JSON por consulta (sem e-mail nem pergunta), em `sistema\dados\eventos.jsonl`.
 - **A governança, no terminal:** `python -m sistema.governanca verificar` (as 9 verificações de dados) e
   `python -m sistema.governanca ficha` (a vigência das fontes). O resto (exportar e apagar os dados de uma pessoa,
-  a retenção) está no painel, parte 5, e no `sistema\LEIA-ME.md`, seção 7.
+  a retenção) está no painel, em Governança, e no `sistema\LEIA-ME.md`, seção 7.
 
 Outros jeitos:
 
-```powershell
-python -m sistema.iniciar --reproducao              # sem o Ollama: as 106 perguntas do gabarito, com as respostas gravadas
-python -m sistema.iniciar --reproducao --sem-chat   # só a API e o painel: para estudar a linhagem e o experimento
-python -m sistema.iniciar --sem-navegador           # não abre o navegador
-python -m sistema.api                               # só a API (--reproducao também vale)
-python -m sistema.chat.iniciar_chat                 # só o chat (a API precisa estar no ar)
-```
+| Para... | Rode | Pule |
+|---|---|---|
+| sem o Ollama (as 106 perguntas do gabarito, com as respostas gravadas; o plano B da defesa) | 1, `subir_api.py --reproducao`, 4, 5 | o 2 |
+| só o painel, para estudar a linhagem e o experimento | 1, `subir_api.py --reproducao`, 5 | o 2 e o 4 |
+| o chat também para outros aparelhos da mesma rede, sem internet (seção 4.1) | 1, 2, 3, `subir_chat.py --rede`, 5 | nada |
 
 **Por que o chat tem um ambiente próprio:** o Open WebUI 0.12.3 ainda não roda no Python 3.13 e traz centenas de
 dependências com versões fixas, que brigariam com as do TCC. Quem cria esse ambiente é o `uv` (ele vem no
 `requirements.txt`): baixa um Python 3.12 só para o chat, sem instalar nada no sistema. As contas e as conversas
 ficam em `%LOCALAPPDATA%\tcc-open-webui\dados\webui.db`, fora do OneDrive e fora do Git, porque têm os hashes das
 senhas.
+
+### 4.1 O chat na rede local, sem internet
+
+```powershell
+python executar\4_chat\subir_chat.py --rede     # no lugar do passo 4; a API (passo 3) já aberta
+```
+
+O chat passa a escutar também no endereço do notebook na rede, e o passo mostra esse endereço (por exemplo,
+`Chat no ar em http://127.0.0.1:3000 e em http://192.168.0.10:3000`). Qualquer aparelho no mesmo roteador o abre
+pelo navegador. **Não precisa de internet:** um roteador sem internet basta, ou o roteador do celular com os dados
+móveis desligados.
+
+**Uma vez só, o que só você pode fazer:**
+
+1. **Liberar a porta 3000 no firewall do Windows, só em rede privada.** Abra o PowerShell **como administrador**
+   (menu Iniciar, PowerShell, botão direito, "Executar como administrador") e rode:
+
+   ```powershell
+   New-NetFirewallRule -DisplayName "Lastrea chat" -Direction Inbound -Protocol TCP -LocalPort 3000 -Profile Private -Action Allow
+   ```
+
+   Para desfazer: `Remove-NetFirewallRule -DisplayName "Lastrea chat"`.
+2. **Deixar a rede do Wi-Fi como privada:** Configurações > Rede e Internet > Wi-Fi > a rede > Tipo de perfil de
+   rede > Privada. Numa rede marcada como pública, a regra acima não vale, de propósito.
+3. **Criar as contas** de quem vai usar: no chat, Painel de administração > Usuários > **+**. Quem se cadastra pelo
+   Google ou pela Microsoft chega pendente, até você aprovar.
+
+**Observações:**
+
+- **O que fica só no notebook:** a API e o painel do administrador. Na rede, eles passariam em HTTP, sem
+  criptografia, com a sua senha de administrador à vista de quem estiver na mesma rede (`docs\23`, seção 3.3). O
+  chat também é HTTP: use o `--rede` só em rede confiável (a sua, ou o roteador do celular).
+- **O endereço muda de rede para rede** (e às vezes de um dia para o outro, quando o roteador distribui os
+  endereços de novo): leia sempre o que o passo mostra ao subir. Para conferir à mão: `ipconfig`, linha
+  "Endereço IPv4" do Wi-Fi.
+- **Na rede da faculdade, teste antes:** muitas redes isolam os aparelhos uns dos outros (cada um vê a internet,
+  mas não os vizinhos). O plano B é o roteador do celular.
+- **Sem o `--rede`** (o passo 4 como sempre), o chat volta a escutar só no notebook; a regra do firewall pode ficar,
+  porque sem o chat na rede não há nada escutando na porta.
 
 ## 5. Esqueci a senha do chat
 
@@ -149,13 +217,15 @@ fechado. Detalhes, inclusive com o Docker: `sistema\chat\LEIA-ME.md`, seção 5.
 ## 6. Conferir que tudo está de pé
 
 ```powershell
-python testes\verificar.py       # cerca de 1 minuto, sem o Ollama: tem de terminar em "tudo ok"
+python testes\verificar.py       # 3 a 5 minutos, sem o Ollama: tem de terminar em "tudo ok"
 ```
 
 Ele roda, em ordem: o congelamento (a pasta `experimento` igual à da tag `protocolo-congelado`), o artefato com
 dublês, os dados reais, as contas de cada caderno de estudo, o sistema (a equivalência com o experimento, a API e o
-painel), o controle do papel do valor, o "esqueci a senha" e, se o Playwright estiver instalado, o painel num
-navegador. O que cada um confere: `testes\LEIA-ME.md`.
+painel), o controle do papel do valor, o estudo 2 (os filtros, o avaliador congelado, o fecho da rodada, a
+conferência antes da rodada e a janela de conferência), o lakehouse, a recaptura, a Selic, o "esqueci a senha", os
+cinco passos de `executar\`, o texto do TCC e, se o Playwright estiver instalado, o painel num navegador. O que cada
+um confere: `testes\LEIA-ME.md`. Quase metade do tempo é o PDF da Receita, lido nos testes da recaptura.
 
 ## 7. Estudar
 
@@ -169,14 +239,17 @@ navegador. O que cada um confere: `testes\LEIA-ME.md`.
 
 ```powershell
 cd tcc\fonte
-python build.py                  # conteudo.txt -> build\TCC_15_artigo.docx e as cópias tcc\TCC_15.docx
+python build.py                  # conteudo.txt -> build\TCC_17_artigo.docx e a cópia tcc\TCC_17.docx
 python medir.py                  # o PDF pelo LibreOffice e quanto cada página ocupa (limite: 25, sem o glossário)
 python conferir_citacoes.py      # toda citação tem referência, e toda referência é citada
+python build.py --glossario       # o documento de entrega: tcc\TCC_17_com_glossario.docx
+python medir.py --glossario      # e o PDF dele
 cd ..\..
 ```
 
 Edite só o `tcc\fonte\conteudo.txt` (a marcação está na primeira linha dele) e gere de novo. **Nunca edite o .docx
-à mão**: a próxima geração apaga a mudança. O passo a passo completo está em `tcc\LEIA-ME.md`.
+à mão**: a próxima geração apaga a mudança. Para entregar, exporte o PDF do `TCC_17_com_glossario.docx` pelo Word e
+confira as 25 páginas (o glossário vem depois e não conta). O passo a passo completo está em `tcc\LEIA-ME.md`.
 
 ## 9. Ferramentas opcionais
 
@@ -195,7 +268,8 @@ Feito até 26/10: a geração, as paráfrases e o 2º conferente (`ferramentas\e
 214 candidatas). **Antes de tudo, os dados da geração entram no Git** (`experimento2\LEIA-ME.md`, passo 0). O que falta:
 
 ```powershell
-python experimento2\estudo2.py conferir          # você, no original; [s] sai e retoma depois de onde parou
+python ferramentas\estudo2\conferir_janela.py   # você, no original, numa janela; retoma de onde parou
+python ferramentas\estudo2\conferir_janela.py --estudo1   # as 13 divergências do 2º conferente no estudo 1
 python experimento2\estudo2.py selar             # sorteia 88 com resposta + 32 sem e grava o SHA-256 em selo.json
 git add experimento2 ; git commit -m "estudo 2: selo"   # o selo entra no Git ANTES de qualquer resposta
 python ferramentas\estudo2\preparar_rodada.py    # confere o ambiente e grava o ambiente_rodada.json; tem de dizer "Tudo conferido"
@@ -203,7 +277,9 @@ python experimento2\avaliar2.py responder        # a rodada ÚNICA (~1 a 2 h, s�
 python experimento2\avaliar2.py avaliar          # RAG, RAG+V e RAG+V+P; H2; grava resultados.json
 ```
 
-Na conferência, use sempre os mesmos motivos curtos (eles viram a contagem de descartes no texto):
+Na conferência, use sempre os mesmos motivos curtos (eles viram a contagem de descartes no texto). Na janela, cada
+um é um botão (as teclas entre colchetes); no terminal (`python experimento2\estudo2.py conferir`, que grava no mesmo
+arquivo), são as letras abaixo:
 
 | Tecla | Quando | Motivo |
 |---|---|---|
@@ -235,23 +311,25 @@ Git e **sem como regenerar** (o site de ontem já mudou). Não apague essas past
 
 | Não use | Por quê | Use |
 |---|---|---|
-| `pip install open-webui` no ambiente do TCC | o Open WebUI não roda no Python 3.13 e quebraria as versões do TCC | `python -m sistema.iniciar`, que cria o ambiente do chat |
-| `uv venv ...` e `uv pip install open-webui` à mão | o `iniciar_chat.py` faz isso no lugar e na versão certos (0.12.3); feito à mão, pode ir para outro lugar ou outra versão | `python -m sistema.iniciar` |
+| `pip install open-webui` no ambiente do TCC | o Open WebUI não roda no Python 3.13 e quebraria as versões do TCC | o passo 4 (`executar\4_chat`), que cria o ambiente do chat |
+| `uv venv ...` e `uv pip install open-webui` à mão | o passo 4 faz isso no lugar e na versão certos (0.12.3, em `sistema\chat\open_webui.py`); feito à mão, pode ir para outro lugar ou outra versão | o passo 4 |
 | `ollama run qwen2.5:3b` | abre um chat no terminal, com as opções padrão do Ollama (inclusive a GPU), que não são as do sistema; não serve para nada aqui | nada: o sistema chama o modelo sozinho |
 | `ollama serve` com o Ollama já aberto | dá erro de porta ocupada (inofensivo, mas confunde) | nada, ou `ollama list` para ver se ele responde |
-| `python base.py responder` (na pasta experimento) | refaria o experimento e acrescentaria respostas novas à bronze: o protocolo está congelado | `python -m sistema.iniciar` para perguntar; os resultados do TCC já estão gravados |
+| `python base.py responder` (na pasta experimento) | refaria o experimento e acrescentaria respostas novas à bronze: o protocolo está congelado | a Lastrea (`executar\`) para perguntar; os resultados do TCC já estão gravados |
 | editar o `.docx` ou o `.pdf` do TCC | a próxima geração apaga a mudança | `tcc\fonte\conteudo.txt` e `python build.py` |
 | `git push --tags` no repositório Faculdade | a tag `protocolo-congelado` mora só no disco: o GitHub recusa o histórico dela | nada; ela já está conferida no Lastrea (`testes\congelamento.json`) |
 | `Set-ExecutionPolicy Unrestricted` | libera qualquer script, inclusive baixado e sem assinatura | `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` |
 | o ambiente dentro do OneDrive | milhares de arquivos sincronizando e caminhos absolutos que quebram | `C:\venvs\tcc` |
 
-**Os comandos antigos** (antes de 22/10/2026), para quem tiver anotações:
+**Os comandos antigos**, para quem tiver anotações:
 
 | Antes | Agora |
 |---|---|
-| `python -m plataforma.servico` | `python -m sistema.api` (ou o `iniciar`) |
-| `python -m plataforma.autenticacao` | `python -m sistema.acesso` (o `iniciar` roda sozinho na primeira vez) |
-| `powershell -ExecutionPolicy Bypass -File .\iniciar_webui.ps1` | `python -m sistema.iniciar` (ou `python -m sistema.chat.iniciar_chat`) |
+| `python -m plataforma.servico` | o passo 3: `python executar\3_api\subir_api.py` |
+| `python -m plataforma.autenticacao` | o passo 1: `python executar\1_preparar\preparar.py` (para trocar a chave: `python -m sistema.acesso`) |
+| `powershell -ExecutionPolicy Bypass -File .\iniciar_webui.ps1` | o passo 4: `python executar\4_chat\subir_chat.py` |
+| `python -m sistema.iniciar` (o comando único, até 28/10) | os cinco passos de `executar\` (seção 4) |
+| `python -m sistema.chat.iniciar_chat` | o passo 4 |
 | `python verificar.py` | `python testes\verificar.py` |
 | `cd extras` e `python explorar.py ...` | `python ferramentas\linhagem\explorar.py ...` |
 | `cd codigo-base` e `python test_base.py` | `python experimento\test_base.py` |
@@ -264,12 +342,16 @@ Git e **sem como regenerar** (o site de ontem já mudou). Não apague essas past
 |---|---|---|
 | `No module named fastapi` (ou numpy, bcrypt...) | o ambiente do TCC não está ativo, ou faltou o passo 2 | `C:\venvs\tcc\Scripts\Activate.ps1` e `python -m pip install -r requirements.txt` |
 | `No module named sistema` | o terminal não está na raiz do repositório | `cd C:\Users\zakin\OneDrive\Documentos\GitHub\Lastrea` |
-| "o Ollama não respondeu" | o Ollama está fechado e o `ollama` não está no PATH | abra o Ollama pelo menu Iniciar; ou use `--reproducao` |
-| "faltam modelos no Ollama" | o passo 3 não foi feito | `ollama pull qwen2.5:3b` e `ollama pull bge-m3` |
-| "a porta 8000 (ou 3000) já está ocupada" | a Lastrea já está aberta em outro terminal | feche-a lá (Ctrl+C) e rode de novo |
-| o chat não mostra nenhum modelo | a API não está no ar, ou a chave mudou | `python -m sistema.iniciar` sobe as duas com a mesma chave; a chave: `python -m sistema.acesso` |
+| "o Ollama não respondeu" | o Ollama está fechado | o passo 2 (`executar\2_ollama`) o abre; ou suba a API com `--reproducao` |
+| o passo 2 abre várias janelas de cmd, ou o passo 3 fica em "ainda subindo" | a versão anterior a 29/10 dos passos (o Ollama sem console; o `localhost`, que no Windows tenta o IPv6 antes e perde ~2 s por conexão) | `git pull`; o Ollama também pode ser aberto à mão, pelo menu Iniciar, antes do passo 2 |
+| "faltam modelos no Ollama" | um dos dois modelos não foi baixado | o passo 2 pergunta e baixa; ou `ollama pull qwen2.5:3b` e `ollama pull bge-m3` |
+| "a porta 8000 (ou 3000) já está ocupada" | a API (ou o chat) já está aberta em outro terminal | use a que está aberta, ou feche-a lá (Ctrl+C) e rode o passo de novo |
+| o chat não mostra nenhum modelo | a API não está no ar, ou a chave mudou | o passo 3 tem de estar aberto; se a chave foi trocada (`python -m sistema.acesso`), feche e abra de novo a API e o chat |
 | "A base não conseguiu consultar o modelo" | o Ollama foi fechado depois de a API subir | abra o Ollama de novo |
 | a resposta do artefato demora ~2 min | é a CPU: 6 chamadas ao modelo | normal; a variante só com validação leva ~20 s |
+| o painel com o visual antigo, depois de um `git pull` | o navegador guardou os arquivos da versão anterior | Ctrl+F5 na página do painel |
+| `--rede: este computador não está em nenhuma rede` | o Wi-Fi (ou o cabo) está desligado | conecte o notebook ao roteador (sem internet serve) e rode o passo 4 de novo |
+| o celular não abre o endereço do `--rede` | a porta não foi liberada, a rede está como pública, o endereço mudou ou a rede isola os aparelhos | confira os três itens da seção 4.1, o endereço que o passo mostrou e, no celular, se ele está no mesmo Wi-Fi |
 | o painel diz "a sessão terminou" | a API foi reiniciada, ou passaram 12 horas | entre de novo, com a conta de administrador do chat |
 | o painel diz "muitas tentativas erradas" | 5 senhas erradas em um minuto | espere o tempo que ele mostra; esqueceu a senha: passo 5 |
 | `Should I try again? (y/n)` no Git | o OneDrive prendeu um arquivo da `.git` | `n`, pause o OneDrive e repita o comando |

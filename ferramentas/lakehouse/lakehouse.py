@@ -56,7 +56,8 @@ def tabelas_de_origem() -> dict[str, list[dict]]:
     perguntas, gulosas, decisoes = [], [], []
     for q in lin["perguntas"]:
         perguntas.append({k: q[k] for k in ("id", "estrato", "tipo", "pergunta", "gabarito", "conjunto", "piloto")}
-                         | {"evidencias": q["evidencias"], "termos_c": q["termos_c"]})
+                         | {"grupo": "com resposta na base" if q["estrato"] == "A" else "sem resposta na base",
+                            "evidencias": q["evidencias"], "termos_c": q["termos_c"]})
         g = next((c for c in q["chamadas"] if c["execucao"] == "rag" and c["amostra"] == -1), {})
         v = q["validacao"]
         gulosas.append({"id": q["id"], "status": g.get("status"), "resposta": g.get("resposta"),

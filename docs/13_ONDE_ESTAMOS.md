@@ -3,13 +3,14 @@
 **Data:** 26/10/2026 (a primeira versão é de 19/10) · **Entrega da documentação:** até 17/11/2026 · **Para que
 serve:** ler antes de revisar o TCC e de estudar para a defesa. Reúne, num lugar só, o que está pronto, o que falta (e
 de quem), os números que você precisa saber e o roteiro de estudo. O histórico completo e as decisões continuam no
-doc 11; as notas do texto, no doc 12; o mapa do repositório, no `README.md` da raiz.
+doc 11; as notas do texto, no doc 12; o mapa do repositório, no `README.md` da raiz; e o mapa curto, de começo a fim,
+no `COMECE_AQUI.md`.
 
 ---
 
 ## 1. O TCC em um parágrafo
 
-**Lastrea: Base de Conhecimento com Controle de Qualidade de Dados para Mitigar Alucinações de Modelos de Linguagem.** (Título do TCC 16, decidido em 24/10; até o TCC 15 era "Mitigação de Alucinações como Controle de Qualidade em uma Base de Conhecimento Consultada por Modelo de Linguagem".) Uma corretora (fictícia) precisa responder a regras de negócio espalhadas em fontes públicas: a Receita
+**Lastrea: Base de Conhecimento com Controle de Qualidade de Dados para Mitigar Alucinações de Modelos de Linguagem.** (Título desde o TCC 16, decidido em 24/10; até o TCC 15 era "Mitigação de Alucinações como Controle de Qualidade em uma Base de Conhecimento Consultada por Modelo de Linguagem".) Uma corretora (fictícia) precisa responder a regras de negócio espalhadas em fontes públicas: a Receita
 Federal, o FGC, o Tesouro Direto e a B3. O artefato, a **Lastrea**, é uma base de conhecimento em cinco camadas
 (Landing → Bronze → Silver → Gold → Serving) consultada por um LLM pequeno (qwen2.5:3b, na CPU), com dois controles
 de alucinação: a **validação estrutural** (C2: o valor tem o formato pedido, a citação existe e o valor está no trecho
@@ -52,13 +53,23 @@ Cada um desses números está refeito, à mão, no `estudo/EQUACOES.md`, e em Py
 
 ## 3. O que está pronto
 
+- **O TCC 17 (29/10, o que vale agora):**
+  - seis figuras (três de conceito: as buscas e a RRF, a qualidade de dados, e a gulosa com as amostras);
+  - os Quadros 1 a 5, com o mercado na 2.6 e o ambiente na 3.3;
+  - a Tabela 3 dos testes na 4.2;
+  - IC, valor-*p*, decodificação gulosa e 17 termos definidos;
+  - o tamanho da amostra (Equação 7);
+  - (29/10, 18h30) o tempo de conexão local no Quadro 4 e a frase do Spark e dos eventos na seção 5.
+
+  São 25 páginas, a última com 91%; 53 citações para 53 referências; 88 termos no glossário. Os arquivos: `tcc/TCC_17.pdf` e `tcc/TCC_17_com_glossario.docx` (o de entrega); o guia, no `tcc/LEIA-ME.md`; as escolhas, no `docs/22_PROPOSTA_TCC17.md`.
+  - **No Google Docs**, para ler e comentar (enviado pelo Daniel em 29/10): [TCC_17_com_glossario](https://docs.google.com/document/d/1wtjNcU2O3Sk7b1L9IeKIq8Ls38qi3OOHIdxG_GxCZlE/edit). É uma cópia: a fonte continua sendo o `conteudo.txt`, e os comentários voltam para ele.
 - **O texto (TCC 15) e a revisão de objetividade.** O TCC 15 foi impresso e entregue ao orientador e ao coorientador
   em 23/10 (commit `4a78c55`, no `main`, que não muda até a revisão deles voltar). Um professor apontou falta de
   objetividade já no resumo, e dois professores autorizaram **até 25 páginas** (o glossário fica depois das
-  referências, fora delas). A revisão acontece no ramo **`tcc16-objetividade`**, que vai virar o TCC 16. Já feito no
+  referências, fora delas). A revisão acontece no ramo **`tcc16-objetividade`** (o TCC 16 em 24/10, o TCC 17 em 29/10). Feito no
   ramo: o diagnóstico com números (resumo de 293 palavras e 12 números; média de 37 a 57 palavras por frase nas seções;
   meta: até 25 e no máximo 5 números no resumo), a tese de trabalho e a análise de forças e fraquezas (doc 18), o
-  mercado conferido na fonte (doc 17) e as decisões abaixo. **Em 24/10, à noite, o texto inteiro foi revisado** (TCC 16, glossário com 87 termos). No lote 7 (24/10, 22h50) entraram duas figuras simples (grafo e fluxograma), duas tabelas e dois quadros, a letra de 12 pt em figuras e tabelas e os nomes "com/sem resposta na base": **23 páginas** de 25. Falta conferir a formatação contra o arquivo do TCC 7 (o Daniel vai mandar).
+  mercado conferido na fonte (doc 17) e as decisões abaixo. **Em 24/10, à noite, o texto inteiro foi revisado** (TCC 16, glossário com 87 termos). No lote 7 (24/10, 22h50) entraram duas figuras simples (grafo e fluxograma), duas tabelas e dois quadros, a letra de 12 pt em figuras e tabelas e os nomes "com/sem resposta na base": **23 páginas** de 25. A formatação do TCC 7 entrou no lote 8 (26/10).
 - **As decisões de 23 e 24/10** (doc 18, seção 8; doc 19): foco na opção A (qualidade de dados aplicada na entrega);
   o "22%" da pergunta 736 confirmado no original e na lei que ela própria cita; o post da Cerebras lido no original
   (seis listas, uma de grafo; reranqueador; vizinhas); o grafo do Neo4j já existe em `ferramentas/neo4j`; o segundo
@@ -84,22 +95,25 @@ Cada um desses números está refeito, à mão, no `estudo/EQUACOES.md`, e em Py
   `testes/verificar.py` confere cada arquivo contra a tag.
 - **As contas.** Os 7 cadernos de `estudo/` refazem os números do texto e param se algum divergir; o `estudo/EQUACOES.md` traz todas as equações e contas para fazer com lápis e papel, com exercícios e respostas.
 - **As ferramentas.** A linhagem completa (`ferramentas/linhagem/linhagem.json`), o explorador no terminal, a conferência do gabarito, o grafo para o Neo4j com 16 consultas prontas, a medição da GPU, o fluxograma e o lakehouse.
-- **A Lastrea em uso.** Um comando sobe tudo (`python -m sistema.iniciar`): a API, o chat com login, as variantes no seletor e o painel do administrador em `/admin`. Observável e governada desde 23/10 (doc 15).
+- **A Lastrea em uso.** Cinco passos, um por pasta em `executar\` (desde 29/10; antes, um comando só): a API, o chat com login, as variantes no seletor e o painel do administrador em `/admin`. Observável e governada desde 23/10 (doc 15).
 - **O repositório.** github.com/Martonidaz/Lastrea, privado, com cada pasta explicada no seu `LEIA-ME.md`, o mapa no `README.md` e o passo a passo no `COMO_EXECUTAR.md`.
 - **Os slides da defesa.** 20 slides (versão 12, com notas do apresentador) e o roteiro da demonstração no doc 16. **Congelados até você pedir**: têm erros de digitação a corrigir e vão receber o título novo, as figuras novas, o estudo 2, o L1, o R1 e o R2.
-- **O texto do TCC 16** (`tcc/TCC_16_com_glossario.pdf`, o documento de entrega): **23 páginas** de 25, mais o glossário fora do limite; a formatação do TCC 7 (lote 8, 26/10: títulos com ponto, a seção 4 "Análise e discussão dos resultados", parágrafos sem recuo); R1 e R2 na 3.2 e na 5; letra de 12 pt em figuras e tabelas; Figura 1 (visão geral em grafo), Figura 2 (fluxograma de uma pergunta), Figura 3 (risco e cobertura); Tabelas 1 a 3 e Quadros 1 a 3; 52 citações para 52 referências.
+- **O texto do TCC 16** (24/10, substituído pelo TCC 17 acima; `tcc/TCC_16_com_glossario.pdf`): **23 páginas** de 25, mais o glossário fora do limite; a formatação do TCC 7 (lote 8, 26/10: títulos com ponto, a seção 4 "Análise e discussão dos resultados", parágrafos sem recuo); R1 e R2 na 3.2 e na 5; letra de 12 pt em figuras e tabelas; Figura 1 (visão geral em grafo), Figura 2 (fluxograma de uma pergunta), Figura 3 (risco e cobertura); Tabelas 1 a 3 e Quadros 1 a 3; 52 citações para 52 referências.
 
 ## 4. O que falta, de quem e quando
 
 | O quê | Quem | Quando | Como |
 |---|---|---|---|
-| Estudo 2: conferir as **214 candidatas** no original (~3,5 a 4 h, em sessões; todas, para o sorteio ser justo) e decidir as 13 divergências do estudo 1 | Daniel | até 01/11 | `python experimento2\estudo2.py conferir`; os critérios e os motivos curtos estão no `COMO_EXECUTAR.md`, seção 9 |
+| Estudo 2: conferir as **214 candidatas** no original (~3,5 a 4 h, em sessões; todas, para o sorteio ser justo) e decidir as 13 divergências do estudo 1 | Daniel | até 01/11 | numa janela: `python ferramentas\estudo2\conferir_janela.py` e, para as 13 do estudo 1, `... --estudo1` (29/10; o critério de cada botão está no botão "Como conferir" e no `COMO_EXECUTAR.md`, seção 9) |
 | Estudo 2: selar, rodar uma vez (~1 a 2 h de CPU), avaliar, escrever a 4.4 | Daniel no notebook + chat do Claude | 02 a 05/11 | `estudo2.py selar`, commit do selo, `avaliar2.py responder` e `avaliar` |
 | Revisão de objetividade do texto: medir, propor frase a frase, você aprovar, aplicar | chat do Claude + Daniel | 25/10 a 05/11 | doc 18 e doc 14 (a fila) |
 | A tese nas suas palavras (até 3 frases) | Daniel | antes de fechar o resumo | doc 18, seção 8.1 |
 | R1 (recaptura diária das fontes) e R2 (a Selic numa tabela Delta, sem LLM) | ✅ código e testes (26/10); falta a 1ª execução no notebook e você decidir se agenda a tarefa diária | Daniel | `ferramentas/recaptura` e `ferramentas/selic` |
 | Estudo 2: o `avaliar2.py` (passo 6) | ✅ escrito, testado (igual ao estudo 1 nas 74 do teste) e congelado (26/10) | — | `experimento2/avaliar2.py` |
 | Avisar o orientador do estudo 2 e das 25 páginas | Daniel | esta semana | — |
+| ✅ **Decidido e aplicado (29/10, 18h30):** uma nota no Quadro 4 sobre o tempo por pergunta. No Windows, cada chamada do experimento ao Ollama por `localhost` perdeu ~2 s tentando o IPv6 antes (4 s com a consulta do processador): ~10% do tempo do piloto e ~20% do teste. Os acertos e erros não mudam; só o tempo medido | — | — | `tcc/LEIA-ME.md`, registro de 29/10, 18h30: "143 s em média (57% leitura; 18% conexão local)" |
+| ✅ **Decidido e feito (29/10):** o painel redesenhado no código atual (Python depois da defesa), o chat na rede local (`subir_chat.py --rede`) e a frase da seção 5 sobre Spark e eventos | — | — | doc 23; `sistema/LEIA-ME.md`, seção 3; `executar/4_chat/LEIA-ME.md` |
+| **Decidir:** tirar o repositório do OneDrive (para `C:\dev\Lastrea`), de preferência antes da rodada do estudo 2 | Daniel | antes de 02/11 | doc 11, andamento de 29/10, 18h |
 | A revisão do orientador e do coorientador (o TCC 15 impresso) | os orientadores | — | quando voltar, aplicada sobre o TCC 16 |
 | Os slides: corrigir erros de digitação e palavras repetidas que o Daniel achou na versão 12, e o estudo 2 | Claude | **só quando o Daniel pedir**, depois de todas as pendências (24/10) | o artifact "Defesa da Lastrea" |
 | Ensaiar a demonstração | Daniel | antes de 09/11 | doc 16 |
@@ -110,14 +124,14 @@ Cada um desses números está refeito, à mão, no `estudo/EQUACOES.md`, e em Py
 
 ## 5. Como revisar o texto
 
-Leia o `tcc/TCC_16_com_glossario.pdf` com a ficha da banca ao lado; os critérios são relevância e atualidade do tema, coesão,
+Leia o `tcc/TCC_17_com_glossario.pdf` (ou a cópia no Google Docs) com a ficha da banca ao lado; os critérios são relevância e atualidade do tema, coesão,
 objetivos, revisão bibliográfica, metodologia, resultados e discussão, conclusões, normas e referências. Por seção, o
 que conferir:
 
 1. **Introdução (1, 1.1).** A pergunta de pesquisa, os objetivos e as hipóteses dizem a mesma coisa que a seção 5 responde?
-2. **Referencial (2.1 a 2.5).** Cada conceito usado depois aparece aqui: alucinação, RAG, busca híbrida, BM25, RRF, entropia semântica, *s*, qualidade de dados, risco, cobertura, *G*.
-3. **Método (3.1 a 3.4).** Daria para repetir o experimento só com o texto? Os nomes das configurações (LLM, RAG, RAG+V, RAG+C, RAG+C+V) batem com o Quadro 2?
-4. **Resultados (4.1, 4.2).** Os números do texto batem com a Tabela 2 e com a seção 2 deste documento.
+2. **Referencial (2.1 a 2.6).** Cada conceito usado depois aparece aqui: alucinação, decodificação gulosa, RAG, busca híbrida, BM25, RRF, entropia semântica, *s*, qualidade de dados, risco, cobertura, *G*, IC e valor-*p*; e o mercado (2.6).
+3. **Método (3.1 a 3.4).** Daria para repetir o experimento só com o texto? Os nomes das configurações (LLM, RAG, RAG+V, RAG+C, RAG+C+V) batem com o Quadro 5?
+4. **Resultados (4.1, 4.2).** Os números do texto batem com as Tabelas 2 e 3 e com a seção 2 deste documento.
 5. **Discussão (4.3) e conclusão (5).** Cada afirmação tem um número ou uma referência por trás?
 6. **Referências.** Os nomes e anos batem com as citações (o `conferir_citacoes.py` já confere que nenhuma sobra).
 
@@ -136,8 +150,8 @@ Na ordem, do geral para o detalhe:
 6. **`estudo/05`, com as seções 3, 4 e 5:** as métricas: risco, revocação, cobertura, AURC, *G*, *bootstrap* e permutação.
 7. **`estudo/06`, com a seção 8:** o tamanho da amostra: por que 74 perguntas é pouco e quantas seriam o bastante.
 8. **`estudo/07`, com as seções 6 e 9:** Pareto, filas, TDD, cálculo lambda e Turing: as respostas para "e se...".
-9. **O glossário** (87 termos), para as definições curtas.
-10. **O painel** (`python -m sistema.iniciar --reproducao --sem-chat`), com as perguntas boas para mostrar no passo a passo: p076, p104, p025, p041, p074 e p068 (`ferramentas/LEIA-ME.md`, seção 3).
+9. **O glossário** (88 termos), para as definições curtas.
+10. **O painel** (o passo 1, a API com `python executar\3_api\subir_api.py --reproducao` e o passo 5), com as perguntas boas para mostrar no passo a passo: p076, p104, p025, p041, p074 e p068 (`ferramentas/LEIA-ME.md`, seção 3).
 11. **A demonstração** (`docs/16_ROTEIRO_DA_DEMONSTRACAO.md`) e **a Lastrea em uso** (`docs/15_...`, seção 2): as perguntas sobre dados pessoais, vigência das fontes e monitoramento.
 
 ## 7. Perguntas prováveis da banca

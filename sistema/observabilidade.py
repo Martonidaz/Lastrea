@@ -141,10 +141,10 @@ def alertas(linhas: list[dict], componentes: dict, ficha: list[dict], verificaco
     modelo, chat = componentes.get("modelo", {}), componentes.get("chat", {})
     if not modelo.get("ok", True):
         alerta("crítico", "o modelo não responde", "o Ollama está fechado ou falta um dos modelos: as perguntas vão "
-               "receber um aviso de erro. Abra o Ollama (COMO_EXECUTAR.md, passo 3).", "visao")
+               "receber um aviso de erro. Abra o Ollama (passo 2: executar\\2_ollama).", "visao")
     if not chat.get("ok", True):
         alerta("atenção", "o chat não responde", "o Open WebUI não está de pé em 127.0.0.1:3000: os usuários não "
-               "conseguem perguntar (python -m sistema.iniciar sobe os dois).", "visao")
+               "conseguem perguntar (o passo 4 o sobe: executar\\4_chat).", "visao")
     for v in verificacoes:
         if not v["ok"]:
             alerta("crítico", f"verificação de dados falhou ({v['camada']})", f"{v['nome']}: {v['detalhe']}", "governanca")

@@ -23,6 +23,8 @@ EQ = {
     "eq6": r"\mathrm{AURC} = \frac{1}{n}\sum_{k=1}^{n} r_{(k)} \qquad "
            r"\mathrm{AURC}^{*} = \frac{1}{n}\sum_{k=n_c+1}^{n} \frac{k-n_c}{k} \qquad "
            r"G = \frac{\mathrm{AURC}_{\mathrm{aleat}} - \mathrm{AURC}}{\mathrm{AURC}_{\mathrm{aleat}} - \mathrm{AURC}^{*}}",
+    # TCC 17 (29/10): o tamanho da amostra pareada para um teste z unilateral (Montgomery; Runger, 2012)
+    "eq7": r"n = \left( \frac{(z_{1-\alpha} + z_{1-\beta})\,\sigma}{\delta} \right)^{2}",
 }
 
 

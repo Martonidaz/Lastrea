@@ -2,7 +2,7 @@
 
 **Data:** 23/10/2026, atualizado em 24/10 · **Para que serve:** a lista de tudo o que muda no texto, com o motivo, o
 custo e a prioridade. **Desde 24/10** a fila não espera mais a revisão dos orientadores: ela é aplicada no ramo
-`tcc16-objetividade`, que vira o TCC 16 (até 25 páginas, o glossário fora delas). O `main` continua igual à versão
+`tcc16-objetividade`, que virou o TCC 16 (24/10) e o TCC 17 (29/10: 25 páginas, o glossário fora delas; `tcc/LEIA-ME.md`). O `main` continua igual à versão
 impressa, e as anotações dos orientadores, quando voltarem, entram aqui também. Nada é aplicado sem a sua aprovação,
 frase a frase, no formato antes → depois.
 

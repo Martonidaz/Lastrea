@@ -1,7 +1,7 @@
 """Gera o PDF do TCC pelo LibreOffice e mede quanto de cada página está ocupado (o limite é 25 páginas; o glossário não conta).
 
-    python medir.py                 build/TCC_16_artigo.docx -> build/TCC_16_artigo.pdf e a cópia ../TCC_16.pdf
-    python medir.py --glossario     o mesmo com o glossário -> ../TCC_16_com_glossario.pdf
+    python medir.py                 build/TCC_17_artigo.docx -> build/TCC_17_artigo.pdf e a cópia ../TCC_17.pdf
+    python medir.py --glossario     o mesmo com o glossário -> ../TCC_17_com_glossario.pdf
 
 Rode depois do build.py (que gera o .docx). Precisa do LibreOffice: no Windows, o soffice é achado na pasta padrão
 de instalação, mesmo fora do PATH. A medida usa o pdfplumber (requirements.txt da raiz): em cada página, a posição

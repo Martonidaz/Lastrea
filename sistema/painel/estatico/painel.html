@@ -12,7 +12,7 @@
 
 <div id="entrada" class="entrada" hidden>
   <div class="cartao-entrada painel">
-    <p class="chapeu">Lastrea</p>
+    <p class="chapeu"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8"/><path d="M10 8v16h12" /></svg>Lastrea</p>
     <h1>Painel do administrador</h1>
     <p class="suave">Entre com a mesma conta de <b>administrador</b> do chat (o e-mail e a senha do Open WebUI).</p>
     <form id="form-conta" class="formulario" novalidate>
@@ -37,7 +37,7 @@
 
 <div class="app" id="app" hidden>
   <header class="topo">
-    <div class="marca"><h1>Lastrea</h1><p>painel do administrador</p></div>
+    <div class="marca"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8"/><path d="M10 8v16h12" /></svg><h1>Lastrea</h1><p>Administração</p></div>
     <div class="saude" id="saude" aria-live="polite"></div>
     <div class="quem">
       <label class="ao-vivo" title="A cada 8 segundos, o painel pergunta à API se chegaram consultas novas"><input type="checkbox" id="ao-vivo" checked> ao vivo</label>
@@ -48,20 +48,21 @@
   </header>
   <nav class="trilha" aria-label="Partes do painel">
     <div class="grupo">O sistema agora</div>
-    <button data-parte="visao"><span class="num">1</span>Visão geral</button>
-    <button data-parte="fluxo"><span class="num">2</span>Fluxo de uma pergunta</button>
-    <button data-parte="consultas"><span class="num">3</span>Consultas</button>
-    <button data-parte="usuarios"><span class="num">4</span>Usuários</button>
-    <button data-parte="governanca"><span class="num">5</span>Governança</button>
+    <button data-parte="visao"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span>Visão geral</span></button>
+    <button data-parte="fluxo"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="12" r="2"/><path d="M6 7v10M8 5h3a4 4 0 0 1 4 4v1M8 19h3a4 4 0 0 0 4-4v-1"/></svg><span>Fluxo de uma pergunta</span></button>
+    <button data-parte="consultas"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Consultas</span></button>
+    <button data-parte="usuarios"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a5.5 5.5 0 0 1 3.5 6"/></svg><span>Usuários</span></button>
+    <button data-parte="governanca"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg><span>Governança</span></button>
+    <button data-parte="config"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>Configuração</span></button>
     <div class="grupo">A base de conhecimento</div>
-    <button data-parte="linhagem"><span class="num">6</span>Linhagem dos arquivos</button>
-    <button data-parte="fontes"><span class="num">7</span>Fontes e unidades</button>
+    <button data-parte="linhagem"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="6" height="5" rx="1"/><rect x="15" y="4" width="6" height="5" rx="1"/><rect x="9" y="15" width="6" height="5" rx="1"/><path d="M6 9v2.5a1.5 1.5 0 0 0 1.5 1.5h9a1.5 1.5 0 0 0 1.5-1.5V9M12 13v2"/></svg><span>Linhagem dos arquivos</span></button>
+    <button data-parte="fontes"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg><span>Fontes e unidades</span></button>
     <div class="grupo">O experimento do TCC</div>
-    <button data-parte="passos"><span class="num">8</span>Passo a passo</button>
-    <button data-parte="perguntas"><span class="num">9</span>Perguntas e resultado</button>
-    <button data-parte="sobre"><span class="num">10</span>Conferências</button>
+    <button data-parte="passos"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m10 8.5 5 3.5-5 3.5z"/></svg><span>Passo a passo</span></button>
+    <button data-parte="perguntas"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Perguntas e resultado</span></button>
+    <button data-parte="sobre"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg><span>Conferências</span></button>
     <div class="grupo">Ajuda</div>
-    <button data-parte="ajuda"><span class="num">?</span>Como usar</button>
+    <button data-parte="ajuda"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></svg><span>Como usar</span></button>
   </nav>
   <main>
     <div class="aviso" id="aviso" hidden role="status"></div>
@@ -70,7 +71,7 @@
     <section class="parte" id="parte-visao" hidden>
       <div class="cabeca-parte">
         <h2>Visão geral</h2>
-        <p>O que está de pé agora, o que a base está usando e como ela tem respondido. Os números vêm do registro das consultas; o painel só lê.</p>
+        <p>O que está de pé e como a base tem respondido. Os números vêm do registro das consultas.</p>
       </div>
       <div class="alertas" id="alertas" aria-live="polite"></div>
       <div class="componentes" id="componentes"></div>
@@ -87,6 +88,14 @@
         <div class="painel"><h3>Onde o tempo vai: cada etapa da resposta</h3><div class="corpo rolagem" id="etapas"></div></div>
         <div class="painel"><h3>O que os usuários acharam (👍 e 👎 no chat)</h3><div class="corpo" id="retorno"></div></div>
       </div>
+    </section>
+
+    <!-- CONFIGURAÇÃO: o que a base usa (antes no fim da visão geral) ------------------------------->
+    <section class="parte" id="parte-config" hidden>
+      <div class="cabeca-parte">
+        <h2>Configuração</h2>
+        <p>As camadas da base, os parâmetros congelados do experimento, as variantes do chat e os algoritmos.</p>
+      </div>
       <div class="painel"><h3>As camadas da base</h3><div class="corpo" id="camadas"></div></div>
       <div class="duas">
         <div class="painel"><h3>Parâmetros congelados</h3><div class="corpo rolagem" id="parametros"></div></div>
@@ -99,7 +108,7 @@
     <section class="parte" id="parte-fluxo" hidden>
       <div class="cabeca-parte">
         <h2>Fluxo de uma pergunta</h2>
-        <p>De cima para baixo: o caminho de uma pergunta do chat até a resposta e, à esquerda, a engenharia de dados que montou a base que ela consulta. Os números nas caixas são as consultas do registro. Clique numa caixa para ver o que ela faz e onde está no código, ou escolha uma consulta para acompanhá-la passo a passo.</p>
+        <p>O caminho de uma pergunta, do chat à resposta. Clique numa caixa para ver o que ela faz, ou escolha uma consulta para acompanhá-la passo a passo.</p>
       </div>
       <div class="painel">
         <div class="filtros" id="filtro-variante"></div>
@@ -122,7 +131,7 @@
     <section class="parte" id="parte-consultas" hidden>
       <div class="cabeca-parte">
         <h2>Consultas</h2>
-        <p>Cada pergunta feita ao sistema, a mais nova primeiro, com a decisão e o valor que um controle barrou (o usuário comum nunca o vê). Clique numa linha para acompanhá-la no fluxo, passo a passo.</p>
+        <p>Cada pergunta, a mais nova primeiro, com a decisão e o valor barrado (só você o vê). Clique numa linha para abri-la no fluxo.</p>
       </div>
       <div class="painel">
         <div class="filtros" id="filtros-consultas"></div>
@@ -134,7 +143,7 @@
     <section class="parte" id="parte-usuarios" hidden>
       <div class="cabeca-parte">
         <h2>Usuários</h2>
-        <p>As contas do chat (lidas do banco do Open WebUI, sem mudar nada) e o que cada uma perguntou. Daqui você gera uma senha provisória para quem esqueceu a sua.</p>
+        <p>As contas do chat e o que cada uma perguntou. Daqui sai a senha provisória de quem esqueceu a sua.</p>
       </div>
       <div id="aviso-usuarios"></div>
       <div class="painel"><div class="rolagem"><table id="tabela-usuarios"></table></div></div>
@@ -158,7 +167,7 @@
     <section class="parte" id="parte-governanca" hidden>
       <div class="cabeca-parte">
         <h2>Governança e observabilidade</h2>
-        <p>As regras de dados da Lastrea estão escritas num arquivo, <code>sistema/politica_de_dados.json</code>, e são conferidas aqui: de quem é cada fonte e até quando ela vale, se os dados de cada camada batem, por quanto tempo o registro guarda as consultas, os direitos de quem perguntou e o que o administrador fez.</p>
+        <p>As regras de <code>sistema/politica_de_dados.json</code>, conferidas: dono e validade de cada fonte, as verificações por camada, a retenção, os direitos de quem perguntou e a trilha do administrador.</p>
       </div>
       <div class="alertas" id="alertas-gov" aria-live="polite"></div>
       <div class="painel"><h3>A ficha das fontes</h3><div class="corpo rolagem" id="ficha-fontes"></div></div>
@@ -186,7 +195,7 @@
     <section class="parte" id="parte-linhagem" hidden>
       <div class="cabeca-parte">
         <h2>Linhagem dos arquivos</h2>
-        <p>Cada caixa é um arquivo do experimento; cada seta, uma etapa que lê um arquivo e grava outro, como a linhagem de tabelas do Databricks. Reproduza a construção passo a passo ou clique num arquivo para ver de onde ele vem e para onde vai.</p>
+        <p>Cada caixa é um arquivo do experimento; cada seta, uma etapa que lê um e grava outro, como a linhagem do Databricks.</p>
       </div>
       <div class="painel">
         <div class="tocador" id="toc-linhagem"></div>
@@ -203,7 +212,7 @@
     <section class="parte" id="parte-fontes" hidden>
       <div class="cabeca-parte">
         <h2>Fontes e unidades</h2>
-        <p>As 4 fontes públicas, cada uma com o SHA-256 conferido, e as unidades de conhecimento que saíram delas: quem foi publicado na gold, quem ficou na quarentena e quantas perguntas dependeram de cada unidade.</p>
+        <p>As 4 fontes, com o SHA-256 conferido, e as 112 unidades que saíram delas: publicadas, em quarentena e quanto cada uma foi usada.</p>
       </div>
       <div class="fontes" id="cartoes-fontes"></div>
       <div class="lado">
@@ -223,7 +232,7 @@
     <section class="parte" id="parte-passos" hidden>
       <div class="cabeca-parte">
         <h2>Passo a passo de uma pergunta do experimento</h2>
-        <p>As 106 perguntas do gabarito, como o experimento congelado as respondeu: a busca, o contexto, as 7 chamadas ao modelo, os controles, a decisão de cada configuração e o juiz.</p>
+        <p>As 106 perguntas do gabarito, como o experimento congelado as respondeu, da busca ao juiz.</p>
       </div>
       <div class="painel">
         <div class="seletor">
@@ -250,7 +259,7 @@
     <section class="parte" id="parte-perguntas" hidden>
       <div class="cabeca-parte">
         <h2>Perguntas e resultado</h2>
-        <p>Os números do teste confirmatório recalculados aqui, pergunta a pergunta, a partir do registro; batem com <code>resultados_teste.json</code>. Clique numa pergunta para reproduzi-la.</p>
+        <p>O teste confirmatório recalculado pergunta a pergunta; bate com <code>resultados_teste.json</code>.</p>
       </div>
       <div id="resultado"></div>
       <div class="painel">
@@ -263,7 +272,7 @@
     <section class="parte" id="parte-sobre" hidden>
       <div class="cabeca-parte">
         <h2>Conferências</h2>
-        <p>Tudo nas partes 6 a 10 vem de <code>ferramentas/linhagem/linhagem.json</code>, gerado pelo <code>exportar_linhagem.py</code> a partir da pasta <code>experimento/dados</code> congelada, com as mesmas funções do experimento. O exportador só grava se as sete conferências abaixo passarem.</p>
+        <p>A base de conhecimento e o experimento vêm de <code>ferramentas/linhagem/linhagem.json</code>, gerado pelo <code>exportar_linhagem.py</code> a partir da pasta <code>experimento/dados</code> congelada, com as mesmas funções do experimento. O exportador só grava se as sete conferências abaixo passarem.</p>
       </div>
       <div id="sobre"></div>
     </section>
@@ -276,16 +285,18 @@
       </div>
       <div class="duas">
         <div class="painel"><h3>As partes</h3><div class="corpo explicacao">
-          <p><b>O sistema agora</b> mostra o que está acontecendo: o que pede atenção (os alertas, no alto da visão geral), quem está de pé (API, modelo, chat), as consultas que chegam, o caminho de cada uma pelo fluxo, as contas do chat e a governança dos dados. Os números se atualizam sozinhos enquanto "ao vivo" estiver marcado.</p>
+          <p><b>O sistema agora</b> mostra o que está acontecendo: o que pede atenção (os alertas, no alto da visão geral), quem está de pé (API, modelo, chat), as consultas que chegam, o caminho de cada uma pelo fluxo, as contas do chat, a governança dos dados e a configuração (camadas, parâmetros, variantes e algoritmos). Os números se atualizam sozinhos enquanto "ao vivo" estiver marcado.</p>
           <p><b>A base de conhecimento</b> mostra de onde vem o que o modelo lê: as 4 fontes, as camadas do medalhão (landing, bronze, silver, gold) e as 112 unidades, com o SHA-256 de cada arquivo.</p>
           <p><b>O experimento do TCC</b> é o explorador da linhagem: as 106 perguntas do gabarito, como o experimento congelado as respondeu, e os números do teste, que batem com o texto.</p>
           <p>Teclado: nas partes com tocador, ← e → andam um passo, espaço reproduz ou pausa, Home e End vão ao início e ao fim.</p>
         </div></div>
         <div class="painel"><h3>Os comandos</h3><div class="corpo explicacao">
-          <p>Na raiz do repositório, com o ambiente do TCC ativo (o passo a passo completo está no <code>COMO_EXECUTAR.md</code>):</p>
-          <div class="formula">python -m sistema.iniciar                         # API, chat e este painel, ao vivo
-python -m sistema.iniciar --reproducao            # sem o Ollama: as respostas gravadas
-python -m sistema.iniciar --reproducao --sem-chat # só este painel, para estudar
+          <p>Na raiz do repositório, com o ambiente do TCC ativo (os cinco passos estão em <code>executar\LEIA-ME.md</code>; o 3 e o 4 ficam abertos, cada um no seu terminal):</p>
+          <div class="formula">python executar\1_preparar\preparar.py           # 1. bibliotecas e chaves
+python executar\2_ollama\conferir_ollama.py       # 2. o Ollama e os dois modelos
+python executar\3_api\subir_api.py                # 3. a API e este painel (--reproducao: sem o Ollama)
+python executar\4_chat\subir_chat.py              # 4. o chat
+python executar\5_abrir\abrir_navegador.py        # 5. o navegador no chat e neste painel
 python -m sistema.acesso.senha                    # esqueci a senha do chat
 python -m sistema.governanca verificar            # as verificações de dados, no terminal
 python testes/verificar.py                        # tudo de pé? (termina em "tudo ok")</div>

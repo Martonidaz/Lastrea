@@ -1,6 +1,6 @@
 # 16 — O roteiro da demonstração (a Lastrea em uso, ~5 min)
 
-**Data:** 23/10/2026 · **Para:** a defesa, no slide 17 ("Demonstração: a Lastrea em uso") ou nas perguntas da banca.
+**Data:** 23/10/2026 · **Para:** a defesa, no slide da demonstração ("A Lastrea em uso"; os slides ainda serão feitos) ou nas perguntas da banca.
 Cada passo diz o que fazer, o que vai aparecer e o que falar. As respostas abaixo foram conferidas em 23/10 no modo
 reprodução, que dá **sempre** o mesmo resultado; com o Ollama ao vivo, o texto pode mudar (doc 12, nota 1).
 
@@ -9,14 +9,17 @@ reprodução, que dá **sempre** o mesmo resultado; com o Ollama ao vivo, o text
 ```powershell
 cd C:\Users\zakin\OneDrive\Documentos\GitHub\Lastrea
 C:\venvs\tcc\Scripts\Activate.ps1
-python testes\verificar.py                     # tem de terminar em "tudo ok"
-python -m sistema.iniciar --reproducao         # a API, o chat e o painel, sem depender do Ollama
+python testes\verificar.py                           # tem de terminar em "tudo ok"
+python executar\1_preparar\preparar.py               # 1. bibliotecas e chaves
+python executar\3_api\subir_api.py --reproducao      # 3. a API, sem depender do Ollama (terminal 2; fica aberto)
+python executar\4_chat\subir_chat.py                 # 4. o chat (terminal 3; fica aberto)
+python executar\5_abrir\abrir_navegador.py           # 5. o chat e o painel no navegador
 ```
 
 - **Por que `--reproducao`:** as respostas saem na hora (o artefato leva ~2 min na CPU) e são exatamente as que o
   experimento mediu. **Limite:** só as 106 perguntas do gabarito, escritas como estão; uma pergunta da banca fora delas
-  recebe um aviso. Se a banca quiser uma pergunta nova, diga que ao vivo ela leva ~2 min e, se der tempo, rode
-  `python -m sistema.iniciar` com o Ollama aberto.
+  recebe um aviso. Se a banca quiser uma pergunta nova, diga que ao vivo ela leva ~2 min e, se der tempo, feche a API (Ctrl+C) e
+  suba-a ao vivo: o passo 2 (o Ollama) e o passo 3 sem `--reproducao`.
 - Entre no chat (`http://127.0.0.1:3000`) com a sua conta e deixe uma conversa nova aberta. Deixe o painel
   (`http://127.0.0.1:8000/admin`) aberto em outra aba, na Visão geral.
 - Copie as quatro perguntas abaixo num bloco de notas, para colar sem erro de digitação.
@@ -48,10 +51,10 @@ python -m sistema.iniciar --reproducao         # a API, o chat e o painel, sem d
 
 | O quê | O que fazer |
 |---|---|
-| O chat não abre | Mostre só o painel: `python -m sistema.iniciar --reproducao --sem-chat`. Na parte 2 (Fluxo), "Acompanhar uma consulta" mostra o mesmo caminho; na parte 8 (Passo a passo), qualquer uma das 106 perguntas, como o experimento a respondeu. |
+| O chat não abre | Mostre só o painel: com a API aberta (passo 3), rode o passo 5, que abre só o painel quando o chat não está no ar. Na parte 2 (Fluxo), "Acompanhar uma consulta" mostra o mesmo caminho; na parte 8 (Passo a passo), qualquer uma das 106 perguntas, como o experimento a respondeu. |
 | A pergunta dá "fora da gravação" | Foi escrita diferente: cole de novo, do bloco de notas. |
 | O painel pede a senha | A da conta de administrador do chat; sem o chat, a chave da API (`OPENAI_API_KEY` de `sistema\chat\.env`). |
-| Nada funciona | O slide 17 e o fluxograma publicado contam a mesma história; as telas estão em `sistema\chat\telas\`. |
+| Nada funciona | O slide da demonstração e o fluxograma publicado contam a mesma história; as telas estão em `sistema\chat\telas\`. |
 
 ## Depois da defesa
 

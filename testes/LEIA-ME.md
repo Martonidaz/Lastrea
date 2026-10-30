@@ -3,7 +3,7 @@
 Um comando confere o repositório inteiro, do congelamento do experimento ao painel no navegador:
 
 ```powershell
-python testes\verificar.py        # na raiz, com o ambiente do TCC ativo; ~1 minuto, sem o Ollama
+python testes\verificar.py        # na raiz, com o ambiente do TCC ativo; 3 a 5 minutos, sem o Ollama
 ```
 
 Tem de terminar em **"tudo ok"**. Ele roda cada conferência em ordem e **para na primeira que falhar**, mostrando as
@@ -22,10 +22,19 @@ A ordem vai do mais básico ao mais completo: se o nível 0 falha, não adianta 
 | 3 | `estudo/0*.ipynb`, por `testes/rodar_caderno.py` | cada caderno refaz as contas do texto com os dados gravados e confere com `assert` os números oficiais | o que o texto diz bate com os dados (o BM25 da p076, o AURC, o *G*, o *bootstrap*, os IC da Tabela 1...) |
 | 4 | `testes/test_sistema.py` | o sistema decide igual ao experimento nas 106 perguntas; os contratos; a chave; a API; o painel pela API | a Lastrea em uso é o artefato que o TCC mediu, e não outra coisa |
 | 4 | `testes/test_papel.py` | o controle experimental do papel do valor (`sistema/controles/papel.py`) | escrito **antes** do controle (TDD): o teste define o que o controle tem de fazer |
+| 4 | `testes/test_estudo2.py` | o estudo 2 com um LLM falso: os filtros das candidatas, o selo de ponta a ponta e nada gravado em `experimento/` | o estudo 2 é um protocolo pré-registrado: cada etapa tem de fazer só o que ele diz |
+| 4 | `testes/test_avaliar2.py` | a avaliação do estudo 2 (congelada), com perguntas plantadas, e igual à do estudo 1 nas 74 do teste | a rodada única não se repete: o avaliador tem de estar certo antes |
+| 4 | `testes/test_fecho_estudo2.py` | os 17 arquivos de `sistema/` que a rodada do estudo 2 carrega continuam com o SHA-256 congelado | o que decide RAG+V e RAG+V+P não pode mudar antes da avaliação |
+| 4 | `testes/test_preparar_rodada.py` | a conferência antes da rodada, com um Ollama falso: recusa a GPU, outro modelo, outro digest, a porta ocupada | a rodada só começa no mesmo ambiente do estudo 1 |
+| 4 | `testes/test_conferir_janela.py` | a janela da conferência do estudo 2, sem abri-la: o formato do `conferencia.jsonl`, as recusas, a troca de decisão e o `selar` de ponta a ponta numa pasta temporária | a sua conferência é o gabarito do estudo 2: tem de chegar inteira ao selo |
+| 4 | `testes/test_lakehouse.py` | o lakehouse local (L1): as restrições em SQL, a Tabela 2 recalculada e o *time travel* | as tabelas Delta dizem o mesmo que o experimento |
+| 4 | `testes/test_recaptura.py` | o R1, a recaptura diária das fontes: fonte igual, alterada, site fora do ar, frescor (é o teste que lê o PDF da Receita: quase metade do tempo do `verificar`) | uma fonte que mudou vai para a quarentena, não para a base |
+| 4 | `testes/test_selic.py` | o R2, a Selic numa tabela Delta: carga incremental, consulta sem LLM, *time travel* | o número do dia vem da série oficial, com a citação |
 | 4 | `testes/test_senha.py` | o "esqueci a senha": a redefinição no banco do chat, com bcrypt, sem tocar nas outras contas | uma senha mal gravada trancaria o administrador fora do chat |
+| 4 | `testes/test_executar.py` | os cinco passos de `executar\` (subir a Lastrea): cada conferência, com dublês do Ollama e do navegador; de ponta a ponta, o passo 3 sobe a API em modo reprodução, o passo 5 a acha e o Ctrl+C a fecha | um passo que mandasse para o passo errado, ou deixasse a API aberta, travaria a demonstração |
 | 4 | `testes/test_painel_citacao.py` | o painel e o experimento leem a citação do modelo do mesmo jeito, em 8 formas ("T2", "[T2]", "t2", "Trecho 2"...) | um painel que dissesse "citação inválida" onde o experimento aprovou mostraria à banca outro resultado |
 | 4 | `testes/test_texto.py` | o texto do TCC: toda citação tem referência e vice-versa, as seções 1 a 5, as figuras existem e têm até 16 cm, a numeração de figuras e tabelas, o glossário igual ao gerado e os dados da Figura 3 iguais à linhagem | um número ou uma figura fora do lugar no texto entregue |
-| 4 | `testes/test_painel_navegador.py` | o painel num Chromium de verdade: as 10 partes, nenhum erro no console, nenhuma violação da CSP, nenhum XSS, o celular no escuro | só um navegador mostra o que o usuário vê e o que a política de segurança barra |
+| 4 | `testes/test_painel_navegador.py` | o painel num Chromium de verdade: as 12 partes, nenhum erro no console, nenhuma violação da CSP, nenhum XSS, o celular no escuro | só um navegador mostra o que o usuário vê e o que a política de segurança barra |
 
 **Palavras que aparecem aqui:**
 
@@ -54,6 +63,7 @@ A ordem vai do mais básico ao mais completo: se o nível 0 falha, não adianta 
 | `test_sistema.py` | o nível 4: equivalência, contratos, chave, API e painel | o `verificar` | pode |
 | `test_papel.py` | o controle do papel do valor | o `verificar` | pode |
 | `test_senha.py` | o "esqueci a senha" | o `verificar` | pode |
+| `test_executar.py` | os cinco passos de subir a Lastrea | o `verificar` | pode |
 | `test_painel_citacao.py` | a citação lida pelo painel e pelo experimento | o `verificar` | pode |
 | `test_texto.py` | o texto do TCC (sem gerar o `.docx`) | o `verificar` | pode |
 | `test_painel_navegador.py` | o painel no navegador; com `LASTREA_TELAS=<pasta>`, grava as telas (claro e escuro, computador e celular) | o `verificar` | pode |

@@ -204,7 +204,7 @@
         <text class="d-rotulo" x="530" y="756">sim</text>
 
         <rect class="d-controle" x="340" y="776" width="360" height="60" rx="6"/>
-        <text class="d-titulo" x="356" y="800">4 · Validação (C2), sem chamar o LLM</text>
+        <text class="d-titulo" x="356" y="800">4 · Validação (V), sem chamar o LLM</text>
         <text class="d-sub" x="356" y="820">V1 formato · V2 citação · V3 valor no trecho</text>
         <line class="d-seta" x1="520" y1="836" x2="520" y2="870" marker-end="url(#ponta)"/>
 
@@ -220,7 +220,7 @@
         <text class="d-rotulo" x="530" y="968">sim</text>
 
         <rect class="d-controle" x="340" y="988" width="360" height="72" rx="6"/>
-        <text class="d-titulo" x="356" y="1012">5 · Amostras e consistência (C1)</text>
+        <text class="d-titulo" x="356" y="1012">5 · Amostras e consistência (C)</text>
         <text class="d-sub" x="356" y="1032">+5 chamadas, T = 0,7, sementes 2027 a 2031</text>
         <text class="d-sub" x="356" y="1050">s = fração das 5 com o valor da gulosa</text>
         <line class="d-seta" x1="520" y1="1060" x2="520" y2="1094" marker-end="url(#ponta)"/>
@@ -283,8 +283,8 @@
       <li><strong>1 · Busca híbrida.</strong> Duas buscas na mesma base. A BM25 acha o termo exato ("come-cotas"); a densa compara vetores do bge-m3 pelo cosseno e acha o mesmo sentido com outras palavras. As duas listas são fundidas pela posição, não pela nota: cada unidade soma 1/(60 + posição) em cada lista (RRF, <code>base.rrf</code>).</li>
       <li><strong>2 · Contexto e mensagem.</strong> Entram as 5 primeiras unidades e as vizinhas da mesma seção, até 6.000 caracteres, cerca de 1.800 <em>tokens</em> (<code>Indice.expandir</code>), cada uma com um rótulo curto, T1, T2… A instrução congelada pede um JSON com três campos: <code>status</code>, <code>resposta</code> e <code>citacao</code>.</li>
       <li><strong>3 · Resposta gulosa.</strong> O qwen2.5:3b, no Ollama, só na CPU, com temperatura 0: em cada passo, o <em>token</em> mais provável. É a resposta que o usuário recebe, se passar. Se o modelo diz <code>NAO_CONSTA</code>, ou a saída vem cortada, a base já se abstém.</li>
-      <li><strong>4 · Validação (C2).</strong> Três regras, sem chamar o modelo de novo (<code>base.validar</code>): V1, a resposta é um valor do tipo que a pergunta pede (percentual, valor, prazo, horário, número, sim ou não); V2, a citação aponta para um trecho que foi lido; V3, o valor aparece no trecho citado.</li>
-      <li><strong>5 · Amostras e consistência (C1).</strong> Só se a validação passou: mais 5 chamadas com temperatura 0,7, que deixam o modelo variar. <em>s</em> é a fração das 5 que dão o mesmo valor que a gulosa; a resposta passa se <em>s</em> ≥ τ = 0,4, o limiar calibrado no conjunto de validação e congelado. Deixar as amostras para o fim poupa chamadas: nas 106 perguntas, 396 em vez das 636 do experimento, com as mesmas decisões.</li>
+      <li><strong>4 · Validação (V).</strong> Três regras, sem chamar o modelo de novo (<code>base.validar</code>): V1, a resposta é um valor do tipo que a pergunta pede (percentual, valor, prazo, horário, número, sim ou não); V2, a citação aponta para um trecho que foi lido; V3, o valor aparece no trecho citado.</li>
+      <li><strong>5 · Amostras e consistência (C).</strong> Só se a validação passou: mais 5 chamadas com temperatura 0,7, que deixam o modelo variar. <em>s</em> é a fração das 5 que dão o mesmo valor que a gulosa; a resposta passa se <em>s</em> ≥ τ = 0,4, o limiar calibrado no conjunto de validação e congelado. Deixar as amostras para o fim poupa chamadas: nas 106 perguntas, 396 em vez das 636 do experimento, com as mesmas decisões.</li>
       <li><strong>6 · Entrega.</strong> A regra do <code>base.decidir</code>: entrega se o modelo respondeu e todos os controles ligados aprovaram.</li>
       <li><strong>Formato, registro e resposta.</strong> Entregue, o chat mostra o valor em negrito, a fonte com o link oficial e a frase do trecho onde o valor aparece. Barrada, mostra "Não encontrei", o motivo e o que a base cobre (<code>sistema/api/formato.py</code>). Toda consulta vai para o SQLite (<code>sistema/dados/consultas.sqlite</code>, fora do Git porque tem e-mails), e o painel <code>/admin</code> o lê: lá, este mesmo fluxograma aparece com o número de consultas em cada caixa. A resposta volta em <em>streaming</em>, com um sinal de vida a cada 10 s enquanto a CPU pensa.</li>
     </ol>

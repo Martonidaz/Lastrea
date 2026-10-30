@@ -175,7 +175,7 @@ Agrupados por área. Cada linha leva a nota de origem. Os itens marcados "depois
 |---|---|---|---|---|---|
 | B1 | sistema | E/S que bloqueia dentro de rotas `async` → `def` ou `asyncio.to_thread` [SIS A9] | `painel/rotas.py:355-359, 387, 399-418` | P | livre |
 | B2 | sistema | `model` ou `variante` como lista dá 500 → `isinstance(m, str)` e 400 [SIS A10] | `api/app.py:231, 261` | P | livre |
-| B3 | sistema | Possível *traceback* no Ctrl+C (plausível, não reproduzido) → `leitor.join`, `deque(maxlen=25)` [SIS A11] | `iniciar.py:100-125` | P | livre |
+| B3 | sistema | ~~Possível *traceback* no Ctrl+C (plausível, não reproduzido) → `leitor.join`, `deque(maxlen=25)` [SIS A11]~~ **Superado em 29/10:** o `iniciar.py` saiu; o `executar/comum.py` espera o leitor (`join`) | `iniciar.py:100-125` | P | livre |
 | B4 | sistema | Limpeza no `formato.py`: um ramo que tira e repõe o mesmo texto; aprovação detectada por prefixo → `APROVADO` do `papel` [SIS B5] | `api/formato.py:49-62, 84-87` | P | livre |
 | B5 | sistema | Contas repetidas: catálogo × ficha [SIS B6]; `_percentil` copiado [SIS B7]; `Registro` com o mesmo bloco 6 vezes e `getattr` morto [SIS B15] | `camadas.py:66-74`; `governanca.py:56-82`; `metricas.py:121`; `observabilidade.py:56`; `registro.py` | P | B6: congelado (depois do estudo 2); o resto: livre |
 | B6 | sistema | `chat()` trata o *streaming* em dois lugares, com 5 lambdas [SIS B8]; nomes que se confundem: `eventos` (SSE) × `Eventos` (log), dois `COLUNAS` [SIS B9] | `api/app.py:115, 225-252`; `registro.py:63`; `rotas.py:64` | P | livre |
@@ -275,6 +275,17 @@ Agrupados por área. Cada linha leva a nota de origem. Os itens marcados "depois
 
 ### Lote 3: a documentação aponta para o TCC 16 (29 a 31/10)
 
+**Feito em 29/10, 23h, já para o TCC 17** (o texto passou do 16 ao 17 no mesmo dia): `tcc/LEIA-ME.md` reescrito como
+guia prático (os arquivos, o que mudou desde o 15 impresso, os comandos com `--glossario`, a entrega pelo Word);
+`tcc/fonte/LEIA-ME.md`, `build.py` e o glossário com TCC 17, 88 termos, 7 equações e as seis figuras; o README com
+o TCC 17, a numeração das figuras, tabelas e quadros por seção e **os três registros do piloto (A5)**; o
+`COMO_EXECUTAR.md` (seções 6 e 8); o tempo do `verificar` (3 a 5 min) e a lista completa dos testes no
+`testes/LEIA-ME.md` (M17, sem a opção `--rapido`); Tabela 1 → 2 e Figura 2 → 6 no `EQUACOES.md`, no `estudo/LEIA-ME`,
+no lakehouse, no doc 19 e nos comentários dos cadernos 01 e 05 (os `assert` não mudaram) (M26); as quatro pastas
+novas no `ferramentas/LEIA-ME.md` (M27); o "slide 17" do doc 16 e o `exportar.py` do doc 19 (B33); docs 13, 14 e 15.
+M32 já tinha entrado à tarde. **Ficam:** M25 (os quatro tempos) e M30 (o caderno 01 explica o resumo do TCC 15), que
+vão para o CONTEXT.md e o caderno no Lote 4; o Guia do TCC 16 continua com esse nome até o Lote 8.
+
 | | |
 |---|---|
 | **Objetivo** | Quem abrir qualquer porta de entrada cai no TCC 16 certo, com os comandos certos |
@@ -285,6 +296,17 @@ Agrupados por área. Cada linha leva a nota de origem. Os itens marcados "depois
 | **Esforço** | M |
 
 ### Lote 4: CONTEXT.md e vocabulário na tela (30/10 a 01/11)
+
+**Feito em 30/10, de madrugada.** O `CONTEXT.md` na raiz, com as 10 seções acima (os tempos 143, 134, 113 e 86 s e o
+"~2 min" definidos, M25; as 748 linhas explicadas, M1 da nota). Na tela, só a exibição mudou: o painel (V, C e P; LLM
+a RAG+C+V, também nas descrições que vêm do `linhagem.json`; "com/sem resposta na base"; H₀, H₁ e H₁′), o
+`explorar.py` (`--config RAG+C+V` ou `A3`; `--estrato com` ou `A`), o `conferir_gabarito.py`, o relatório da GPU, o
+`nome` das configurações e o `grupo` das perguntas no Neo4j, a coluna `grupo` no lakehouse, o `fluxograma.html`, o
+`sistema/LEIA-ME`, o README (H₀ rejeitada), o `EQUACOES.md` (C no lugar de C1) e o doc 15 (U1–U5). O chat diz "(a
+regra C, de consistência)" (`api/formato.py`, fora do fecho). O `test_painel_navegador.py` confere que nenhuma chave
+dos dados (B0…A3, C1…C3, "estrato") aparece nas partes do experimento; a linhagem mostra os nomes dos campos dos
+arquivos, de propósito. **Ficam:** os cadernos 01 a 07 ainda dizem C1/C2 e G0/A3 no texto e nas saídas gravadas
+(mudar pede rodá-los de novo; Lote 9), e o M30.
 
 **Objetivo.** Uma fonte única de nomes, e a tela da defesa falando a língua do texto.
 
@@ -315,6 +337,14 @@ Agrupados por área. Cada linha leva a nota de origem. Os itens marcados "depois
 | **Esforço** | M |
 
 ### Lote 5: ADRs e diagramas de arquitetura (02 a 05/11, durante a rodada)
+
+**Feito em 30/10, adiantado (antes da rodada).** Os 17 ADRs em `docs/adr/` (os 12 da tabela, os três candidatos
+curtos como 13 a 15, o fecho do estudo 2 como 16 e os cinco passos de `executar/` como 17), com o índice em
+`docs/adr/LEIA-ME.md`; os seis diagramas em `docs/diagramas/`, com o índice no `LEIA-ME.md` de lá. Os ADRs 12 e 17
+já descrevem os cinco passos e o `sistema/chat/open_webui.py` (as notas de 27/10 ainda falavam do comando único).
+Os seis renderizam no Mermaid (conferido com o `mmdc`; dois cuidados: nada de ";" nos rótulos, que o Mermaid lê como
+fim de linha, nem parênteses dentro de uma classe, que ele lê como método). Os caminhos citados existem. **Falta você
+ler e aprovar** (pelo GitHub, que desenha os diagramas sozinho); o D4 é atualizado depois da rodada.
 
 **Objetivo.** Registrar as decisões e desenhar o sistema. É só escrita: não toca código nem gasta a CPU do notebook
 enquanto o `responder` roda (pode ser feito na nuvem).
@@ -398,6 +428,44 @@ arquitetura"].
 
 **Entra:** A7, o restante de A3 (`CLAUDE.md` enxuto), M28, M29 (`test_documentacao.py`), M30 (a nota), B34, os
 pedidos de texto M13 e B35 (para a fila do doc 14).
+
+**Adiantado em 29/10, a pedido do Daniel** ("não consigo dizer onde começa e nem onde termina o TCC e nem o mesmo
+para os códigos"):
+- o `COMECE_AQUI.md` na raiz: o TCC em 8 etapas e o código em dois caminhos, cada um com começo e fim; o que é
+  núcleo e o que é a mais; qual documento ler. É a porta de entrada que o M28 pedia, e o README passou a apontar
+  para ele;
+- a subida da Lastrea em cinco passos, um por pasta (`executar/1_preparar` a `5_abrir`), no lugar do
+  `python -m sistema.iniciar`, que saiu. O B3 (o Ctrl+C do `iniciar.py`) deixou de existir. A primeira parte do B9 foi feita: a
+  gravação da chave mora no `acesso/chave_api.py`, e o `__main__` só a chama.
+
+**A reorganização das pastas da raiz** (decidida em 29/10 para depois da avaliação do estudo 2, ~05/11; **espera a
+aprovação do Daniel**). Hoje a raiz está em ordem alfabética. A proposta agrupa as pastas pelo papel que o
+`COMECE_AQUI.md` dá a cada uma:
+
+```
+Lastrea/
+├── COMECE_AQUI.md, README.md, COMO_EXECUTAR.md
+├── pesquisa/            o que o TCC prova
+│   ├── estudo1/         ← experimento/   (congelado; a tag continua conferida pelo nível 0)
+│   ├── estudo2/         ← experimento2/
+│   └── contas/          ← estudo/        (os cadernos e o EQUACOES.md)
+├── texto/               ← tcc/
+├── lastrea/             a demonstração
+│   ├── executar/        ← executar/
+│   └── sistema/         ← sistema/
+├── ferramentas/         além do TCC (a linhagem vai para pesquisa/, se for o caso)
+├── testes/  docs/  historico/
+```
+
+O que custa:
+- os caminhos em todos os documentos, testes e nos dois `congelamento*.json`;
+- o `sistema/congelado.py` e o `sistema/configuracao.py`, que só podem mudar depois da avaliação;
+- o `python -m sistema...` passa a precisar de `lastrea/` no caminho do Python, o que os passos de `executar/`
+  resolvem sozinhos.
+
+O risco é quebrar algo a poucos dias da defesa. A alternativa barata é manter as pastas e deixar o
+`COMECE_AQUI.md` como a ordem. Decidir até 06/11; se for feita, num commit só, com o `verificar.py` e um
+`test_documentacao.py` (M29) conferindo os caminhos.
 
 | Documento atual | Tipo | Destino |
 |---|---|---|

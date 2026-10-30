@@ -6,7 +6,7 @@
 # python testes/verificar.py terminou em "tudo ok". O que NÃO está aqui, e por quê:
 #   - o Ollama: é um aplicativo (https://ollama.com), não uma biblioteca; o sistema fala com ele por HTTP;
 #   - o Open WebUI (o chat): ainda não roda no Python 3.13 e traz centenas de dependências com versões fixas, que
-#     brigariam com as daqui. Ele tem um ambiente próprio, que o `python -m sistema.iniciar` cria sozinho com o uv
+#     brigariam com as daqui. Ele tem um ambiente próprio, que o passo 4 (executar\4_chat) cria sozinho com o uv
 #     (a última linha desta lista), em %LOCALAPPDATA%\tcc-open-webui;
 #   - o Playwright: só o teste opcional do painel no navegador usa (pip install playwright e
 #     python -m playwright install chromium); sem ele, esse teste é pulado.
@@ -28,7 +28,7 @@ uvicorn==0.53.0
 httpx==0.28.1
 # o hash das senhas do chat, o mesmo do Open WebUI (sistema/acesso/senha.py)
 bcrypt>=4.2
-# quem cria o ambiente do chat, com o Python 3.12 (sistema/chat/iniciar_chat.py)
+# quem cria o ambiente do chat, com o Python 3.12 (sistema/chat/open_webui.py)
 uv>=0.8
 
 # os cadernos de estudo/ no VS Code (o "kernel" do Jupyter)

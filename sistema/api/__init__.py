@@ -2,4 +2,4 @@
 
   app.py        as rotas: /saude, /v1/models, /v1/chat/completions, /perguntar, /fontes (e o painel, de painel/)
   formato.py    o texto que o usuário lê: o valor, a fonte e a frase do trecho, ou "Não encontrei" e o motivo
-  __main__.py   python -m sistema.api   (ou --reproducao): sobe só a API; o iniciar.py sobe a API e o chat"""
+  __main__.py   python -m sistema.api   (ou --reproducao): sobe a API; quem o chama é o passo 3 (executar\\3_api)"""

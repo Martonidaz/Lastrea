@@ -1,9 +1,9 @@
-"""Monta o TCC 15 (.docx) sobre o pacote do TCC 11, copiando a formatação de cada tipo de bloco.
+"""Monta o TCC (a versão é a constante VERSAO, hoje 17) em .docx sobre o pacote do TCC 11, copiando a formatação de cada tipo de bloco.
 
-Entrada: conteudo.txt (marcação descrita no cabeçalho do arquivo), eq/*.png e fig/fig1.png a fig3.png.
-Saída:   build/TCC_16_artigo.docx e a cópia que vale, ../TCC_16.docx (na pasta tcc)
-         com --glossario: build/TCC_16_com_glossario.docx e ../TCC_16_com_glossario.docx
-Depois:  python medir.py (o PDF e as 15 páginas) e python conferir_citacoes.py
+Entrada: conteudo.txt (marcação descrita no cabeçalho do arquivo), eq/*.png e as figuras de fig/ (fig1 a fig3 e conceito_*).
+Saída:   build/TCC_17_artigo.docx e a cópia que vale, ../TCC_17.docx (na pasta tcc)
+         com --glossario: build/TCC_17_com_glossario.docx e ../TCC_17_com_glossario.docx
+Depois:  python medir.py (o PDF e as 25 páginas) e python conferir_citacoes.py
 """
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ from PIL import Image
 BASE = Path(__file__).resolve().parent
 MODELO = BASE / "modelo11"
 PKG = BASE / "build" / "pkg"
-VERSAO = 16                                                  # o número do TCC: muda o nome dos arquivos gerados
+VERSAO = 17                                                  # o número do TCC: muda o nome dos arquivos gerados
 # python build.py --glossario  -> o mesmo documento com o GLOSSÁRIO (glossario.txt) depois das referências
 COM_GLOSSARIO = "--glossario" in sys.argv
 SAIDA = BASE / "build" / f"TCC_{VERSAO}_{'com_glossario' if COM_GLOSSARIO else 'artigo'}.docx"

@@ -1,5 +1,7 @@
 # docs: o diário, as notas do texto e onde estamos
 
+**Por onde começar:** o `COMECE_AQUI.md`, na raiz (o TCC e o código do começo ao fim, em uma página).
+
 Os documentos de trabalho do TCC: o que foi decidido, por quê, e o que falta. Não são o TCC (ele está em `tcc/`) nem
 a documentação do código (cada pasta tem o seu `LEIA-ME.md`). Os mesmos documentos estão no Projeto do Claude
 ("TCC de Engenharia de Computação"), em `claude/`; quando um muda aqui, a cópia de lá é atualizada também.
@@ -15,7 +17,9 @@ a documentação do código (cada pasta tem o seu `LEIA-ME.md`). Os mesmos docum
 | `17_REFERENCIAS_DE_MERCADO.md` | **o mercado**: como Cerebras, Morgan Stanley, DoorDash, Uber, LinkedIn, Dropbox e Glean construíram e controlam suas bases, e a medição independente de Stanford (17% a 33% de alucinação com citação), conferidos na fonte | para a Discussão e para a banca | o chat do Claude |
 | `18_PROBLEMA_FORCAS_E_FRAQUEZAS.md` | **a tese e o plano**: o problema, a tese de trabalho, as forças e as fraquezas (o que zerar, reduzir ou declarar), as críticas de 24/10 (o LLM, as fontes estáticas, o lakehouse, as APIs) e o plano até 17/11 | antes de mexer no texto | o chat do Claude |
 | `19_LAKEHOUSE_L1_L2.md` | **o lakehouse**: L1 (local) × L2 (Databricks Free Edition), DuckDB × PostgreSQL × SQL Server, o dbt e o L1 pronto | para decidir o L2 e para a banca | o chat do Claude |
+| `23_SPARK_KAFKA_REDE_E_PAINEL.md` | **29/10**: Spark, Iceberg e Kafka no TCC (vantagens, desvantagens e recomendação), *streaming* com fontes estáticas, o chat na rede local sem internet e o redesenho do painel | antes de decidir o painel, a rede ou a seção 5 | doc 19 |
 | `21_REVISAO_DO_PROJETO.md` e `revisao_27-10/` | **a revisão do projeto inteiro (27/10)**: código, testes, documentação, arquitetura, domínio, segurança e operação; achados por gravidade (3 críticos, 11 altos, 32 médios, 35 baixos) e o plano em 10 lotes até 17/11. A pasta guarda as cinco notas de origem de cada achado | antes de aprovar cada lote | doc 13 |
+| `adr/` e `diagramas/` | **a arquitetura (lote 5, 30/10)**: 17 ADRs (cada decisão: contexto, decisão, consequências, fontes) e seis diagramas Mermaid (componentes, uma pergunta, fluxo de dados, estudo 2, implantação, domínio), cada pasta com um índice | para explicar o sistema à banca; antes de mudar uma decisão | doc 21 |
 | `GUIA_DO_TCC_16.md` e `Guia do TCC 16.pdf` | **o guia atual (26/10)**: onde você está, o TCC em uma página, a arquitetura (Figuras 1 e 2), uma pergunta do começo ao fim, os resultados, o estudo 2 passo a passo, o L1, o R1 e o R2, o que mudou do TCC 15 para o 16, como revisar, o cronograma e onde está cada coisa | **para revisar tudo antes de cada etapa**; o Markdown é a fonte (o GitHub o mostra com as figuras), e o PDF, para ler ou imprimir | doc 13 (o detalhe do que falta) |
 | `Guia do TCC.pdf` | o guia de 13/10, de antes do experimento: o TCC em uma página, a arquitetura, uma pergunta do começo ao fim, por que cada ferramenta e as 8 etapas do plano | para uma explicação curta e visual do começo do projeto; o plano dele já foi cumprido | — (é um retrato de 13/10) |
 
