@@ -58,10 +58,21 @@ Write-Host "  ok: tudo no GitHub ($url, ramo $Ramo), etiqueta tcc15-impresso lá
 
 # ---------------------------------------------------------------------------------------------------- 2
 Passo 2 "clonando em $Destino"
-if (Test-Path $Destino) {
-    if (Get-ChildItem -Force $Destino | Select-Object -First 1) { Parar "$Destino já existe e não está vazia: confira o que há nela e apague-a, ou escolha outro lugar com  -Destino" }
+$jaClonado = $false
+if ((Test-Path $Destino) -and (Get-ChildItem -Force $Destino | Select-Object -First 1)) {
+    # de uma execução anterior que parou depois do clone? Então é este repositório: só atualiza e segue
+    $dela = if (Test-Path "$Destino\.git") { (& git -C $Destino remote get-url origin 2>$null) } else { $null }
+    $mesmo = $dela -and ($dela.Trim().TrimEnd('/') -replace '\.git$', '') -eq ($url.TrimEnd('/') -replace '\.git$', '')
+    if (-not $mesmo) { Parar "$Destino já existe, não está vazia e não é um clone da Lastrea: confira o que há nela e apague-a, ou escolha outro lugar com  -Destino" }
+    $jaClonado = $true
 }
-GitOk clone --branch $Ramo $url $Destino
+if ($jaClonado) {
+    GitOk -C $Destino checkout $Ramo --quiet
+    GitOk -C $Destino pull --ff-only --quiet
+    Write-Host "  ok: $Destino já era o clone de uma execução anterior; atualizado"
+} else {
+    GitOk clone --branch $Ramo $url $Destino
+}
 GitOk -C $Destino fetch --tags --quiet
 Write-Host "  ok: clonado; as etiquetas vieram junto"
 
@@ -87,20 +98,47 @@ foreach ($rel in $ignorados) {
     Write-Host "  copiado: $rel"
     $copiados++
 }
-foreach ($env in 'sistema\.env', 'sistema\chat\.env') {
-    $a = Join-Path $origem $env; $b = Join-Path $Destino $env
-    if ((Test-Path $a) -and ((Get-FileHash $a).Hash -ne (Get-FileHash $b).Hash)) { Parar "o $env copiado não é igual ao original." }
+foreach ($arq in 'sistema\.env', 'sistema\chat\.env') {
+    $a = Join-Path $origem $arq; $b = Join-Path $Destino $arq
+    if ((Test-Path $a) -and ((Get-FileHash $a).Hash -ne (Get-FileHash $b).Hash)) { Parar "o $arq copiado não é igual ao original." }
 }
 Write-Host "  ok: $copiados item(ns) copiado(s); os dois .env conferidos byte a byte"
 
 # ---------------------------------------------------------------------------------------------------- 4
 Passo 4 "criando o ambiente Python em $Destino\.venv"
-if (-not (Get-Command py -ErrorAction SilentlyContinue)) { Parar "não achei o lançador do Python (o comando  py). Instale o Python 3.13 pelo python.org e rode de novo." }
-& py -3.13 -c "import sys" | Out-Null
-if ($LASTEXITCODE -ne 0) { Parar "não achei o Python 3.13 (o comando  py -3.13). Instale pelo python.org e rode de novo." }
-& py -3.13 -m venv --prompt lastrea "$Destino\.venv"
-if ($LASTEXITCODE -ne 0) { Parar "o  py -3.13 -m venv  falhou." }
+function AcharPython313 {
+    # o Python 3.13 do computador, onde quer que ele esteja: o lançador py; o Python de onde o ambiente antigo foi
+    # criado (a linha "home" do C:\venvs\tcc\pyvenv.cfg); as pastas padrão do instalador do python.org; o do PATH
+    $candidatos = @()
+    if (Get-Command py -ErrorAction SilentlyContinue) { $candidatos += , @('py', '-3.13') }
+    $cfg = Join-Path $venvAntigo 'pyvenv.cfg'
+    if (Test-Path $cfg) {
+        $linha = Get-Content $cfg | Where-Object { $_ -match '^\s*home\s*=' } | Select-Object -First 1
+        if ($linha) { $candidatos += , @((Join-Path ($linha -replace '^\s*home\s*=\s*', '').Trim() 'python.exe')) }
+    }
+    $candidatos += , @("$env:LOCALAPPDATA\Programs\Python\Python313\python.exe")
+    $candidatos += , @("C:\Program Files\Python313\python.exe")
+    $doPath = Get-Command python -ErrorAction SilentlyContinue
+    if ($doPath -and $doPath.Source -notlike '*WindowsApps*') { $candidatos += , @($doPath.Source) }
+    foreach ($c in $candidatos) {
+        $exe = $c[0]; $extra = @($c | Select-Object -Skip 1)
+        if ($exe -ne 'py' -and -not (Test-Path $exe)) { continue }
+        $versao = & $exe @extra -c "import sys; print('%d.%d' % sys.version_info[:2])" 2>$null
+        if ($LASTEXITCODE -eq 0 -and "$versao".Trim() -eq '3.13') { return , $c }
+    }
+    return $null
+}
 $python = "$Destino\.venv\Scripts\python.exe"
+if (Test-Path $python) {
+    Write-Host "  o ambiente já existe (de uma execução anterior): uso o mesmo"
+} else {
+    $base = AcharPython313
+    if (-not $base) { Parar "não achei o Python 3.13 (nem o comando py, nem o Python do C:\venvs\tcc, nem as pastas padrão). Instale pelo python.org (marque 'Add python.exe to PATH') e rode de novo." }
+    $baseExe = $base[0]; $baseExtra = @($base | Select-Object -Skip 1)
+    Write-Host "  o Python 3.13 base: $baseExe $($baseExtra -join ' ')"
+    & $baseExe @baseExtra -m venv --prompt lastrea "$Destino\.venv"
+    if ($LASTEXITCODE -ne 0) { Parar "a criação do ambiente (python -m venv) falhou." }
+}
 Write-Host "  ok: $(& $python --version)"
 
 # ---------------------------------------------------------------------------------------------------- 5
