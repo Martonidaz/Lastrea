@@ -45,18 +45,24 @@ cd C:\Lastrea
 git pull
 ```
 
-**Mudar a pasta antiga do OneDrive para `C:\Lastrea` (uma vez, 30/10).** Na pasta antiga, num PowerShell comum:
+**Mudar de pasta (feito em 01/11), o jeito simples.** Se um dia precisar de novo, em outro lugar ou outro computador:
 
 ```powershell
-cd C:\Users\zakin\OneDrive\Documentos\GitHub\Lastrea
-powershell -ExecutionPolicy Bypass -File executar\0_mudar_de_pasta\mudar_de_pasta.ps1
+git clone -b tcc16-objetividade https://github.com/Martonidaz/Lastrea.git C:\Lastrea
+copy <pasta antiga>\sistema\.env C:\Lastrea\sistema\.env
+copy <pasta antiga>\sistema\chat\.env C:\Lastrea\sistema\chat\.env
+robocopy <pasta antiga>\sistema\dados C:\Lastrea\sistema\dados /E
+cd C:\Lastrea
+python -m venv --prompt lastrea .venv
+.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python testes\verificar.py
 ```
 
-O script confere que tudo está no GitHub, clona em `C:\Lastrea`, copia o que o Git não guarda (os dois `.env` e
-`sistema\dados\`), cria o ambiente `C:\Lastrea\.venv`, instala o `requirements.txt` e roda o `verificar.py`. Só
-com "tudo ok" ele pergunta se apaga o `C:\venvs\tcc` e a pasta antiga (que vai para a lixeira do OneDrive). Depois:
-no GitHub Desktop, *File › Add local repository › C:\Lastrea*; no app do Claude, conecte a pasta `C:\Lastrea`. O
-`-ExecutionPolicy Bypass` vale só para esse comando: não muda a configuração do Windows.
+São só três coisas fora do Git: os dois `.env` (a chave da API e o segredo das sessões do chat) e `sistema\dados`
+(o registro de consultas e os logs). O `executar\0_mudar_de_pasta\mudar_de_pasta.ps1` faz o mesmo com conferências,
+mas o caminho acima é mais curto. Depois: GitHub Desktop, *File › Add local repository › C:\Lastrea*; no app do
+Claude, conecte a pasta `C:\Lastrea`.
 
 **Por que sair do OneDrive:** o OneDrive prende arquivos da pasta `.git` enquanto sincroniza (o Git pergunta
 `Unlink of file ... failed`), leva para a nuvem o banco de consultas (com e-mails e perguntas) e a chave da API, e
