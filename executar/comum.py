@@ -143,6 +143,9 @@ def girar(registro: Path, maximo: int = LOG_MAXIMO, guardar: int = LOGS_GUARDADO
     registro.replace(registro.with_name(f"{registro.name}.1"))
 
 
+CODIGOS_DO_CTRL_C = (0, 0xC000013A, 0xC000013A - (1 << 32), -signal.SIGINT, 128 + signal.SIGINT)
+
+
 def rodar(nome: str, comando: list[str], ambiente: dict, registro: Path, mostrar=lambda linha: True,
           pronto: tuple[str, str] | None = None) -> int:
     """Roda o programa NESTE terminal até ele sair ou até o Ctrl+C.
@@ -201,7 +204,9 @@ def rodar(nome: str, comando: list[str], ambiente: dict, registro: Path, mostrar
                 p.terminate()
                 codigo = p.wait(10)
             leitor.join(2)
-            return codigo
+            # Fechado pelo Ctrl+C, como pedido: é um fim normal. No Windows, um processo que sai pelo Ctrl+C (ou
+            # Ctrl+Break) volta com o código 0xC000013A (STATUS_CONTROL_C_EXIT); fora dele, -2 (o SIGINT) ou 130.
+            return 0 if codigo in CODIGOS_DO_CTRL_C else codigo
         leitor.join(2)
     if codigo != 0:
         print("\n".join(f"  {linha}" for linha in ultimas))
