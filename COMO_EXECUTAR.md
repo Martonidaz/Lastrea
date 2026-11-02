@@ -3,14 +3,14 @@
 Este é o guia único para pôr a Lastrea de pé no Windows: o ambiente Python, o Ollama, o chat, o painel, a senha e os
 testes. Cada passo diz **o comando**, **o que ele faz** e **por que é assim**. No fim, os comandos que não se usam
 mais e os problemas comuns. Vale para a pasta oficial do repositório, **`C:\Lastrea`**, com o ambiente Python dentro
-dela, em `C:\Lastrea\.venv` (desde 30/10; antes, a pasta ficava no OneDrive e o ambiente em `C:\venvs\tcc`: a seção 1
+dela, em `C:\Lastrea\venv` (desde 30/10; antes, a pasta ficava no OneDrive e o ambiente em `C:\venvs\tcc`: a seção 1
 diz como mudar).
 
 Resumo, para quem já fez a primeira vez:
 
 ```powershell
 cd C:\Lastrea
-.venv\Scripts\Activate.ps1              # o ambiente do TCC: o terminal mostra (lastrea)
+venv\Scripts\Activate.ps1              # o ambiente do TCC: o terminal mostra (lastrea)
 git pull                                 # o que o chat do Claude enviou
 python executar\1_preparar\preparar.py           # 1. bibliotecas e chaves
 python executar\2_ollama\conferir_ollama.py       # 2. o Ollama e os dois modelos
@@ -53,8 +53,8 @@ copy <pasta antiga>\sistema\.env C:\Lastrea\sistema\.env
 copy <pasta antiga>\sistema\chat\.env C:\Lastrea\sistema\chat\.env
 robocopy <pasta antiga>\sistema\dados C:\Lastrea\sistema\dados /E
 cd C:\Lastrea
-python -m venv --prompt lastrea .venv
-.venv\Scripts\Activate.ps1
+python -m venv --prompt lastrea venv
+venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 python testes\verificar.py
 ```
@@ -76,18 +76,18 @@ duas cópias andem para lados diferentes. Depois de mudar alguma coisa: `python 
 
 ```powershell
 cd C:\Lastrea
-py -3.13 -m venv --prompt lastrea .venv         # só se ele ainda não existir (o script da seção 1 já o cria)
-.venv\Scripts\Activate.ps1                      # o terminal passa a mostrar (lastrea) no começo da linha
+python -m venv --prompt lastrea venv           # só se ele ainda não existir (Python 3.13: confira com python --version)
+venv\Scripts\Activate.ps1                      # o terminal passa a mostrar (lastrea) no começo da linha
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt        # tudo: experimento, sistema, cadernos, texto e Neo4j
 ```
 
-- **Por que o ambiente fica dentro do repositório, em `.venv`:** fora do OneDrive, nada o sincroniza; ao lado do
+- **Por que o ambiente fica dentro do repositório, em `venv`:** fora do OneDrive, nada o sincroniza; ao lado do
   código, é achado sozinho pelo VS Code; e o `.gitignore` o deixa fora do Git. Ele guarda caminhos absolutos: se a
-  pasta `C:\Lastrea` mudar de lugar, apague o `.venv` e crie de novo (dois comandos acima).
+  pasta `C:\Lastrea` mudar de lugar, apague o `venv` e crie de novo (dois comandos acima).
 - **Por que `python -m pip` e não só `pip`:** garante o pip do Python que está ativo (o do ambiente). Um `pip` solto
   pode ser o de outro Python do computador e instalar no lugar errado.
-- **Ativar a cada terminal novo:** `cd C:\Lastrea` e `.venv\Scripts\Activate.ps1`. Sem o `(lastrea)` no começo da linha, o
+- **Ativar a cada terminal novo:** `cd C:\Lastrea` e `venv\Scripts\Activate.ps1`. Sem o `(lastrea)` no começo da linha, o
   `python` é o do sistema, que não tem as bibliotecas.
 - **Se o Windows recusar o `Activate.ps1`** ("a execução de scripts foi desabilitada neste sistema"), rode uma vez:
   `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`. Vale só para o seu usuário e continua barrando scripts
@@ -267,7 +267,7 @@ um confere: `testes\LEIA-ME.md`. Quase metade do tempo é o PDF da Receita, lido
 
 ## 7. Estudar
 
-- **Os cadernos** (`estudo\*.ipynb`): abra no VS Code, escolha o ambiente `C:\Lastrea\.venv` como *kernel* (canto de
+- **Os cadernos** (`estudo\*.ipynb`): abra no VS Code, escolha o ambiente `C:\Lastrea\venv` como *kernel* (canto de
   cima, à direita) e clique em *Run All*. Sem o VS Code: `python testes\rodar_caderno.py estudo\05_metricas.ipynb`.
 - **As equações, para lápis e papel:** `estudo\EQUACOES.md`, com exemplos resolvidos e exercícios.
 - **O caminho de cada pergunta:** o painel (parte "Passo a passo") ou, no terminal,
@@ -357,7 +357,7 @@ Git e **sem como regenerar** (o site de ontem já mudou). Não apague essas past
 | editar o `.docx` ou o `.pdf` do TCC | a próxima geração apaga a mudança | `tcc\fonte\conteudo.txt` e `python build.py` |
 | `git push --tags` no repositório Faculdade | a tag `protocolo-congelado` mora só no disco: o GitHub recusa o histórico dela | nada; ela já está conferida no Lastrea (`testes\congelamento.json`) |
 | `Set-ExecutionPolicy Unrestricted` | libera qualquer script, inclusive baixado e sem assinatura | `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` |
-| o repositório ou o ambiente dentro do OneDrive | milhares de arquivos sincronizando, `.git` preso, dados pessoais na nuvem | `C:\Lastrea` e `C:\Lastrea\.venv` (seção 1) |
+| o repositório ou o ambiente dentro do OneDrive | milhares de arquivos sincronizando, `.git` preso, dados pessoais na nuvem | `C:\Lastrea` e `C:\Lastrea\venv` (seção 1) |
 
 **Os comandos antigos**, para quem tiver anotações:
 
@@ -378,7 +378,7 @@ Git e **sem como regenerar** (o site de ontem já mudou). Não apague essas past
 
 | O que aparece | Por quê | O que fazer |
 |---|---|---|
-| `No module named fastapi` (ou numpy, bcrypt...) | o ambiente do TCC não está ativo, ou faltou o passo 2 | `C:\Lastrea\.venv\Scripts\Activate.ps1` e `python -m pip install -r requirements.txt` |
+| `No module named fastapi` (ou numpy, bcrypt...) | o ambiente do TCC não está ativo, ou faltou o passo 2 | `C:\Lastrea\venv\Scripts\Activate.ps1` e `python -m pip install -r requirements.txt` |
 | `No module named sistema` | o terminal não está na raiz do repositório | `cd C:\Lastrea` |
 | "o Ollama não respondeu" | o Ollama está fechado | o passo 2 (`executar\2_ollama`) o abre; ou suba a API com `--reproducao` |
 | o passo 2 abre várias janelas de cmd, ou o passo 3 fica em "ainda subindo" | a versão anterior a 29/10 dos passos (o Ollama sem console; o `localhost`, que no Windows tenta o IPv6 antes e perde ~2 s por conexão) | `git pull`; o Ollama também pode ser aberto à mão, pelo menu Iniciar, antes do passo 2 |

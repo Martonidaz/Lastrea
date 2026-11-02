@@ -3,7 +3,8 @@
 # para o Agendador de Tarefas mostrar quando algo deu errado (antes, saía sempre com 0).
 $raiz = (Resolve-Path "$PSScriptRoot\..\..").Path
 Set-Location $raiz
-$python = "$raiz\.venv\Scripts\python.exe"                # o ambiente dentro do repositório (desde 30/10)
+$python = "$raiz\venv\Scripts\python.exe"                 # o ambiente dentro do repositório (desde 01/11)
+if (-not (Test-Path $python)) { $python = "$raiz\.venv\Scripts\python.exe" }
 if (-not (Test-Path $python)) { $python = "C:\venvs\tcc\Scripts\python.exe" }   # o de antes
 if (-not (Test-Path $python)) { $python = "python" }      # sem o ambiente do TCC, o python do PATH
 $log = "$PSScriptRoot\recaptura.log"
