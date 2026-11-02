@@ -4,6 +4,11 @@
 #   cd C:\Users\zakin\OneDrive\Documentos\GitHub\Lastrea
 #   powershell -ExecutionPolicy Bypass -File executar\0_mudar_de_pasta\mudar_de_pasta.ps1
 #
+# Também roda de dentro de C:\Lastrea, dizendo qual é a pasta antiga (útil se ele parou depois do clone):
+#
+#   cd C:\Lastrea
+#   powershell -ExecutionPolicy Bypass -File executar\0_mudar_de_pasta\mudar_de_pasta.ps1 -Origem "C:\Users\zakin\OneDrive\Documentos\GitHub\Lastrea"
+#
 # O que faz, em ordem (para no primeiro problema, sem apagar nada):
 #   1. confere a pasta antiga: tudo enviado ao GitHub, a etiqueta tcc15-impresso lá, a API e o chat fechados;
 #   2. clona o repositório em C:\Lastrea, no ramo de trabalho;
@@ -18,11 +23,17 @@
 # Não mexe: no Ollama e nos modelos (ficam em %USERPROFILE%\.ollama), no chat e nas contas (ficam em
 # %LOCALAPPDATA%\tcc-open-webui) nem no repositório Faculdade (a tag protocolo-congelado).
 param(
+    [string]$Origem = "",                 # a pasta antiga; sem isto, a pasta de onde o script foi chamado
     [string]$Destino = "C:\Lastrea",
     [string]$Ramo = "tcc16-objetividade"
 )
 $ErrorActionPreference = "Stop"
-$origem = (Resolve-Path "$PSScriptRoot\..\..").Path
+if ($Origem) {
+    if (-not (Test-Path "$Origem\.git")) { Write-Host "Parou: $Origem não é a pasta antiga da Lastrea (não tem .git)." -ForegroundColor Red; exit 1 }
+    $origem = (Resolve-Path $Origem).Path
+} else {
+    $origem = (Resolve-Path "$PSScriptRoot\..\..").Path
+}
 $venvAntigo = "C:\venvs\tcc"
 
 function Passo([int]$n, [string]$texto) { Write-Host "`n[$n/7] $texto" -ForegroundColor Cyan }
@@ -38,7 +49,7 @@ function GitOk { & git.exe -c gc.auto=0 -c maintenance.auto=false @args; if ($LA
 Passo 1 "conferindo a pasta antiga: $origem"
 Set-Location $origem
 if ((Resolve-Path $origem).Path -eq (Resolve-Path $Destino -ErrorAction SilentlyContinue).Path) {
-    Parar "este script roda na pasta ANTIGA; a Lastrea já está em $Destino."
+    Parar "a pasta antiga e a nova são a mesma ($Destino). De dentro dela, diga onde está a antiga:  -Origem `"C:\Users\zakin\OneDrive\Documentos\GitHub\Lastrea`""
 }
 $sujo = & git status --porcelain
 if ($sujo) { Parar "há mudanças que ainda não foram para o GitHub:`n$($sujo -join "`n")`nFaça o commit e o push (GitHub Desktop) e rode de novo." }
