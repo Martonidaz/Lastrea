@@ -1,7 +1,7 @@
 # executar: subir a Lastrea em cinco passos
 
 Cada passo tem a sua pasta, com um script e um LEIA-ME curto. Rode na **raiz do repositório**, com o ambiente do
-TCC ativo (`C:\Lastrea\.venv\Scripts\Activate.ps1`), na ordem. Cada passo confere o anterior e, se faltar algo, diz qual
+TCC ativo (`C:\Lastrea\venv\Scripts\Activate.ps1`), na ordem. Cada passo confere o anterior e, se faltar algo, diz qual
 passo resolve. Ao terminar, cada um mostra o próximo comando.
 
 | # | Pasta | Comando | Termina sozinho? | O que deixa pronto |

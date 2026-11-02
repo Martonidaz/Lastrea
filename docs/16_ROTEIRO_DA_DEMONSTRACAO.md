@@ -8,7 +8,7 @@ reprodução, que dá **sempre** o mesmo resultado; com o Ollama ao vivo, o text
 
 ```powershell
 cd C:\Lastrea
-.venv\Scripts\Activate.ps1
+venv\Scripts\Activate.ps1
 python testes\verificar.py                           # tem de terminar em "tudo ok"
 python executar\1_preparar\preparar.py               # 1. bibliotecas e chaves
 python executar\3_api\subir_api.py --reproducao      # 3. a API, sem depender do Ollama (terminal 2; fica aberto)
