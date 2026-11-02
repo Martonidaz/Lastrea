@@ -93,7 +93,7 @@ A linha `FALHOU` diz qual nível e qual arquivo; as linhas de baixo, o erro. Os 
 |---|---|---|
 | nível 0 | um arquivo da pasta `experimento` mudou (até um fim de linha trocado pelo editor) | `git status` mostra qual; `git restore experimento` desfaz |
 | nível 0, "arquivo novo" | alguém criou um arquivo dentro de `experimento` (um gráfico, um `.csv`) | apague o arquivo novo: nada se cria dentro do experimento |
-| níveis 1 a 4, `No module named ...` | o ambiente do TCC não está ativo, ou faltou instalar | `C:\Lastrea\.venv\Scripts\Activate.ps1` e `python -m pip install -r requirements.txt` |
+| níveis 1 a 4, `No module named ...` | o ambiente do TCC não está ativo, ou faltou instalar | `C:\Lastrea\venv\Scripts\Activate.ps1` e `python -m pip install -r requirements.txt` |
 | nível 3, `AssertionError` num caderno | um número recalculado não bate com o oficial | o erro aponta a célula (`[célula N]`); compare com o `resultados_teste.json` |
 | nível 4, equivalência | uma mudança no `sistema/` mudou uma decisão | desfaça a mudança ou explique a diferença: o sistema não pode decidir diferente do experimento |
 | `test_painel_navegador.py` | uma mudança no painel quebrou uma parte, ou criou um erro no console | rode só ele, com `LASTREA_TELAS=C:\temp\telas`, e olhe as telas |

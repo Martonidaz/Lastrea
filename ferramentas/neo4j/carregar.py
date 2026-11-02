@@ -187,7 +187,7 @@ def main() -> None:
     try:
         from neo4j import GraphDatabase
     except ImportError:
-        sys.exit("falta o driver: rode `pip install neo4j` no mesmo ambiente (C:\\Lastrea\\.venv)")
+        sys.exit("falta o driver: rode `pip install neo4j` no mesmo ambiente (C:\\Lastrea\\venv)")
     try:
         from neo4j.exceptions import AuthError, ServiceUnavailable
     except ImportError:                                          # o motor embutido do test_ferramentas imita só o driver

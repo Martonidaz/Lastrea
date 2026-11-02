@@ -17,7 +17,7 @@ conta feita sobre as 106 perguntas.
 
 1. Instale as extensões **Python** e **Jupyter** (da Microsoft).
 2. Abra a pasta do repositório (`Arquivo › Abrir Pasta...` › `Lastrea`) e, nela, o caderno.
-3. No canto de cima, à direita, clique em **Select Kernel** › **Python Environments** › `C:\Lastrea\.venv\Scripts\python.exe`.
+3. No canto de cima, à direita, clique em **Select Kernel** › **Python Environments** › `C:\Lastrea\venv\Scripts\python.exe`.
    O *kernel* é o Python que executa as células; tem de ser o do ambiente do TCC, que já tem o `ipykernel` e o
    `numpy` (vieram com o `requirements.txt` da raiz).
 4. **Run All** roda tudo, de cima para baixo. Para ir aos poucos: Shift+Enter roda uma célula e passa para a próxima.

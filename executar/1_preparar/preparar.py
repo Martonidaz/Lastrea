@@ -2,7 +2,7 @@ r"""Passo 1 de 5: conferir as bibliotecas e criar as chaves (só faz algo de ver
 
     python executar\1_preparar\preparar.py
 
-Na raiz do repositório, com o ambiente do TCC ativo (C:\Lastrea\.venv\Scripts\Activate.ps1). Termina na hora e pode ser
+Na raiz do repositório, com o ambiente do TCC ativo (C:\Lastrea\venv\Scripts\Activate.ps1). Termina na hora e pode ser
 rodado quantas vezes quiser: o que já está pronto, ele só confere.
 
   1. as bibliotecas que a API e o chat usam estão instaladas? (se não: pip install -r requirements.txt);
