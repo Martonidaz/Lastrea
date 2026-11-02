@@ -67,7 +67,7 @@
 18. ✅ (23/10) o TCC 15 impresso e entregue ao orientador e ao coorientador (commit `4a78c55`, hashes no doc 14); enquanto revisam, o texto fica parado e o que for achado entra na fila (`docs\14_FILA_DO_TEXTO.md`); a documentação é entregue até 17/11;
 19. ✅ (19/10) apresentação: a 1ª versão dos slides, com notas do apresentador; falta o Daniel revisar e ensaiar (o explorador serve para a demonstração).
 20. ✅ plataforma de demonstração: chat com login, API, equivalência com o experimento e teste de ponta a ponta com o Open WebUI (17/10, abaixo);
-21. ✅ (18/10): a plataforma no Windows de ponta a ponta: pacotes, teste ok, chave, API em reprodução e o chat (Open WebUI 0.12.3 em 127.0.0.1:3000) respondendo com a fonte. Desde 22/10, um comando sobe tudo (`python -m sistema.iniciar`, com o Ollama ao vivo ou `--reproducao`); falta rodá-lo no Windows na estrutura nova e, se quiser, o OAuth do Google e da Microsoft;
+21. ✅ (18/10): a plataforma no Windows de ponta a ponta: pacotes, teste ok, chave, API em reprodução e o chat (Open WebUI 0.12.3 em 127.0.0.1:3000) respondendo com a fonte. Desde 22/10, um comando sobe tudo (`python -m sistema.iniciar`, com o Ollama ao vivo ou `--reproducao`); rodado no Windows na estrutura nova em 02/11 (os cinco passos de `executar\`, em `C:\Lastrea`, com o Ollama ao vivo: uma pergunta pelo chat, barrada pela V3, registrada no painel); falta, se quiser, o OAuth do Google e da Microsoft;
 22. ✅ (22/10) o painel do administrador: o sistema agora, o fluxo de cada pergunta, as consultas, os usuários (com a senha provisória), a linhagem, as fontes, o passo a passo do experimento e o resultado, em `/admin` (`sistema\painel\`), com testes pela API e num navegador. Para depois da defesa: o grafo no painel, o login por Google ou Microsoft e as fontes pelo painel (`sistema\LEIA-ME.md`, seção 6);
 23. começado (18/10): o controle do papel do valor (`sistema\controles\papel.py`, experimental); as outras ideias da Cerebras, na ordem do "Andamento de 17/10 (noite)", e a medição de todas num conjunto novo de perguntas, selado antes de rodar;
 24. ✅ (19/10) a apresentação, no caminho crítico até a defesa: a 1ª versão dos slides está pronta (ver 19);
@@ -209,6 +209,19 @@ As 86 que faltam levam ~3,4 h.
 - **Divisão esperada:** validação com 32 perguntas (as 20 do piloto + 12 sorteadas; 24 do A e 8 do C) e teste com 74 (54 do A e 20 do C). O `dividir` deve mostrar o *hash* do teste começando em `1dd3681b6c9c`: é a conferência de que o sorteio se reproduziu.
 
 ---
+
+## Andamento de 02/11, 19h (chat do Claude): a Lastrea de pé em C:\Lastrea, com o modelo de verdade
+
+O Daniel rodou no notebook, no ambiente novo (`C:\Lastrea\venv`, Python 3.13.14):
+- **o `verificar.py`:** tudo ok, inclusive o teste do Ctrl+C no Windows. O teste do navegador foi pulado, porque o
+  Playwright não está no ambiente novo; é opcional;
+- **os cinco passos:** chaves, Ollama (qwen2.5:3b e bge-m3, mais os dois modelos do estudo 2), API, chat e navegador;
+- **uma pergunta pelo chat, de ponta a ponta:** `consulta 1 · base-com-controles · validacao:sem_ancoragem ·
+  pessoa:… · 1 chamadas · 102 s`. A V3 barrou a resposta gulosa, e o curto-circuito poupou as 5 amostras. Os 102 s
+  incluem carregar o modelo na memória, o que só acontece na primeira pergunta. O log já sai sem a pergunta e sem o
+  e-mail (lote 6).
+
+A pendência 21 fica feita. Próximo, do Daniel: a conferência do estudo 2.
 
 ## Andamento de 01/11, 22h (chat do Claude): a mudança para C:\Lastrea, feita
 

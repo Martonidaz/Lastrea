@@ -34,6 +34,10 @@ def main() -> None:
     print("    (se pedir entrada: a conta de administrador do chat; esqueceu a senha? python -m sistema.acesso.senha)")
     if chat_no_ar:
         print(f"  Chat do usuário comum:   {comum.URL_CHAT}   (a primeira conta criada vira a do administrador)")
+    elif comum.porta_ocupada(comum.PORTA_CHAT):
+        # a porta já está tomada, mas o chat ainda não responde: ele está subindo (na 1ª vez, perto de 2 minutos)
+        print(f"  O chat ainda está subindo (a porta {comum.PORTA_CHAT} já está aberta, mas ele não respondeu): abri só o\n"
+              f"  painel. Quando o terminal do passo 4 disser 'Chat no ar', abra {comum.URL_CHAT} ou rode este passo de novo.")
     else:
         print(f"  O chat não está no ar: abri só o painel (para o chat, o passo 4: {comum.COMANDO[4]})")
     print("\n  Para fechar: Ctrl+C no terminal da API e no do chat; o Ollama aberto pelo passo 2 fecha com\n"
