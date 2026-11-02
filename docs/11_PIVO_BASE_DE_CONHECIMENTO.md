@@ -210,6 +210,21 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 01/11, 22h (chat do Claude): a mudança para C:\Lastrea, feita
+
+O Daniel rodou o `mudar_de_pasta.ps1` várias vezes, e cada parada foi um defeito do script, não do computador dele:
+1. a faxina do Git no OneDrive;
+2. o ramo `main` aberto, comparado com o ramo de trabalho;
+3. o Python sem o lançador `py` (é o 3.13 da Microsoft Store);
+4. a chamada de dentro de `C:\Lastrea`.
+
+Resultado: `C:\Lastrea` clonado, os dois `.env` e `sistema\dados` copiados e conferidos byte a byte, e o `.venv` criado e
+instalado. O `verificar` passou em 22 de 23; o 23º era o código de saída do Ctrl+C no Windows, que varia com o Python
+instalado mesmo com a API fechando certo. O teste agora aceita, no Windows, o registro "Finished server process".
+
+**Lição:** para uma tarefa de uma vez só, o caminho manual curto, de seis comandos, teria sido melhor que o script com
+conferências. O `COMO_EXECUTAR.md`, seção 1, agora traz o caminho curto.
+
 ## Andamento de 30/10, 23h (chat do Claude): a Equação 8, a mudança para C:\Lastrea e a Lastrea pela internet
 
 O Daniel aprovou (19h41) as duas propostas do texto e pediu a mudança de pasta e o compartilhamento pela internet.

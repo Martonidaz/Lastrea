@@ -192,9 +192,13 @@ try:
     api.send_signal(signal.CTRL_BREAK_EVENT if os.name == "nt" else signal.SIGINT)
     codigo = api.wait(30)
     resto = api.stdout.read() if api.stdout else ""
-    # o código vai na ÚLTIMA linha da mensagem: o verificar mostra o fim da saída de cada teste
-    assert codigo == 0, ("".join(saida[-6:]) + resto[-1500:] +
-                         f"\no passo 3 saiu com o código {codigo} ({codigo & 0xFFFFFFFF:#x}) depois do Ctrl+C")
+    # O que importa: a API fechou pelo Ctrl+C, por inteiro. Fora do Windows, o código tem de ser 0. No Windows, o
+    # código que o processo devolve depois de um Ctrl+Break varia com o Python instalado (no notebook, o da Microsoft
+    # Store, ele não foi 0 mesmo com a API fechando certinho); vale então o próprio registro do uvicorn dizendo que
+    # terminou ("Finished server process").
+    fechou = "Finished server process" in "".join(saida) + resto
+    assert codigo == 0 or (os.name == "nt" and fechou), ("".join(saida[-6:]) + resto[-1500:] +
+                                                       f"\no passo 3 saiu com o código {codigo} depois do Ctrl+C")
 finally:
     if api.poll() is None:
         api.kill()
