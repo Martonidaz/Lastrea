@@ -27,6 +27,9 @@ pré-registrado em 24/10, é o `PROTOCOLO.md`; os desvios e reforços estão na 
 
 ## O que falta, em ordem (no notebook, na raiz do repositório)
 
+O que cada passo faz e por quê está no `COMO_EXECUTAR.md`, seção 9 ("O estudo 2"). Aqui, só os comandos e os
+commits, em ordem.
+
 ```powershell
 # 0. Uma vez, já: os dados da geração entram no Git (eles só existem no notebook)
 git add experimento2\candidatas.jsonl experimento2\filtradas.jsonl experimento2\segundo_*.jsonl experimento2\*.diario.jsonl

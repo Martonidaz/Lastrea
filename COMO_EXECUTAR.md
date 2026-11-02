@@ -301,19 +301,101 @@ python ferramentas\lakehouse\lakehouse.py exportar     # as 10 tabelas; cada exe
 python ferramentas\lakehouse\lakehouse.py conferir     # as 8 restrições de qualidade em SQL, todas vazias
 ```
 
-**O estudo 2** (`experimento2\PROTOCOLO.md`; o passo a passo completo, com os commits, no `experimento2\LEIA-ME.md`).
-Feito até 26/10: a geração, as paráfrases e o 2º conferente (`ferramentas\estudo2\scripts\_rodar_estudo2_parte5.ps1`;
-214 candidatas). **Antes de tudo, os dados da geração entram no Git** (`experimento2\LEIA-ME.md`, passo 0). O que falta:
+**O estudo 2** (`experimento2\PROTOCOLO.md`; os comandos com os commits, no `experimento2\LEIA-ME.md`). Ele testa
+um controle novo, o **papel do valor** (P), que o estudo 1 deixou como continuidade. A pergunta (H2): com P, a
+fração de respostas erradas entre as entregues (o risco) cai? Para isso, um gabarito **novo**, já que o do estudo 1
+foi usado para calibrar e testar. A geração, as paráfrases e o 2º conferente foram feitos até 26/10 (214
+candidatas, já no Git). O que falta, passo a passo:
+
+**1. A conferência das 214 candidatas** (só você; retoma de onde parou):
 
 ```powershell
-python ferramentas\estudo2\conferir_janela.py   # você, no original, numa janela; retoma de onde parou
-python ferramentas\estudo2\conferir_janela.py --estudo1   # as 13 divergências do 2º conferente no estudo 1
-python experimento2\estudo2.py selar             # sorteia 88 com resposta + 32 sem e grava o SHA-256 em selo.json
-git add experimento2 ; git commit -m "estudo 2: selo"   # o selo entra no Git ANTES de qualquer resposta
-python ferramentas\estudo2\preparar_rodada.py    # confere o ambiente e grava o ambiente_rodada.json; tem de dizer "Tudo conferido"
-python experimento2\avaliar2.py responder        # a rodada ÚNICA (~1 a 2 h, só CPU); retoma se cair
-python experimento2\avaliar2.py avaliar          # RAG, RAG+V e RAG+V+P; H2; grava resultados.json
+python ferramentas\estudo2\conferir_janela.py
 ```
+
+- *O que faz:* mostra cada pergunta que o `llama3.1:8b` propôs, com a resposta proposta, o documento original
+  inteiro (o valor marcado em amarelo) e uma busca nas 4 fontes. Você aprova, corrige ou descarta, e cada decisão é
+  gravada na hora em `experimento2\conferencia.jsonl`.
+- *Por quê:* um gabarito errado mede errado. Um LLM escreveu as perguntas e pode ter errado a resposta, feito uma
+  pergunta ambígua ou uma que a base, na verdade, responde. Só uma pessoa conferindo no **original** (e não no texto
+  da base, o que seria circular) garante o gabarito, como no estudo 1. A resposta do 2º conferente (`gemma2:9b`) só
+  aparece depois da sua 1ª decisão: assim as duas conferências são independentes, e a concordância entre elas mede a
+  confiabilidade do gabarito.
+
+**2. As 13 divergências do estudo 1** (só você; uns 20 a 30 minutos):
+
+```powershell
+python ferramentas\estudo2\conferir_janela.py --estudo1
+```
+
+- *O que faz:* mostra as 13 perguntas do gabarito do **estudo 1** em que o 2º conferente discordou de você (ele
+  concordou em 65 das 78 com resposta na base). Você confere no original quem tinha razão; grava em
+  `experimento2\conferencia_estudo1.jsonl`.
+- *Por quê:* o gabarito do estudo 1 está congelado e **não muda** (os resultados do TCC já foram medidos com ele).
+  A revisão só diz o quanto ele é confiável, para o texto relatar: "um 2º conferente independente concordou em
+  65 de 78; nas 13 divergências, o original mostrou que…". É a resposta a "um só conferente", um limite declarado no
+  TCC.
+
+**3. O selo**:
+
+```powershell
+python experimento2\estudo2.py selar
+git add experimento2\perguntas.jsonl experimento2\selo.json ; git commit -m "estudo 2: selo" ; git push
+```
+
+- *O que faz:* das candidatas aprovadas (ou corrigidas), sorteia **88 com resposta na base e 32 sem**, com a semente
+  2026, numera de `e2-001` em diante, grava em `experimento2\perguntas.jsonl` e grava o SHA-256 desse arquivo em
+  `selo.json`. Imprime quantas de cada grupo: tem de dizer 88 e 32.
+- *Por quê:* o **sorteio** faz uma amostra justa (sem escolher as "boas"); a semente o torna repetível. O **SHA-256
+  no Git antes de qualquer resposta** é o pré-registro: prova, com data, que a lista estava fixa antes de o modelo
+  responder, e o `avaliar2.py` se recusa a rodar se o arquivo mudar um único byte. Por que 120 (88 + 32): o protocolo
+  calculou, com o *bootstrap* sobre o teste do estudo 1, que 120 perguntas dão 80% de poder (a chance de enxergar o
+  efeito, se ele existir) para metade do efeito visto na exploração; a proporção 88/32 é a do estudo 1. Se menos de
+  100 forem aprovadas, roda-se com as aprovadas e relata-se o poder real (a regra de parada do protocolo).
+
+**4. A conferência do ambiente** (com o Ollama aberto; a API e o chat fechados):
+
+```powershell
+python ferramentas\estudo2\preparar_rodada.py
+```
+
+- *O que faz:* confere, sem chamar o modelo para responder: `qwen2.5:3b` e `bge-m3` com os **mesmos digests** do
+  estudo 1 (a identidade exata dos pesos), só CPU, nenhum modelo já carregado na memória, a porta 8000 livre, nada
+  sem commit nos arquivos da rodada e o fecho de `sistema\` intacto. Se tudo bater, diz "Tudo conferido" e grava
+  `experimento2\ambiente_rodada.json` (versões do Ollama, do Python e do NumPy, os digests, o SHA-256 do fecho).
+- *Por quê:* a rodada é **única** (não se repete para "dar melhor"), então ela tem de acontecer nas condições que o
+  protocolo fixou, e isso tem de ficar registrado. Um modelo trocado por um `ollama pull`, a GPU ligada ou outro
+  programa chamando o Ollama no meio mudariam as respostas (a ordem das chamadas faz parte do experimento, seção 3.3
+  do TCC).
+
+**5. A rodada única** (1 a 2 h, só CPU; não use o computador pesado nem rode a Lastrea enquanto isso):
+
+```powershell
+python experimento2\avaliar2.py responder
+git add experimento2\ambiente_rodada.json experimento2\respostas.jsonl ; git commit -m "estudo 2: a rodada" ; git push
+```
+
+- *O que faz:* para cada uma das 120 perguntas seladas, faz a busca híbrida, monta o contexto e pede ao modelo **a
+  resposta gulosa** (temperatura 0, semente 2026): uma chamada por pergunta, gravada em `respostas.jsonl` assim que
+  sai. Se cair, rodar de novo retoma de onde parou, e a retomada fica marcada.
+- *Por quê:* as três configurações comparadas (RAG, RAG+V e RAG+V+P) julgam **a mesma** resposta gulosa: só os
+  controles mudam. Assim, qualquer diferença entre elas vem do controle, e não do acaso de outra resposta. É também
+  por isso que basta uma chamada por pergunta (no estudo 1 eram sete, por causa das amostras da consistência).
+
+**6. A avaliação**:
+
+```powershell
+python experimento2\avaliar2.py avaliar
+git add experimento2\resultados.json experimento2\linhas.jsonl ; git commit -m "estudo 2: avaliação" ; git push
+```
+
+- *O que faz:* julga cada resposta contra o gabarito selado com o **mesmo juiz** do estudo 1 (`experimento\avaliar.py`),
+  aplica os controles de cada configuração (RAG: nenhum; RAG+V: V1 a V3; RAG+V+P: V1 a V3 e R1 a R3) e calcula risco
+  e revocação com intervalos de confiança por *bootstrap* (B = 10.000). Testa a H2: o risco de RAG+V+P é menor que o
+  de RAG+V? Grava `resultados.json` e uma linha por pergunta em `linhas.jsonl`.
+- *Por quê:* o mesmo juiz e a mesma estatística do estudo 1 tornam os dois estudos comparáveis, e o teste foi
+  decidido antes (no protocolo), e não depois de ver os números. Se a H2 não for rejeitada, o resultado entra no
+  texto do mesmo jeito: um controle que não funciona também é um achado.
 
 Na conferência, use sempre os mesmos motivos curtos (eles viram a contagem de descartes no texto). Na janela, cada
 um é um botão (as teclas entre colchetes); no terminal (`python experimento2\estudo2.py conferir`, que grava no mesmo
@@ -343,7 +425,7 @@ powershell -ExecutionPolicy Bypass -File ferramentas\recaptura\agendar.ps1   # a
 ```
 
 O que os dois acumulam fica em `ferramentas\lakehouse\historico\` e em `ferramentas\recaptura\capturas\`: fora do
-Git e **sem como regenerar** (o site de ontem já mudou). Não apague essas pastas; a cópia de segurança é a do OneDrive.
+Git e **sem como regenerar** (o site de ontem já mudou). Não apague essas pastas; como saíram do OneDrive, faça uma cópia de segurança de vez em quando (um pendrive ou uma pasta na nuvem).
 
 ## 10. O que não usar, e por quê
 
