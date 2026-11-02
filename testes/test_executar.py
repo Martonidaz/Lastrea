@@ -192,8 +192,9 @@ try:
     api.send_signal(signal.CTRL_BREAK_EVENT if os.name == "nt" else signal.SIGINT)
     codigo = api.wait(30)
     resto = api.stdout.read() if api.stdout else ""
-    assert codigo == 0, f"o passo 3 saiu com o código {codigo} ({codigo & 0xFFFFFFFF:#x}) depois do Ctrl+C:\n" + \
-        "".join(saida[-10:]) + resto[-2000:]
+    # o código vai na ÚLTIMA linha da mensagem: o verificar mostra o fim da saída de cada teste
+    assert codigo == 0, ("".join(saida[-6:]) + resto[-1500:] +
+                         f"\no passo 3 saiu com o código {codigo} ({codigo & 0xFFFFFFFF:#x}) depois do Ctrl+C")
 finally:
     if api.poll() is None:
         api.kill()
