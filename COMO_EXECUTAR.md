@@ -60,8 +60,7 @@ python testes\verificar.py
 ```
 
 São só três coisas fora do Git: os dois `.env` (a chave da API e o segredo das sessões do chat) e `sistema\dados`
-(o registro de consultas e os logs). O `executar\0_mudar_de_pasta\mudar_de_pasta.ps1` faz o mesmo com conferências,
-mas o caminho acima é mais curto. Depois: GitHub Desktop, *File › Add local repository › C:\Lastrea*; no app do
+(o registro de consultas e os logs). Depois: GitHub Desktop, *File › Add local repository › C:\Lastrea*; no app do
 Claude, conecte a pasta `C:\Lastrea`.
 
 **Por que sair do OneDrive:** o OneDrive prende arquivos da pasta `.git` enquanto sincroniza (o Git pergunta
