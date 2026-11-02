@@ -14,8 +14,7 @@ alucinação medidos contra um gabarito.
 - O mapa das pastas e de como tudo se conecta: `README.md`. O que está pronto e o que falta: `docs\13_ONDE_ESTAMOS.md`.
 - O diário e as decisões: `docs\11_PIVO_BASE_DE_CONHECIMENTO.md`.
 - O Git: github.com/Martonidaz/Lastrea (privado, ramo `main`); a pasta oficial é `C:\Lastrea` (desde 30/10; antes,
-  no OneDrive), com o ambiente Python em `C:\Lastrea\.venv`. O `executar\0_mudar_de_pasta\mudar_de_pasta.ps1` faz a
-  mudança uma vez.
+  no OneDrive), com o ambiente Python em `C:\Lastrea\.venv`.
 
 ## Regras que não mudam
 

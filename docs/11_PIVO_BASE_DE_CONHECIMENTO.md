@@ -223,7 +223,7 @@ instalado. O `verificar` passou em 22 de 23; o 23º era o código de saída do C
 instalado mesmo com a API fechando certo. O teste agora aceita, no Windows, o registro "Finished server process".
 
 **Lição:** para uma tarefa de uma vez só, o caminho manual curto, de seis comandos, teria sido melhor que o script com
-conferências. O `COMO_EXECUTAR.md`, seção 1, agora traz o caminho curto.
+conferências. O `COMO_EXECUTAR.md`, seção 1, agora traz o caminho curto. A pedido do Daniel, o `mudar_de_pasta.ps1` saiu do repositório (fica no histórico do Git).
 
 ## Andamento de 30/10, 23h (chat do Claude): a Equação 8, a mudança para C:\Lastrea e a Lastrea pela internet
 
