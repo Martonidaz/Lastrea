@@ -190,7 +190,10 @@ try:
         assert r.returncode == 0 and f"127.0.0.1:{porta}/admin" in r.stdout, r.stdout + r.stderr
         assert not comum.LINK.exists(), "o passo 5 gasta o link"
     api.send_signal(signal.CTRL_BREAK_EVENT if os.name == "nt" else signal.SIGINT)
-    assert api.wait(30) == 0
+    codigo = api.wait(30)
+    resto = api.stdout.read() if api.stdout else ""
+    assert codigo == 0, f"o passo 3 saiu com o código {codigo} ({codigo & 0xFFFFFFFF:#x}) depois do Ctrl+C:\n" + \
+        "".join(saida[-10:]) + resto[-2000:]
 finally:
     if api.poll() is None:
         api.kill()
