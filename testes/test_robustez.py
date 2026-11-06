@@ -221,18 +221,21 @@ c = cliente.get("/admin/componentes", headers=S).json()
 assert c["api"]["ocupada_desde"], c["api"]
 n_antes = estado.registro.contar()
 desistiu = threading.Event()
-desistiu.set()
 resultado = {}
 fio = threading.Thread(target=lambda: resultado.update(r=app.state.consultar(
     modulo_app.VARIANTES[0], perguntas["p016"], None, None, desistiu)))
 modulo_app.ESPERA_FILA = 5
 fio.start()
-time.sleep(0.2)
-assert cliente.get("/admin/componentes", headers=S).json()["api"]["na_fila"] == 1
+fim = time.monotonic() + 5
+while cliente.get("/admin/componentes", headers=S).json()["api"]["na_fila"] != 1:   # esperando a vez, contada
+    assert time.monotonic() < fim, "a consulta não entrou na fila"
+    time.sleep(0.05)
+desistiu.set()                                                       # a pessoa fechou o chat enquanto esperava
+fio.join(5)                                                          # TCC 20: sai da fila na hora, sem a trava
+assert resultado["r"][0] is None and "desistiu" in resultado["r"][1] and estado.registro.contar() == n_antes
+assert cliente.get("/admin/componentes", headers=S).json()["api"]["na_fila"] == 0
 estado.ocupada_desde = None
 estado.trava.release()
-fio.join(5)
-assert resultado["r"][0] is None and "desistiu" in resultado["r"][1] and estado.registro.contar() == n_antes
 modulo_app.ESPERA_FILA = espera_antes
 ultima = estado.registro.ultimas(1)[0]
 assert ultima["detalhes"]["execucao"]["fila_s"] >= 0, ultima["detalhes"]["execucao"]

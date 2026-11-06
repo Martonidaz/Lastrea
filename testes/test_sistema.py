@@ -359,14 +359,20 @@ else:
     assert cliente.post("/perguntar", headers=H, json={"variante": "base-com-controles"}).status_code == 400
     assert [f["fonte"] for f in cliente.get("/fontes", headers=H).json()["fontes"]] == ["B3-TD", "FGC", "RFB-IRPF", "TD"]
 
-    # Ollama fora do ar (no modo ao vivo): uma mensagem clara no chat, nada registrado
+    # Ollama fora do ar (no modo ao vivo). TCC 20, a degradação graciosa (api/app.py; testes/test_fila.py): uma das
+    # 106 perguntas sai da gravação do experimento, com o aviso de que o modelo está fora do ar, e fica registrada
+    # como resposta da reserva; uma pergunta fora das 106 recebe a mensagem clara, e nada é registrado.
     def ollama_fechado(*_):
         raise urllib.error.URLError("conexão recusada")
     estado.chamar, n_registros = ollama_fechado, len(estado.registro.ultimas(1000))
-    assert "o Ollama não respondeu" in chat("base-com-controles", texto_de["p001"])
-    assert cliente.post("/perguntar", headers=H, json={"pergunta": texto_de["p001"]}).status_code == 503
-    assert len(estado.registro.ultimas(1000)) == n_registros
-    estado.chamar = chamar
+    texto_reserva = chat("base-com-controles", texto_de["p001"])
+    assert "o Ollama não respondeu" in texto_reserva and "gravada no experimento" in texto_reserva, texto_reserva
+    assert estado.registro.ultimas(1)[0]["detalhes"]["execucao"]["reserva"] is True
+    assert len(estado.registro.ultimas(1000)) == n_registros + 1
+    r = cliente.post("/perguntar", headers=H, json={"pergunta": "Qual a cor do céu em Marte?"})
+    assert r.status_code == 503 and "fora do ar" in r.json()["error"]["message"], r.text
+    assert len(estado.registro.ultimas(1000)) == n_registros + 1
+    estado.chamar, estado.modelo_fora_ate = chamar, 0.0                 # o Ollama voltou; fecha o disjuntor
 
     # o registro: cada consulta, com o valor barrado guardado só para o administrador
     linhas = estado.registro.ultimas(1000)

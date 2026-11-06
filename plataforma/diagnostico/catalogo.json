@@ -1,7 +1,7 @@
 {
- "o_que": "o catálogo de diagnóstico da Lastrea (TCC 18, seção 3.2 e Quadro 4): para cada falha que a plataforma detecta, onde ela nasce, a causa provável, a sugestão de correção e a evidência a olhar na linhagem. Sugere, e não corrige: quem corrige é o engenheiro, e a correção passa pelos mesmos portões.",
- "versao": 1,
- "atualizado_em": "2026-11-05",
+ "o_que": "o catálogo de diagnóstico da Lastrea (TCC 18, seção 3.2; TCC 20: todas as violações, as que bloqueiam primeiro): para cada falha que a plataforma detecta, onde ela nasce, a causa provável, a sugestão de correção e a evidência a olhar na linhagem. Sugere, e não corrige: quem corrige é o engenheiro, e a correção passa pelos mesmos portões.",
+ "versao": 2,
+ "atualizado_em": "2026-11-06",
  "motivos": {
   "validacao:formato": {
    "onde": "entrega (V1)",
@@ -20,6 +20,12 @@
    "causa": "o valor não está no trecho citado: o modelo citou o trecho vizinho ou inventou o valor",
    "sugestao": "conferir se a evidência estava no contexto: fora dos 5 primeiros trechos, é a busca; dentro, é a leitura do modelo",
    "evidencia": "os valores do trecho citado e a posição da evidência nas buscas"
+  },
+  "validacao:nao_conferida": {
+   "onde": "entrega (V3)",
+   "causa": "a V3 não pôde ser conferida, porque a V1 ou a V2 falhou antes: sem um valor ou sem um trecho citado, não há o que ancorar",
+   "sugestao": "corrigir primeiro a regra de que ela depende; depois, conferir a V3 de novo",
+   "evidencia": "as regras de que ela depende, na mesma consulta"
   },
   "consistencia": {
    "onde": "entrega (C)",

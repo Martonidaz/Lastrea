@@ -69,7 +69,7 @@ def main() -> None:
         for caderno in sorted((RAIZ / "pesquisa" / "contas").glob("0*.ipynb")):
             rodar(f"{'3. as contas do texto':30} pesquisa/contas/{caderno.name}", TESTES / "rodar_caderno.py", [str(caderno)],
                   pasta=Path(tmp))
-    for teste in ("test_sistema.py", "test_papel.py", "test_lakehouse.py", "test_recaptura.py", "test_selic.py", "test_senha.py", "test_executar.py", "test_painel_citacao.py", "test_robustez.py", "test_compartilhar.py", "test_texto.py", "test_rastreabilidade.py", "test_diagnostico.py", "test_painel_navegador.py"):
+    for teste in ("test_sistema.py", "test_papel.py", "test_lakehouse.py", "test_recaptura.py", "test_selic.py", "test_senha.py", "test_executar.py", "test_painel_citacao.py", "test_robustez.py", "test_compartilhar.py", "test_texto.py", "test_rastreabilidade.py", "test_diagnostico.py", "test_violacoes.py", "test_fila.py", "test_painel_navegador.py"):
         rodar(f"{'4. a plataforma':30} testes/{teste}", TESTES / teste, pasta=RAIZ)
     # O estudo 2 roda no ramo tcc16-objetividade, com as pastas onde o protocolo as congelou (docs/24, seção 11.1):
     # o avaliar2.py congelado procura experimento/ e importa sistema.*, que esta árvore renomeou. Depois da rodada,

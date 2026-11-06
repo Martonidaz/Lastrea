@@ -19,6 +19,9 @@ codigo_v = (RAIZ / "pesquisa" / "estudo1" / "base.py").read_text(encoding="utf-8
 for m in ("formato", "citacao_inexistente", "sem_ancoragem"):
     assert f'"{m}"' in codigo_v, f"o base.validar congelado não grava mais {m}"
     motivos_do_codigo.add(f"validacao:{m}")
+codigo_validacao = (RAIZ / "plataforma" / "portoes" / "entrega" / "validacao.py").read_text(encoding="utf-8")
+assert '"nao_conferida"' in codigo_validacao                # a V3 que depende de V1 ou V2 (TCC 20)
+motivos_do_codigo.add("validacao:nao_conferida")
 papel = (RAIZ / "plataforma" / "portoes" / "entrega" / "papel.py").read_text(encoding="utf-8")
 motivos_do_codigo |= {f"papel:{m}" for m in re.findall(r'"motivo": "(\w+)"', papel)}
 for m in sorted(motivos_do_codigo):

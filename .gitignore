@@ -26,3 +26,6 @@ texto/fonte/modelo11/
 
 # os intermediários do LaTeX das equações (o equacoes.py os refaz)
 texto/fonte/eq/src/
+
+# TCC 20: os validadores do GET condicional da recaptura (ETag e Last-Modified de cada fonte)
+plataforma/camadas/recaptura/validadores.json

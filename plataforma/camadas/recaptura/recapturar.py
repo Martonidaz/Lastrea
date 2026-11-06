@@ -29,6 +29,7 @@ import json
 import re
 import shutil
 import sys
+import urllib.error
 import urllib.request
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -71,6 +72,50 @@ def baixar_http(url: str) -> bytes:
         return r.read()
 
 
+# ------------------------------------------------------------------ TCC 20: o GET condicional (RFC 9110, seção 13.1)
+# As quatro fontes não avisam quando mudam (não há webhook): a recaptura pergunta todo dia. Para não baixar de novo
+# um arquivo igual, ela guarda os validadores da última resposta (o ETag e o Last-Modified) e manda o GET condicional
+# (If-None-Match, If-Modified-Since); se nada mudou, o site responde 304 (Not Modified), sem o arquivo. O 304 conta
+# como captura (a fonte continua fresca), com o SHA-256 da última vez. Os validadores ficam fora do Git.
+VALIDADORES = AQUI / "validadores.json"
+
+
+def cabecalhos_condicionais(v: dict | None) -> dict:
+    cab = {}
+    if v and v.get("etag"):
+        cab["If-None-Match"] = v["etag"]
+    if v and v.get("last_modified"):
+        cab["If-Modified-Since"] = v["last_modified"]
+    return cab
+
+
+class BaixarCondicional:
+    """O `baixar` padrão: devolve os bytes (200) ou None (304), e lembra os validadores e o SHA-256 por URL."""
+
+    def __init__(self, arquivo: Path = VALIDADORES):
+        self.arquivo = arquivo
+        self.v = json.loads(arquivo.read_text(encoding="utf-8")) if arquivo.exists() else {}
+
+    def __call__(self, url: str) -> bytes | None:
+        cab = {"User-Agent": "Mozilla/5.0 (Lastrea; recaptura diaria; TCC)", **cabecalhos_condicionais(self.v.get(url))}
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=cab), timeout=90) as r:
+                conteudo = r.read()
+                self.v[url] = {"etag": r.headers.get("ETag"), "last_modified": r.headers.get("Last-Modified"),
+                               "sha256": hashlib.sha256(conteudo).hexdigest()}
+                return conteudo
+        except urllib.error.HTTPError as erro:
+            if erro.code == 304:
+                return None
+            raise
+
+    def sha_anterior(self, url: str) -> str | None:
+        return (self.v.get(url) or {}).get("sha256")
+
+    def salvar(self) -> None:
+        self.arquivo.write_text(json.dumps(self.v, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
 def comparar(fonte: str, conteudo: bytes, m: dict, trabalho: Path) -> list[dict]:
     """Refaz Bronze e Silver da fonte com o arquivo novo (pasta de trabalho) e compara com a Silver congelada."""
     d = trabalho / fonte
@@ -100,22 +145,34 @@ def acrescentar(tabela: str, linhas: list[dict], esquema: pa.Schema, pasta: Path
 
 ESQ_FONTES = pa.schema([("data", pa.string()), ("em", pa.string()), ("fonte", pa.string()), ("url", pa.string()),
                         ("ok", pa.bool_()), ("erro", pa.string()), ("bytes", pa.int64()), ("sha256", pa.string()),
-                        ("sha256_conferido", pa.string()), ("mudou", pa.bool_()), ("unidades_em_quarentena", pa.int64())])
+                        ("sha256_conferido", pa.string()), ("mudou", pa.bool_()), ("unidades_em_quarentena", pa.int64()),
+                        ("nao_modificada", pa.bool_())])            # TCC 20: o 304 do GET condicional
 ESQ_QUARENTENA = pa.schema([("data", pa.string()), ("fonte", pa.string()), ("unidade", pa.string()),
                             ("mudanca", pa.string()), ("sha_texto_conferido", pa.string()), ("sha_texto_novo", pa.string())])
 
 
-def executar(baixar=baixar_http, hoje: str | None = None, pasta: Path = TABELAS, capturas: Path = AQUI / "capturas",
-             trabalho: Path = AQUI / "trabalho") -> dict:
+def executar(baixar=None, hoje: str | None = None, pasta: Path = TABELAS, capturas: Path = AQUI / "capturas",
+             trabalho: Path = AQUI / "trabalho", so: set | None = None) -> dict:
+    """Recaptura as fontes (todas, ou só as de `so`: o aviso de uma fonte que ofereça webhook, TCC 20)."""
     hoje = hoje or date.today().isoformat()
+    condicional = BaixarCondicional() if baixar is None else None
+    baixar = baixar or condicional
     fontes, quarentena = [], []
     for fonte, m in sorted(manifesto_congelado().items()):
+        if so is not None and fonte not in so:
+            continue
         linha = {"data": hoje, "em": agora(), "fonte": fonte, "url": m["url"], "ok": False, "erro": None, "bytes": None,
-                 "sha256": None, "sha256_conferido": m["sha256"], "mudou": None, "unidades_em_quarentena": 0}
+                 "sha256": None, "sha256_conferido": m["sha256"], "mudou": None, "unidades_em_quarentena": 0,
+                 "nao_modificada": False}
         try:
             conteudo = baixar(m["url"])
         except (OSError, ValueError, http.client.HTTPException) as erro:   # sem rede, fora do ar, resposta cortada...
             linha["erro"] = f"{type(erro).__name__}: {erro}"[:300]
+            fontes.append(linha)
+            continue
+        if conteudo is None:                             # 304: o site diz que nada mudou desde a última captura
+            anterior = (condicional.sha_anterior(m["url"]) if condicional else None) or m["sha256"]
+            linha.update(ok=True, sha256=anterior, mudou=anterior != m["sha256"], nao_modificada=True)
             fontes.append(linha)
             continue
         sha = hashlib.sha256(conteudo).hexdigest()
@@ -132,6 +189,8 @@ def executar(baixar=baixar_http, hoje: str | None = None, pasta: Path = TABELAS,
             quarentena += [{"data": hoje, "fonte": fonte, **x} for x in mudancas]
             linha["unidades_em_quarentena"] = len(mudancas)
         fontes.append(linha)
+    if condicional is not None:
+        condicional.salvar()
     acrescentar("recaptura_fontes", fontes, ESQ_FONTES, pasta)
     if quarentena:
         acrescentar("recaptura_quarentena", quarentena, ESQ_QUARENTENA, pasta)
@@ -160,6 +219,27 @@ def frescor(pasta: Path = TABELAS, hoje: str | None = None) -> list[str]:
         elif hoje_d - max(ok) > timedelta(days=DIAS_DE_FRESCOR):
             alertas.append(f"{fonte}: última captura bem-sucedida em {max(ok)} (mais de {DIAS_DE_FRESCOR} dias)")
     return alertas
+
+
+def situacao(pasta: Path = TABELAS, hoje: str | None = None) -> list[dict]:
+    """O frescor de cada fonte, para o painel (/admin/frescor): a última captura bem-sucedida, a idade em dias, o
+    estado (fresca, vencida ou nunca capturada), se a última captura difere da versão conferida e se foi um 304."""
+    hoje_d = date.fromisoformat(hoje or date.today().isoformat())
+    linhas = (tabela_delta.ler(pasta / "recaptura_fontes").to_pylist()
+              if (pasta / "recaptura_fontes" / "_delta_log").is_dir() else [])
+    saida = []
+    for fonte in sorted(manifesto_congelado()):
+        ok = sorted((l for l in linhas if l["fonte"] == fonte and l["ok"]), key=lambda l: (l["data"], l["em"]))
+        if not ok:
+            saida.append({"fonte": fonte, "estado": "nunca capturada", "ultima_captura": None, "dias": None,
+                          "difere_da_conferida": None, "nao_modificada": None})
+            continue
+        u = ok[-1]
+        dias = (hoje_d - date.fromisoformat(u["data"])).days
+        saida.append({"fonte": fonte, "estado": "vencida" if dias > DIAS_DE_FRESCOR else "fresca",
+                      "ultima_captura": u["data"], "dias": dias, "difere_da_conferida": bool(u["mudou"]),
+                      "nao_modificada": bool(u.get("nao_modificada"))})
+    return saida
 
 
 def main() -> None:

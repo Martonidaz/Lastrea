@@ -44,3 +44,31 @@ def sugerir_alerta(a: dict) -> dict | None:
         if titulo.startswith(e["comeca"]) or e["comeca"] in titulo:
             return {"onde": a.get("onde"), **{k: e[k] for k in ("causa", "sugestao", "evidencia")}}
     return None
+
+
+# ----------------------------------------------------------------------------- TCC 20: todas as falhas, em ordem
+# Quando há mais de uma falha, a ordem importa: corrigir primeiro a que bloqueia as outras. Na entrega, a V3
+# depende da V1 e da V2 (portoes/entrega/validacao.py); nas camadas de dados, uma falha a montante (Landing) pode
+# causar as de jusante (Gold), como na análise de causa raiz pela linhagem: começa-se pela origem.
+ORDEM_DAS_CAMADAS = ("Landing", "Bronze", "Silver", "Gold", "Registro")
+
+
+def sugerir_violacoes(violacoes: list[dict]) -> list[dict]:
+    """As violações da validação ({regra, motivo, depende_de?}), cada uma com a sugestão do catálogo e com o que ela
+    bloqueia; as que bloqueiam vêm primeiro, e as que dependem de outras, por último."""
+    saida = []
+    for x in violacoes:
+        s = sugerir_motivo(f"validacao:{x['motivo']}") or {}
+        bloqueia = [y["regra"] for y in violacoes if x["regra"] in y.get("depende_de", [])]
+        saida.append({"regra": x["regra"], "motivo": x["motivo"], **s, "bloqueia": bloqueia,
+                      "depende_de": x.get("depende_de", [])})
+    return sorted(saida, key=lambda d: (bool(d["depende_de"]), not d["bloqueia"], d["regra"]))
+
+
+def priorizar_verificacoes(verificacoes: list[dict]) -> list[dict]:
+    """As verificações de dados que falharam, da montante para a jusante, numeradas (prioridade 1 = corrigir antes),
+    cada uma com a sugestão do catálogo. As que passaram ficam de fora."""
+    falhas = [v for v in verificacoes if not v.get("ok")]
+    pos = {c: i for i, c in enumerate(ORDEM_DAS_CAMADAS)}
+    falhas = sorted(falhas, key=lambda v: pos.get(v.get("camada"), len(pos)))   # estável: a ordem do código fica
+    return [{**v, "prioridade": i, "diagnostico": sugerir_verificacao(v)} for i, v in enumerate(falhas, 1)]
