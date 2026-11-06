@@ -1,4 +1,4 @@
-"""Testes do controle do papel do valor (sistema/controles/papel.py), escritos ANTES do controle (TDD).
+"""Testes do controle do papel do valor (plataforma/portoes/entrega/papel.py), escritos ANTES do controle (TDD).
 
 O erro dominante do TCC (seção 4.3): o valor está no trecho citado, a validação o aprova, mas ele responde a
 outra pergunta. Ex.: "a partir de que horas o sistema entra em manutenção?" com o trecho "das 5h às 9h30"
@@ -16,7 +16,7 @@ Três níveis, do mais simples ao mais real:
 
 Atenção ao que isto mede. As 106 perguntas já foram usadas no TCC: aqui são material de DESENVOLVIMENTO, e os
 números do fim são otimistas. Medir o efeito de verdade pede um conjunto novo de perguntas, selado antes
-(estudo/06_tamanho_da_amostra: cerca de 315 perguntas).
+(pesquisa/contas/06_tamanho_da_amostra: cerca de 315 perguntas).
 
     python testes\\test_papel.py          (na raiz do repositório; menos de 5 s, sem Ollama)
 """
@@ -27,14 +27,14 @@ from pathlib import Path
 
 AQUI = Path(__file__).resolve().parent
 RAIZ = AQUI.parent
-CODIGO = RAIZ / "experimento"
+CODIGO = RAIZ / "pesquisa" / "estudo1"
 DADOS = CODIGO / "dados"
 os.environ.setdefault("LASTREA_CODIGO", str(CODIGO))
 os.environ.setdefault("LASTREA_DADOS", str(DADOS))
 sys.path.insert(0, str(RAIZ))
 
-from sistema.congelado import base  # noqa: E402
-from sistema.controles.papel import Papel  # noqa: E402
+from plataforma.congelado import base  # noqa: E402
+from plataforma.portoes.entrega.papel import Papel  # noqa: E402
 
 papel = Papel()
 
@@ -98,7 +98,7 @@ assert "9h30" not in det["explicacao"] and det["regra"] == "R1", det          # 
 print("fora do papel dele: abstenção, sim/não, citação inválida e saída nula passam; a explicação não mostra o valor")
 
 # --------------------------------------------------------------------------- 2 e 3. as 106 perguntas gravadas
-LIN = json.loads((RAIZ / "ferramentas" / "linhagem" / "linhagem.json").read_text(encoding="utf-8"))
+LIN = json.loads((RAIZ / "plataforma" / "linhagem" / "linhagem.json").read_text(encoding="utf-8"))
 UNIDADES = {u["id"]: u for u in base.ler_jsonl(DADOS / "gold" / "unidades.jsonl")}
 
 

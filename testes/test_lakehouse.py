@@ -1,23 +1,23 @@
-"""O lakehouse local (L1, ferramentas/lakehouse/lakehouse.py), numa pasta temporária.
+"""O lakehouse local (L1, plataforma/camadas/lakehouse/lakehouse.py), numa pasta temporária.
 
 Confere: as 8 restrições de qualidade voltam vazias; as métricas reproduzem a Tabela 1 do TCC (o teste); o V2 escrito
 em SQL acha exatamente a pergunta que o experimento reprovou em V2 (p068); exportar de novo cria uma versão nova, e a
 anterior continua legível (time travel); o histórico do R1 e do R2 (outra pasta, não regenerável) aparece no mesmo SQL,
 e um nome repetido nas duas pastas é recusado; a leitura própria (tabela_delta.py) respeita a versão e o esquema,
-inclusive de uma versão vazia; nada na pasta experimento/ muda."""
+inclusive de uma versão vazia; nada na pasta pesquisa/estudo1/ muda."""
 import hashlib
 import sys
 import tempfile
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(RAIZ / "ferramentas" / "lakehouse"))
+sys.path.insert(0, str(RAIZ / "plataforma" / "camadas" / "lakehouse"))
 import lakehouse as lh  # noqa: E402
 
 
 def impressao() -> dict:
     return {str(p): hashlib.sha256(p.read_bytes()).hexdigest()
-            for p in sorted((RAIZ / "experimento").rglob("*")) if p.is_file() and "__pycache__" not in p.parts}
+            for p in sorted((RAIZ / "pesquisa" / "estudo1").rglob("*")) if p.is_file() and "__pycache__" not in p.parts}
 
 
 antes = impressao()
@@ -59,5 +59,5 @@ lh.write_deltalake(str(vazia), lh.pa.table({"n": lh.pa.array([], lh.pa.int64())}
 lh.write_deltalake(str(vazia), lh.pa.table({"n": [1, 2]}), mode="append")
 assert lh.tabela_delta.ler(vazia, versao=0).schema.names == ["n"] and lh.tabela_delta.ler(vazia, versao=0).num_rows == 0
 assert lh.tabela_delta.ler(vazia, colunas=["n"]).column("n").to_pylist() == [1, 2]
-assert impressao() == antes, "o lakehouse não pode gravar nada em experimento/"
+assert impressao() == antes, "o lakehouse não pode gravar nada em pesquisa/estudo1/"
 print("tudo ok")

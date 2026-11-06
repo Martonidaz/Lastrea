@@ -4,8 +4,8 @@
  "data_do_commit": "2026-10-15 23:15:59 -0300",
  "repositorio": "Faculdade, no disco do Daniel (e no OneDrive): o GitHub recusa o histórico da tag, que tem .zip de outra disciplina acima de 100 MB",
  "pasta_na_tag": "8º Periodo/TCC/codigo-base",
- "pasta_no_lastrea": "experimento",
- "nota_da_pasta": "a pasta chamava-se codigo-base também no Lastrea até 22/10/2026, quando passou a se chamar experimento (só o nome da pasta mudou; os caminhos abaixo são relativos a ela, e os bytes de cada arquivo são os mesmos)",
+ "pasta_no_lastrea": "pesquisa/estudo1",
+ "nota_da_pasta": "em 05/11/2026 (TCC 18, ramo tcc18-plataforma), a pasta foi para pesquisa/estudo1, de novo só com outro caminho e os mesmos bytes. a pasta chamava-se codigo-base também no Lastrea até 22/10/2026, quando passou a se chamar experimento (só o nome da pasta mudou; os caminhos abaixo são relativos a ela, e os bytes de cada arquivo são os mesmos)",
  "conferido_em": "2026-10-19",
  "como": "cada arquivo do codigo-base na tag (git ls-tree) comparado pelo hash do Git com o do Lastrea; o fim de linha conta porque o Git do Windows gravou no Faculdade os arquivos de texto com LF, e o Lastrea guarda os bytes do disco (CRLF); os __pycache__ ficam de fora, porque o Python os regera",
  "resumo": {

@@ -1,11 +1,11 @@
-"""A conferência do estudo 2 na janela (ferramentas/estudo2/conferir_janela.py), sem abrir a janela: testa a Mesa,
+"""A conferência do estudo 2 na janela (pesquisa/estudo2/ferramentas/conferir_janela.py), sem abrir a janela: testa a Mesa,
 que é onde está toda a lógica. Confere que:
 (1) ela lê as 214 candidatas, as decisões e o 2º conferente;
 (2) cada decisão sai no MESMO formato do estudo2.py conferir, e o estudo2.decisoes() e o selar a leem;
 (3) recusa o que o selo não poderia usar: correção sem valor do tipo, correção no estrato C, descarte sem motivo;
 (4) trocar uma decisão acrescenta uma linha, e vale a última;
 (5) a marca amarela cai no segmento do original que tem o valor da resposta;
-(6) o arquivo de verdade (experimento2/conferencia.jsonl) e a pasta experimento/ não mudam;
+(6) o arquivo de verdade (pesquisa/estudo2/conferencia.jsonl) e a pasta pesquisa/estudo1/ não mudam;
 (7) o modo --estudo1 lê só as 13 divergências do 2º conferente no gabarito do estudo 1 e grava à parte."""
 import hashlib
 import json
@@ -16,7 +16,7 @@ from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[1]
 sys.dont_write_bytecode = True
-sys.path.insert(0, str(RAIZ / "ferramentas" / "estudo2"))
+sys.path.insert(0, str(RAIZ / "pesquisa" / "estudo2" / "ferramentas"))
 import conferir_janela as cj  # noqa: E402
 
 e2 = cj.e2
@@ -29,12 +29,12 @@ def sha(p: Path) -> str:
 
 
 def impressao_experimento() -> dict:
-    return {str(p): sha(p) for p in sorted((RAIZ / "experimento").rglob("*")) if p.is_file() and "__pycache__" not in p.parts}
+    return {str(p): sha(p) for p in sorted((RAIZ / "pesquisa" / "estudo1").rglob("*")) if p.is_file() and "__pycache__" not in p.parts}
 
 
-REAL = RAIZ / "experimento2" / "conferencia.jsonl"
+REAL = RAIZ / "pesquisa" / "estudo2" / "conferencia.jsonl"
 antes_real, antes_exp = sha(REAL), impressao_experimento()
-antes_e1 = sha(RAIZ / "experimento2" / "conferencia_estudo1.jsonl")
+antes_e1 = sha(RAIZ / "pesquisa" / "estudo2" / "conferencia_estudo1.jsonl")
 tmp = Path(tempfile.mkdtemp())
 mesa = cj.Mesa("Teste", arquivo=tmp / "conferencia.jsonl")
 
@@ -113,13 +113,13 @@ print(f"a marca amarela acha o valor no original em {com_valor} de {com_valor + 
 # (2b) de ponta a ponta: as 214 decididas pela Mesa, e o selar do estudo2.py lê e sorteia 88 A + 32 C
 pasta = tmp / "selo"
 pasta.mkdir()
-shutil.copy(RAIZ / "experimento2" / "filtradas.jsonl", pasta / "filtradas.jsonl")
+shutil.copy(RAIZ / "pesquisa" / "estudo2" / "filtradas.jsonl", pasta / "filtradas.jsonl")
 arq_antes, aqui_antes = dict(e2.ARQ), e2.AQUI
 try:
     setattr(e2, "ARQ", {k: pasta / f"{k}.jsonl" for k in e2.ARQ})
     setattr(e2, "AQUI", pasta)
     m2 = cj.Mesa("Teste", arquivo=e2.ARQ["conferencia"], filtradas=e2.ARQ["filtradas"],
-                 segundo=RAIZ / "experimento2" / "segundo_estudo2.jsonl")
+                 segundo=RAIZ / "pesquisa" / "estudo2" / "segundo_estudo2.jsonl")
     while (k := m2.proxima_pendente()) is not None:
         c = m2.por_id[k]
         if c["tipo"] == "percentual":
@@ -145,12 +145,12 @@ for c in m1.candidatas:
     assert "valor" in marcas, f"{c['id']}: o valor do gabarito marcado no original"
 m1.decidir(m1.candidatas[0]["id"], "aprovada")
 assert cj.mesa_estudo1("Teste", arquivo=tmp / "conferencia_estudo1.jsonl").contagem()["feitas"] == 1
-assert not (RAIZ / "experimento2" / "conferencia_estudo1.jsonl").exists() or sha(
-    RAIZ / "experimento2" / "conferencia_estudo1.jsonl") == antes_e1
+assert not (RAIZ / "pesquisa" / "estudo2" / "conferencia_estudo1.jsonl").exists() or sha(
+    RAIZ / "pesquisa" / "estudo2" / "conferencia_estudo1.jsonl") == antes_e1
 print("o modo do estudo 1: as 13 divergências, com o valor do gabarito marcado no original, num arquivo à parte")
 
 # (6) nada de verdade mudou
 assert sha(REAL) == antes_real, "o teste não pode gravar no conferencia.jsonl de verdade"
-assert impressao_experimento() == antes_exp, "nada em experimento/ pode mudar"
+assert impressao_experimento() == antes_exp, "nada em pesquisa/estudo1/ pode mudar"
 shutil.rmtree(tmp)
-print("o conferencia.jsonl de verdade e a pasta experimento/ não mudaram")
+print("o conferencia.jsonl de verdade e a pasta pesquisa/estudo1/ não mudaram")

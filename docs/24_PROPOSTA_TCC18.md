@@ -5,7 +5,7 @@ Lastrea é uma base de conhecimento, mas ela é uma solução de software de qua
 rastreabilidade, para o engenheiro de dados. A mitigação de alucinação é uma das etapas de controle de qualidade,
 como o medalhão; a corretora é só o domínio de aplicação. Mais figuras e tabelas, menos texto.
 
-**Situação:** o desenho foi aprovado no chat em 05/11 (as decisões estão na seção 0). Este documento é a
+**Situação: aprovada e aplicada em 05/11/2026** (22h03: "Está tudo aprovado"). O TCC 18 está no ramo `tcc16-objetividade` (commit `3ef8de9`); a reorganização, no ramo `tcc18-plataforma`, feita antes da rodada do estudo 2 a pedido do Daniel, e por isso num ramo próprio: o estudo 2 roda no `tcc16-objetividade` (seção 11.1). O desenho foi aprovado no chat em 05/11 (as decisões estão na seção 0). Este documento é a
 especificação escrita, para a revisão do Daniel. **Nada muda no texto nem nas pastas antes de o Daniel aprovar este
 documento.** Depois da aprovação vêm o plano de execução e o TCC 18 em lotes, cada lote no formato antes → depois.
 

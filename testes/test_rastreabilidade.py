@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(RAIZ / "ferramentas" / "linhagem"))
+sys.path.insert(0, str(RAIZ / "plataforma" / "linhagem"))
 import rastreabilidade as r  # noqa: E402
 
 linhagem = json.loads(r.LINHAGEM.read_text(encoding="utf-8"))

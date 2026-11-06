@@ -13,7 +13,7 @@ flowchart TB
       NJ["Neo4j Desktop · 7687 (opcional)"]
     end
     subgraph DISCO["Pastas"]
-      REPO[("repositório (hoje no OneDrive): experimento/dados só leitura, sistema/dados, lakehouse")]
+      REPO[("repositório (hoje no OneDrive): pesquisa/estudo1/dados só leitura, plataforma/dados, lakehouse")]
       LOC[("%LOCALAPPDATA%\\tcc-open-webui: o ambiente do chat e o webui.db, com as contas")]
     end
   end

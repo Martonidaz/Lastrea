@@ -5,12 +5,12 @@ import sys
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[1]
-os.environ.setdefault("LASTREA_CODIGO", str(RAIZ / "experimento"))
-os.environ.setdefault("LASTREA_DADOS", str(RAIZ / "experimento" / "dados"))
+os.environ.setdefault("LASTREA_CODIGO", str(RAIZ / "pesquisa" / "estudo1"))
+os.environ.setdefault("LASTREA_DADOS", str(RAIZ / "pesquisa" / "estudo1" / "dados"))
 sys.path.insert(0, str(RAIZ))
 sys.dont_write_bytecode = True
-from sistema.congelado import base  # noqa: E402
-from sistema.painel.rotas import citado_pela_v2  # noqa: E402
+from plataforma.congelado import base  # noqa: E402
+from plataforma.painel.rotas import citado_pela_v2  # noqa: E402
 
 contexto = [{"rotulo": f"T{k}", "id": f"X:{k}", "titulo": "", "texto": f"o limite é de 5 operações (trecho {k})"}
             for k in (1, 2, 3)]

@@ -1,15 +1,15 @@
 """Roda as células de código de um caderno (.ipynb) como se fosse um script, sem precisar do Jupyter.
 
-    python testes/rodar_caderno.py estudo/05_metricas.ipynb          (na raiz do repositório)
+    python testes/rodar_caderno.py pesquisa/contas/05_metricas.ipynb          (na raiz do repositório)
 
-Para que serve: os cadernos de estudo/ refazem as contas do TCC com os dados reais e conferem com `assert` os
+Para que serve: os cadernos de pesquisa/contas/ refazem as contas do TCC com os dados reais e conferem com `assert` os
 números oficiais (se algum número divergir, param com AssertionError). O verificar.py (nível 3) roda cada caderno
 por este script, e o resultado é o mesmo do "Run All" do VS Code, com três diferenças pequenas:
 
   - os gráficos não abrem janela: cada caderno grava fig_*.png na pasta atual (o verificar usa uma pasta
     temporária, para não sujar o repositório);
   - as linhas "mágicas" do IPython (as que começam por % ou !) são puladas: não são Python;
-  - __file__ aponta para o caderno, para ele achar ferramentas/linhagem/linhagem.json a partir da própria pasta.
+  - __file__ aponta para o caderno, para ele achar plataforma/linhagem/linhagem.json a partir da própria pasta.
 
 Por que não `jupyter nbconvert --execute`: ele exige o Jupyter instalado e reescreve o caderno com as saídas
 novas; para conferir os números, basta o Python e o numpy.
@@ -46,7 +46,7 @@ def main() -> None:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     if len(sys.argv) != 2 or not sys.argv[1].endswith(".ipynb"):
-        raise SystemExit("uso: python testes/rodar_caderno.py estudo/NN_nome.ipynb")
+        raise SystemExit("uso: python testes/rodar_caderno.py pesquisa/contas/NN_nome.ipynb")
     rodar(Path(sys.argv[1]))
 
 

@@ -3,7 +3,7 @@
 # segredos: a chave da API, o segredo das sessões do chat e o OAuth (os modelos .env.exemplo vão)
 .env
 # o registro das consultas (perguntas e e-mails: LGPD)
-sistema/dados/
+plataforma/dados/
 # os pacotes para instalar sem internet (COMO_EXECUTAR.md): baixáveis de novo a qualquer hora
 pacotes/
 
@@ -21,8 +21,8 @@ desktop.ini
 .DS_Store
 
 # a saída do build do texto (as cópias que valem ficam em tcc/: TCC_15.docx e .pdf)
-tcc/fonte/build/
-tcc/fonte/modelo11/
+texto/fonte/build/
+texto/fonte/modelo11/
 
 # os intermediários do LaTeX das equações (o equacoes.py os refaz)
-tcc/fonte/eq/src/
+texto/fonte/eq/src/

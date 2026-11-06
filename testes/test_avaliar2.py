@@ -1,4 +1,4 @@
-"""Testes do experimento2/avaliar2.py (passo 6 do PROTOCOLO.md), sem o Ollama, com perguntas plantadas.
+"""Testes do pesquisa/estudo2/avaliar2.py (passo 6 do PROTOCOLO.md), sem o Ollama, com perguntas plantadas.
 
 Confere: (1) o arquivo está congelado (SHA-256 de congelamento_avaliar2.json); (2) o juiz e as três
 configurações sobre a mesma gulosa: a resposta certa passa nas três; a que traz o outro extremo do intervalo é
@@ -6,7 +6,7 @@ barrada só pelo papel (R1); a de valor fora do trecho, pela V3; a abstenção n
 sem resposta na base é erro; (3) as contas de H2 batem com as contagens feitas à mão; (4) a rodada com um modelo
 falso grava uma linha por pergunta e, rodando de novo, não chama o modelo; (5) uma lista diferente da selada
 é recusada; (6) nas respostas gravadas do teste do estudo 1, o juiz novo decide pergunta por pergunta igual ao
-avaliar.julgar do estudo 1 em RAG (G0) e RAG+V (G1); (7) nada na pasta experimento/ muda."""
+avaliar.julgar do estudo 1 em RAG (G0) e RAG+V (G1); (7) nada na pasta pesquisa/estudo1/ muda."""
 import hashlib
 import json
 import sys
@@ -16,7 +16,7 @@ from pathlib import Path
 import numpy as np
 
 RAIZ = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(RAIZ / "experimento2"))
+sys.path.insert(0, str(RAIZ / "pesquisa" / "estudo2"))
 sys.dont_write_bytecode = True
 import avaliar2 as a2  # noqa: E402
 
@@ -28,7 +28,7 @@ UNIDADES = {"X:1": {"id": "X:1", "titulo": "Horários", "secao": "", "texto": MA
 
 def impressao_experimento() -> dict:
     return {str(p): hashlib.sha256(p.read_bytes()).hexdigest()
-            for p in sorted((RAIZ / "experimento").rglob("*")) if p.is_file() and "__pycache__" not in p.parts}
+            for p in sorted((RAIZ / "pesquisa" / "estudo1").rglob("*")) if p.is_file() and "__pycache__" not in p.parts}
 
 
 def g(resposta, citacao="T1", status="RESPONDE"):
@@ -55,7 +55,7 @@ RESPOSTAS = {
 
 
 def test_congelado():
-    c = json.loads((RAIZ / "experimento2" / "congelamento_avaliar2.json").read_text(encoding="utf-8"))
+    c = json.loads((RAIZ / "pesquisa" / "estudo2" / "congelamento_avaliar2.json").read_text(encoding="utf-8"))
     for arquivo, sha in c["sha256"].items():
         assert hashlib.sha256((RAIZ / arquivo).read_bytes()).hexdigest() == sha, f"{arquivo} mudou depois do congelamento"
 
@@ -88,11 +88,11 @@ def test_contas_de_h2():
 
 
 def test_rodada_retomavel():
-    from sistema.congelado import base
-    unidades = base.ler_jsonl(RAIZ / "experimento" / "dados" / "gold" / "unidades.jsonl")
+    from plataforma.congelado import base
+    unidades = base.ler_jsonl(RAIZ / "pesquisa" / "estudo1" / "dados" / "gold" / "unidades.jsonl")
     indice = base.Indice(unidades, np.zeros((len(unidades), 1), np.float32), embedder=None)
     setattr(indice, "densa", lambda pergunta, n: [])
-    from sistema.busca import montar
+    from plataforma.servico.busca import montar
     rec = montar(indice)["hibrida"]
     chamadas = []
 
@@ -114,8 +114,8 @@ def test_rodada_retomavel():
 
 
 def test_igual_ao_estudo1():
-    from sistema.congelado import base
-    d = RAIZ / "experimento" / "dados"
+    from plataforma.congelado import base
+    d = RAIZ / "pesquisa" / "estudo1" / "dados"
     perguntas, unidades, vigentes = a2.lab.carregar(d)
     alvo = a2.lab.selecionar(d, perguntas, "teste", vigentes)
     antigo = {l["id"]: l for l in a2.lab.julgar(alvo, vigentes, unidades, 0.4)}
@@ -154,5 +154,5 @@ if __name__ == "__main__":
     test_rodada_retomavel()
     test_igual_ao_estudo1()
     test_selo()
-    assert impressao_experimento() == antes, "o avaliar2 não pode gravar nada em experimento/"
+    assert impressao_experimento() == antes, "o avaliar2 não pode gravar nada em pesquisa/estudo1/"
     print("tudo ok")

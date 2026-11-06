@@ -1,14 +1,14 @@
-"""Autoteste das ferramentas (a pasta ferramentas), sem Ollama: roda o exportador sobre a pasta dados congelada, confere os dois scripts
+"""Autoteste das ferramentas (a linhagem em plataforma/linhagem; o Neo4j e a GPU em operacao/ferramentas), sem Ollama: roda o exportador sobre a pasta dados congelada, confere os dois scripts
 de terminal (explorar e conferir_gabarito), carrega o grafo e confere as 16 consultas Cypher, e simula uma
 medição da GPU.
 
-  python testes\\test_ferramentas.py                        experimento e experimento\\dados (na raiz do repositório)
+  python testes\\test_ferramentas.py                        pesquisa\\estudo1 e pesquisa\\estudo1\\dados (na raiz do repositório)
   python testes\\test_ferramentas.py --codigo C:\\...\\experimento --dados C:\\...\\experimento\\dados
   python testes\\test_ferramentas.py --neo4j-senha SENHA     as consultas num Neo4j de verdade (Desktop ou Docker)
 
 As consultas Cypher rodam num Neo4j de verdade (com --neo4j-senha) ou, sem ele, no motor Cypher embutido
 (falkordblite, que só instala em Linux com glibc 2.39 ou mais nova: WSL com Ubuntu 24.04, ou Docker). Sem
-nenhum dos dois, o teste confere só as linhas da carga. Ver ferramentas\\LEIA-ME.md, seção 1.
+nenhum dos dois, o teste confere só as linhas da carga. Ver operacao\\ferramentas\\LEIA-ME.md, seção 1.
 
 Termina em "tudo ok"; qualquer falha para com AssertionError. Confere no fim que a pasta dados não mudou.
 """
@@ -22,11 +22,11 @@ from collections import Counter
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[1]                    # a raiz do repositório
-FERRAMENTAS = RAIZ / "ferramentas"
-sys.path[:0] = [str(FERRAMENTAS / "linhagem"), str(FERRAMENTAS / "neo4j"), str(FERRAMENTAS / "gpu")]
+FERRAMENTAS = RAIZ / "operacao" / "ferramentas"
+sys.path[:0] = [str(RAIZ / "plataforma" / "linhagem"), str(FERRAMENTAS / "neo4j"), str(FERRAMENTAS / "gpu")]
 
 p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-p.add_argument("--codigo", type=Path, default=RAIZ / "experimento")
+p.add_argument("--codigo", type=Path, default=RAIZ / "pesquisa" / "estudo1")
 p.add_argument("--dados", type=Path)
 p.add_argument("--neo4j-senha", help="confere as consultas num Neo4j de verdade: carrega a linhagem no banco (MERGE) e consulta")
 p.add_argument("--neo4j-uri", default="bolt://localhost:7687")
@@ -81,12 +81,12 @@ for q in lin["perguntas"]:
 print("exportador: 7 conferências, contas do teste e tipologia ok")
 
 # o linhagem.json gravado (o que o painel, os cadernos e o lakehouse leem) é o que o exportador gera hoje (docs/21, M15)
-gravado = json.loads((RAIZ / "ferramentas" / "linhagem" / "linhagem.json").read_text(encoding="utf-8"))
+gravado = json.loads((RAIZ / "plataforma" / "linhagem" / "linhagem.json").read_text(encoding="utf-8"))
 recalc = json.loads(json.dumps(lin, ensure_ascii=False))
 for d in (gravado, recalc):
     d.pop("gerado_em", None)
     d["origem"].pop("git", None)
-assert gravado == recalc, "o linhagem.json gravado difere do recalculado: rode python ferramentas/linhagem/exportar_linhagem.py"
+assert gravado == recalc, "o linhagem.json gravado difere do recalculado: rode python plataforma/linhagem/exportar_linhagem.py"
 print("linhagem.json gravado igual ao recalculado (teste dourado)")
 
 # ---------------------------------------------------------------- 2. os scripts de terminal: explorar e conferir_gabarito
@@ -248,7 +248,7 @@ elif FalkorDB is not None:
             print(f"neo4j: aviso ao fechar o motor embutido ({erro.__class__.__name__}), ignorado")
     print("neo4j: carga (2×, sem duplicar) e as 16 consultas conferidas num motor Cypher embutido")
 else:
-    print("neo4j: linhas da carga ok; as 16 consultas puladas: pedem um Neo4j (--neo4j-senha) ou o motor embutido em Linux (ferramentas/LEIA-ME.md, seção 1)")
+    print("neo4j: linhas da carga ok; as 16 consultas puladas: pedem um Neo4j (--neo4j-senha) ou o motor embutido em Linux (operacao/ferramentas/LEIA-ME.md, seção 1)")
 
 # ---------------------------------------------------------------- 4. GPU: seleção, medição simulada e comparação
 import comparar_processadores as cp  # noqa: E402

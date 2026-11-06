@@ -1,6 +1,6 @@
 # D4. O estudo 2, do protocolo à seção 4.4
 
-Os estados, os arquivos de cada passo e os desvios registrados na seção 9 do `experimento2/PROTOCOLO.md`
+Os estados, os arquivos de cada passo e os desvios registrados na seção 9 do `pesquisa/estudo2/PROTOCOLO.md`
 (ADR-0010 e ADR-0016). Situação em 30/10: na conferência humana (até 01/11).
 
 ```mermaid

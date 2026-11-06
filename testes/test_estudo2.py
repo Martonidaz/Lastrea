@@ -1,8 +1,8 @@
-"""Testes do experimento2/estudo2.py sem o Ollama: um modelo falso no lugar do LLM.
+"""Testes do pesquisa/estudo2/estudo2.py sem o Ollama: um modelo falso no lugar do LLM.
 
 Confere: (1) os filtros do estrato A aceitam o valor que está na unidade e recusam o que o estudo 1 já usou;
 (2) gerar -> conferir -> selar roda de ponta a ponta; (3) o 2º conferente concorda quando o LLM repete o gabarito;
-(4) nada na pasta experimento/ muda (SHA-256 antes e depois); (5) a retomada: uma chamada que falha não vai para o
+(4) nada na pasta pesquisa/estudo1/ muda (SHA-256 antes e depois); (5) a retomada: uma chamada que falha não vai para o
 diário, e rodar de novo só chama o modelo para o que faltou."""
 import hashlib
 import json
@@ -11,19 +11,19 @@ import tempfile
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(RAIZ / "experimento2"))
-sys.dont_write_bytecode = True                                 # nada de __pycache__ em experimento/
+sys.path.insert(0, str(RAIZ / "pesquisa" / "estudo2"))
+sys.dont_write_bytecode = True                                 # nada de __pycache__ em pesquisa/estudo1/
 import estudo2 as e2  # noqa: E402
 
 
 def impressao_experimento() -> dict:
     return {str(p): hashlib.sha256(p.read_bytes()).hexdigest()
-            for p in sorted((RAIZ / "experimento").rglob("*")) if p.is_file() and "__pycache__" not in p.parts}
+            for p in sorted((RAIZ / "pesquisa" / "estudo1").rglob("*")) if p.is_file() and "__pycache__" not in p.parts}
 
 
 def test_congelamento():
     """Os arquivos que decidem as configurações do estudo 2 continuam com o SHA-256 de 24/10 (PROTOCOLO.md, seção 6)."""
-    c = json.loads((RAIZ / "experimento2" / "congelamento.json").read_text(encoding="utf-8"))
+    c = json.loads((RAIZ / "pesquisa" / "estudo2" / "congelamento.json").read_text(encoding="utf-8"))
     for arquivo, sha in c["sha256"].items():
         assert hashlib.sha256((RAIZ / arquivo).read_bytes()).hexdigest() == sha, f"{arquivo} mudou depois do congelamento"
 
@@ -76,7 +76,7 @@ def test_ponta_a_ponta_com_modelo_falso():
     e2.segundo("falso", estudo1=False)
     seg = e2.base.ler_jsonl(pasta / "segundo_estudo2.jsonl")[1:]
     assert all(o["concorda"] == (o["tipo"] == "booleano") for o in seg)
-    assert impressao_experimento() == antes, "o estudo 2 não pode gravar nada em experimento/"
+    assert impressao_experimento() == antes, "o estudo 2 não pode gravar nada em pesquisa/estudo1/"
 
 
 def test_retomada():

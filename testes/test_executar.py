@@ -1,4 +1,4 @@
-"""Testes dos cinco passos de executar/ (subir a Lastrea), sem o Ollama e sem o Open WebUI.
+"""Testes dos cinco passos de operacao/ (subir a Lastrea), sem o Ollama e sem o Open WebUI.
 
     python testes/test_executar.py          (na raiz do repositório; ~10 s)
 
@@ -25,14 +25,14 @@ from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[1]
 TMP = Path(tempfile.mkdtemp())
-os.environ["LASTREA_LOGS"] = str(TMP / "dados")       # antes de importar o comum: nada vai para sistema/dados
-sys.path.insert(0, str(RAIZ / "executar"))
+os.environ["LASTREA_LOGS"] = str(TMP / "dados")       # antes de importar o comum: nada vai para plataforma/dados
+sys.path.insert(0, str(RAIZ / "operacao"))
 sys.dont_write_bytecode = True
 
 
 def carregar(caminho: str):
     """Importa um passo pelo caminho (as pastas começam com número, então não dá para `import 1_preparar`)."""
-    spec = importlib.util.spec_from_file_location(Path(caminho).stem, RAIZ / "executar" / caminho)
+    spec = importlib.util.spec_from_file_location(Path(caminho).stem, RAIZ / "operacao" / caminho)
     modulo = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(modulo)
     return modulo
@@ -66,7 +66,7 @@ def para_com(funcao, *args, contem: str, **kw) -> None:
 # ---------------------------------------------------------------- as peças comuns
 for numero, comando in comum.COMANDO.items():                     # cada comando aponta para um arquivo que existe
     assert (RAIZ / comando.split()[1].replace("\\", "/")).is_file(), comando
-assert not (RAIZ / "sistema" / "iniciar.py").exists(), "o comando único saiu (29/10): os passos são os de executar/"
+assert not (RAIZ / "plataforma" / "iniciar.py").exists(), "o comando único saiu (29/10): os passos são os de operacao/"
 with socket.socket() as s:
     s.bind(("127.0.0.1", 0))
     s.listen()
@@ -95,7 +95,7 @@ assert comum.local("http://localhost:11434") == "http://127.0.0.1:11434"
 assert comum.local("http://localhost/api") == "http://127.0.0.1/api"
 assert comum.local("http://localhostx:1") == "http://localhostx:1" and comum.local("http://192.168.0.5:11434") == "http://192.168.0.5:11434"
 assert "localhost" not in comum.carregar().ollama
-fonte_ollama = (RAIZ / "executar" / "2_ollama" / "conferir_ollama.py").read_text(encoding="utf-8")
+fonte_ollama = (RAIZ / "operacao" / "2_ollama" / "conferir_ollama.py").read_text(encoding="utf-8")
 assert '"creationflags": subprocess.CREATE_NO_WINDOW |' in fonte_ollama and "subprocess.DETACHED_PROCESS" not in fonte_ollama
 print("comum: o Ollama em 127.0.0.1, e o ollama serve sem janelas de cmd (console invisível)")
 assert p_ollama.modelos_do_estudo2(None, {"llama3.1:8b"}) == [
@@ -104,7 +104,7 @@ assert p_ollama.modelos_do_estudo2(None, {"llama3.1:8b"}) == [
 
 # ---------------------------------------------------------------- 1. preparar
 assert preparar.faltando(("json", "biblioteca_que_nao_existe")) == ["biblioteca_que_nao_existe"]
-pasta = TMP / "sistema"
+pasta = TMP / "plataforma"
 (pasta / "chat").mkdir(parents=True)
 assert preparar.preparar_chaves(pasta) is True                    # a primeira vez cria
 api_env = (pasta / ".env").read_text(encoding="utf-8")
@@ -145,7 +145,7 @@ assert len(avisos) == 1 and "passo 3" in avisos[0]
 assert p_chat.conferir(pasta, porta_ocupada=lambda porta: False, responde=lambda url: True) == []
 assert p_chat.mostrar("ERROR x") and p_chat.mostrar("INFO:     Uvicorn running on ...") and not p_chat.mostrar("INFO ok")
 # --rede: o chat escuta em todos os endereços, e o endereço da rede entra no WEBUI_URL e no CORS
-from sistema.chat import open_webui  # noqa: E402
+from plataforma.chat import open_webui  # noqa: E402
 assert open_webui.comando(Path("ow"))[-3:] == ["127.0.0.1", "--port", "3000"]
 assert open_webui.comando(Path("ow"), open_webui.TODOS)[-3:] == ["0.0.0.0", "--port", "3000"]
 amb = open_webui.ambiente(pasta / "chat" / ".env", rede="192.168.0.10")
@@ -173,7 +173,7 @@ ambiente = {**os.environ, "LASTREA_PORTA": str(porta), "LASTREA_BANCO": str(TMP 
             "PYTHONIOENCODING": "utf-8"}
 # No Windows, um grupo de processos próprio: o Ctrl+Break chega ao passo 3 e à API, e não ao terminal do teste.
 grupo = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {}
-api = subprocess.Popen([sys.executable, "-u", str(RAIZ / "executar/3_api/subir_api.py"), "--reproducao"], cwd=RAIZ,
+api = subprocess.Popen([sys.executable, "-u", str(RAIZ / "operacao/3_api/subir_api.py"), "--reproducao"], cwd=RAIZ,
                        env=ambiente, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8",
                        **grupo)
 try:
@@ -185,7 +185,7 @@ try:
     assert any("API no ar" in x for x in saida), "".join(saida[-20:])
     assert comum.LINK.exists(), "o passo 3 grava o link do painel"
     if os.name != "nt":            # o BROWSER=true troca o navegador por um comando mudo (no Windows, abriria o de verdade)
-        r = subprocess.run([sys.executable, str(RAIZ / "executar/5_abrir/abrir_navegador.py")], cwd=RAIZ, env=ambiente,
+        r = subprocess.run([sys.executable, str(RAIZ / "operacao/5_abrir/abrir_navegador.py")], cwd=RAIZ, env=ambiente,
                            capture_output=True, text=True, encoding="utf-8", timeout=60)
         assert r.returncode == 0 and f"127.0.0.1:{porta}/admin" in r.stdout, r.stdout + r.stderr
         assert not comum.LINK.exists(), "o passo 5 gasta o link"

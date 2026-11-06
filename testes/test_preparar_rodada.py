@@ -1,4 +1,4 @@
-"""A conferência antes da rodada do estudo 2 (ferramentas/estudo2/preparar_rodada.py), sem o Ollama: um Ollama falso
+"""A conferência antes da rodada do estudo 2 (pesquisa/estudo2/ferramentas/preparar_rodada.py), sem o Ollama: um Ollama falso
 devolve versão, modelos e o que está na memória. Confere que passa com tudo igual ao estudo 1 e que RECUSA quando:
 o terminal liga a GPU (LASTREA_SO_CPU=false) ou troca o modelo; os pesos mudaram (digest diferente); há outro modelo
 na memória; a porta 8000 está ocupada; o Ollama não responde; há mudança não gravada em arquivo da rodada."""
@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(RAIZ / "ferramentas" / "estudo2"))
+sys.path.insert(0, str(RAIZ / "pesquisa" / "estudo2" / "ferramentas"))
 sys.dont_write_bytecode = True
 import preparar_rodada as pr  # noqa: E402
 
@@ -35,7 +35,7 @@ def conferir(get=None, porta=True, git_sujo=""):
 problemas, amb = conferir()
 assert problemas == [], problemas
 assert amb["ollama_versao"] == "0.40.6" and amb["digest_modelo"] == EST1["digest_modelo"] and amb["git_commit"] == "abc123"
-assert "sistema/busca/hibrida_rrf.py" in amb["fecho"] and amb["numpy"]
+assert "plataforma/servico/busca/hibrida_rrf.py" in amb["fecho"] and amb["numpy"]
 print("tudo igual ao estudo 1: passa, e o ambiente traz a versão do Ollama, os digests, o fecho e o NumPy")
 
 os.environ["LASTREA_SO_CPU"] = "false"
@@ -50,6 +50,6 @@ assert any("digest" in p for p in conferir(ollama(digest_llm="0" * 64))[0])
 assert any("memória" in p for p in conferir(ollama(na_memoria=["gemma2:9b"]))[0])
 assert any("8000" in p for p in conferir(porta=False)[0])
 assert any("não respondeu" in p for p in conferir(ollama(fora=True))[0])
-assert any("não gravadas" in p for p in conferir(git_sujo=" M sistema/camadas.py")[0])
+assert any("não gravadas" in p for p in conferir(git_sujo=" M plataforma/camadas/__init__.py")[0])
 print("recusa: pesos diferentes, outro modelo na memória, porta 8000 ocupada, Ollama fechado, mudança não gravada")
 print("tudo ok")

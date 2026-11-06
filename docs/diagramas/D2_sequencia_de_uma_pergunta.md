@@ -1,6 +1,6 @@
 # D2. Sequência de uma pergunta no sistema em uso
 
-Do chat à resposta, como o `sistema/resposta/responder.py` faz (as mesmas funções congeladas do estudo 1, ADR-0008),
+Do chat à resposta, como o `plataforma/servico/resposta/responder.py` faz (as mesmas funções congeladas do estudo 1, ADR-0008),
 com o curto-circuito: as 5 amostras só depois da validação.
 
 ```mermaid
