@@ -67,7 +67,7 @@ def main() -> None:
         for caderno in sorted((RAIZ / "estudo").glob("0*.ipynb")):
             rodar(f"{'3. as contas do texto':30} estudo/{caderno.name}", TESTES / "rodar_caderno.py", [str(caderno)],
                   pasta=Path(tmp))
-    for teste in ("test_sistema.py", "test_papel.py", "test_estudo2.py", "test_avaliar2.py", "test_fecho_estudo2.py", "test_preparar_rodada.py", "test_conferir_janela.py", "test_lakehouse.py", "test_recaptura.py", "test_selic.py", "test_senha.py", "test_executar.py", "test_painel_citacao.py", "test_robustez.py", "test_compartilhar.py", "test_texto.py", "test_painel_navegador.py"):
+    for teste in ("test_sistema.py", "test_papel.py", "test_estudo2.py", "test_avaliar2.py", "test_fecho_estudo2.py", "test_preparar_rodada.py", "test_conferir_janela.py", "test_lakehouse.py", "test_recaptura.py", "test_selic.py", "test_senha.py", "test_executar.py", "test_painel_citacao.py", "test_robustez.py", "test_compartilhar.py", "test_texto.py", "test_rastreabilidade.py", "test_painel_navegador.py"):
         rodar(f"{'4. o sistema':30} testes/{teste}", TESTES / teste, pasta=RAIZ)
     print("tudo ok")
 

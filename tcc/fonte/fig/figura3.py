@@ -1,7 +1,7 @@
 """Figura 6 do TCC 17 (Figura 3 no TCC 16; Figura 2 nas versões 14 e 15): curva de risco e cobertura da consistência entre as respostas validadas,
 (a) no piloto e (b) no teste. Mesmo cálculo do laboratório (selecao.curva_esperada: risco esperado sob
 desempate aleatório), no estilo das figuras do texto: tons de cinza, Times (TeX Gyre Termes),
-letra de 12 pt na página: 15,9 cm de largura e 12,8 de altura (TCC 17), inserida sem redução, com um painel embaixo do outro.
+letra de 12 pt na página: 15,9 cm de largura e 9,4 de altura (TCC 18; 12,8 no TCC 17), inserida sem redução, com um painel embaixo do outro.
 Uso: python figura3.py  ->  fig3.png (600 dpi) e fig3.pdf.
 Dados: as respostas aprovadas na validação estrutural (RAG+V; G1 no código do experimento), com a consistência s e o acerto pelo juiz
 (regra do R$ de 14/10). Piloto: 13/10/2026, τ = 0,6. Teste: 15/10/2026, τ = 0,4, depois da tag
@@ -47,7 +47,7 @@ def pct(x: float) -> str:
 
 
 L = 12                                                         # tamanho da letra, em pontos, na página
-fig, eixos = plt.subplots(2, 1, figsize=(15.9 / 2.54, 12.8 / 2.54), sharex=True)
+fig, eixos = plt.subplots(2, 1, figsize=(15.9 / 2.54, 9.4 / 2.54), sharex=True)
 for ax, (titulo, dados, tau) in zip(eixos, PAINEIS):
     s = np.array([v[0] for v in dados.values()])
     e = np.array([v[1] for v in dados.values()], dtype=float)
@@ -66,7 +66,7 @@ for ax, (titulo, dados, tau) in zip(eixos, PAINEIS):
     c_tau, r_tau = float(np.mean(s >= tau)), float(e[s >= tau].mean())
     ax.plot([c_tau], [r_tau], "o", ms=6, color=TINTA, mec="white", mew=1.3, zorder=4)
     ax.annotate(f"τ = {tau:.1f}: cobertura {pct(c_tau)}, risco {pct(r_tau)}".replace(".", ","), (c_tau, r_tau),
-                xytext=(-4, 22), textcoords="offset points", ha="right", va="bottom", fontsize=L)
+                xytext=(-4, 14), textcoords="offset points", ha="right", va="bottom", fontsize=L)
     ax.text(0.03, eps + 0.012, f"acaso (ε = {pct(eps)})", fontsize=L, color=CINZA, va="bottom")
     j = int(np.searchsorted(k / n, (n_certas + 0.6 * (n - n_certas)) / n))
     ax.annotate("ideal", (k[j] / n, ideal[j]), xytext=(5, -14), textcoords="offset points", fontsize=L, color=CINZA)
@@ -75,8 +75,8 @@ for ax, (titulo, dados, tau) in zip(eixos, PAINEIS):
     ax.xaxis.set_major_formatter(fmt)
     ax.yaxis.set_major_formatter(fmt)
     ax.set_xlim(0, 1.03)
-    ax.set_ylim(0, 0.72)
-    ax.set_ylabel("Risco (fração errada\nentre as entregues)", fontsize=L)
+    ax.set_ylim(0, 0.82)
+    ax.set_ylabel("Risco", fontsize=L)
     ax.tick_params(labelsize=L)
     ax.grid(True, color=GRADE, lw=0.5)
     ax.set_axisbelow(True)
