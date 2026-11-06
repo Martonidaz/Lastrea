@@ -210,6 +210,37 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 06/11, 1h (chat do Claude): o TCC 19, 30 páginas e sem glossário
+
+O Daniel soube que o documento **pode ter até 30 páginas** e **não pode ter glossário**, e pediu o TCC 19: revisão
+completa como leitor da banca, texto mais fluido, mais figuras e tabelas e os conceitos difíceis explicados no
+próprio texto. Pediu também (00h10) para **não pôr a tela do painel**, que vai ser refeita. Avaliado o risco de mostrar
+uma "versão anterior", a tela ficou de fora: a Figura 5 (a linhagem PROV) já mostra o mesmo caminho, sem depender da
+interface, e o texto descreve o painel pelo que ele faz.
+
+**O TCC 19** (ramo `tcc18-plataforma`; `texto/LEIA-ME.md`, registro de 06/11): cada termo definido na primeira vez
+em que aparece; exemplos resolvidos (RRF, entropia semântica, *s*(*x*), AURC e *G*, ponto flutuante, tamanho da
+amostra e poder, variação do custo); 11 quadros (6 novos), a figura das buscas de volta, a Equação do custo na 2.6
+(a 4.2 a citava antes da hora) e a seção 4.4, Limitações e Ameaças à Validade. Os exemplos do Quadro 10 (p021, p104,
+p072 e p074) vêm da `linhagem.json`; as nove verificações do Quadro 7, de `plataforma/portoes/dados.py`; o poder e o
+*n* ≈ 314, do `pesquisa/contas/EQUACOES.md`, seção 8. **30 páginas, a última com 84%** (LibreOffice); 60 citações para
+60 referências. O `painel.js` ganhou o rótulo "Diagnóstico" e a explicação com maiúscula (o `test_painel_navegador`
+passa).
+
+**Para o TCC 20** (pedidos do Daniel em 06/11, 00h17 e 00h28; ainda não aplicados):
+1. **Barrar com todas as violações.** Hoje a validação da entrega reprova pela primeira regra violada (V1 → V2 → V3) e
+   registra um motivo só. No exemplo do Daniel (um domínio de software, com o banco vazio e o proxy reverso errado),
+   o segundo problema só apareceria na pergunta seguinte. Proposta: conferir todas as regras, registrar todas as
+   violações e dar no diagnóstico a causa e a sugestão de cada uma, em ordem de prioridade (a que bloqueia as outras
+   primeiro), perguntando ao engenheiro qual resolver antes. A decisão não muda (uma violação já barra); o
+   `test_sistema.py` tem de continuar igual nas 106 perguntas.
+2. **Frescor das fontes.** As fontes do experimento são arquivos fixos de 11/10 (e assim ficam: é a base avaliada). Para
+   a Lastrea na internet, com a banca perguntando na defesa: uma base *operacional* separada, atualizada pela
+   recaptura diária (R1, com GET condicional e SHA-256) e por API onde houver (R2, o Banco Central); webhook só onde a
+   fonte oferecer (as quatro de hoje não oferecem). O painel mostra a data da última captura, o frescor e as unidades
+   em reconferência. Riscos: na CPU, de 1,5 a 2,5 min por pergunta, com fila se várias pessoas perguntarem juntas; a
+   exposição pede HTTPS e login, e as contas da banca quem cria é o Daniel.
+
 ## Andamento de 05/11, 23h (chat do Claude): o TCC 18 e a reorganização pelos conceitos
 
 O Daniel aprovou o doc 24 (a Lastrea como **plataforma de qualidade de dados com rastreabilidade**; a corretora como

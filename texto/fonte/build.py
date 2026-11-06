@@ -1,4 +1,4 @@
-"""Monta o TCC (a versão é a constante VERSAO, hoje 18) em .docx sobre o pacote do TCC 11, copiando a formatação de cada tipo de bloco.
+"""Monta o TCC (a versão é a constante VERSAO, hoje 19) em .docx sobre o pacote do TCC 11, copiando a formatação de cada tipo de bloco.
 
 Entrada: conteudo.txt (marcação descrita no cabeçalho do arquivo), eq/*.png e as figuras de fig/ (fig1 a fig3 e conceito_*).
 Saída:   build/TCC_18_artigo.docx e a cópia que vale, ../TCC_18.docx (na pasta tcc)
@@ -20,7 +20,7 @@ from PIL import Image
 BASE = Path(__file__).resolve().parent
 MODELO = BASE / "modelo11"
 PKG = BASE / "build" / "pkg"
-VERSAO = 18                                                  # o número do TCC: muda o nome dos arquivos gerados
+VERSAO = 19                                                  # o número do TCC: muda o nome dos arquivos gerados
 # python build.py --glossario  -> o mesmo documento com o GLOSSÁRIO (glossario.txt) depois das referências
 COM_GLOSSARIO = "--glossario" in sys.argv
 SAIDA = BASE / "build" / f"TCC_{VERSAO}_{'com_glossario' if COM_GLOSSARIO else 'artigo'}.docx"

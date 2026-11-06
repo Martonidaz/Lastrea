@@ -7,7 +7,7 @@ Claude segue ao trabalhar no repositório). Para o Daniel, o mapa é o `README.m
 ## O projeto
 
 O TCC do Daniel Marton Barbosa (Engenharia de Computação, último semestre): **Lastrea: Plataforma de Qualidade de
-Dados com Rastreabilidade da Fonte à Resposta de um Modelo de Linguagem** (TCC 18, 05/11/2026; doc 24). A
+Dados com Rastreabilidade da Fonte à Resposta de um Modelo de Linguagem** (TCC 18, 05/11/2026, doc 24; o texto atual é o TCC 19, de 06/11). A
 documentação é entregue **até 17/11/2026**. A **Lastrea** é uma plataforma de qualidade de dados: registra a linhagem
 de cada dado, da fonte à resposta de um LLM local, e o submete a portões de qualidade em cada camada, para o engenheiro
 de dados localizar o que falhou, quando e onde. A corretora (fictícia) é o domínio de aplicação (`dominio/corretora/`).
@@ -25,8 +25,8 @@ Os conceitos e os nomes: `COMECE_AQUI.md`, seção 0, e `CONTEXT.md`, seção 1.
   nela, e não rode o experimento de novo (`base.py responder`, `avaliar.py avaliar`). O nível 0 do
   `testes\verificar.py` confere o SHA-256 de cada arquivo contra o `testes\congelamento.json`.
 - Os números do texto vêm de `pesquisa\estudo1\dados\laboratorio\resultados_teste.json` (o teste) e do doc 12 (o piloto).
-- O texto tem **no máximo 25 páginas**, do título às referências (autorizado por dois professores em 23/10/2026; antes
-  eram 15). O glossário vem depois das referências e não conta. Edite só o `texto\fonte\conteudo.txt` (a marcação
+- O texto tem **no máximo 30 páginas**, do título às referências (25 desde 23/10/2026; 30 desde 06/11/2026), e o
+  documento entregue **não tem glossário** (decisão de 06/11): cada termo é definido no próprio texto. Edite só o `texto\fonte\conteudo.txt` (a marcação
   está na 1ª linha; os sinais matemáticos têm espaço não separável em volta) e regenere (`texto\LEIA-ME.md`). Nunca
   edite o `.docx` nem o `.pdf` à mão.
 - O sistema não pode decidir diferente do experimento: o `testes\test_sistema.py` confere, nas 106 perguntas.
