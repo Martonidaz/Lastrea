@@ -1,13 +1,13 @@
-"""O compartilhamento pela internet (executar/6_compartilhar e o passo 4 com --publico), sem internet e sem o
+"""O compartilhamento pela internet (operacao/6_compartilhar e o passo 4 com --publico), sem internet e sem o
 cloudflared de verdade:
 
     python testes/test_compartilhar.py          (na raiz do repositório)
 
-  1. o código de leitura: só o hash fica gravado; vale até vencer ou até ser apagado (sistema/painel/leitura.py);
+  1. o código de leitura: só o hash fica gravado; vale até vencer ou até ser apagado (plataforma/painel/leitura.py);
   2. a API: a sessão de leitura vê os dados sem e-mails nem nomes e recebe 403 em toda ação que muda algo;
-  3. a vitrine (sistema/painel/vitrine.py): pelo link público só passa o que o painel de leitura usa; a entrada com a
+  3. a vitrine (plataforma/painel/vitrine.py): pelo link público só passa o que o painel de leitura usa; a entrada com a
      senha do administrador ou com a chave da API é recusada, o chat (/v1) e o /metrics não existem;
-  4. o túnel (executar/comum.abrir_tunel), com um dublê do cloudflared que escreve um endereço trycloudflare.com;
+  4. o túnel (operacao/comum.abrir_tunel), com um dublê do cloudflared que escreve um endereço trycloudflare.com;
   5. o chat público: o endereço do túnel entra no WEBUI_URL e no CORS do Open WebUI;
   6. no navegador (se houver o Playwright): o link #leitura= abre o painel com o aviso de só leitura, sem os botões
      que mudam algo e sem nenhum e-mail na tela.
@@ -37,18 +37,18 @@ os.environ.update({"LASTREA_BANCO": str(TMP / "dados" / "consultas.sqlite"), "LA
 for nome in ("LASTREA_PORTA", "PLATAFORMA_PORTA", "LASTREA_PAINEL_LINK"):
     os.environ.pop(nome, None)
 sys.path.insert(0, str(RAIZ))
-sys.path.insert(0, str(RAIZ / "executar"))
+sys.path.insert(0, str(RAIZ / "operacao"))
 
 import bcrypt  # noqa: E402
 import httpx  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
-import comum  # noqa: E402  (executar/comum.py)
-from sistema.api import app as modulo_app  # noqa: E402
-from sistema.chat import open_webui  # noqa: E402
-from sistema.configuracao import carregar  # noqa: E402
-from sistema.governanca import pseudonimo  # noqa: E402
-from sistema.painel import leitura, vitrine  # noqa: E402
+import comum  # noqa: E402  (operacao/comum.py)
+from plataforma.api import app as modulo_app  # noqa: E402
+from plataforma.chat import open_webui  # noqa: E402
+from plataforma.configuracao import carregar  # noqa: E402
+from plataforma.governanca import pseudonimo  # noqa: E402
+from plataforma.painel import leitura, vitrine  # noqa: E402
 
 EMAIL = "colega@exemplo.com"
 RE_EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+")
@@ -79,7 +79,7 @@ estado = modulo_app.montar_estado(carregar(), reproducao=True)
 api = modulo_app.criar_app(estado)
 cliente = TestClient(api, base_url="http://127.0.0.1:8000")
 H = {"Authorization": f"Bearer {CHAVE}", "X-OpenWebUI-User-Email": EMAIL}
-perguntas = [json.loads(x)["pergunta"] for x in (RAIZ / "experimento/dados/laboratorio/perguntas.jsonl")
+perguntas = [json.loads(x)["pergunta"] for x in (RAIZ / "pesquisa/estudo1/dados/laboratorio/perguntas.jsonl")
              .read_text(encoding="utf-8").splitlines()[:3]]
 for p in perguntas:
     assert cliente.post("/perguntar", headers=H, json={"pergunta": p}).status_code == 200
@@ -178,7 +178,7 @@ assert amb["WEBUI_URL"] == "https://palavras-de-teste-123.trycloudflare.com"
 assert "https://palavras-de-teste-123.trycloudflare.com" in amb["CORS_ALLOW_ORIGIN"].split(";")
 assert "http://127.0.0.1:3000" in amb["CORS_ALLOW_ORIGIN"].split(";") and "*" not in amb["CORS_ALLOW_ORIGIN"].split(";")
 import importlib.util  # noqa: E402
-spec = importlib.util.spec_from_file_location("subir_chat", RAIZ / "executar" / "4_chat" / "subir_chat.py")
+spec = importlib.util.spec_from_file_location("subir_chat", RAIZ / "operacao" / "4_chat" / "subir_chat.py")
 subir_chat = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(subir_chat)
 texto = "\n".join(subir_chat.na_internet("https://x.trycloudflare.com"))

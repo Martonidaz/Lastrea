@@ -210,6 +210,40 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 05/11, 23h (chat do Claude): o TCC 18 e a reorganização pelos conceitos
+
+O Daniel aprovou o doc 24 (a Lastrea como **plataforma de qualidade de dados com rastreabilidade**; a corretora como
+domínio de aplicação) e pediu o TCC 18 para entregar em 06/11, e o código reorganizado num ramo.
+
+**O TCC 18** (ramo `tcc16-objetividade`, commit `3ef8de9`; `tcc/LEIA-ME.md`, registro de 05/11):
+- título, pergunta, objetivos e seções 1 a 5 reescritos (doc 24, seções 4 a 6); H₁ e H₁′ sem mudança;
+- quatro figuras novas (o mapa da plataforma, o ciclo de DataOps, a linhagem PROV da p076 e a matriz de detecção),
+  o Quadro 4 (os portões, a natureza, a ação e a sugestão do catálogo) e o Quadro 3 refeito (plataformas de dados e
+  barreiras de LLM); saem a figura das buscas, o fluxograma, o quadro do ambiente e a Tabela 4 (vira a Figura 6);
+- a rastreabilidade, descritiva (`rastreabilidade.py`, só leitura da linhagem congelada): 106 de 106 perguntas e
+  742 chamadas com a cadeia completa; os 24 erros de RAG no teste localizados (15 na leitura do modelo, 9 sem base,
+  0 na busca); 9 barrados (V3 4, V1 3, V2 1, C 1);
+- 8 referências novas, conferidas na fonte; 25 páginas, a última com 91% (LibreOffice); 53 citações para 53
+  referências; glossário com 99 termos. O `.pdf` e o `.docx` foram para a pasta do Daniel e para a conversa.
+- **O Google Drive não recebeu os arquivos:** a ferramenta do Drive da conversa só aceita o conteúdo dentro da
+  chamada, e o PDF de 1,7 MB não cabe. O Daniel sobe à mão.
+
+**A reorganização** (ramo `tcc18-plataforma`, a partir do `3ef8de9`): `sistema/` → `plataforma/`, por conceito
+(`camadas/`, `portoes/dados.py` e `portoes/entrega/`, `linhagem/`, `observabilidade/`, `diagnostico/`, `governanca/`,
+`servico/`, `api/`, `chat/`, `painel/`); `dominio/corretora/` (a política e a Selic); `experimento/` →
+`pesquisa/estudo1/` (34 arquivos, só renomeados: o nível 0 confere os mesmos SHA-256); `experimento2/` →
+`pesquisa/estudo2/`; `estudo/` → `pesquisa/contas/`; `tcc/` → `texto/`; `executar/` → `operacao/`. As importações
+viraram absolutas (`plataforma.*`), e o `governanca.verificacoes` mora em `portoes/dados.py` (a governança o
+reexporta). Novo: o **catálogo de diagnóstico** (`plataforma/diagnostico/`), com a causa, a sugestão e a evidência de
+cada falha, no painel (alertas, verificações e o "Não encontrei" do passo a passo), e o `testes/test_diagnostico.py`.
+O passo 1 leva sozinho, uma vez, `sistema\.env`, `sistema\chat\.env` e `sistema\dados` para `plataforma\`.
+O `verificar.py` termina em "tudo ok" na nuvem, com os cinco testes do estudo 2 pulados: o estudo 2 roda no
+`tcc16-objetividade` até a rodada única (doc 24, seção 11.1).
+
+**Pendências do Daniel:** exportar o PDF pelo Word e conferir as 25 páginas; subir ao Drive; a conferência e a rodada
+do estudo 2 no `tcc16-objetividade`; depois, rodar o `verificar.py` no `tcc18-plataforma` em `C:\Lastrea` e decidir o
+*pull request* para o `main`.
+
 ## Andamento de 02/11, 19h (chat do Claude): a Lastrea de pé em C:\Lastrea, com o modelo de verdade
 
 O Daniel rodou no notebook, no ambiente novo (`C:\Lastrea\venv`, Python 3.13.14):

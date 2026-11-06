@@ -1,8 +1,10 @@
 # docs: o diário, as notas do texto e onde estamos
 
+> **05/11/2026 (TCC 18, ramo `tcc18-plataforma`):** as pastas mudaram de nome e de lugar (`sistema/` → `plataforma/`, `experimento/` → `pesquisa/estudo1/`, `ferramentas/` → cada uma no seu conceito, `tcc/` → `texto/`, `executar/` → `operacao/`). Os documentos numerados (`01` a `24`), os ADRs e o `GUIA_DO_TCC_16.md` guardam os caminhos de quando foram escritos: são o registro. A correspondência está no doc 24, seção 11.3.
+
 **Por onde começar:** o `COMECE_AQUI.md`, na raiz (o TCC e o código do começo ao fim, em uma página).
 
-Os documentos de trabalho do TCC: o que foi decidido, por quê, e o que falta. Não são o TCC (ele está em `tcc/`) nem
+Os documentos de trabalho do TCC: o que foi decidido, por quê, e o que falta. Não são o TCC (ele está em `texto/`) nem
 a documentação do código (cada pasta tem o seu `LEIA-ME.md`). Os mesmos documentos estão no Projeto do Claude
 ("TCC de Engenharia de Computação"), em `claude/`; quando um muda aqui, a cópia de lá é atualizada também.
 
@@ -28,10 +30,10 @@ a pasta do experimento se chamava `codigo-base`, a do sistema `plataforma`, a da
 `tcc14-fonte`, e o histórico `arquivo`. A tabela de nomes antigos e novos, com os comandos, está no
 `COMO_EXECUTAR.md`, seção 10.
 
-**De onde vêm os números do texto:** os do teste, de `experimento/dados/laboratorio/resultados_teste.json`; os do
-piloto, do doc 12 (nota 4). Os cadernos de `estudo/` refazem as contas e conferem os dois.
+**De onde vêm os números do texto:** os do teste, de `pesquisa/estudo1/dados/laboratorio/resultados_teste.json`; os do
+piloto, do doc 12 (nota 4). Os cadernos de `pesquisa/contas/` refazem as contas e conferem os dois.
 
-O protocolo do estudo 2 fica em `experimento2/PROTOCOLO.md` (no Projeto, `claude/20_PROTOCOLO_ESTUDO2.md`).
+O protocolo do estudo 2 fica em `pesquisa/estudo2/PROTOCOLO.md` (no Projeto, `claude/20_PROTOCOLO_ESTUDO2.md`).
 
 **Os documentos 01 a 10** (a auditoria, o escopo, os planos e as versões 11 a 13 do texto, de antes da base de
 conhecimento) estão no Projeto do Claude; os de 07 a 10 têm cópia em `historico/documentos/`.

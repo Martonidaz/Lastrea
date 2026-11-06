@@ -4,7 +4,7 @@
   python testes/test_sistema.py --codigo C:\\...\\experimento --dados C:\\...\\experimento\\dados
 
 1. Equivalência: as 106 perguntas passam pelo caminho de resposta do sistema com as respostas GRAVADAS do
-   modelo (o modo reprodução, sistema/modelos/gravado.py, devolve para cada mensagem, temperatura e semente o
+   modelo (o modo reprodução, plataforma/servico/modelos/gravado.py, devolve para cada mensagem, temperatura e semente o
    texto gravado na bronze) e com as listas gravadas da busca densa (vetorizar a pergunta pediria o Ollama). O
    sistema tem de montar exatamente o contexto e a mensagem gravados e decidir igual ao `avaliar.julgar` do
    experimento nas quatro combinações de controles: RAG (nenhum), RAG+V (validação), RAG+C (consistência) e
@@ -44,9 +44,9 @@ warnings.filterwarnings("ignore", message=".*httpx2.*")
 import numpy as np
 
 AQUI = Path(__file__).resolve().parent
-RAIZ = AQUI.parent                                             # a raiz do repositório (a que contém sistema/)
+RAIZ = AQUI.parent                                             # a raiz do repositório (a que contém plataforma/)
 p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-p.add_argument("--codigo", type=Path, default=RAIZ / "experimento")
+p.add_argument("--codigo", type=Path, default=RAIZ / "pesquisa" / "estudo1")
 p.add_argument("--dados", type=Path)
 a = p.parse_args()
 CODIGO, DADOS = a.codigo.resolve(), (a.dados or a.codigo / "dados").resolve()
@@ -54,7 +54,7 @@ TMP = Path(tempfile.mkdtemp(prefix="sistema-teste-"))
 CHAVE = "tcc-chave-so-do-teste"
 TAU = json.loads((DADOS / "laboratorio" / "tau.json").read_text(encoding="utf-8"))["tau"]
 
-# A configuração do teste vence a do sistema/.env (o ambiente vence o arquivo): o código e os dados pedidos,
+# A configuração do teste vence a do plataforma/.env (o ambiente vence o arquivo): o código e os dados pedidos,
 # um banco temporário, a chave do teste e um Ollama num endereço onde não há nada (nenhuma chamada real escapa).
 os.environ.update({"LASTREA_CODIGO": str(CODIGO), "LASTREA_DADOS": str(DADOS),
                    "LASTREA_BANCO": str(TMP / "consultas.sqlite"), "LASTREA_OLLAMA": "http://127.0.0.1:9",
@@ -64,15 +64,15 @@ os.environ.update({"LASTREA_CODIGO": str(CODIGO), "LASTREA_DADOS": str(DADOS),
 sys.path.insert(0, str(RAIZ))
 logging.getLogger("lastrea").addHandler(logging.NullHandler())       # os erros simulados não poluem a saída
 
-from sistema import busca as registro_buscas  # noqa: E402
-from sistema import controles as registro_controles  # noqa: E402
-from sistema.acesso import chave_api  # noqa: E402
-from sistema.acesso.__main__ import main as gravar_chaves  # noqa: E402
-from sistema.configuracao import VARIANTES, carregar, ler_env  # noqa: E402
-from sistema.congelado import base  # noqa: E402
-from sistema.modelos.gravado import ForaDaGravacao, Gravacao  # noqa: E402
-from sistema.resposta import tipo_pedido  # noqa: E402
-from sistema.resposta.responder import responder  # noqa: E402
+from plataforma.servico import busca as registro_buscas  # noqa: E402
+from plataforma.portoes import entrega as registro_controles  # noqa: E402
+from plataforma.governanca.acesso import chave_api  # noqa: E402
+from plataforma.governanca.acesso.__main__ import main as gravar_chaves  # noqa: E402
+from plataforma.configuracao import VARIANTES, carregar, ler_env  # noqa: E402
+from plataforma.congelado import base  # noqa: E402
+from plataforma.servico.modelos.gravado import ForaDaGravacao, Gravacao  # noqa: E402
+from plataforma.servico.resposta import tipo_pedido  # noqa: E402
+from plataforma.servico.resposta.responder import responder  # noqa: E402
 
 import avaliar  # noqa: E402  (o laboratório congelado: o juiz do experimento)
 
@@ -137,7 +137,7 @@ for pedido in (lambda: gravacao.chamar(base.PROMPT, "PERGUNTA: uma que ninguém 
     except ForaDaGravacao:
         pass
 
-# No chat não há gabarito: o tipo pedido sai das regras de sistema/resposta/tipo_pedido.py. Elas foram escritas
+# No chat não há gabarito: o tipo pedido sai das regras de plataforma/servico/resposta/tipo_pedido.py. Elas foram escritas
 # olhando estas mesmas perguntas, então os números abaixo são otimistas; servem para notar se uma mudança nas
 # regras piora alguma coisa. A diferença que sobra é a p084 ("Qual o CUSTO de aquisição...": as regras pedem um
 # valor em reais; o gabarito, o número 0).
@@ -186,7 +186,7 @@ assert k1 != k2 and k1.startswith(chave_api.PREFIXO) and len(k1) > 40
 h1 = chave_api.resumo(k1)
 assert len(h1) == 64 and chave_api.confere(k1, h1) and not chave_api.confere(k2, h1)
 assert not chave_api.confere("", h1) and not chave_api.confere(None, h1) and not chave_api.confere(k1, "")
-pasta = TMP / "sistema"
+pasta = TMP / "plataforma"
 (pasta / "chat").mkdir(parents=True)
 (pasta / "chat" / ".env.exemplo").write_text("# OAuth do Google\nGOOGLE_CLIENT_ID=\nOPENAI_API_KEY=\n",
                                                           encoding="utf-8")
@@ -217,7 +217,7 @@ print("chave: aleatória, guardada só como hash, comparada em tempo constante; 
       "os nomes antigos (PLATAFORMA_) ainda valem")
 
 # o open_webui: o .env vence o terminal, os três padrões e o lugar dos dados (fora do repositório)
-from sistema.chat import open_webui  # noqa: E402
+from plataforma.chat import open_webui  # noqa: E402
 
 (TMP / "chat.env").write_text("OPENAI_API_KEY=chave-x\nWEBUI_NAME=Outro nome\n", encoding="utf-8")
 local_antes = os.environ.get("LOCALAPPDATA")
@@ -226,12 +226,12 @@ amb = open_webui.ambiente(TMP / "chat.env")
 assert amb["OPENAI_API_KEY"] == "chave-x" and amb["WEBUI_NAME"] == "Outro nome" and amb["RAG_EMBEDDING_ENGINE"] == "ollama"
 assert Path(amb["DATA_DIR"]) == TMP / "local" / "tcc-open-webui" / "dados" == open_webui.caminhos()["dados"]
 assert open_webui.comando(Path("open-webui"))[1:] == ["serve", "--host", "127.0.0.1", "--port", "3000"]
-_gab = {q["pergunta"]: q["id"] for q in map(json.loads, (RAIZ / "experimento/dados/laboratorio/perguntas.jsonl")
+_gab = {q["pergunta"]: q["id"] for q in map(json.loads, (RAIZ / "pesquisa/estudo1/dados/laboratorio/perguntas.jsonl")
                                              .read_text(encoding="utf-8").splitlines())}
 # as sugestões são os quatro casos da demonstração (chat/LEIA-ME.md, seção 7), e têm uma fonte só: o código
 assert [_gab[x["content"]] for x in json.loads(amb["DEFAULT_PROMPT_SUGGESTIONS"])] == ["p016", "p074", "p076", "p007"]
 assert "DEFAULT_PROMPT_SUGGESTIONS" not in "\n".join(
-    l for l in (RAIZ / "sistema/chat/.env.exemplo").read_text(encoding="utf-8").splitlines() if not l.startswith("#"))
+    l for l in (RAIZ / "plataforma/chat/.env.exemplo").read_text(encoding="utf-8").splitlines() if not l.startswith("#"))
 assert all(len(x["title"]) == 2 for x in json.loads(amb["DEFAULT_PROMPT_SUGGESTIONS"]))   # o formato do Open WebUI
 assert json.loads(amb["WEBUI_BANNERS"])[0]["id"] == "lastrea-escopo" and "Não encontrei" in amb["WEBUI_BANNERS"]
 del os.environ["OPENAI_API_KEY"]
@@ -250,7 +250,7 @@ except ImportError:                                            # sem fastapi/htt
 if TestClient is None:
     print("api: pulada (instale com: pip install -r requirements.txt)")
 else:
-    from sistema.api import app as modulo_app
+    from plataforma.api import app as modulo_app
 
     cfg = carregar()
     estado = modulo_app.montar_estado(cfg, reproducao=True)     # o mesmo caminho do passo 3 com --reproducao
@@ -377,7 +377,7 @@ else:
     print(f"api: chave exigida, {len(VARIANTES)} variantes (a do papel do valor barra a p104 pela faixa), resposta com fonte, 'não encontrei' sem o valor barrado, streaming, "
           f"tarefas sem LLM, Ollama fora do ar, modo reprodução e {len(linhas)} consultas no SQLite")
 
-    # ------------------------------------------------------------ 5. o painel do administrador (sistema/painel/)
+    # ------------------------------------------------------------ 5. o painel do administrador (plataforma/painel/)
     import dataclasses
     import gzip
     import re
@@ -385,8 +385,8 @@ else:
 
     import bcrypt
 
-    from sistema.acesso import senha as contas_do_chat
-    from sistema.painel import sessoes as modulo_sessoes
+    from plataforma.governanca.acesso import senha as contas_do_chat
+    from plataforma.painel import sessoes as modulo_sessoes
 
     # a página: abre sem entrar e sem dado nenhum; só roda o script dela, servido pela própria API
     pagina = cliente.get("/admin")
@@ -542,8 +542,8 @@ else:
     # ----------------------------------------------------------------- observabilidade (23/10)
     import sqlite3
     from datetime import date
-    from sistema import governanca, observabilidade
-    from sistema.camadas import ArmazenamentoLocal
+    from plataforma import governanca, observabilidade
+    from plataforma.camadas import ArmazenamentoLocal
     d = estado.registro.uma(entregue["id"])["detalhes"]
     assert set(d["etapas"]) == {"busca", "gulosa", "amostras", "controles"} and min(d["etapas"].values()) >= 0, d["etapas"]
     assert d["execucao"]["modo"] == "reprodução" and d["execucao"]["tau"] == estado.cfg.tau

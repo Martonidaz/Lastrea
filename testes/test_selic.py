@@ -1,4 +1,4 @@
-"""Testes do R2 (ferramentas/selic/selic.py), sem rede: a API do Banco Central é trocada por uma lista local.
+"""Testes do R2 (dominio/corretora/selic/selic.py), sem rede: a API do Banco Central é trocada por uma lista local.
 
 Confere: (1) a 1ª carga pede os últimos 10 anos, no formato de data da API, e grava a série; (2) a atualização é
 incremental: pede só a partir do dia seguinte ao último gravado e nunca duplica uma data, mesmo que a API devolva
@@ -13,7 +13,7 @@ from datetime import date
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(RAIZ / "ferramentas" / "selic"))
+sys.path.insert(0, str(RAIZ / "dominio" / "corretora" / "selic"))
 import selic  # noqa: E402
 
 pasta = Path(tempfile.mkdtemp())

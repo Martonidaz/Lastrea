@@ -1,0 +1,321 @@
+<meta charset="utf-8">
+<title>Fluxograma da Lastrea</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@400;500;600;700&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap">
+<style>
+  /* Layout: uma coluna de leitura; o diagrama ocupa a largura toda e rola de lado só dentro do próprio quadro.
+     Cores: tinta e papel frios; as camadas do medalhão com as cores dos metais; o acento marca os controles. */
+  :root {
+    --papel: #f4f5f7; --tinta: #1c222a; --suave: #5b6470; --linha: #c7ccd4; --caixa: #ffffff;
+    --acento: #2b5c96; --acento-fundo: #e8eef7; --ok: #2c7a4d; --ok-fundo: #e6f2ea; --nao: #973a50; --nao-fundo: #f6e9ec;
+    --banda: #eaecf0; --landing: #7a8693; --bronze: #a0683a; --prata: #98a1ab; --ouro: #be962b; --serving: #3d7b72;
+    --f-titulo: "IBM Plex Sans Condensed", "Arial Narrow", "Segoe UI", sans-serif;
+    --f-texto: "Literata", Georgia, "Times New Roman", serif;
+    --f-mono: "IBM Plex Mono", Consolas, "Courier New", monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --papel: #13171c; --tinta: #e4e8ed; --suave: #9aa3ae; --linha: #3a424c; --caixa: #1b2027;
+      --acento: #84b2e6; --acento-fundo: #1d2a3a; --ok: #6cc28f; --ok-fundo: #18291f; --nao: #e48ba1; --nao-fundo: #2e1c22;
+      --banda: #181d23; --landing: #97a3af; --bronze: #cc8d55; --prata: #b9c2cc; --ouro: #e0bc52; --serving: #6db6ab;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --papel: #13171c; --tinta: #e4e8ed; --suave: #9aa3ae; --linha: #3a424c; --caixa: #1b2027;
+    --acento: #84b2e6; --acento-fundo: #1d2a3a; --ok: #6cc28f; --ok-fundo: #18291f; --nao: #e48ba1; --nao-fundo: #2e1c22;
+    --banda: #181d23; --landing: #97a3af; --bronze: #cc8d55; --prata: #b9c2cc; --ouro: #e0bc52; --serving: #6db6ab;
+    color-scheme: dark;
+  }
+  body { background: var(--papel); color: var(--tinta); font: 16px/1.6 var(--f-texto); margin: 0; }
+  main { max-width: 1120px; margin: 0 auto; padding-block: 32px 56px;
+         padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+         display: grid; gap: 36px; }
+  header { display: grid; gap: 8px; max-width: 72ch; }
+  .chapeu { font: 600 12px/1.4 var(--f-titulo); letter-spacing: .12em; text-transform: uppercase; color: var(--suave); margin: 0; }
+  h1 { font: 700 clamp(30px, 5vw, 44px)/1.1 var(--f-titulo); margin: 0; text-wrap: balance; }
+  h2 { font: 600 24px/1.2 var(--f-titulo); margin: 0 0 12px; text-wrap: balance; }
+  h3 { font: 600 17px/1.3 var(--f-titulo); margin: 0 0 6px; }
+  p { margin: 0; }
+  .lead { font-size: 18px; color: var(--suave); }
+  code { font: 13.5px/1.4 var(--f-mono); background: var(--banda); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+  figure { margin: 0; display: grid; gap: 12px; }
+  .quadro { overflow-x: auto; background: var(--caixa); border: 1px solid var(--linha); border-radius: 10px; padding: 12px; }
+  .quadro svg { display: block; width: 100%; min-width: 820px; height: auto; color: var(--tinta); }
+  figcaption { font-size: 15px; color: var(--suave); max-width: 80ch; }
+  section { display: grid; gap: 14px; max-width: 80ch; min-width: 0; }
+  .passos { display: grid; gap: 14px; margin: 0; padding-left: 1.4em; }
+  .passos li::marker { font: 600 15px var(--f-titulo); color: var(--suave); }
+  .passos strong { font-family: var(--f-titulo); font-weight: 600; font-size: 17px; }
+  .camada { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: baseline; }
+  .tabela { overflow-x: auto; min-width: 0; }
+  table { border-collapse: collapse; width: 100%; font: 15px/1.4 var(--f-titulo); font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--linha); vertical-align: top; }
+  th { font-weight: 600; color: var(--suave); }
+  footer { font-size: 14px; color: var(--suave); max-width: 80ch; }
+
+  /* o diagrama: as cores vêm dos mesmos tokens da página, nos dois temas */
+  .d-banda { fill: var(--banda); }
+  .d-caixa { fill: var(--caixa); stroke: var(--linha); stroke-width: 1.2; }
+  .d-controle { fill: var(--acento-fundo); stroke: var(--acento); stroke-width: 2; }
+  .d-entrega { fill: var(--ok-fundo); stroke: var(--ok); stroke-width: 1.8; }
+  .d-nao { fill: var(--nao-fundo); stroke: var(--nao); stroke-width: 1.4; }
+  .d-losango { fill: var(--caixa); stroke: var(--tinta); stroke-width: 1.3; }
+  .d-losango-controle { fill: var(--acento-fundo); stroke: var(--acento); stroke-width: 2; }
+  .d-seta { fill: none; stroke: var(--tinta); stroke-width: 1.4; }
+  .d-seta-nao { fill: none; stroke: var(--nao); stroke-width: 1.4; }
+  .d-atalho { fill: none; stroke: var(--suave); stroke-width: 1.4; stroke-dasharray: 6 4; }
+  .d-ponta { fill: var(--tinta); }
+  .d-ponta-nao { fill: var(--nao); }
+  .d-ponta-atalho { fill: var(--suave); }
+  .d-faixa { font: 700 12px var(--f-titulo); letter-spacing: .1em; fill: var(--tinta); }
+  .d-nota { font: 400 12px var(--f-titulo); fill: var(--suave); }
+  .d-titulo { font: 600 14px var(--f-titulo); fill: var(--tinta); }
+  .d-sub { font: 400 12.5px var(--f-titulo); fill: var(--suave); }
+  .d-rotulo { font: 500 12px var(--f-titulo); fill: var(--suave); }
+  .d-mono { font: 400 11.5px var(--f-mono); fill: var(--suave); }
+  .d-landing { fill: var(--landing); } .d-bronze { fill: var(--bronze); } .d-prata { fill: var(--prata); }
+  .d-ouro { fill: var(--ouro); } .d-serving { fill: var(--serving); }
+  .c-landing { background: var(--landing); } .c-bronze { background: var(--bronze); } .c-prata { background: var(--prata); }
+  .c-ouro { background: var(--ouro); } .c-serving { background: var(--serving); }
+  @media (max-width: 600px) { body { font-size: 15px; } .lead { font-size: 16px; } }
+</style>
+
+<main>
+  <header>
+    <p class="chapeu">TCC · Engenharia de Computação · 2026</p>
+    <h1>Fluxograma da Lastrea</h1>
+    <p class="lead">O caminho de uma pergunta, de cima para baixo: do chat à resposta com a fonte, passando pelos controles de alucinação, e a engenharia de dados que deixou a base pronta antes da primeira pergunta.</p>
+  </header>
+
+  <figure>
+    <div class="quadro">
+      <svg viewBox="0 0 1040 1580" role="img" aria-label="Fluxograma da Lastrea. À esquerda, feita uma vez antes das perguntas, a engenharia de dados: landing com 4 originais, bronze, silver com 112 unidades, gold com 110 publicadas e 2 na quarentena, e o índice de serving. No centro, a cada pergunta: chat, API, busca híbrida, contexto, resposta gulosa, validação, amostras e consistência, entrega, formato, registro e resposta no chat. À direita, as três saídas Não encontrei, que voltam ao formato sem o valor barrado.">
+        <defs>
+          <marker id="ponta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="d-ponta" d="M0,0 L10,5 L0,10 z"/></marker>
+          <marker id="ponta-nao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="d-ponta-nao" d="M0,0 L10,5 L0,10 z"/></marker>
+          <marker id="ponta-atalho" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="d-ponta-atalho" d="M0,0 L10,5 L0,10 z"/></marker>
+        </defs>
+
+        <!-- cabeçalhos das três faixas -->
+        <rect class="d-banda" x="8" y="8" width="268" height="500" rx="10"/>
+        <text class="d-faixa" x="20" y="32">UMA VEZ, ANTES DAS PERGUNTAS</text>
+        <text class="d-nota" x="20" y="49">engenharia de dados, congelada em 15/10</text>
+        <text class="d-faixa" x="340" y="32">A CADA PERGUNTA</text>
+        <text class="d-nota" x="340" y="49">plataforma/servico/resposta/responder.py</text>
+        <text class="d-faixa" x="760" y="32">QUANDO NÃO HÁ LASTRO</text>
+        <text class="d-nota" x="760" y="49">a base se abstém</text>
+
+        <!-- ESQUERDA: as camadas do medalhão (pesquisa/estudo1/base.py) -->
+        <rect class="d-caixa" x="20" y="64" width="244" height="60" rx="6"/>
+        <rect class="d-landing" x="20" y="64" width="6" height="60" rx="2"/>
+        <text class="d-titulo" x="36" y="88">Landing: 4 originais</text>
+        <text class="d-sub" x="36" y="108">2 PDF (RFB, FGC) e 2 HTML (Tesouro, B3)</text>
+        <line class="d-seta" x1="142" y1="124" x2="142" y2="146" marker-end="url(#ponta)"/>
+        <text class="d-mono" x="152" y="140">base.py bronze</text>
+
+        <rect class="d-caixa" x="20" y="148" width="244" height="60" rx="6"/>
+        <rect class="d-bronze" x="20" y="148" width="6" height="60" rx="2"/>
+        <text class="d-titulo" x="36" y="172">Bronze: o registro de entrada</text>
+        <text class="d-sub" x="36" y="192">SHA-256 + vigência; texto das páginas</text>
+        <line class="d-seta" x1="142" y1="208" x2="142" y2="230" marker-end="url(#ponta)"/>
+        <text class="d-mono" x="152" y="224">base.py silver</text>
+
+        <rect class="d-caixa" x="20" y="232" width="244" height="60" rx="6"/>
+        <rect class="d-prata" x="20" y="232" width="6" height="60" rx="2"/>
+        <text class="d-titulo" x="36" y="256">Silver: 112 unidades</text>
+        <text class="d-sub" x="36" y="276">3 conectores, um esquema único</text>
+        <line class="d-seta" x1="142" y1="292" x2="142" y2="314" marker-end="url(#ponta)"/>
+        <text class="d-mono" x="152" y="308">base.py gold</text>
+
+        <rect class="d-caixa" x="20" y="316" width="244" height="76" rx="6"/>
+        <rect class="d-ouro" x="20" y="316" width="6" height="76" rx="2"/>
+        <text class="d-titulo" x="36" y="340">Gold: 110 publicadas</text>
+        <text class="d-sub" x="36" y="360">2 na quarentena (curta, revogada)</text>
+        <text class="d-sub" x="36" y="379">embeddings bge-m3, 1.024 dimensões</text>
+        <line class="d-seta" x1="142" y1="392" x2="142" y2="414" marker-end="url(#ponta)"/>
+        <text class="d-mono" x="152" y="408">subida da API</text>
+
+        <rect class="d-caixa" x="20" y="416" width="244" height="76" rx="6"/>
+        <rect class="d-serving" x="20" y="416" width="6" height="76" rx="2"/>
+        <text class="d-titulo" x="36" y="440">Serving: o índice</text>
+        <text class="d-sub" x="36" y="460">BM25 + 110 vetores na memória</text>
+        <text class="d-sub" x="36" y="479">base.Indice, montado uma vez</text>
+
+        <!-- o índice alimenta a busca e o contexto -->
+        <line class="d-seta" x1="264" y1="424" x2="338" y2="424" marker-end="url(#ponta)"/>
+        <text class="d-rotulo" x="270" y="417">lê o índice</text>
+        <line class="d-seta" x1="264" y1="480" x2="338" y2="480" marker-end="url(#ponta)"/>
+        <text class="d-rotulo" x="270" y="473">lê os textos</text>
+
+        <!-- CENTRO: a pergunta -->
+        <rect class="d-caixa" x="340" y="64" width="360" height="60" rx="6"/>
+        <text class="d-titulo" x="356" y="88">Pergunta no chat (Open WebUI)</text>
+        <text class="d-sub" x="356" y="108">login · escolhe a variante · digita a pergunta</text>
+        <line class="d-seta" x1="520" y1="124" x2="520" y2="166" marker-end="url(#ponta)"/>
+        <text class="d-mono" x="530" y="150">POST /v1/chat/completions + chave</text>
+
+        <rect class="d-caixa" x="340" y="168" width="360" height="60" rx="6"/>
+        <text class="d-titulo" x="356" y="192">API da Lastrea (FastAPI, porta 8000)</text>
+        <text class="d-sub" x="356" y="212">confere a chave · lê só a última mensagem</text>
+        <line class="d-seta" x1="520" y1="228" x2="520" y2="252" marker-end="url(#ponta)"/>
+
+        <polygon class="d-losango" points="520,254 640,290 520,326 400,290"/>
+        <text class="d-titulo" x="520" y="286" text-anchor="middle">tarefa de fundo</text>
+        <text class="d-titulo" x="520" y="303" text-anchor="middle">do chat?</text>
+        <line class="d-seta" x1="640" y1="290" x2="758" y2="290" marker-end="url(#ponta)"/>
+        <text class="d-rotulo" x="690" y="282">sim</text>
+        <rect class="d-caixa" x="760" y="262" width="240" height="56" rx="6"/>
+        <text class="d-titulo" x="776" y="285">Resposta sem o LLM</text>
+        <text class="d-sub" x="776" y="304">JSON vazio, direto ao chat</text>
+        <line class="d-seta" x1="520" y1="326" x2="520" y2="370" marker-end="url(#ponta)"/>
+        <text class="d-rotulo" x="530" y="352">não</text>
+
+        <rect class="d-caixa" x="340" y="372" width="360" height="60" rx="6"/>
+        <text class="d-titulo" x="356" y="396">1 · Busca híbrida</text>
+        <text class="d-sub" x="356" y="416">BM25 + densa (bge-m3), fundidas por RRF, k = 60</text>
+        <line class="d-seta" x1="520" y1="432" x2="520" y2="466" marker-end="url(#ponta)"/>
+        <text class="d-rotulo" x="530" y="454">até 20 ids</text>
+
+        <rect class="d-caixa" x="340" y="468" width="360" height="60" rx="6"/>
+        <text class="d-titulo" x="356" y="492">2 · Contexto e mensagem</text>
+        <text class="d-sub" x="356" y="512">5 primeiras + vizinhas, até 6.000 caracteres</text>
+        <line class="d-seta" x1="520" y1="528" x2="520" y2="562" marker-end="url(#ponta)"/>
+        <text class="d-rotulo" x="530" y="550">instrução + pergunta + T1…Tn</text>
+
+        <rect class="d-caixa" x="340" y="564" width="360" height="60" rx="6"/>
+        <text class="d-titulo" x="356" y="588">3 · Resposta gulosa (1 chamada, ~20 s)</text>
+        <text class="d-sub" x="356" y="608">qwen2.5:3b, só CPU · T = 0 · semente 2026</text>
+        <line class="d-seta" x1="520" y1="624" x2="520" y2="658" marker-end="url(#ponta)"/>
+        <text class="d-rotulo" x="530" y="646">status, resposta, citação</text>
+
+        <polygon class="d-losango" points="520,660 640,696 520,732 400,696"/>
+        <text class="d-titulo" x="520" y="692" text-anchor="middle">o modelo achou</text>
+        <text class="d-titulo" x="520" y="709" text-anchor="middle">a resposta?</text>
+        <line class="d-seta-nao" x1="640" y1="696" x2="758" y2="696" marker-end="url(#ponta-nao)"/>
+        <text class="d-rotulo" x="690" y="688">não</text>
+        <rect class="d-nao" x="760" y="668" width="240" height="56" rx="6"/>
+        <text class="d-titulo" x="776" y="691">Não encontrei</text>
+        <text class="d-sub" x="776" y="710">o modelo não achou (ou falhou)</text>
+        <line class="d-seta" x1="520" y1="732" x2="520" y2="774" marker-end="url(#ponta)"/>
+        <text class="d-rotulo" x="530" y="756">sim</text>
+
+        <rect class="d-controle" x="340" y="776" width="360" height="60" rx="6"/>
+        <text class="d-titulo" x="356" y="800">4 · Validação (V), sem chamar o LLM</text>
+        <text class="d-sub" x="356" y="820">V1 formato · V2 citação · V3 valor no trecho</text>
+        <line class="d-seta" x1="520" y1="836" x2="520" y2="870" marker-end="url(#ponta)"/>
+
+        <polygon class="d-losango-controle" points="520,872 640,908 520,944 400,908"/>
+        <text class="d-titulo" x="520" y="904" text-anchor="middle">passou nas</text>
+        <text class="d-titulo" x="520" y="921" text-anchor="middle">três regras?</text>
+        <line class="d-seta-nao" x1="640" y1="908" x2="758" y2="908" marker-end="url(#ponta-nao)"/>
+        <text class="d-rotulo" x="690" y="900">não</text>
+        <rect class="d-nao" x="760" y="880" width="240" height="56" rx="6"/>
+        <text class="d-titulo" x="776" y="903">Não encontrei</text>
+        <text class="d-sub" x="776" y="922">a validação barrou</text>
+        <line class="d-seta" x1="520" y1="944" x2="520" y2="986" marker-end="url(#ponta)"/>
+        <text class="d-rotulo" x="530" y="968">sim</text>
+
+        <rect class="d-controle" x="340" y="988" width="360" height="72" rx="6"/>
+        <text class="d-titulo" x="356" y="1012">5 · Amostras e consistência (C)</text>
+        <text class="d-sub" x="356" y="1032">+5 chamadas, T = 0,7, sementes 2027 a 2031</text>
+        <text class="d-sub" x="356" y="1050">s = fração das 5 com o valor da gulosa</text>
+        <line class="d-seta" x1="520" y1="1060" x2="520" y2="1094" marker-end="url(#ponta)"/>
+
+        <polygon class="d-losango-controle" points="520,1096 640,1132 520,1168 400,1132"/>
+        <text class="d-titulo" x="520" y="1137" text-anchor="middle">s ≥ τ = 0,4?</text>
+        <line class="d-seta-nao" x1="640" y1="1132" x2="758" y2="1132" marker-end="url(#ponta-nao)"/>
+        <text class="d-rotulo" x="690" y="1124">não</text>
+        <rect class="d-nao" x="760" y="1104" width="240" height="56" rx="6"/>
+        <text class="d-titulo" x="776" y="1127">Não encontrei</text>
+        <text class="d-sub" x="776" y="1146">as amostras discordaram</text>
+        <line class="d-seta" x1="520" y1="1168" x2="520" y2="1210" marker-end="url(#ponta)"/>
+        <text class="d-rotulo" x="530" y="1192">sim</text>
+
+        <!-- os atalhos das variantes que ligam menos controles -->
+        <polyline class="d-atalho" points="400,696 236,696 236,1232 338,1232" marker-end="url(#ponta-atalho)"/>
+        <text class="d-rotulo" x="244" y="688">sim, na RAG</text>
+        <polyline class="d-atalho" points="400,908 280,908 280,1252 338,1252" marker-end="url(#ponta-atalho)"/>
+        <text class="d-rotulo" x="288" y="900">sim, na RAG+V</text>
+
+        <rect class="d-entrega" x="340" y="1212" width="360" height="60" rx="6"/>
+        <text class="d-titulo" x="356" y="1236">6 · Entrega</text>
+        <text class="d-sub" x="356" y="1256">o valor da gulosa, com a citação</text>
+        <line class="d-seta" x1="520" y1="1272" x2="520" y2="1306" marker-end="url(#ponta)"/>
+
+        <!-- as três abstenções voltam ao formato -->
+        <polyline class="d-seta-nao" points="1000,696 1020,696 1020,1338 702,1338" marker-end="url(#ponta-nao)"/>
+        <line class="d-seta-nao" x1="1000" y1="908" x2="1020" y2="908"/>
+        <line class="d-seta-nao" x1="1000" y1="1132" x2="1020" y2="1132"/>
+        <text class="d-rotulo" x="716" y="1330">o motivo, sem o valor barrado</text>
+
+        <rect class="d-caixa" x="340" y="1308" width="360" height="60" rx="6"/>
+        <text class="d-titulo" x="356" y="1332">Formato do texto</text>
+        <text class="d-sub" x="356" y="1352">valor em negrito, fonte com link, frase citada</text>
+        <line class="d-seta" x1="520" y1="1368" x2="520" y2="1402" marker-end="url(#ponta)"/>
+
+        <rect class="d-caixa" x="340" y="1404" width="360" height="60" rx="6"/>
+        <text class="d-titulo" x="356" y="1428">Registro (SQLite)</text>
+        <text class="d-sub" x="356" y="1448">pergunta, decisão, motivo, s, chamadas, tempo</text>
+        <line class="d-seta" x1="700" y1="1434" x2="758" y2="1434" marker-end="url(#ponta)"/>
+        <text class="d-rotulo" x="712" y="1426">lê</text>
+        <rect class="d-caixa" x="760" y="1406" width="240" height="56" rx="6"/>
+        <text class="d-titulo" x="776" y="1429">Painel /admin (só leitura)</text>
+        <text class="d-sub" x="776" y="1448">vê também o valor barrado</text>
+        <line class="d-seta" x1="520" y1="1464" x2="520" y2="1498" marker-end="url(#ponta)"/>
+
+        <rect class="d-caixa" x="340" y="1500" width="360" height="60" rx="6"/>
+        <text class="d-titulo" x="356" y="1524">Resposta no chat</text>
+        <text class="d-sub" x="356" y="1544">streaming, com sinal de vida a cada 10 s</text>
+      </svg>
+    </div>
+    <figcaption>A coluna da esquerda roda uma vez, antes de qualquer pergunta, e deixa o índice na memória da API; a do centro roda a cada pergunta, na variante RAG+C+V (o artefato do TCC). As linhas tracejadas são os atalhos das outras duas variantes do seletor: a RAG entrega sem controle nenhum, e a RAG+V entrega sem as amostras. Em vermelho, as três abstenções: em todas, o usuário lê "Não encontrei" e o motivo, nunca o valor que um controle barrou.</figcaption>
+  </figure>
+
+  <section>
+    <h2>A cada pergunta</h2>
+    <ol class="passos">
+      <li><strong>Pergunta no chat.</strong> O Open WebUI, em <code>127.0.0.1:3000</code>, é só a interface: login com senha (guardada com bcrypt), a escolha da variante no seletor de "modelos" e a caixa de texto. A base não lê o histórico da conversa, só a última mensagem.</li>
+      <li><strong>API da Lastrea.</strong> Uma API FastAPI no formato da OpenAI (<code>plataforma/api/app.py</code>), por isso o Open WebUI a trata como um provedor de modelos. Ela confere a chave do cabeçalho <code>Authorization</code>, guardada só como hash SHA-256 e comparada em tempo constante. Atende uma consulta por vez, porque o Ollama na CPU faz uma chamada por vez. As tarefas de fundo do chat (título da conversa, etiquetas) recebem um JSON vazio, sem gastar o modelo.</li>
+      <li><strong>1 · Busca híbrida.</strong> Duas buscas na mesma base. A BM25 acha o termo exato ("come-cotas"); a densa compara vetores do bge-m3 pelo cosseno e acha o mesmo sentido com outras palavras. As duas listas são fundidas pela posição, não pela nota: cada unidade soma 1/(60 + posição) em cada lista (RRF, <code>base.rrf</code>).</li>
+      <li><strong>2 · Contexto e mensagem.</strong> Entram as 5 primeiras unidades e as vizinhas da mesma seção, até 6.000 caracteres, cerca de 1.800 <em>tokens</em> (<code>Indice.expandir</code>), cada uma com um rótulo curto, T1, T2… A instrução congelada pede um JSON com três campos: <code>status</code>, <code>resposta</code> e <code>citacao</code>.</li>
+      <li><strong>3 · Resposta gulosa.</strong> O qwen2.5:3b, no Ollama, só na CPU, com temperatura 0: em cada passo, o <em>token</em> mais provável. É a resposta que o usuário recebe, se passar. Se o modelo diz <code>NAO_CONSTA</code>, ou a saída vem cortada, a base já se abstém.</li>
+      <li><strong>4 · Validação (V).</strong> Três regras, sem chamar o modelo de novo (<code>base.validar</code>): V1, a resposta é um valor do tipo que a pergunta pede (percentual, valor, prazo, horário, número, sim ou não); V2, a citação aponta para um trecho que foi lido; V3, o valor aparece no trecho citado.</li>
+      <li><strong>5 · Amostras e consistência (C).</strong> Só se a validação passou: mais 5 chamadas com temperatura 0,7, que deixam o modelo variar. <em>s</em> é a fração das 5 que dão o mesmo valor que a gulosa; a resposta passa se <em>s</em> ≥ τ = 0,4, o limiar calibrado no conjunto de validação e congelado. Deixar as amostras para o fim poupa chamadas: nas 106 perguntas, 396 em vez das 636 do experimento, com as mesmas decisões.</li>
+      <li><strong>6 · Entrega.</strong> A regra do <code>base.decidir</code>: entrega se o modelo respondeu e todos os controles ligados aprovaram.</li>
+      <li><strong>Formato, registro e resposta.</strong> Entregue, o chat mostra o valor em negrito, a fonte com o link oficial e a frase do trecho onde o valor aparece. Barrada, mostra "Não encontrei", o motivo e o que a base cobre (<code>plataforma/api/formato.py</code>). Toda consulta vai para o SQLite (<code>plataforma/dados/consultas.sqlite</code>, fora do Git porque tem e-mails), e o painel <code>/admin</code> o lê: lá, este mesmo fluxograma aparece com o número de consultas em cada caixa. A resposta volta em <em>streaming</em>, com um sinal de vida a cada 10 s enquanto a CPU pensa.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Uma vez, antes: a engenharia de dados</h2>
+    <p>As camadas seguem o padrão medalhão, cada uma por um comando do <code>pesquisa/estudo1/base.py</code>, congelado na tag <code>protocolo-congelado</code>. Cada camada só lê a anterior, e cada passo deixa registro para a linhagem.</p>
+    <ol class="passos">
+      <li><strong><span class="camada c-landing"></span>Landing.</strong> Os 4 originais, como baixados: o <em>Perguntas e Respostas IRPF 2026</em> da Receita (só o capítulo de aplicações financeiras), o regulamento do FGC, as regras do Tesouro Direto e as tarifas da B3.</li>
+      <li><strong><span class="camada c-bronze"></span>Bronze.</strong> O registro de entrada: o SHA-256 de cada original e a data em que a vigência foi conferida, no <code>manifesto.jsonl</code>, e o texto extraído de cada página. Repetir a ingestão não duplica nada.</li>
+      <li><strong><span class="camada c-prata"></span>Silver.</strong> Um conector por formato (pergunta numerada, artigo de lei, seção de HTML), todos gravando o mesmo esquema: id, fonte, seção, título, texto, ordem e vigência. A unidade longa é cortada no fim de um bloco ou de uma frase. São 112 unidades.</li>
+      <li><strong><span class="camada c-ouro"></span>Gold.</strong> O controle de qualidade: a unidade revogada, curta, com texto quebrado ou duplicada vai para a quarentena, com o motivo. Foram 2: <code>B3-TD:s04</code> (curta) e <code>FGC:art11</code> (revogada). As 110 publicadas recebem os vetores do bge-m3, e a soma confere: 110 + 2 = 112.</li>
+      <li><strong><span class="camada c-serving"></span>Serving.</strong> Na subida da API, o <code>base.Indice</code> carrega as 110 unidades, calcula as estatísticas da BM25 (k<sub>1</sub> = 1,2, b = 0,75) e guarda os vetores na memória. No modo reprodução, as respostas gravadas do experimento ocupam o lugar do Ollama.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>As três variantes do seletor</h2>
+    <div class="tabela">
+      <table>
+        <thead><tr><th>No seletor</th><th>No texto (código)</th><th>Passos</th><th>Chamadas ao LLM</th><th>Na CPU</th></tr></thead>
+        <tbody>
+          <tr><td>Base sem controle</td><td>RAG (G0)</td><td>1, 2, 3 e 6</td><td>1</td><td>~20 s</td></tr>
+          <tr><td>Base só com validação</td><td>RAG+V (G1)</td><td>1 a 4 e 6</td><td>1</td><td>~20 s</td></tr>
+          <tr><td>Base com controles</td><td>RAG+C+V (A3), o artefato</td><td>1 a 6</td><td>1, ou 6 se passar na validação</td><td>~2 min</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>A configuração só com a consistência (RAG+C, A1) existe no experimento, mas não no seletor do chat.</p>
+  </section>
+
+  <footer>Fiel ao código do repositório Lastrea em 22/10/2026: <code>plataforma/servico/resposta/responder.py</code>, <code>plataforma/api/app.py</code> e <code>pesquisa/estudo1/base.py</code> (a pasta que se chamava <code>codigo-base</code>). Abre com dois cliques, sem internet: sem ela, as letras são as do sistema.</footer>
+</main>

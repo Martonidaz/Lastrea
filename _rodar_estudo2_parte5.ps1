@@ -21,8 +21,8 @@ if (-not (OllamaNoAr)) {
 $v = OllamaNoAr
 if (-not $v) { Write-Host "FALHOU: o Ollama nao respondeu em 60 s. Abra o aplicativo Ollama e rode este script de novo."; Stop-Transcript | Out-Null; exit 1 }
 Write-Host "Ollama no ar, versao $($v.version)"
-Passo "gerar: 2a passada (~2,5 h) e as sem resposta (~1,5 h)" { python experimento2\estudo2.py gerar --modelo llama3.1:8b }
-Passo "parafrases (bge-m3, poucos minutos)" { python experimento2\estudo2.py parafrases }
-Passo "2o conferente nas candidatas (so as novas vao ao gemma2:9b, ~1,5 a 2 h)" { python experimento2\estudo2.py segundo --modelo gemma2:9b }
-Write-Host "`n===== FIM ($(Get-Date -Format 'HH:mm:ss')). Proximo passo (o Daniel): python experimento2\estudo2.py conferir"
+Passo "gerar: 2a passada (~2,5 h) e as sem resposta (~1,5 h)" { python pesquisa\estudo2\estudo2.py gerar --modelo llama3.1:8b }
+Passo "parafrases (bge-m3, poucos minutos)" { python pesquisa\estudo2\estudo2.py parafrases }
+Passo "2o conferente nas candidatas (so as novas vao ao gemma2:9b, ~1,5 a 2 h)" { python pesquisa\estudo2\estudo2.py segundo --modelo gemma2:9b }
+Write-Host "`n===== FIM ($(Get-Date -Format 'HH:mm:ss')). Proximo passo (o Daniel): python pesquisa\estudo2\estudo2.py conferir"
 Stop-Transcript | Out-Null

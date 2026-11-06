@@ -1,99 +1,118 @@
 # Comece aqui
 
-**29/10/2026.** Este é o mapa de entrada do repositório. Ele diz:
+**05/11/2026 (TCC 18; ramo `tcc18-plataforma`).** Este é o mapa de entrada do repositório. Ele diz o que a Lastrea é,
+onde o TCC e o código começam e terminam, o que é núcleo e o que é a mais, e qual documento ler para cada coisa.
 
-- onde o TCC começa e onde termina;
-- onde o código começa e onde termina;
-- o que é núcleo do trabalho e o que é a mais;
-- qual documento ler para cada coisa.
-
-O resto é detalhe de um destes passos.
-
-O TCC: **Lastrea: Base de Conhecimento com Controle de Qualidade de Dados para Mitigar Alucinações de Modelos de
-Linguagem**. Ele constrói uma base de conhecimento das regras de uma corretora (fictícia), consultada por um modelo
-de linguagem local. A base só entrega a resposta que passa por controles de qualidade; sem lastro numa fonte, ela
-diz "Não encontrei". O trabalho mede, contra um gabarito, quanto esses controles reduzem as respostas erradas e
-quanto custam.
+O TCC: **Lastrea: Plataforma de Qualidade de Dados com Rastreabilidade da Fonte à Resposta de um Modelo de
+Linguagem**. A Lastrea é uma **plataforma**: registra a **linhagem** de cada dado, da fonte à resposta de um LLM local,
+e o submete a **portões de qualidade** em cada camada, para que o engenheiro de dados localize o que perdeu qualidade,
+quando e em que etapa. A corretora (fictícia) é o **domínio de aplicação**. O trabalho avalia duas coisas: se a
+linhagem localiza cada erro (a rastreabilidade, descritiva) e quanto os portões da entrega reduzem as respostas
+erradas do LLM, e a que custo (a avaliação confirmatória, congelada em 15/10).
 
 ---
 
+## 0. Os conceitos, cada um na sua pasta
+
+```
+                    Painel do engenheiro de dados: o que falhou, quando e onde        plataforma/painel/
+ ┌──────────┐
+ │ Domínio  │   Landing ─◆─► Bronze ─◆─► Silver ─◆─► Gold ─◆─► Serving ─◆─► Usuário  plataforma/camadas/, servico/
+ │(trocável)│        SHA-256    esquema    quarentena  reconciliação  V1–V3 e C       plataforma/portoes/
+ └──────────┘                     ▲                                    │
+  dominio/                        └──── saída do LLM: dado não confiável ◄┘  (o LLM local, em plataforma/servico/)
+  corretora/
+                Linhagem: o quê, quando e onde, da fonte (SHA-256) à decisão          plataforma/linhagem/
+                Observabilidade: eventos, métricas, alertas e frescor                 plataforma/observabilidade/
+                Governança: política versionada, donos, vigência, LGPD e auditoria    plataforma/governanca/
+                Diagnóstico: causa provável e sugestão para cada falha                plataforma/diagnostico/
+```
+
+| Conceito | A pergunta que responde | Onde está |
+|---|---|---|
+| **arquitetura medalhão** (a arquitetura de dados) | onde o dado mora e quão refinado ele está? | `plataforma/camadas/`; os dados, em `pesquisa/estudo1/dados/` |
+| **portão de qualidade** = medida + limiar + ação | o que precisa ser verdade para o dado passar? | `plataforma/portoes/` (`dados.py`; `entrega/`: V, C e P) |
+| **linhagem** (a rastreabilidade) | de onde veio, quando, por onde passou e quem decidiu? | `plataforma/linhagem/` |
+| **observabilidade** | o que está acontecendo agora, e o que mudou? | `plataforma/observabilidade/` |
+| **governança** | que regra vale, quem responde por ela e até quando? | `plataforma/governanca/` e `dominio/corretora/politica_de_dados.json` |
+| **DataOps** | como se opera e melhora: detectar → localizar → diagnosticar → sugerir → corrigir → verificar | `plataforma/diagnostico/`, `testes/verificar.py`, `plataforma/camadas/recaptura/` |
+| **mitigação de alucinação** | a família de portões da entrega, sobre o dado gerado pelo LLM | `plataforma/portoes/entrega/` |
+| **entropia semântica** | a **medida** do portão estatístico C (o portão é *s*(*x*) ≥ τ) | `plataforma/portoes/entrega/consistencia.py` |
+
+As definições completas: `docs/24_PROPOSTA_TCC18.md`, seção 2, e `CONTEXT.md`.
+
 ## 1. O TCC, do começo ao fim
 
-**Começa** na pergunta de pesquisa. **Termina** no PDF entregue em 17/11 e na defesa. No meio, oito etapas, cada
-uma com o seu lugar:
+**Começa** na pergunta de pesquisa. **Termina** no PDF entregue e na defesa.
 
-| # | Etapa | O que é | Onde está | Situação |
-|---|---|---|---|---|
-| 1 | **A pergunta** | em que medida a consistência entre respostas e a validação estrutural reduzem o risco de resposta errada, e a que custo de revocação? | texto, seção 1.1 (`tcc\fonte\conteudo.txt`) | feita |
-| 2 | **As fontes** | 4 sites públicos (Receita, FGC, Tesouro Direto, B3), salvos em 11/10 | `experimento\dados\landing\` | feita, congelada |
-| 3 | **A base** | as fontes em camadas (bronze → silver → gold): 112 unidades, 110 publicadas | `experimento\base.py` e `experimento\dados\` | feita, congelada |
-| 4 | **O gabarito** | 106 perguntas conferidas nos originais: 32 para calibrar, 74 para testar | `experimento\dados\laboratorio\perguntas.jsonl` | feita, congelada |
-| 5 | **O estudo 1** | a rodada e a avaliação: o risco cai de 0,45 para 0,38, quase todo pela validação | `experimento\avaliar.py` → `experimento\dados\laboratorio\resultados_teste.json` | feita, congelada em 15/10 |
-| 6 | **O estudo 2** | o controle novo (o papel do valor) em perguntas novas, seladas antes | `experimento2\` (o protocolo: `PROTOCOLO.md`) | **em andamento**: a sua conferência das 214 candidatas (até 01/11, numa janela: `python ferramentas\estudo2\conferir_janela.py`), depois o selo, a rodada única e a avaliação (02 a 05/11) |
-| 7 | **O texto** | o TCC 17: 25 de 25 páginas | `tcc\fonte\conteudo.txt` → `tcc\TCC_17.pdf` | revisado; falta a seção 4.4 (o estudo 2) |
-| 8 | **A entrega e a defesa** | o PDF, os slides e a demonstração | `tcc\` e `docs\16_ROTEIRO_DA_DEMONSTRACAO.md` | 17/11; os slides, quando você pedir |
-
-As etapas 2 a 5 estão **congeladas** (tag `protocolo-congelado`, 15/10). Nada nelas muda, e os números do texto vêm
-delas.
+| # | Etapa | Onde está | Situação |
+|---|---|---|---|
+| 1 | **A pergunta**: como a linhagem localiza o que, quando e onde a qualidade se perdeu, e quanto os portões reduzem o risco de uma resposta errada do LLM | `texto/fonte/conteudo.txt`, seção 1.1 | feita (TCC 18) |
+| 2 | **As fontes**: 4 sites públicos (Receita, FGC, Tesouro Direto, B3), salvos em 11/10 | `pesquisa/estudo1/dados/landing/` | feita, congelada |
+| 3 | **As camadas**: bronze → silver → gold; 112 unidades, 110 publicadas, 2 em quarentena | `pesquisa/estudo1/base.py` e `dados/` | feita, congelada |
+| 4 | **O gabarito**: 106 perguntas conferidas nos originais (32 para calibrar, 74 para testar) | `pesquisa/estudo1/dados/laboratorio/perguntas.jsonl` | feita, congelada |
+| 5 | **Os portões da entrega**: o risco cai de 0,45 para 0,38, quase todo pela validação | `pesquisa/estudo1/avaliar.py` → `resultados_teste.json` | feita, congelada em 15/10 |
+| 6 | **A rastreabilidade**: 106 de 106 perguntas com a cadeia completa; os 24 erros localizados (0 na busca) | `plataforma/linhagem/rastreabilidade.py` → `rastreabilidade.json` | feita (05/11) |
+| 7 | **O estudo 2**: o portão P em perguntas novas, seladas antes | `pesquisa/estudo2/` (roda no ramo `tcc16-objetividade`) | em andamento: a conferência, o selo e a rodada única |
+| 8 | **O texto**: o TCC 18, 25 páginas | `texto/fonte/conteudo.txt` → `texto/TCC_18_com_glossario.pdf` | feito (05/11) |
+| 9 | **A entrega e a defesa** | `texto/` e `docs/16_ROTEIRO_DA_DEMONSTRACAO.md` | os slides, quando você pedir |
 
 ## 2. O código, do começo ao fim
 
-São dois caminhos que não se misturam.
-
-**A. Construir e medir** (o experimento; rodou uma vez e está congelado). Lê-se de cima para baixo:
+**A. Construir e medir** (o experimento; rodou uma vez e está congelado):
 
 ```
-os 4 sites ─► experimento\base.py ─► bronze ─► silver ─► gold (o índice)
-                                                          │
-       experimento\dados\laboratorio\perguntas.jsonl ─────┤ (o gabarito)
-                                                          ▼
-                                 experimento\avaliar.py ─► resultados_teste.json ─► os números do texto
+os 4 sites ─► pesquisa/estudo1/base.py ─► bronze ─► silver ─► gold (os índices)
+                                                            │
+     pesquisa/estudo1/dados/laboratorio/perguntas.jsonl ────┤ (o gabarito)
+                                                            ▼
+                        pesquisa/estudo1/avaliar.py ─► resultados_teste.json ─► os números do texto
+                                                            │
+                     plataforma/linhagem/exportar_linhagem.py ─► linhagem.json ─► rastreabilidade.py
 ```
 
-**B. Responder uma pergunta** (a Lastrea em uso). **Começa** em `executar\1_preparar` e **termina** na resposta que
-o usuário lê no chat:
+**B. Responder uma pergunta** (a Lastrea em uso). **Começa** em `operacao/1_preparar` e **termina** na resposta:
 
 ```
-executar\1 a 5 ─► sobem o chat (sistema\chat) e a API (sistema\api)
-pergunta no chat ─► sistema\api\app.py ─► sistema\resposta\responder.py
-   ─► sistema\busca\       (acha os trechos da base)
-   ─► sistema\modelos\     (o modelo lê os trechos e responde)
-   ─► sistema\controles\   (validação e consistência)
-   ─► sistema\api\formato.py ─► "0,20% — fonte: B3" ou "Não encontrei"
+operacao/1 a 5 ─► sobem o chat (plataforma/chat) e a API (plataforma/api)
+pergunta no chat ─► plataforma/api/app.py ─► plataforma/servico/resposta/responder.py
+   ─► plataforma/servico/busca/      (acha os trechos na Gold)
+   ─► plataforma/servico/modelos/    (o modelo lê os trechos e responde: a gulosa e as amostras)
+   ─► plataforma/portoes/entrega/    (V: validação; C: consistência)
+   ─► plataforma/api/formato.py      ─► "0,20% — fonte: B3" ou "Não encontrei"
+   ─► plataforma/linhagem/registro.py e plataforma/observabilidade/ (o registro e o evento)
+   ─► plataforma/painel/             (o engenheiro vê o caminho, o portão que barrou e a sugestão do diagnóstico)
 ```
 
-A Lastrea **não reimplementa** o experimento: chama as mesmas funções de `experimento\base.py`. O
-`testes\test_sistema.py` prova, nas 106 perguntas, que ela decide igual.
+A Lastrea **não reimplementa** o experimento: chama as mesmas funções de `pesquisa/estudo1/base.py`
+(`plataforma/congelado.py`). O `testes/test_sistema.py` prova, nas 106 perguntas, que ela decide igual.
 
-**C. Conferir tudo:** `python testes\verificar.py`, em 3 a 5 minutos, tem de terminar em "tudo ok".
+**C. Conferir tudo:** `python testes/verificar.py`, em 3 a 5 minutos, tem de terminar em "tudo ok".
 
 ## 3. O que é núcleo e o que é a mais
 
 | Papel | Pastas | Por quê |
 |---|---|---|
-| **Núcleo: o que o texto afirma e prova** | `experimento\`, `experimento2\`, `tcc\` | sem elas não há TCC |
-| **Prova de que está certo** | `testes\` (tudo de pé, nada mudou), `estudo\` (as contas do texto refeitas, com papel e lápis e em Python) e `ferramentas\linhagem\` (de onde veio cada número; a tipologia dos erros da seção 4.3) | a banca pode refazer cada número |
-| **Demonstração** | `executar\` (os 5 passos) e `sistema\` (o chat, a API e o painel) | mostra a Lastrea funcionando; não é prova |
-| **Além do TCC** | o resto de `ferramentas\`: o lakehouse (L1), a recaptura das fontes (R1), a Selic (R2), o Neo4j e a GPU | engenharia de dados ao redor; o texto cita na seção 5 |
-| **Registro** | `docs\` (diário, decisões, revisões) e `historico\` (as versões antigas) | para saber por que algo é como é |
+| **A contribuição: a plataforma** | `plataforma/` (e o que é do domínio, em `dominio/corretora/`) | a arquitetura de referência instanciada |
+| **A prova** | `pesquisa/estudo1/`, `pesquisa/estudo2/`, `testes/`, `pesquisa/contas/` | o que o texto afirma, refeito e conferido |
+| **O texto** | `texto/` | o TCC |
+| **A operação** | `operacao/` | subir a Lastrea (a demonstração) e as ferramentas avulsas (GPU, Neo4j, fluxograma) |
+| **O registro** | `docs/` e `historico/` | por que algo é como é (com os caminhos de quando foram escritos) |
 
 ## 4. Qual documento ler
 
 | Para... | Leia |
 |---|---|
-| subir a Lastrea | `executar\LEIA-ME.md` (os 5 passos) |
-| instalar do zero (Python, Ollama, ambiente) | `COMO_EXECUTAR.md` |
-| o texto: gerar, conferir as 25 páginas e entregar | `tcc\LEIA-ME.md` |
-| entender o TCC para revisar ou defender | `docs\GUIA_DO_TCC_16.md` (escrito para o TCC 16; o que mudou no 17 está no `tcc\LEIA-ME.md`, seção 1) |
-| o nome certo de cada coisa e de onde vem cada número | `CONTEXT.md` |
-| os números e o que falta, com datas | `docs\13_ONDE_ESTAMOS.md` |
+| as definições do TCC 18 e a reorganização | `docs/24_PROPOSTA_TCC18.md` |
+| os nomes e os números, com a fonte de cada um | `CONTEXT.md` |
+| subir a Lastrea | `operacao/LEIA-ME.md` (os 5 passos); do zero: `COMO_EXECUTAR.md` |
+| o texto: gerar, conferir as 25 páginas e entregar | `texto/LEIA-ME.md` |
 | o mapa de cada pasta e de cada arquivo | `README.md` |
-| por que uma decisão foi tomada | `docs\11_PIVO_BASE_DE_CONHECIMENTO.md` (o diário) |
-| o que a revisão do projeto achou, e o plano | `docs\21_REVISAO_DO_PROJETO.md` |
+| por que uma decisão foi tomada | `docs/11_PIVO_BASE_DE_CONHECIMENTO.md` (o diário) |
 
-## 5. O que ainda vai mudar na organização
+## 5. O ramo e o estudo 2
 
-Hoje as pastas da raiz estão em ordem alfabética, e não na ordem do trabalho. A reorganização para que a raiz
-mostre as seções 1 a 3 acima fica para **depois da avaliação do estudo 2 (~05/11)**. Antes disso, mover
-`experimento\`, `experimento2\` ou os arquivos congelados de `sistema\` quebraria o congelamento. A proposta está
-no `docs\21_REVISAO_DO_PROJETO.md`, lote 8, e espera a sua aprovação.
+Este ramo (`tcc18-plataforma`) tem as pastas pelos conceitos. O estudo 2 continua no ramo `tcc16-objetividade`, porque
+o `avaliar2.py` congelado procura `experimento/` e importa `sistema.*` (docs/24, seção 11.1). Depois da rodada única,
+os resultados vêm para `pesquisa/estudo2/`, os testes do estudo 2 passam a conferir o commit da rodada, e este ramo
+vai para o `main` por um *pull request*. Até lá, o `verificar.py` deste ramo pula esses cinco testes e diz por quê.
