@@ -240,6 +240,19 @@ passa).
    fonte oferecer (as quatro de hoje não oferecem). O painel mostra a data da última captura, o frescor e as unidades
    em reconferência. Riscos: na CPU, de 1,5 a 2,5 min por pergunta, com fila se várias pessoas perguntarem juntas; a
    exposição pede HTTPS e login, e as contas da banca quem cria é o Daniel.
+3. **A Lastrea ao vivo na defesa, com fila** (decisão do Daniel em 06/11, 00h40): a banca pergunta de verdade, e, se
+   demorar, os usuários entram numa fila em que as perguntas "mais leves" têm prioridade, pensando em alta
+   disponibilidade. Notas para o desenho: (a) o custo de uma pergunta só se conhece em parte antes de rodar; a
+   estimativa barata é o tamanho do contexto que a busca monta (57% do tempo é a leitura do contexto) e se a pergunta
+   já foi feita (resposta em cache, com a mesma base); (b) "a mais curta primeiro" deixa a pergunta pesada esperando
+   para sempre, então a prioridade precisa de envelhecimento (quem espera ganha prioridade); (c) o Ollama na CPU
+   atende uma geração por vez, então a fila é a forma honesta de dar a cada um a sua posição e o tempo estimado;
+   (d) alta disponibilidade, num notebook só, não existe no sentido estrito (não há segunda máquina); o que dá para
+   ter é degradação graciosa: verificação de saúde, tempo-limite e, se o modelo cair, o aviso claro e o modo de
+   reprodução para as perguntas já gravadas.
+4. **O que não coube no TCC 19** volta como candidato: o quadro do ambiente de execução, o dos pontos de extensão e
+   a coluna de exemplos da Tabela 1 (`texto/LEIA-ME.md`, registro de 06/11).
+5. **A avaliação minuciosa do TCC 19 pelo Daniel** (06/11): as anotações dele entram no TCC 20, frase a frase.
 
 ## Andamento de 05/11, 23h (chat do Claude): o TCC 18 e a reorganização pelos conceitos
 
