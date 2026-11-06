@@ -41,6 +41,8 @@ import gzip
 import json
 import logging
 import os
+import sys
+import threading
 import time
 import urllib.request
 from pathlib import Path
@@ -119,7 +121,8 @@ def componentes(estado) -> dict:
             chat["erro"] = str(erro)
     desde = estado.ocupada_desde
     api = {"ok": True, "modo": estado.modo, "desde": estado.iniciado_em, "na_fila": estado.na_fila,
-           "ocupada_desde": time.strftime("%Y-%m-%dT%H:%M:%S%z", time.localtime(desde)) if desde else None}
+           "ocupada_desde": time.strftime("%Y-%m-%dT%H:%M:%S%z", time.localtime(desde)) if desde else None,
+           "fila": estado.fila.situacao() if getattr(estado, "fila", None) is not None else None}   # TCC 20
     return {"api": api, "integridade": estado.integridade or {"ok": True}, "modelo": modelo, "chat": chat,
             "registro": {"ok": True, "arquivo": str(cfg.banco), "consultas": estado.registro.contar()},
             "linhagem": {"ok": cfg.linhagem.exists(), "arquivo": str(cfg.linhagem)}}
@@ -157,7 +160,10 @@ def detalhe(estado, linha: dict) -> dict:
     return {**{c: linha.get(c) for c in COLUNAS}, "tipo": tipo, "gulosa": gulosa, "controles": d.get("controles") or {},
             "explicacao": d.get("explicacao"), "texto": d.get("texto"), "busca": busca, "contexto": contexto,
             "citado": citado, "barrado": None if linha["entregou"] else gulosa.get("resposta"),
-            "diagnostico": None if linha["entregou"] else diagnostico.sugerir_motivo(linha.get("motivo"))}
+            "diagnostico": None if linha["entregou"] else diagnostico.sugerir_motivo(linha.get("motivo")),
+            # TCC 20: todas as violações da validação, cada uma com a sugestão, as que bloqueiam primeiro
+            "diagnosticos": [] if linha["entregou"] else diagnostico.sugerir_violacoes(
+                ((d.get("controles") or {}).get("validacao") or {}).get("violacoes") or [])}
 
 
 def registrar(app, estado, exigir_chave) -> None:
@@ -338,6 +344,30 @@ def registrar(app, estado, exigir_chave) -> None:
         sem_cache(resposta)
         return await asyncio.to_thread(componentes, estado)
 
+    # TCC 20: o frescor das fontes e o aviso de mudança (o webhook, para a fonte que o ofereça). As quatro fontes de
+    # hoje não avisam: a recaptura diária pergunta, com o GET condicional (camadas/recaptura/recapturar.py).
+    def recaptura():
+        caminho = str(Path(__file__).resolve().parents[1] / "camadas" / "recaptura")
+        if caminho not in sys.path:
+            sys.path.insert(0, caminho)
+        import recapturar                                        # noqa: PLC0415 (só quando o painel pede)
+        return recapturar
+
+    @app.get("/admin/frescor")
+    async def frescor_admin(resposta: Response, _: dict = Depends(exigir_admin)):
+        sem_cache(resposta)
+        r = await asyncio.to_thread(recaptura)
+        return {"fontes": await asyncio.to_thread(r.situacao), "dias_de_frescor": r.DIAS_DE_FRESCOR}
+
+    @app.post("/admin/fontes/{fonte}/avisar", status_code=202)
+    def avisar_fonte(fonte: str, _: dict = Depends(exigir_admin_ou_chave)):
+        r = recaptura()
+        if fonte not in r.manifesto_congelado():
+            raise HTTPException(404, f"fonte desconhecida: {fonte}")
+        threading.Thread(target=r.executar, kwargs={"so": {fonte}}, daemon=True).start()
+        return {"aceito": True, "fonte": fonte, "o_que": "a recaptura desta fonte começou; o resultado vai para "
+                "recaptura_fontes e, se algo mudou, as unidades vão para a quarentena"}
+
     @app.get("/admin/metricas")
     def metricas_admin(resposta: Response, _: dict = Depends(exigir_admin)):
         sem_cache(resposta)
@@ -437,6 +467,7 @@ def registrar(app, estado, exigir_chave) -> None:
         alertas = observabilidade.alertas(leves, comp, dados["ficha"], dados["verificacoes"], lista, pol)
         return {"alertas": [{**a, "diagnostico": diagnostico.sugerir_alerta(a)} for a in alertas],
                 "verificacoes": [{**v, "diagnostico": diagnostico.sugerir_verificacao(v)} for v in dados["verificacoes"]],
+                "falhas_em_ordem": diagnostico.priorizar_verificacoes(dados["verificacoes"]),   # TCC 20
                 "ficha": dados["ficha"],
                 "retencao": {"dias": pol["registro_de_consultas"]["retencao_dias"], "antes_de": limite,
                              "passaram": passaram, "total": total},

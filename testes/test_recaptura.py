@@ -88,6 +88,31 @@ def main():
     assert tabela.version() == 3 and tabela_delta.ler(kw["pasta"] / "recaptura_fontes").num_rows == 16
     assert tabela_delta.ler(kw["pasta"] / "recaptura_fontes", versao=0).num_rows == 4
     print("quatro execuções, quatro versões da tabela (time travel)")
+
+    # TCC 20: o GET condicional. Um `baixar` que devolve None é o 304 (Not Modified): o site diz que nada mudou desde
+    # a última captura, sem mandar o arquivo; a fonte conta como capturada (fresca), com o SHA-256 da última vez.
+    def sem_mudanca(url):
+        return None
+    r = r1.executar(sem_mudanca, hoje="2026-10-31", **kw)
+    assert all(f["ok"] and f["nao_modificada"] and not f["mudou"] and f["bytes"] is None for f in r["fontes"]), r
+    assert all(f["sha256"] == f["sha256_conferido"] for f in r["fontes"]) and r["quarentena"] == []
+    assert r1.frescor(kw["pasta"], "2026-11-01") == []                                # 304 conta como captura
+    print("GET condicional: o 304 conta como captura, sem baixar o arquivo, e a fonte continua fresca")
+
+    # o cabeçalho condicional sai com os validadores da última captura (ETag e Last-Modified, RFC 9110)
+    validadores = {"FGC": {"etag": '"abc"', "last_modified": "Sat, 11 Oct 2026 10:00:00 GMT", "sha256": "x"}}
+    cab = r1.cabecalhos_condicionais(validadores.get("FGC"))
+    assert cab == {"If-None-Match": '"abc"', "If-Modified-Since": "Sat, 11 Oct 2026 10:00:00 GMT"}, cab
+    assert r1.cabecalhos_condicionais(None) == {}
+
+    # a situação de cada fonte, para o painel (/admin/frescor)
+    s = {x["fonte"]: x for x in r1.situacao(kw["pasta"], "2026-11-04")}
+    assert set(s) == {"B3-TD", "FGC", "RFB-IRPF", "TD"} and all(x["estado"] == "vencida" for x in s.values()), s
+    assert s["TD"]["ultima_captura"] == "2026-10-31" and s["TD"]["dias"] == 4 and s["TD"]["difere_da_conferida"] is False
+    s = {x["fonte"]: x for x in r1.situacao(kw["pasta"], "2026-11-01")}
+    assert all(x["estado"] == "fresca" for x in s.values()) and s["FGC"]["nao_modificada"], s
+    assert r1.situacao(pasta / "nao-existe", "2026-11-01")[0]["estado"] == "nunca capturada"
+    print("frescor por fonte: a última captura, a idade em dias e se a fonte difere da versão conferida")
     assert impressao_experimento() == antes, "a recaptura não pode gravar nada em pesquisa/estudo1/"
 
 
