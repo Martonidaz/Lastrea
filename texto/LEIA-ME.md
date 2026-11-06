@@ -2,7 +2,7 @@
 
 **Lastrea: Plataforma de Qualidade de Dados com Rastreabilidade da Fonte à Resposta de um Modelo de Linguagem**
 (Daniel Marton Barbosa; orientador: Prof. Dr. Bruno Bustamante Ferreira Leonor; coorientador: Prof. Dr. Benedito
-Manoel de Almeida). A versão atual é a **19**, de 06/11/2026, no ramo `tcc18-plataforma`. A documentação é entregue até **17/11/2026**.
+Manoel de Almeida). A versão atual é a **20**, de 06/11/2026, no ramo `tcc18-plataforma`. A documentação é entregue até **17/11/2026**.
 
 **Duas regras novas (06/11/2026, decisão do Daniel):** o limite passa a **30 páginas**, do título às referências, e o
 documento entregue **não tem glossário**: cada termo é definido no próprio texto, na primeira vez em que aparece. O
@@ -10,7 +10,8 @@ documento entregue **não tem glossário**: cada termo é definido no próprio t
 
 | Arquivo | O que é | Para quê |
 |---|---|---|
-| `TCC_19.docx` e `.pdf` | **o documento de entrega**: 30 páginas, do título às referências, a última com 84% (no LibreOffice), sem glossário | abrir no Word e exportar o PDF da entrega (seção 3) |
+| `TCC_20.docx` e `.pdf` | **o documento de entrega**: 30 páginas, do título às referências, a última com 86% (no LibreOffice), sem glossário |
+| `TCC_19.docx` e `.pdf` | a versão de 06/11, 1h: a revisão completa, antes da fila, do frescor e das violações | abrir no Word e exportar o PDF da entrega (seção 3) |
 | `TCC_18*`, `TCC_17*`, `TCC_16*` e `TCC_15*` | as versões anteriores; o TCC 15 foi **impresso e entregue aos orientadores em 23/10** (15 páginas; os hashes estão no doc 14) | comparar |
 | `glossario_referencia.md` | definições de termos do trabalho, cada uma com a referência de onde veio, em texto livre | material de apoio; não entra no TCC |
 | `fonte/` | tudo o que gera os arquivos acima: o texto (`conteudo.txt`), as figuras, as equações e os scripts | `fonte/LEIA-ME.md` |
@@ -18,16 +19,18 @@ documento entregue **não tem glossário**: cada termo é definido no próprio t
 **Nunca edite o `.docx` nem o `.pdf` à mão:** a próxima geração apaga a mudança. Edite só o `fonte/conteudo.txt`.
 As versões 12 a 14 estão em `historico/textos/`.
 
-## 1. O que o TCC 19 tem
+## 1. O que o TCC 20 tem
 
-| | TCC 18 (05/11) | TCC 19 (06/11) |
+| | TCC 19 (06/11, 1h) | TCC 20 (06/11, tarde) |
 |---|---|---|
-| Páginas (título às referências) | 25 + glossário de 99 termos | 30, a última com 84%, sem glossário |
-| Figuras | 7 | 8: volta a das duas buscas e da RRF (2.4), com a conta resolvida |
-| Quadros e tabelas | 5 quadros e 3 tabelas | 11 quadros e 3 tabelas: novos o PROV e as perguntas do engenheiro (2), os dois papéis da estatística (3), os requisitos (6), as nove verificações das camadas no quadro dos portões (7), o ciclo de DataOps na p076 (9), quatro perguntas reais da consistência (10) e as ameaças à validade (11) |
-| Equações | 8 | 8; a do custo passa a ser a 7, na 2.6, e a do tamanho da amostra, a 8 (imagens `eq8.png` e `eq7.png`) |
-| Seções | 4.1 a 4.3 | nova a 4.4, Limitações e Ameaças à Validade |
-| Citações e referências | 53 e 53 | 60 e 60 |
+| Páginas | 30, a última com 84% | 30, a última com 86% |
+| Novo | — | 2.7 Filas e Degradação Graciosa (Little, Schrage, envelhecimento, Orca, FastServe, aprender a ordenar, SRE); o frescor (Cho e Garcia-Molina; o GET condicional da RFC 9110) em 2.3; todas as violações, a fila e os degraus da degradação em 3.2; 4.3 Operação, com a Tabela 3 (a simulação da fila); objetivo f; dois requisitos no Quadro 4; uma ameaça no Quadro 8 |
+| Saiu, para caber | — | as figuras da qualidade (lote, quarentena) e das buscas, a da gulosa e das amostras, e os quadros do PROV, dos dois papéis da estatística e do ciclo de DataOps na p076 (o conteúdo ficou no texto); a Tabela 1 do gabarito (a composição ficou no texto); o parágrafo do RAGAS |
+| Figuras, quadros, tabelas | 8, 11 e 3 | 5, 8 e 3 |
+| Citações e referências | 60 e 60 | 67 e 67 (9 novas, 2 a menos) |
+
+Os números da fila vêm de `operacao/ferramentas/fila/simulacao.json` (o `testes/test_fila.py` refaz e confere); o
+estudo e as decisões, de `docs/25_TCC20_FILA_DEGRADACAO_FRESCOR.md`.
 
 ## 2. Como gerar de novo
 
@@ -35,8 +38,8 @@ Edite só o `fonte/conteudo.txt` (a marcação está na primeira linha dele) e, 
 
 ```powershell
 cd texto\fonte
-python build.py                 # conteudo.txt -> build\TCC_19_artigo.docx e a cópia texto\TCC_19.docx
-python medir.py                 # o PDF pelo LibreOffice (texto\TCC_19.pdf) e quanto cada página ocupa; avisa se passar de 30
+python build.py                 # conteudo.txt -> build\TCC_20_artigo.docx e a cópia texto\TCC_20.docx
+python medir.py                 # o PDF pelo LibreOffice (texto\TCC_20.pdf) e quanto cada página ocupa; avisa se passar de 30
 python conferir_citacoes.py     # toda citação tem referência, e toda referência é citada: "nenhuma" nas duas listas
 cd ..\..
 ```
@@ -46,9 +49,9 @@ O passo a passo de cada script, das figuras e das equações: `fonte/LEIA-ME.md`
 
 ## 3. Antes de entregar
 
-1. Abra o `TCC_19.docx` no Word e exporte o PDF (Arquivo › Exportar › Criar PDF).
+1. Abra o `TCC_20.docx` no Word e exporte o PDF (Arquivo › Exportar › Criar PDF).
 2. Confira as **30 páginas**, do título às referências. O LibreOffice e o Word quebram as linhas quase igual, mas não
-   exatamente; no LibreOffice, a última página ocupa 84%.
+   exatamente; no LibreOffice, a última página ocupa 86%.
 3. Se o Word passar de 30, o ajuste mais barato é liberar uma ou duas linhas antes de uma figura ou tabela que tenha
    pulado para a página seguinte (o `python medir.py` mostra onde cada página termina). Tabelas e figuras não se
    partem entre páginas: quando não cabem, deixam um buraco no fim da anterior. A largura de cada figura é o 4º campo
@@ -83,3 +86,4 @@ as que tocarem frases que já mudaram são conferidas uma a uma, contra o TCC 15
 | 30/10, 20h | **TCC 17, a equação de custo e a frase de generalidade** (aprovadas pelo Daniel, 30/10 19h41): (1) seção 4.3: a troca entre os dois erros vira a **Equação 8**, o custo *C*(*k*, τ) = *c*~FP~·FP + *c*~FN~·FN minimizado sobre a configuração e o limiar (pesquisa operacional; a opção de rejeição de Chow, 1970, nova referência); o "4/9" é o mesmo de antes, agora deduzido (de RAG para RAG+C+V, FP 24 → 15 e FN 25 → 29: o custo cai se 9*c*~FP~ > 4*c*~FN~); (2) seção 4.2: "o custo da Equação 8" no lugar de "o custo esperado"; (3) seção 5: "Nada nos controles depende do mercado financeiro: eles pedem só respostas curtas e uma fonte versionada que as contenha, como o dicionário de dados e as regras de qualidade de um *pipeline*." **Para caber em 25 páginas:** o parágrafo das bases de mercado (4.3) ficou mais curto, sem perder nenhuma das quatro diferenças; na seção 5, saiu a frase da recaptura diária e da Selic (já está na 3.2) e encurtaram-se duas outras; a Tabela 4 ganhou colunas mais equilibradas (3770, 2100 e 3200). Glossário: o τ explicado (o que é e de onde vem), o custo da decisão e a pesquisa operacional (90 termos). **25 páginas, a última com 99%**; 54 citações para 54 referências |
 | 05/11, 22h | **TCC 18** (doc 24, aprovado pelo Daniel em 05/11): a Lastrea passa a ser uma **plataforma de qualidade de dados com rastreabilidade**, e não uma base de conhecimento; a corretora é o domínio de aplicação.<br>• **título:** "Lastrea: Plataforma de Qualidade de Dados com Rastreabilidade da Fonte à Resposta de um Modelo de Linguagem";<br>• **pergunta e objetivos:** a localização (o quê, quando, onde) e a eficácia dos portões; H₁ e H₁′ sem mudança; a rastreabilidade, descritiva;<br>• **seções novas:** 2.1 qualidade e portões; 2.2 arquitetura de dados e DataOps; 2.3 linhagem, observabilidade e governança; 2.7 trabalhos relacionados (plataformas de dados e barreiras de LLM); 3.2 a plataforma; 3.3 a instanciação; 3.5 as duas avaliações; 4.1 a rastreabilidade (`plataforma/linhagem/rastreabilidade.py`);<br>• **figuras:** quatro novas (`fig/figura_plataforma.py`): o mapa da plataforma (1), o ciclo de DataOps (3), a linhagem PROV da p076 (4) e a matriz de detecção (6); saem a das buscas e o fluxograma; a de risco e cobertura passa a 9,4 cm de altura;<br>• **quadros:** 4 (os portões, a natureza, a ação e a sugestão do catálogo) e 3 refeito; sai o do ambiente (vira texto); a Tabela 1 sem os exemplos (um por grupo, no texto); a Tabela 4 vira a Figura 6;<br>• **referências:** 8 novas, conferidas na fonte em 05/11 (March e Smith, 1995; Moreau e Missier, 2013; Munappy et al., 2020; OpenLineage; Databricks 2026a e 2026b; Great Expectations; DataHub); saem Amdahl, Church, Turing, Cormen, Es et al., Gao et al., Manakul et al., Wang et al. (2025) e o Banco Central; a da Databricks de 2026 passa a 2026c.<br>**25 páginas, a última com 91%** (LibreOffice); com o glossário (99 termos), 32; 53 citações para 53 referências. Os scripts geram `TCC_18` |
 | 06/11, 1h | **TCC 19** (pedido do Daniel em 06/11, 0h06): o limite passa a **30 páginas** e o documento entregue **não tem glossário**; revisão completa como leitor da banca, com cada termo definido no texto (portão de qualidade, lote, SHA-256, asserção, DevOps, orquestração, *job*, frescor, parâmetro, vetor, quantização, Ollama, chave estável, W3C, SQL, Spark) e exemplos resolvidos (a RRF da Figura 4, a entropia semântica e o *s*(*x*) de 3 em 5 amostras, a AURC e o *G* com quatro respostas, a soma em ponto flutuante não associativa, o tamanho da amostra com σ = 0,0414 × √74 ≈ 0,356 e *n* ≈ 314, o poder de 33% e a variação do custo −9*c*~FP~ + 4*c*~FN~). Quadros novos: o PROV (2), os dois papéis da estatística (3), os requisitos (6), as nove verificações das camadas (7, de `plataforma/portoes/dados.py`), o ciclo de DataOps na p076 (9), quatro perguntas reais da consistência (10: p021, p104, p072 e p074, de `linhagem.json`) e as ameaças à validade (11). Volta a figura das buscas (4); a Equação do custo vai para a 2.6, para a 4.2 não citá-la antes da hora; nova seção 4.4. Voltam sete referências do TCC 17 (Amdahl; Church; Turing; Es et al.; Gao et al.; Manakul et al.; Wang et al., 2025). A imagem do painel ficou de fora a pedido do Daniel (a interface vai ser refeita). **30 páginas, a última com 84%** (LibreOffice); 60 citações para 60 referências |
+| 06/11, tarde | **TCC 20** (pedidos do Daniel em 06/11, 00h17 a 00h48): todas as violações no relatório, a fila com prioridade e envelhecimento, a degradação graciosa e o frescor das fontes, com o estudo dos clássicos e do estado da arte (`docs/25`), o código com teste antes (`test_violacoes.py`, `test_fila.py`, `test_recaptura.py`) e a simulação da fila com os tempos medidos (Tabela 3). Para caber nas 30 páginas, saíram duas figuras conceituais, a figura da gulosa e das amostras, três quadros e a tabela do gabarito (o conteúdo de cada um ficou no texto). **30 páginas, a última com 86%** (LibreOffice); 67 citações para 67 referências. Espera a análise do Daniel e o estudo 2 |

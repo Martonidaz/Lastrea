@@ -54,7 +54,7 @@ As definições completas: `docs/24_PROPOSTA_TCC18.md`, seção 2, e `CONTEXT.md
 | 5 | **Os portões da entrega**: o risco cai de 0,45 para 0,38, quase todo pela validação | `pesquisa/estudo1/avaliar.py` → `resultados_teste.json` | feita, congelada em 15/10 |
 | 6 | **A rastreabilidade**: 106 de 106 perguntas com a cadeia completa; os 24 erros localizados (0 na busca) | `plataforma/linhagem/rastreabilidade.py` → `rastreabilidade.json` | feita (05/11) |
 | 7 | **O estudo 2**: o portão P em perguntas novas, seladas antes | `pesquisa/estudo2/` (roda no ramo `tcc16-objetividade`) | em andamento: a conferência, o selo e a rodada única |
-| 8 | **O texto**: o TCC 19, 30 páginas, sem glossário | `texto/fonte/conteudo.txt` → `texto/TCC_19.pdf` | feito (06/11) |
+| 8 | **O texto**: o TCC 20, 30 páginas, sem glossário | `texto/fonte/conteudo.txt` → `texto/TCC_20.pdf` | feito (06/11); espera a análise do Daniel e o estudo 2 |
 | 9 | **A entrega e a defesa** | `texto/` e `docs/16_ROTEIRO_DA_DEMONSTRACAO.md` | os slides, quando você pedir |
 
 ## 2. O código, do começo ao fim

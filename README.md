@@ -20,7 +20,7 @@ página. Este README é o mapa detalhado de cada pasta. Os nomes e os números, 
 
 | Quero... | Vá para |
 |---|---|
-| ler o TCC | `texto/TCC_19.pdf` (o documento de entrega: 30 páginas, sem glossário); o TCC 18, de 05/11, é o `texto/TCC_18_com_glossario.pdf`; o impresso em 23/10 é o `texto/TCC_15.pdf`; a fonte que os gera está em `texto/fonte/`, e o guia, em `texto/LEIA-ME.md` |
+| ler o TCC | `texto/TCC_20.pdf` (o documento de entrega: 30 páginas, sem glossário); o TCC 19 e o TCC 18 (`texto/TCC_18_com_glossario.pdf`) são as versões anteriores; o impresso em 23/10 é o `texto/TCC_15.pdf`; a fonte que os gera está em `texto/fonte/`, e o guia, em `texto/LEIA-ME.md` |
 | pôr a Lastrea de pé (o chat, a API e o painel) | `operacao/LEIA-ME.md` (os 5 passos); do zero, com a instalação: `COMO_EXECUTAR.md` |
 | entender como cada parte se liga às outras | a seção 2 deste arquivo |
 | ver o sistema por dentro | o painel, em `http://127.0.0.1:8000/admin` (o passo 5 o abre) |

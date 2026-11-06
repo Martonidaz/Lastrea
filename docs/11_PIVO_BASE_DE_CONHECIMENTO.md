@@ -210,6 +210,31 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 06/11, tarde (chat do Claude): o TCC 20, a fila, a degradação graciosa, o frescor e todas as violações
+
+O Daniel pediu (00h48, reenviado às 10h33) o estudo do que os clássicos e o estado da arte fazem para a fila com
+prioridade e para a degradação graciosa num computador só, o código do que não depende da análise dele nem do estudo
+2, e o TCC 20 já começado. Tudo em `docs/25_TCC20_FILA_DEGRADACAO_FRESCOR.md`.
+
+**O código** (testes antes; `test_sistema.py` igual nas 106; `verificar.py` em "tudo ok"):
+- todas as violações no relatório, com a decisão do `base.validar`; a V3 "não conferida" quando depende da V1 ou da
+  V2; o diagnóstico na ordem de correção (`test_violacoes.py`). Nas 106 perguntas, nenhuma resposta teve duas
+  violações independentes;
+- a fila com prioridade (`plataforma/servico/fila.py`): custo estimado pelo contexto (26,1 s + 0,0119 s por
+  caractere, *r* = 0,75), chave `custo + 0,1 × chegada`, recusa antecipada; os degraus da degradação (só a validação
+  com fila longa; a gravação com o modelo fora do ar; o disjuntor) (`test_fila.py`; o `test_sistema.py` e o
+  `test_robustez.py` mudaram no trecho do Ollama fora do ar e da desistência na fila, de propósito);
+- o GET condicional na recaptura e o frescor por fonte no painel (`/admin/frescor`); o aviso de mudança por webhook
+  (`POST /admin/fontes/{fonte}/avisar`) (`test_recaptura.py`);
+- a simulação da fila (`operacao/ferramentas/fila/simular.py` → `simulacao.json`): a prioridade rende 3% de espera
+  média com a banca junta; sem envelhecimento, a espera máxima chega a 9 h numa sessão longa; só com a validação, a
+  espera da banca cai 24%.
+
+**O TCC 20** (`texto/LEIA-ME.md`, registro de 06/11, tarde): 2.7 Filas e Degradação Graciosa; o frescor em 2.3; a
+fila, os degraus e todas as violações em 3.2; 4.3 Operação, com a Tabela 3; 9 referências novas, conferidas na fonte.
+Para caber nas 30 páginas, saíram três figuras, três quadros e a tabela do gabarito, com o conteúdo no texto. **30
+páginas, a última com 86%.** Espera a análise do Daniel e o estudo 2.
+
 ## Andamento de 06/11, 1h (chat do Claude): o TCC 19, 30 páginas e sem glossário
 
 O Daniel soube que o documento **pode ter até 30 páginas** e **não pode ter glossário**, e pediu o TCC 19: revisão

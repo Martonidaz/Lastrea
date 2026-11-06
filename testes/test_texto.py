@@ -6,7 +6,7 @@ quando se edita o conteudo.txt à mão.
 3. figuras: o arquivo de cada @figura existe e cabe na largura útil (16 cm); as figuras e tabelas são numeradas em
    sequência (1, 2, 3...), cada tipo por si;
 4. glossário: o glossario.txt é o que o glossario_fonte.py gera hoje (ninguém editou o gerado à mão);
-5. a Figura 8 do TCC 19 (Figura 7 do TCC 18; o arquivo fig3.png): os pontos do figura3.py são as consistências e os acertos das respostas validadas do teste."""
+5. a Figura 5 do TCC 20 (Figura 8 do TCC 19; o arquivo fig3.png): os pontos do figura3.py são as consistências e os acertos das respostas validadas do teste."""
 import json
 import re
 import subprocess
@@ -57,5 +57,5 @@ for pid, s in teste.items():
     assert float(s) == validadas[pid]["consistencia"]["s"], pid
 erradas = re.findall(r'"p\d{3}": \([\d.]+, 1\)', fig3.split("TESTE =", 1)[1].split("\n", 1)[0])
 assert len(erradas) == sum(not q["decisao"]["acerto"]["G1"] for q in validadas.values()) == 16
-print("Figura 8 (fig3.png): as 41 validadas do teste, 16 erradas, com a consistência da linhagem")
+print("Figura 5 (fig3.png): as 41 validadas do teste, 16 erradas, com a consistência da linhagem")
 print("tudo ok")
