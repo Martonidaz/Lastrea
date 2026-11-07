@@ -20,7 +20,7 @@ from PIL import Image
 BASE = Path(__file__).resolve().parent
 MODELO = BASE / "modelo11"
 PKG = BASE / "build" / "pkg"
-VERSAO = 23                                                  # o número do TCC: muda o nome dos arquivos gerados
+VERSAO = 24                                                  # o número do TCC: muda o nome dos arquivos gerados
 # python build.py --glossario  -> o mesmo documento com o GLOSSÁRIO (glossario.txt) depois das referências
 COM_GLOSSARIO = "--glossario" in sys.argv
 SAIDA = BASE / "build" / f"TCC_{VERSAO}_{'com_glossario' if COM_GLOSSARIO else 'artigo'}.docx"
