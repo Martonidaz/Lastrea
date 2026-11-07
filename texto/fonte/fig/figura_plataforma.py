@@ -96,35 +96,25 @@ def mapa() -> None:
     # 2ª linha: o LLM lê os trechos da Serving; a resposta dele passa pelos portões da entrega antes do usuário
     yl, hl = 2.95, 1.15
     lx, lw_ = L - 4.75, 4.7
-    caixa(ax, lx, yl, lw_, hl, "LLM local: lê a pergunta e os\n5 trechos e responde (resposta\nainda não conferida)",
+    caixa(ax, lx, yl, lw_, hl, "LLM local: lê a pergunta e os\ntrechos da Serving e responde\n(resposta ainda não conferida)",
           fundo="white", fontsize=10)
     seta(ax, xs[5] + w / 2, y, xs[5] + w / 2, yl + hl)
-    ax.text(xs[5] + w / 2 - 0.12, yl + hl + 0.32, "pergunta e 5 trechos", ha="right", va="center", fontsize=9)
     px = lx - 1.1
     seta(ax, lx, yl + hl / 2, px + 0.3, yl + hl / 2)
     losango(ax, px, yl + hl / 2, r=0.3)
-    ax.text(px, yl - 0.12, "portões da entrega: V1–V3 (regras) e C (estatístico)", ha="center", va="center",
-            fontsize=9)
+    ax.text(px + 0.4, yl - 0.05, "portões da entrega:\nV1–V3 (regras) e C (estatístico)", ha="left", va="top",
+            fontsize=9, linespacing=1.1)
     ux = px - 3.4
     seta(ax, px - 0.3, yl + hl / 2, ux + 1.9, yl + hl / 2)
     caixa(ax, ux, yl + 0.15, 1.9, hl - 0.3, "Usuário", fundo="white")
     ax.text((ux + 1.9 + px - 0.3) / 2, yl + hl / 2 + 0.22, "aprovada", ha="center", va="center", fontsize=9, style="italic")
-    ax.text(px, yl - 0.55, "reprovada: “Não encontrei”, com o motivo", ha="center", va="center", fontsize=9, style="italic")
-
-    # embaixo: o registro, que todas as etapas alimentam, e o painel, que o lê
-    yr, hr = 0.15, 1.5
-    rx = 4.65
-    caixa(ax, rx, yr, L - rx - 0.05, hr,
-          "Registro de cada etapa e de cada portão\nlinhagem: o quê, quando e onde · observabilidade: tempos e alertas\n"
-          "governança: regras, donos e vigência das fontes", fundo=CLARO, fontsize=10)
-    for xc in [xs[i] + w / 2 for i in range(1, 5)]:
-        ax.plot([xc, xc], [y - 0.95, yr + hr], color=TINTA, lw=0.5, ls=(0, (1, 1.5)))
-    for xc in (px, lx + lw_ / 2):
-        ax.plot([xc, xc], [yl - (0.8 if xc == px else 0), yr + hr], color=TINTA, lw=0.5, ls=(0, (1, 1.5)))
-    caixa(ax, 0.05, yr, 3.9, hr, "Painel do engenheiro\nde dados: o que falhou,\nquando e onde", fundo="white",
-          negrito=True, fontsize=10)
-    seta(ax, rx, yr + hr / 2, 3.95, yr + hr / 2)
-    ax.text((rx + 3.95) / 2, yr + hr / 2 + 0.25, "lê", ha="center", va="center", fontsize=9, style="italic")
+    # reprovada: a resposta vai para a quarentena, com o motivo; o usuário recebe "Não encontrei"
+    qy, qh = 0.35, 1.25
+    qx, qw = px - 3.3, 6.6
+    seta(ax, px, yl + hl / 2 - 0.3, px, qy + qh)
+    ax.text(px - 0.12, (yl + qy + qh) / 2, "reprovada", ha="right", va="center", fontsize=9, style="italic")
+    caixa(ax, qx, qy, qw, qh, "Quarentena: a resposta fica retida, com o motivo;\no usuário recebe “Não encontrei”",
+          fundo=CLARO, fontsize=10)
     gravar(fig, "plataforma_mapa", L)
 
 
