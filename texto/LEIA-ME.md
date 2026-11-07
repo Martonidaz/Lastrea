@@ -2,7 +2,7 @@
 
 **Lastrea: Plataforma de Qualidade de Dados com Rastreabilidade da Fonte à Resposta de um Modelo de Linguagem**
 (Daniel Marton Barbosa; orientador: Prof. Dr. Bruno Bustamante Ferreira Leonor; coorientador: Prof. Dr. Benedito
-Manoel de Almeida). A versão atual é a **22**, de 06/11/2026 (23h40), no ramo `tcc18-plataforma`. A documentação é entregue até **17/11/2026**.
+Manoel de Almeida). A versão atual é a **24**, de 06/11/2026 (23h49), **entregue à banca às 23h55**; está no `main` (PR #19). A documentação é entregue até **17/11/2026**.
 
 **Duas regras novas (06/11/2026, decisão do Daniel):** o limite passa a **30 páginas**, do título às referências, e o
 documento entregue **não tem glossário**: cada termo é definido no próprio texto, na primeira vez em que aparece. O
@@ -10,9 +10,10 @@ documento entregue **não tem glossário**: cada termo é definido no próprio t
 
 | Arquivo | O que é | Para quê |
 |---|---|---|
-| `TCC_22.docx` e `.pdf` | **o documento de entrega**: 30 páginas, do título às referências, a última com 74% (no LibreOffice), sem glossário |
-| `TCC_20.docx` e `.pdf` | a versão de 06/11, tarde, com a fila e a simulação |
-| `TCC_19.docx` e `.pdf` | a versão de 06/11, 1h: a revisão completa, antes da fila, do frescor e das violações | abrir no Word e exportar o PDF da entrega (seção 3) |
+| `TCC_24.docx` e `.pdf` | **o documento entregue à banca** (06/11, 23h55): 30 páginas, do título às referências, a última com 74% (no LibreOffice), sem glossário; 57 citações para 57 referências | ler; é a versão que a banca tem |
+| `TCC_21*`, `TCC_22*` e `TCC_23*` | as versões da noite de 06/11, com as correções do Daniel (o registro, na seção 5) | comparar |
+| `TCC_20.docx` e `.pdf` | a versão de 06/11, tarde, com a fila e a simulação | comparar |
+| `TCC_19.docx` e `.pdf` | a versão de 06/11, 1h: a revisão completa, antes da fila, do frescor e das violações | comparar |
 | `TCC_18*`, `TCC_17*`, `TCC_16*` e `TCC_15*` | as versões anteriores; o TCC 15 foi **impresso e entregue aos orientadores em 23/10** (15 páginas; os hashes estão no doc 14) | comparar |
 | `glossario_referencia.md` | definições de termos do trabalho, cada uma com a referência de onde veio, em texto livre | material de apoio; não entra no TCC |
 | `fonte/` | tudo o que gera os arquivos acima: o texto (`conteudo.txt`), as figuras, as equações e os scripts | `fonte/LEIA-ME.md` |
@@ -39,8 +40,8 @@ Edite só o `fonte/conteudo.txt` (a marcação está na primeira linha dele) e, 
 
 ```powershell
 cd texto\fonte
-python build.py                 # conteudo.txt -> build\TCC_22_artigo.docx e a cópia texto\TCC_22.docx
-python medir.py                 # o PDF pelo LibreOffice (texto\TCC_22.pdf) e quanto cada página ocupa; avisa se passar de 30
+python build.py                 # conteudo.txt -> build\TCC_24_artigo.docx e a cópia texto\TCC_24.docx
+python medir.py                 # o PDF pelo LibreOffice (texto\TCC_24.pdf) e quanto cada página ocupa; avisa se passar de 30
 python conferir_citacoes.py     # toda citação tem referência, e toda referência é citada: "nenhuma" nas duas listas
 cd ..\..
 ```
@@ -50,7 +51,7 @@ O passo a passo de cada script, das figuras e das equações: `fonte/LEIA-ME.md`
 
 ## 3. Antes de entregar
 
-1. Abra o `TCC_22.docx` no Word e exporte o PDF (Arquivo › Exportar › Criar PDF).
+1. Abra o `TCC_24.docx` no Word e exporte o PDF (Arquivo › Exportar › Criar PDF).
 2. Confira as **30 páginas**, do título às referências. O LibreOffice e o Word quebram as linhas quase igual, mas não
    exatamente; no LibreOffice, a última página ocupa 74%.
 3. Se o Word passar de 30, o ajuste mais barato é liberar uma ou duas linhas antes de uma figura ou tabela que tenha
@@ -90,3 +91,5 @@ as que tocarem frases que já mudaram são conferidas uma a uma, contra o TCC 15
 | 06/11, tarde | **TCC 20** (pedidos do Daniel em 06/11, 00h17 a 00h48): todas as violações no relatório, a fila com prioridade e envelhecimento, a degradação graciosa e o frescor das fontes, com o estudo dos clássicos e do estado da arte (`docs/25`), o código com teste antes (`test_violacoes.py`, `test_fila.py`, `test_recaptura.py`) e a simulação da fila com os tempos medidos (Tabela 3). Para caber nas 30 páginas, saíram duas figuras conceituais, a figura da gulosa e das amostras, três quadros e a tabela do gabarito (o conteúdo de cada um ficou no texto). **30 páginas, a última com 86%** (LibreOffice); 67 citações para 67 referências. Espera a análise do Daniel e o estudo 2 |
 | 06/11, 23h | **TCC 21** (as correções do Daniel de 06/11, 22h03, com entrega às 23h30): Resumo, Introdução e 1.1 em linguagem simples (precisão e revocação com “de cada 100…”, H1 e H2, objetivos sem jargão, as seções nomeadas); a Figura 1 redesenhada (o caminho das fontes ao usuário, os portões como perguntas, o registro e o painel); definidos antes do uso: lote, quarentena, reconciliação, portão (com a catraca), lakehouse, linhagem e PROV, observabilidade, governança, decodificação gulosa e temperatura (HOLTZMAN et al., 2020), RAG, BM25, busca densa, RRF, as três medidas de incerteza, IC, bootstrap, valor-*p*, catálogo, V1 a V3, C, ancoragem, JSON, a quantização pelo hardware e o portão do papel do valor; quadros novos: os erros de uma resposta, as três medidas, as medidas da avaliação e o que a Lastrea registra; a figura das buscas antes da Equação 1; saíram OpenLineage, Unity Catalog, DataHub, Databricks, as duas datas, o GET condicional e, para caber, a seção da fila (2.7 e 4.3, com a simulação), os quadros das camadas, dos requisitos e das quatro perguntas (o conteúdo ficou no texto). **30 páginas, a última com 74%**; 57 citações para 57 referências |
 | 06/11, 23h40 | **TCC 22** (correções do Daniel às 23h29): o Resumo sem “caminho dos dados” e “respondíveis”, com a linhagem definida e as proporções em palavras; a Figura 1 sem o registro, o painel e as linhas pontilhadas, com a quarentena da resposta reprovada; o Quadro 2 com um exemplo para cada medida. **30 páginas, a última com 74%** |
+| 06/11, 23h45 | **TCC 23** (correções do Daniel às 23h45): o Resumo com "de cada 100" e o texto da Figura 1 dentro dos retângulos. **30 páginas** |
+| 06/11, 23h49 | **TCC 24** (correção do Daniel às 23h48: "a matemática aqui ficou confusa"): o Resumo com as contagens, em vez das proporções: sem os portões, 53 respostas entregues, 24 erradas; com os portões, 40, 15 erradas; das 54 perguntas que as fontes respondem, 25 receberam a resposta certa, contra 29. **30 páginas, a última com 74%**; 57 citações para 57 referências. **Entregue à banca às 23h55.** Depois da entrega, o que ficou para uma versão posterior (as figuras novas do ciclo de vida, do PROV, dos conceitos do LLM, das métricas e do desenho das avaliações, e exemplos mais simples no Quadro 2) está no doc 11, "Andamento de 06/11, 23h55" |

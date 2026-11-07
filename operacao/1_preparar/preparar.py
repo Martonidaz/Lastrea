@@ -65,7 +65,7 @@ def main() -> None:
     faltam = faltando()
     if faltam:
         raise SystemExit(f"  faltam bibliotecas ({', '.join(faltam)}). Com o ambiente do TCC ativo, na raiz do "
-                         "repositório: pip install -r requirements.txt (COMO_EXECUTAR.md, seção 2)")
+                         "repositório: pip install -r requirements.txt (README.md, seção 4)")
     print(f"  bibliotecas: ok ({', '.join(BIBLIOTECAS)})")
     for movido in migrar_da_pasta_antiga():
         print(f"  da pasta antiga (TCC 18): {movido}")

@@ -102,14 +102,13 @@ do Neo4j Desktop ou do Git local:
 8. **O estudo 2, depois da conferência e do selo:** `python pesquisa\estudo2\ferramentas\preparar_rodada.py` (tem de dizer
    "Tudo conferido"), `python pesquisa\estudo2\avaliar2.py responder` (a rodada única, ~1 a 2 h) e `... avaliar`. O `avaliar2.py` está congelado (`pesquisa\estudo2\congelamento_avaliar2.json`).
 
-**Os ramos (05/11/2026).** O `tcc18-plataforma` tem as pastas pelos conceitos do TCC 18 (esta árvore). O estudo 2
-roda no `tcc16-objetividade`, com as pastas onde o protocolo as congelou (`experimento\`, `experimento2\`,
-`sistema\`): o `avaliar2.py` congelado não roda nesta árvore, e o `verificar.py` daqui pula os cinco testes do estudo
-2, dizendo por quê. Depois da rodada única, os resultados vêm para `pesquisa\estudo2\` e o `tcc18-plataforma` vai
-para o `main`. Até 05/11, **o ramo de trabalho** era o `tcc16-objetividade`: a revisão do texto, o estudo 2 e o L1. O `main` recebe o ramo de
-trabalho por um *pull request* a cada lote terminado com o `verificar.py` em "tudo ok" (decisão do Daniel em 30/10;
-PRs #1 a #4). O TCC 15 impresso fica na tag `tcc15-impresso` (commit `4a78c55`, doc 14). Não crie outros ramos:
-uma proposta vai num commit do ramo de trabalho ou numa seção de doc.
+**Os ramos (07/11/2026).** O `main` tem o TCC 24 entregue à banca e a árvore pelos conceitos (PR #19, de 07/11,
+vindo do `tcc18-plataforma`). O ramo de trabalho continua o `tcc18-plataforma`: o `main` o recebe por um *pull request*
+a cada lote terminado com o `verificar.py` em "tudo ok" (decisão do Daniel em 30/10). O `tcc16-objetividade` fica
+guardado, sem ser apagado: é onde o estudo 2 rodaria, com as pastas onde o protocolo as congelou (`experimento\`,
+`experimento2\`, `sistema\`); **o estudo 2 é trabalho futuro** (decisão do Daniel em 06/11, 23h55), e o
+`verificar.py` daqui pula os cinco testes dele, dizendo por quê. O TCC 15 impresso fica na tag `tcc15-impresso`
+(commit `4a78c55`, doc 14). Não crie outros ramos: uma proposta vai num commit do ramo de trabalho ou numa seção de doc.
 
 O texto do TCC, a estatística, as análises e os documentos (`docs\`) ficam com o chat do Claude. Ao terminar uma
 tarefa, registre no doc 11 uma entrada "Andamento de \<data\> (Claude Code)", com o que mudou e os resultados, para o

@@ -27,7 +27,7 @@ pré-registrado em 24/10, é o `PROTOCOLO.md`; os desvios e reforços estão na 
 
 ## O que falta, em ordem (no notebook, na raiz do repositório)
 
-O que cada passo faz e por quê está no `COMO_EXECUTAR.md`, seção 9 ("O estudo 2"). Aqui, só os comandos e os
+O que cada passo faz e por quê está no `historico/raiz/COMO_EXECUTAR.md`, seção 9 ("O estudo 2"). Aqui, só os comandos e os
 commits, em ordem.
 
 ```powershell

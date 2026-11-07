@@ -2,7 +2,11 @@
 
 > **05/11/2026 (TCC 18, ramo `tcc18-plataforma`):** as pastas mudaram de nome e de lugar (`sistema/` → `plataforma/`, `experimento/` → `pesquisa/estudo1/`, `ferramentas/` → cada uma no seu conceito, `tcc/` → `texto/`, `executar/` → `operacao/`). Os documentos numerados (`01` a `24`), os ADRs e o `GUIA_DO_TCC_16.md` guardam os caminhos de quando foram escritos: são o registro. A correspondência está no doc 24, seção 11.3.
 
-**Por onde começar:** o `COMECE_AQUI.md`, na raiz (o TCC e o código do começo ao fim, em uma página).
+> **07/11/2026:** o TCC 24 foi entregue à banca em 06/11, e o estudo 2 virou trabalho futuro. Os guias da raiz
+> (`CLAUDE.md`, `COMECE_AQUI.md`, `COMO_EXECUTAR.md`, `CONTEXT.md`) foram para `historico/raiz/`; o `README.md` da raiz
+> é a porta de entrada.
+
+**Por onde começar:** o `README.md`, na raiz (o que é a Lastrea, onde está cada coisa e como instalar), e o doc 13.
 
 Os documentos de trabalho do TCC: o que foi decidido, por quê, e o que falta. Não são o TCC (ele está em `texto/`) nem
 a documentação do código (cada pasta tem o seu `LEIA-ME.md`). Os mesmos documentos estão no Projeto do Claude
@@ -21,6 +25,8 @@ a documentação do código (cada pasta tem o seu `LEIA-ME.md`). Os mesmos docum
 | `19_LAKEHOUSE_L1_L2.md` | **o lakehouse**: L1 (local) × L2 (Databricks Free Edition), DuckDB × PostgreSQL × SQL Server, o dbt e o L1 pronto | para decidir o L2 e para a banca | o chat do Claude |
 | `23_SPARK_KAFKA_REDE_E_PAINEL.md` | **29/10**: Spark, Iceberg e Kafka no TCC (vantagens, desvantagens e recomendação), *streaming* com fontes estáticas, o chat na rede local sem internet e o redesenho do painel | antes de decidir o painel, a rede ou a seção 5 | doc 19 |
 | `21_REVISAO_DO_PROJETO.md` e `revisao_27-10/` | **a revisão do projeto inteiro (27/10)**: código, testes, documentação, arquitetura, domínio, segurança e operação; achados por gravidade (3 críticos, 11 altos, 32 médios, 35 baixos) e o plano em 10 lotes até 17/11. A pasta guarda as cinco notas de origem de cada achado | antes de aprovar cada lote | doc 13 |
+| `22_PROPOSTA_TCC17.md` e `24_PROPOSTA_TCC18.md` | **as propostas do TCC 17 e do TCC 18**: a virada para plataforma de qualidade de dados, os conceitos (seção 2) e a correspondência dos nomes antigos e novos das pastas (doc 24, seção 11.3) | para entender os conceitos e os nomes | o chat do Claude |
+| `25_TCC20_FILA_DEGRADACAO_FRESCOR.md` | **06/11**: todas as violações no relatório, a fila com prioridade, a degradação graciosa e o frescor das fontes, com o que os clássicos e o estado da arte fazem e a simulação | para a banca, se perguntarem da fila ou da alta disponibilidade | o chat do Claude |
 | `adr/` e `diagramas/` | **a arquitetura (lote 5, 30/10)**: 17 ADRs (cada decisão: contexto, decisão, consequências, fontes) e seis diagramas Mermaid (componentes, uma pergunta, fluxo de dados, estudo 2, implantação, domínio), cada pasta com um índice | para explicar o sistema à banca; antes de mudar uma decisão | doc 21 |
 | `GUIA_DO_TCC_16.md` e `Guia do TCC 16.pdf` | **o guia atual (26/10)**: onde você está, o TCC em uma página, a arquitetura (Figuras 1 e 2), uma pergunta do começo ao fim, os resultados, o estudo 2 passo a passo, o L1, o R1 e o R2, o que mudou do TCC 15 para o 16, como revisar, o cronograma e onde está cada coisa | **para revisar tudo antes de cada etapa**; o Markdown é a fonte (o GitHub o mostra com as figuras), e o PDF, para ler ou imprimir | doc 13 (o detalhe do que falta) |
 | `Guia do TCC.pdf` | o guia de 13/10, de antes do experimento: o TCC em uma página, a arquitetura, uma pergunta do começo ao fim, por que cada ferramenta e as 8 etapas do plano | para uma explicação curta e visual do começo do projeto; o plano dele já foi cumprido | — (é um retrato de 13/10) |
@@ -28,7 +34,7 @@ a documentação do código (cada pasta tem o seu `LEIA-ME.md`). Os mesmos docum
 **Os nomes antigos nos documentos.** O diário registra cada dia como ele foi, com os nomes daquele dia. Até 22/10/2026
 a pasta do experimento se chamava `codigo-base`, a do sistema `plataforma`, a das ferramentas `extras`, a do texto
 `tcc14-fonte`, e o histórico `arquivo`. A tabela de nomes antigos e novos, com os comandos, está no
-`COMO_EXECUTAR.md`, seção 10.
+`historico/raiz/COMO_EXECUTAR.md`, seção 10.
 
 **De onde vêm os números do texto:** os do teste, de `pesquisa/estudo1/dados/laboratorio/resultados_teste.json`; os do
 piloto, do doc 12 (nota 4). Os cadernos de `pesquisa/contas/` refazem as contas e conferem os dois.

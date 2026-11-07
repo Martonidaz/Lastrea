@@ -15,6 +15,6 @@ Precisa da API no ar (passo 3). Sem o chat (passo 4), abre só o painel.
 
 **Na primeira vez depois do passo 3**, o painel abre já dentro, pelo link de uso único (vale uma vez, por 10
 minutos). Nas outras, ele pede a conta de administrador do chat. Esqueceu a senha? `python -m plataforma.governanca.acesso.senha`
-(`COMO_EXECUTAR.md`, seção 5).
+(o `README.md`, seção 4).
 
 Pode rodar este passo de novo quando quiser, por exemplo se fechou o navegador.

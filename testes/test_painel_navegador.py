@@ -249,7 +249,7 @@ with sync_playwright() as pw:
         p.screenshot(path=str(TELAS / "7_passos.png"), full_page=True)
     p.click("button[data-parte=perguntas]")
     assert p.locator("#tabela-perguntas tr.linha-p").count() == 74 and "0,08" in p.inner_text("#resultado")
-    # os nomes do texto na tela (CONTEXT.md; doc 21, A8): nenhuma chave dos dados à vista
+    # os nomes do texto na tela (historico/raiz/CONTEXT.md; doc 21, A8): nenhuma chave dos dados à vista
     visivel = p.inner_text("#parte-perguntas") + p.inner_text("#parte-passos") + p.inner_text("#parte-fontes")   # a linhagem mostra os nomes dos campos dos arquivos, de propósito
     assert "RAG+C+V" in visivel and "H₀ rejeitada" in visivel, "a tela fala como o texto"
     restos = re.findall(r"\b(?:B0|G0|G1|A1|A3|C1|C2|C3)\b|estrato", visivel)
