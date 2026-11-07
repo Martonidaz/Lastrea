@@ -69,46 +69,62 @@ def gravar(fig, nome: str, largura: float) -> None:
 
 # ---------------------------------------------------------------- Figura 1: o mapa da plataforma
 def mapa() -> None:
-    L, H = 16.0, 7.0
+    """TCC 21: o caminho do dado, da fonte ao usuário, com o portão de cada passagem; o registro embaixo, que todas as
+    etapas alimentam; e o painel, que lê o registro."""
+    L, H = 16.0, 8.2
     fig, ax = tela(L, H)
-    x0 = 2.6                                                   # à esquerda, o domínio
-    caixa(ax, x0, 6.2, L - x0 - 0.02, 0.75, "Painel do engenheiro: o que falhou, quando e onde", fundo="white", negrito=True)
+    ax.text(L / 2, 7.85, "Lastrea", ha="center", va="center", fontweight="bold", fontsize=13)
 
-    # as camadas (com o usuário no fim) e os portões entre elas
-    nomes = ["Landing", "Bronze", "Silver", "Gold", "Serving", "Usuário"]
-    w, wu, g = 1.85, 1.6, (L - 0.02 - x0 - 5 * 1.85 - 1.6) / 5
-    xs = [x0 + i * (w + g) for i in range(6)]
-    y, h = 3.95, 0.95
+    # 1ª linha: as fontes e as camadas, com o portão de cada passagem
+    nomes = ["Fontes\n(Receita, FGC,\nTesouro, B3)", "Landing", "Bronze", "Silver", "Gold", "Serving"]
+    w0, w = 2.3, 1.75
+    g = (L - 0.1 - w0 - 5 * w) / 5
+    xs = [0.05] + [0.05 + w0 + g + i * (w + g) for i in range(5)]
+    y, h = 5.75, 1.15
     for i, n in enumerate(nomes):
-        caixa(ax, xs[i], y, wu if i == 5 else w, h, n, fundo="white" if i == 5 else MEDIO, negrito=i < 5)
-    portoes = ["SHA-256", "esquema", "quarentena", "reconciliação", "V1–V3 e C"]
+        caixa(ax, xs[i], y, w0 if i == 0 else w, h, n, fundo="white" if i == 0 else MEDIO, negrito=i > 0,
+              fontsize=10 if i == 0 else 12)
+    portoes = ["arquivo igual\nao capturado?", "origem\nregistrada?", "formato e\nids certos?",
+               "regra vigente?\nnada sumiu?", "índices\nconferidos?"]
     for i, rotulo in enumerate(portoes):
-        cx = xs[i] + w + g / 2
-        seta(ax, xs[i] + w, y + h / 2, xs[i + 1], y + h / 2)
+        x_fim = xs[i] + (w0 if i == 0 else w)
+        cx = x_fim + g / 2
+        seta(ax, x_fim, y + h / 2, xs[i + 1], y + h / 2)
         losango(ax, cx, y + h / 2)
-        ly = y - 0.5 if i % 2 == 0 else y - 1.0                         # dois andares, para os rótulos não se tocarem
-        ax.plot([cx, cx], [y + h / 2 - 0.22, ly + 0.2], color=TINTA, lw=0.5, ls=(0, (1, 1.5)))
-        ax.text(cx, ly, rotulo, ha="center", va="center")
+        ax.text(cx + (0.15 if i == 0 else 0), y - 0.55, rotulo, ha="center", va="center", fontsize=9, linespacing=1.1)
 
-    # o LLM: lê na Serving; a saída volta à Bronze como dado não confiável
-    lx, lw_ = xs[4] + 0.6, 3.0
-    caixa(ax, lx, 5.15, lw_, 0.7, "LLM local", fundo="white")
-    seta(ax, xs[4] + w / 2, y + h, lx + 0.3, 5.15)
-    ax.plot([lx, xs[1] + w / 2], [5.5, 5.5], color=TINTA, lw=0.8, ls=(0, (3, 2)))
-    seta(ax, xs[1] + w / 2, 5.5, xs[1] + w / 2, y + h, tracejada=True)
-    ax.text((xs[1] + w / 2 + lx) / 2, 5.8, "saída do LLM: não confiável", ha="center", va="center", style="italic")
+    # 2ª linha: o LLM lê os trechos da Serving; a resposta dele passa pelos portões da entrega antes do usuário
+    yl, hl = 2.95, 1.15
+    lx, lw_ = L - 4.75, 4.7
+    caixa(ax, lx, yl, lw_, hl, "LLM local: lê a pergunta e os\n5 trechos e responde (resposta\nainda não conferida)",
+          fundo="white", fontsize=10)
+    seta(ax, xs[5] + w / 2, y, xs[5] + w / 2, yl + hl)
+    ax.text(xs[5] + w / 2 - 0.12, yl + hl + 0.32, "pergunta e 5 trechos", ha="right", va="center", fontsize=9)
+    px = lx - 1.1
+    seta(ax, lx, yl + hl / 2, px + 0.3, yl + hl / 2)
+    losango(ax, px, yl + hl / 2, r=0.3)
+    ax.text(px, yl - 0.12, "portões da entrega: V1–V3 (regras) e C (estatístico)", ha="center", va="center",
+            fontsize=9)
+    ux = px - 3.4
+    seta(ax, px - 0.3, yl + hl / 2, ux + 1.9, yl + hl / 2)
+    caixa(ax, ux, yl + 0.15, 1.9, hl - 0.3, "Usuário", fundo="white")
+    ax.text((ux + 1.9 + px - 0.3) / 2, yl + hl / 2 + 0.22, "aprovada", ha="center", va="center", fontsize=9, style="italic")
+    ax.text(px, yl - 0.55, "reprovada: “Não encontrei”, com o motivo", ha="center", va="center", fontsize=9, style="italic")
 
-    # o domínio, trocável
-    caixa(ax, 0.05, 2.75, 2.2, 2.45, "Domínio\ntrocável:\nfontes,\npolítica,\ngabarito", fundo="white", tracejada=True)
-    seta(ax, 2.25, y + h / 2, xs[0], y + h / 2)
-
-    # as três faixas transversais
-    faixas = ["Linhagem: o quê, quando e onde, da fonte (SHA-256) à decisão",
-              "Observabilidade: eventos, métricas, alertas e frescor das fontes",
-              "Governança: política versionada, donos, vigência e auditoria"]
-    for i, t in enumerate(faixas):
-        caixa(ax, x0, 1.85 - i * 0.85, L - x0 - 0.02, 0.72, t, fundo=CLARO)
-    ax.text(1.15, 1.0, "transversal\na todas as\ncamadas", ha="center", va="center", style="italic", linespacing=1.15)
+    # embaixo: o registro, que todas as etapas alimentam, e o painel, que o lê
+    yr, hr = 0.15, 1.5
+    rx = 4.65
+    caixa(ax, rx, yr, L - rx - 0.05, hr,
+          "Registro de cada etapa e de cada portão\nlinhagem: o quê, quando e onde · observabilidade: tempos e alertas\n"
+          "governança: regras, donos e vigência das fontes", fundo=CLARO, fontsize=10)
+    for xc in [xs[i] + w / 2 for i in range(1, 5)]:
+        ax.plot([xc, xc], [y - 0.95, yr + hr], color=TINTA, lw=0.5, ls=(0, (1, 1.5)))
+    for xc in (px, lx + lw_ / 2):
+        ax.plot([xc, xc], [yl - (0.8 if xc == px else 0), yr + hr], color=TINTA, lw=0.5, ls=(0, (1, 1.5)))
+    caixa(ax, 0.05, yr, 3.9, hr, "Painel do engenheiro\nde dados: o que falhou,\nquando e onde", fundo="white",
+          negrito=True, fontsize=10)
+    seta(ax, rx, yr + hr / 2, 3.95, yr + hr / 2)
+    ax.text((rx + 3.95) / 2, yr + hr / 2 + 0.25, "lê", ha="center", va="center", fontsize=9, style="italic")
     gravar(fig, "plataforma_mapa", L)
 
 
