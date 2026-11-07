@@ -210,6 +210,41 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 07/11, madrugada (chat do Claude): o guia de estudo, a raiz organizada e a proposta do painel
+
+**O guia de estudo do TCC 24** (Claude Docs, "Guia de estudo do TCC 24"), pedido do Daniel às 00h08: o TCC em 2
+minutos; cada seção (1 a 5) explicada, com os números e as perguntas que a banca pode fazer; as contas passo a passo
+(RRF, entropia, *s*, precisão e risco, *G*, *bootstrap*, permutação, custo, poder e a sequência H1 → H2), cada uma com
+os números da p076 ou do teste; onde está cada coisa (do texto ao arquivo); e 14 perguntas difíceis com a resposta
+honesta.
+
+**A raiz organizada** (pedido das 00h10; resposta: "Tudo, inclusive CLAUDE.md"): o `CLAUDE.md`, o `COMECE_AQUI.md`,
+o `COMO_EXECUTAR.md`, o `CONTEXT.md` e os dez `_rodar_estudo2*` foram para `historico/raiz/`, sem mudar uma linha; na
+raiz ficaram o `README.md`, o `requirements.txt`, o `.gitignore` e o `.gitattributes`. O `README.md` foi reescrito como
+porta de entrada (o TCC 24 entregue, o estudo 2 como trabalho futuro, os ramos, cada seção do TCC 24 no repositório, a
+instalação e as regras que estavam no `CLAUDE.md`). As referências aos arquivos movidos foram atualizadas; o
+`texto/LEIA-ME.md` registra o TCC 23 e o TCC 24. `verificar.py`: tudo ok. PR #20 no `main`. **Consequência:** o Claude
+Code não lê mais as instruções sozinho ao abrir a pasta (ele lê o `CLAUDE.md` da raiz); as regras estão no README,
+seção 5.
+
+**O painel: a revisão de usabilidade e a proposta** (pedido das 00h12; "Revise e proponha": nada muda no código antes
+da aprovação). As telas foram gravadas pelo `testes/test_painel_navegador.py` (`LASTREA_TELAS`) e comparadas com o TCC 24.
+A proposta está num desenho (Claude Design, "Painel da Lastrea: proposta de redesenho"), com três telas: a visão geral
+pelo caminho dos dados, uma consulta com o quê, quando e onde, e os dados das fontes à Gold. Os achados, em ordem de
+gravidade:
+
+1. o menu não segue os conceitos do TCC 24 (camadas, portões, linhagem, governança): "a base de conhecimento" e
+   "controles" são nomes do TCC 15 a 17;
+2. o que foi feito no TCC 20 não aparece: o frescor das fontes (`/admin/frescor`), a fila (o painel lê `c.api.na_fila`,
+   e a API manda `c.api.fila`) e a lista de todas as violações só aparece no detalhe;
+3. a visão geral responde "está de pé?", e não "o que falhou, quando e onde": os alertas não vêm na ordem de correção;
+4. no fluxo, o seletor de variante e a consulta acompanhada podem discordar (a pílula RAG marcada com uma consulta
+   RAG+C+V), e "T = 0,7" (a temperatura) confunde com o τ;
+5. a governança mistura texto do Prometheus e a política com as tabelas do dia a dia;
+6. o teste do navegador falhou uma vez com a máquina ocupada (o "atualizado às" ainda vazio): uma espera a acrescentar.
+
+O que espera o Daniel: aprovar, mudar ou recusar cada tela; depois, o código com teste antes.
+
 ## Andamento de 06/11, 23h55 (chat do Claude): o TCC 24 entregue à banca; o estudo 2 vira trabalho futuro
 
 **O Daniel entregou o TCC 24 à banca em 06/11, às 23h55** (ramo `tcc18-plataforma`, commit do TCC 24; `texto/TCC_24.pdf`,
