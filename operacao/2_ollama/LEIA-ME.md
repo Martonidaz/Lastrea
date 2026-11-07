@@ -13,7 +13,7 @@ O Ollama é o programa que roda os modelos neste computador, só na CPU. A Lastr
 | `bge-m3` | transforma a pergunta em vetor, para a busca densa | ~1 GB |
 
 Os outros dois modelos do TCC, `llama3.1:8b` (o gerador das perguntas do estudo 2) e `gemma2:9b` (o 2º conferente
-delas), não respondem na Lastrea. O passo só **mostra** se estão baixados, sem exigir (`COMO_EXECUTAR.md`, seção 3).
+delas), não respondem na Lastrea. O passo só **mostra** se estão baixados, sem exigir (`historico/raiz/COMO_EXECUTAR.md`, seção 3).
 
 O passo:
 
