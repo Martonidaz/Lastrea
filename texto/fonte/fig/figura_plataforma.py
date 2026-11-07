@@ -83,7 +83,7 @@ def mapa() -> None:
     y, h = 5.75, 1.15
     for i, n in enumerate(nomes):
         caixa(ax, xs[i], y, w0 if i == 0 else w, h, n, fundo="white" if i == 0 else MEDIO, negrito=i > 0,
-              fontsize=10 if i == 0 else 12)
+              fontsize=9 if i == 0 else 12)
     portoes = ["arquivo igual\nao capturado?", "origem\nregistrada?", "formato e\nids certos?",
                "regra vigente?\nnada sumiu?", "índices\nconferidos?"]
     for i, rotulo in enumerate(portoes):
@@ -96,8 +96,8 @@ def mapa() -> None:
     # 2ª linha: o LLM lê os trechos da Serving; a resposta dele passa pelos portões da entrega antes do usuário
     yl, hl = 2.95, 1.15
     lx, lw_ = L - 4.75, 4.7
-    caixa(ax, lx, yl, lw_, hl, "LLM local: lê a pergunta e os\ntrechos da Serving e responde\n(resposta ainda não conferida)",
-          fundo="white", fontsize=10)
+    caixa(ax, lx, yl, lw_, hl, "LLM local: lê a pergunta e\nos trechos e responde (a\nresposta ainda não é conferida)",
+          fundo="white", fontsize=9)
     seta(ax, xs[5] + w / 2, y, xs[5] + w / 2, yl + hl)
     px = lx - 1.1
     seta(ax, lx, yl + hl / 2, px + 0.3, yl + hl / 2)
@@ -113,8 +113,8 @@ def mapa() -> None:
     qx, qw = px - 3.3, 6.6
     seta(ax, px, yl + hl / 2 - 0.3, px, qy + qh)
     ax.text(px - 0.12, (yl + qy + qh) / 2, "reprovada", ha="right", va="center", fontsize=9, style="italic")
-    caixa(ax, qx, qy, qw, qh, "Quarentena: a resposta fica retida, com o motivo;\no usuário recebe “Não encontrei”",
-          fundo=CLARO, fontsize=10)
+    caixa(ax, qx, qy, qw, qh, "Quarentena: a resposta fica retida,\ncom o motivo; o usuário recebe\n“Não encontrei”",
+          fundo=CLARO, fontsize=9)
     gravar(fig, "plataforma_mapa", L)
 
 
