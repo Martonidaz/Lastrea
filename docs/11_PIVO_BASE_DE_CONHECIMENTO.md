@@ -210,6 +210,27 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 07/11, 17h (chat do Claude): o painel, etapa 1 (o cabeçalho e os textos que sobravam)
+
+**O cabeçalho** mostra só API, Modelo, Chat e Fila. Cada um é um botão com o ponto de cor e um ícone (✓, ✗, ! ou –),
+nunca só a cor, e com a palavra da situação para o leitor de tela. O detalhe fica numa dica (`role="tooltip"`, a
+descrição do botão): desde quando a API está no ar, o modo, a hora da última atualização, os modelos do Ollama, o
+endereço e as contas do chat, quantos esperam na fila e em quanto tempo ela esvazia (o que resta da consulta em
+andamento somado ao custo estimado de cada uma na fila). A dica aparece com o mouse e com o foco do teclado, e o Esc a
+fecha (WCAG 1.4.13). O clique leva aos cartões da visão geral. Os botões ficam fixos no HTML, e o JS só troca o
+conteúdo, para que a atualização de 20 em 20 s não tire o foco de ninguém. **Saíram** "Administração", a caixa "ao
+vivo" (o painel atualiza sempre e para com a aba escondida) e a pílula do número de consultas. **As referências ao
+texto do TCC saíram** da entrada, da Ajuda, da explicação do *s*, do "No TCC: seção…" de cada caixa do fluxo e das
+descrições de duas variantes (`plataforma/configuracao.py`; o chat mostra as mesmas frases). As partes do experimento
+saem inteiras na etapa 2.
+
+**A falha intermitente do teste do navegador**, reproduzida: com `/admin/metricas` atrasada 1,5 s, o "atualizado às"
+vinha vazio todas as vezes. O painel mostra a tela antes de as métricas chegarem, e o teste lia na hora. O teste
+agora espera (`expect`); com o mesmo atraso, passa. **Os testes** (escritos antes, vistos falhando): os quatro
+estados, a dica no mouse, no teclado e no Esc, nada de "ao vivo" e nenhuma citação do texto do TCC na entrada, no
+cabeçalho, na visão geral, na configuração, no fluxo, nas consultas, nos usuários e na governança. `verificar.py`:
+tudo ok.
+
 ## Andamento de 07/11, 16h45 (chat do Claude): o painel como produto final, etapa 0 (o inventário e o plano)
 
 O Daniel colou o prompt do doc 26 numa conversa nova e pediu a etapa 0. Os três ramos foram conferidos pela data: o

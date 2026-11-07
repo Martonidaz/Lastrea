@@ -57,6 +57,13 @@ from plataforma.configuracao import carregar  # noqa: E402
 
 XSS = '<img src=x onerror="window.__xss=1">'
 MAL = '<b onmouseover="window.__xss=1">Mallory</b>'
+# o painel é produto, não trabalho acadêmico (doc 26): nenhuma citação do texto do TCC na tela
+REFERENCIA_AO_TEXTO = re.compile(r"\bTCC\b|Figura \d|Quadro \d|Tabela \d|Equação \d|seção \d")
+
+
+def sem_referencia_ao_texto(texto, onde):
+    achados = REFERENCIA_AO_TEXTO.findall(texto)
+    assert not achados, f"{onde} cita o texto do TCC: {sorted(set(achados))}"
 
 # o banco do chat, falso, com o administrador e uma conta de nome malicioso
 with contextlib.closing(sqlite3.connect(TMP / "webui.db")) as con, con:
@@ -116,6 +123,7 @@ with sync_playwright() as pw:
     p.goto(f"{BASE}/admin")
     p.wait_for_selector("#entrada:not([hidden])")
     assert p.is_hidden("#app") and "Consultas" not in p.inner_text("body")
+    sem_referencia_ao_texto(p.text_content("#entrada"), "a entrada")
     p.fill("#email", "admin@exemplo.com")
     p.fill("#senha", "errada")
     p.click("#form-conta button")
@@ -124,14 +132,49 @@ with sync_playwright() as pw:
     p.click("#form-conta button")
     p.wait_for_selector("#app:not([hidden])")
     assert p.inner_text("#quem") == "admin@exemplo.com"
-    assert re.fullmatch(r"atualizado às \d\d:\d\d:\d\d", p.inner_text("#atualizado")), p.inner_text("#atualizado")
+
+    # 1b. o cabeçalho (etapa 1 do doc 27): só API, Modelo, Chat e Fila, cada um com o ponto de cor E um ícone (nunca
+    # só a cor); o detalhe aparece ao passar o mouse e também com o foco do teclado; sem "ao vivo" e sem rótulos.
+    # O "atualizado às" foi para a dica da API. Ele é preenchido depois que as métricas chegam: o expect espera
+    # (antes, o teste lia na hora e falhava com a máquina ocupada; reproduzido atrasando /admin/metricas em 1,5 s).
+    estados = p.locator("#saude .estado")
+    expect(estados).to_have_count(4)
+    assert [e.strip() for e in estados.locator(".nome").all_inner_texts()] == ["API", "Modelo", "Chat", "Fila"]
+    for i in range(4):
+        e = estados.nth(i)
+        assert e.evaluate("e => e.tagName") == "BUTTON", "cada estado é um botão de verdade (teclado e leitor de tela)"
+        assert e.locator(".ponto").count() == 1 and e.locator(".icone").inner_text().strip() in ("✓", "✗", "!", "–")
+        dica = e.get_attribute("aria-describedby")
+        assert dica and p.locator(f"#{dica}[role=tooltip]").count() == 1, "a dica é a descrição do botão"
+        expect(p.locator(f"#{dica}")).to_be_hidden()
+    servico = {n: p.locator(f"#saude .estado[data-servico={n}]") for n in ("api", "modelo", "chat", "fila")}
+    assert "ok" in servico["api"].get_attribute("class") and "erro" in servico["chat"].get_attribute("class")
+    assert "neutro" in servico["modelo"].get_attribute("class") and "ok" in servico["fila"].get_attribute("class")
+    expect(p.locator("#atualizado")).to_have_text(re.compile(r"atualizado às \d\d:\d\d:\d\d"))
+    servico["chat"].hover()
+    expect(p.locator("#dica-chat")).to_be_visible()
+    expect(p.locator("#dica-chat")).to_contain_text("Fora do ar")
+    p.keyboard.press("Escape")                                                   # a dica se fecha sem tirar o mouse
+    expect(p.locator("#dica-chat")).to_be_hidden()
+    p.mouse.move(0, 400)
+    servico["fila"].focus()
+    expect(p.locator("#dica-fila")).to_be_visible()
+    expect(p.locator("#dica-fila")).to_contain_text("ninguém esperando")
+    assert "respostas gravadas" in p.text_content("#dica-modelo").lower()
+    topo = p.inner_text(".topo")
+    assert p.locator("#ao-vivo").count() == 0 and "ao vivo" not in topo and "Administração" not in topo
+    assert "consultas" not in topo, "o número de consultas sai do cabeçalho: está na visão geral"
+    sem_referencia_ao_texto(p.text_content(".topo"), "o cabeçalho")
+    if TELAS:
+        p.screenshot(path=str(TELAS / "0_cabecalho_dica.png"), clip={"x": 0, "y": 0, "width": 1366, "height": 260})
+    p.locator("#sair").focus()
 
     # 2. a visão geral
     p.click("button[data-parte=visao]")
     expect(p.locator("#componentes .componente")).to_have_count(5)
     assert "6" in p.inner_text("#numeros-visao") and p.locator("#grafico-dias svg path.s1").count() >= 1
     assert "V3" in p.inner_text("#motivos") and p.locator("#tempos tbody tr").count() == 3
-    assert "chat fora do ar" in p.inner_text("#saude") and "respostas gravadas" in p.inner_text("#saude")
+    sem_referencia_ao_texto(p.inner_text("#parte-visao"), "a visão geral")
     expect(p.locator("#alertas .alerta")).to_have_count(1)                      # o chat está fora: um alerta de atenção
     assert "o chat não responde" in p.inner_text("#alertas") and p.locator("#alertas .alerta.atencao").count() == 1
     assert p.locator("#etapas tbody tr").count() == 3 and "os tempos não valem" in p.inner_text("#etapas")  # reprodução
@@ -145,6 +188,7 @@ with sync_playwright() as pw:
     assert "112" in p.inner_text("#camadas") and "qwen2.5:3b" in p.inner_text("#parametros")
     assert p.locator("#variantes tbody tr").count() >= 3 and "hibrida" in p.inner_text("#algoritmos")
     assert p.locator("#parte-visao #parametros").count() == 0
+    sem_referencia_ao_texto(p.inner_text("#parte-config"), "a configuração")
     if TELAS:
         p.screenshot(path=str(TELAS / "1b_configuracao.png"), full_page=True)
 
@@ -154,6 +198,7 @@ with sync_playwright() as pw:
     assert p.locator("#tela-fluxo svg .cx").count() == 15
     p.click("#tela-fluxo .cx[data-caixa=validacao]")
     assert "V1, formato" in p.inner_text("#exp-fluxo") and "barradas pela V1" in p.inner_text("#det-fluxo")
+    sem_referencia_ao_texto(p.inner_text("#parte-fluxo"), "o fluxo")
     if TELAS:
         p.screenshot(path=str(TELAS / "2a_fluxo_numeros.png"), full_page=True)
     p.click("button[data-fv=base-sem-controles]")
@@ -178,6 +223,7 @@ with sync_playwright() as pw:
     p.wait_for_selector("#tabela-consultas tr.linha-c")
     assert p.locator("#tabela-consultas tr.linha-c").count() == 6
     assert XSS in p.inner_text("#tabela-consultas") and p.locator("img[src=x]").count() == 0
+    sem_referencia_ao_texto(p.inner_text("#parte-consultas"), "as consultas")
     p.click("#tabela-consultas tr.linha-c >> nth=0")                             # a mais nova: a do HTML
     p.wait_for_selector("#parte-fluxo:not([hidden]) #toc-fluxo:not([hidden])")
     for _ in range(10):              # o passo a passo carrega depois do clique: as teclas valem quando ele chega
@@ -200,6 +246,7 @@ with sync_playwright() as pw:
     assert re.fullmatch(r"[A-Za-z2-9]{4}-[A-Za-z2-9]{4}-[A-Za-z2-9]{4}", provisoria), provisoria
     from plataforma.governanca.acesso import senha as contas_do_chat
     assert contas_do_chat.conferir(TMP / "webui.db", "mal@exemplo.com", provisoria)
+    sem_referencia_ao_texto(p.inner_text("#parte-usuarios"), "os usuários")
     if TELAS:
         p.screenshot(path=str(TELAS / "4_usuarios.png"), full_page=True)
 
@@ -228,6 +275,7 @@ with sync_playwright() as pw:
     expect(p.locator("#titular-resultado")).to_contain_text("Escreva um e-mail")
     p.click("#ver-metricas")
     expect(p.locator("#metricas-texto")).to_contain_text('lastrea_componente_de_pe{componente="chat"} 0')
+    sem_referencia_ao_texto(p.inner_text("#parte-governanca"), "a governança")
     if TELAS:
         p.screenshot(path=str(TELAS / "5_governanca.png"), full_page=True)
 
@@ -285,7 +333,8 @@ servidor.should_exit = True
 esperados = [x for x in problemas if "401" in x or "Unauthorized" in x]       # o link usado de novo responde 401: esperado
 outros = [x for x in problemas if x not in esperados]
 assert not outros, "\n".join(outros)
-print("navegador: a página, a entrada (conta e link de uso único), as 12 partes, o passo a passo pelo teclado, a "
+print("navegador: a página, a entrada (conta e link de uso único), o cabeçalho (API, Modelo, Chat e Fila, com a dica no "
+      "mouse e no teclado), nenhuma citação do texto do TCC, as 12 partes, o passo a passo pelo teclado, a "
       "senha provisória, os alertas, exportar e apagar os dados de uma pessoa (com confirmação), o celular no escuro "
       "sem rolar de lado; nenhum erro no console, nenhuma violação da CSP, nenhum XSS")
 print("tudo ok")

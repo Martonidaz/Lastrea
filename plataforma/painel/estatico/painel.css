@@ -261,7 +261,6 @@ tr.linha-p:hover td { background: var(--tela); }
   .trilha { position: static; height: auto; flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--borda); padding: 8px max(16px, env(safe-area-inset-right, 0px)) 8px max(16px, env(safe-area-inset-left, 0px)); gap: 4px; }
   .trilha button[aria-current="true"]::before { display: none; }
   .topo { position: static; }
-  .marca p { display: none; }
   .trilha .grupo { display: none; }
   .trilha button { white-space: nowrap; }
   main { padding-block: 16px 40px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
@@ -298,8 +297,32 @@ tr.linha-p:hover td { background: var(--tela); }
 .topo { align-items: center; }
 .marca { display: flex; align-items: center; gap: 10px; }
 .marca h1 { font: 700 18px/1.15 var(--t-titulo); letter-spacing: -.01em; }
-.marca p { color: var(--suave); font-size: 13px; padding-left: 10px; border-left: 1px solid var(--borda); }
-.saude { display: flex; flex-wrap: wrap; gap: 6px; }
+/* API, Modelo, Chat e Fila (etapa 1 do doc 27). O ponto e o ícone repetem a situação: a cor nunca vai sozinha. */
+.saude { display: flex; flex-wrap: wrap; gap: 2px; }
+.servico { position: relative; }
+.estado { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 4px 10px;
+  border-radius: 999px; font-size: 13px; cursor: pointer; }
+.estado:hover { background: var(--tela); }
+.estado:focus-visible { outline: 2px solid var(--acento); outline-offset: 1px; }
+.ponto { width: 8px; height: 8px; border-radius: 50%; background: var(--apagado); flex: none; }
+.estado .icone { font-weight: 700; min-width: 1ch; text-align: center; color: var(--suave); }
+.estado.ok .ponto { background: var(--certo); }     .estado.ok .icone { color: var(--certo); }
+.estado.atencao .ponto { background: var(--atencao); } .estado.atencao .icone { color: var(--atencao); }
+.estado.erro .ponto { background: var(--erro); }    .estado.erro .icone { color: var(--erro); }
+/* o texto só para o leitor de tela: "API no ar", "Chat fora do ar" */
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* A dica: com o mouse ou com o foco do teclado; o Esc a fecha (WCAG 1.4.13). display: none, e não visibility, para
+   que a dica escondida não alargue a página no celular. O ::before cobre o vão entre o botão e a dica, para o mouse
+   poder ir até ela sem que ela suma. */
+.dica { display: none; position: absolute; top: 100%; left: 0; z-index: 20; margin-top: 6px; width: max-content;
+  max-width: min(300px, calc(100vw - 32px)); flex-direction: column; gap: 3px; padding: 8px 11px; font-size: 12.5px; line-height: 1.4;
+  color: var(--suave); background: var(--superficie); border: 1px solid var(--borda); border-radius: 8px; box-shadow: 0 6px 20px var(--sombra-forte); }
+.dica::before { content: ""; position: absolute; left: 0; right: 0; top: -8px; height: 8px; }
+.dica b { color: var(--texto); }
+.servico:nth-last-child(-n+2) .dica { left: auto; right: 0; }
+.servico:hover .dica, .servico:focus-within .dica { display: flex; }
+.servico[data-dispensada] .dica { display: none; }
+.componentes { scroll-margin-top: 72px; }      /* o clique num estado leva aos cartões, sem ficar sob o topo fixo */
 .pilula { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--borda); border-radius: 999px; padding: 3px 10px; font-size: 12.5px; background: var(--tela); white-space: nowrap; }
 .pilula.ok { border-color: color-mix(in srgb, var(--certo) 30%, var(--borda)); }
 .pilula.nao { border-color: color-mix(in srgb, var(--erro) 40%, var(--borda)); background: color-mix(in srgb, var(--erro) 7%, var(--superficie)); }
@@ -308,8 +331,6 @@ tr.linha-p:hover td { background: var(--tela); }
 .nao > .icone { color: var(--erro); }
 .neutro > .icone { color: var(--suave); }
 .quem { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; font-size: 13px; margin-left: auto; }
-.ao-vivo { display: inline-flex; align-items: center; gap: 5px; color: var(--suave); cursor: pointer; }
-.ao-vivo input { accent-color: var(--acento); margin: 0; }
 .aviso { border: 1px solid var(--borda); border-left: 4px solid var(--acento); background: var(--superficie); border-radius: var(--raio); padding: 10px 12px; font-size: 13.5px; max-width: 1400px; margin-bottom: 14px; }
 
 /* visão geral */
