@@ -1,0 +1,176 @@
+{
+ "o_que": "o catálogo de diagnóstico da Lastrea (TCC 18, seção 3.2; TCC 20: todas as violações, as que bloqueiam primeiro): para cada falha que a plataforma detecta, onde ela nasce, a causa provável, a sugestão de correção e a evidência a olhar na linhagem. Sugere, e não corrige: quem corrige é o engenheiro, e a correção passa pelos mesmos portões.",
+ "versao": 2,
+ "atualizado_em": "2026-11-06",
+ "motivos": {
+  "validacao:formato": {
+   "onde": "entrega (V1)",
+   "causa": "o modelo respondeu sem o formato do tipo pedido (por exemplo, um número sem “R$”)",
+   "sugestao": "conferir o tipo pedido da pergunta; se a falha se repetir, ajustar a instrução do modelo",
+   "evidencia": "a resposta gulosa e o tipo pedido"
+  },
+  "validacao:citacao_inexistente": {
+   "onde": "entrega (V2)",
+   "causa": "o modelo citou um trecho que não estava no contexto: alucinação de citação",
+   "sugestao": "conferir o contexto montado para a pergunta",
+   "evidencia": "o rótulo citado e os rótulos do contexto"
+  },
+  "validacao:sem_ancoragem": {
+   "onde": "entrega (V3)",
+   "causa": "o valor não está no trecho citado: o modelo citou o trecho vizinho ou inventou o valor",
+   "sugestao": "conferir se a evidência estava no contexto: fora dos 5 primeiros trechos, é a busca; dentro, é a leitura do modelo",
+   "evidencia": "os valores do trecho citado e a posição da evidência nas buscas"
+  },
+  "validacao:nao_conferida": {
+   "onde": "entrega (V3)",
+   "causa": "a V3 não pôde ser conferida, porque a V1 ou a V2 falhou antes: sem um valor ou sem um trecho citado, não há o que ancorar",
+   "sugestao": "corrigir primeiro a regra de que ela depende; depois, conferir a V3 de novo",
+   "evidencia": "as regras de que ela depende, na mesma consulta"
+  },
+  "consistencia": {
+   "onde": "entrega (C)",
+   "causa": "as amostras divergem da resposta gulosa: o modelo está incerto",
+   "sugestao": "tratar como pergunta difícil e levá-la ao próximo gabarito",
+   "evidencia": "as 5 amostras e o escore s"
+  },
+  "papel:extremo": {
+   "onde": "entrega (P, regra R1)",
+   "causa": "o valor está no trecho, mas é o extremo errado da faixa (responde a outra pergunta)",
+   "sugestao": "conferir a frase da fonte; candidata a regra de papel nova",
+   "evidencia": "a regra R1 e a frase do trecho"
+  },
+  "papel:faixa": {
+   "onde": "entrega (P, regra R2)",
+   "causa": "o valor é de outra faixa de prazo do mesmo trecho",
+   "sugestao": "conferir a faixa que a pergunta pede",
+   "evidencia": "a regra R2 e a frase do trecho"
+  },
+  "papel:assunto": {
+   "onde": "entrega (P, regra R3)",
+   "causa": "o valor responde a outro assunto do mesmo trecho",
+   "sugestao": "conferir o assunto da frase de onde o valor saiu",
+   "evidencia": "a regra R3 e a frase do trecho"
+  },
+  "nao_consta": {
+   "onde": "entrega (o modelo)",
+   "causa": "o modelo disse que a base não tem a resposta: ou não tem, ou a busca não trouxe a evidência",
+   "sugestao": "se a resposta existe na fonte, olhar a posição dela nas buscas; se não existe, a abstenção está certa",
+   "evidencia": "os trechos do contexto e a posição de cada um"
+  },
+  "falha_tecnica": {
+   "onde": "entrega (o modelo)",
+   "causa": "a saída do modelo veio cortada ou fora do formato JSON",
+   "sugestao": "conferir se o modelo está de pé e o tamanho do contexto",
+   "evidencia": "o conteúdo cru da chamada"
+  }
+ },
+ "verificacoes": [
+  {
+   "camada": "Landing",
+   "contem": "SHA-256 de cada original",
+   "causa": "um original foi trocado ou corrompido depois da ingestão",
+   "sugestao": "recapturar a fonte; se ela mudou de verdade, gerar a nova versão e reconferir as unidades afetadas",
+   "evidencia": "o SHA-256 do manifesto e o do arquivo"
+  },
+  {
+   "camada": "Bronze",
+   "contem": "manifesto",
+   "causa": "uma ingestão sem procedência completa",
+   "sugestao": "refazer a ingestão pelo extrator registrado",
+   "evidencia": "a linha da fonte no manifesto"
+  },
+  {
+   "camada": "Silver",
+   "contem": "esquema",
+   "causa": "o extrator mudou ou esqueceu um campo",
+   "sugestao": "corrigir o conector da fonte e refazer a Silver",
+   "evidencia": "o id e a fonte das unidades fora do esquema"
+  },
+  {
+   "camada": "Silver",
+   "contem": "ids",
+   "causa": "duas unidades com o mesmo id: a citação ficaria ambígua",
+   "sugestao": "corrigir a chave estável do conector e refazer a Silver",
+   "evidencia": "os ids repetidos"
+  },
+  {
+   "camada": "Silver",
+   "contem": "proveniência",
+   "causa": "a Silver não foi refeita depois de uma recaptura",
+   "sugestao": "refazer a Silver a partir da versão do manifesto",
+   "evidencia": "o _fonte_sha256 da unidade e o SHA-256 do manifesto"
+  },
+  {
+   "camada": "Gold",
+   "contem": "reconciliação",
+   "causa": "uma unidade se perdeu ou se duplicou na publicação",
+   "sugestao": "republicar a Gold e listar a diferença de ids",
+   "evidencia": "silver − (gold ∪ quarentena)"
+  },
+  {
+   "camada": "Gold",
+   "contem": "motivo",
+   "causa": "uma regra de retenção sem registro do motivo",
+   "sugestao": "registrar o motivo na regra da quarentena",
+   "evidencia": "a unidade retida"
+  },
+  {
+   "camada": "Gold",
+   "contem": "",
+   "causa": "a publicação da Gold não bate com o que foi gravado (índice, hash dos ids ou vetores)",
+   "sugestao": "republicar a Gold e os índices a partir da Silver conferida",
+   "evidencia": "o registro da publicação (gold/indice.json)"
+  },
+  {
+   "camada": "Registro",
+   "contem": "",
+   "causa": "uma resposta cita uma unidade que não está mais publicada",
+   "sugestao": "conferir se a unidade saiu da Gold depois da resposta; reconferir a resposta",
+   "evidencia": "a citação e a lista da Gold"
+  }
+ ],
+ "alertas": [
+  {
+   "comeca": "fonte vencida",
+   "causa": "a vigência não foi reconferida no prazo da política",
+   "sugestao": "reconferir a fonte no site e registrar a data no manifesto",
+   "evidencia": "a ficha da fonte"
+  },
+  {
+   "comeca": "fonte a revisar",
+   "causa": "o prazo da política para reconferir a vigência está perto",
+   "sugestao": "agendar a reconferência da fonte",
+   "evidencia": "a ficha da fonte"
+  },
+  {
+   "comeca": "'Não encontrei'",
+   "causa": "as perguntas saíram do que a base cobre, ou um portão está barrando demais",
+   "sugestao": "olhar os motivos das últimas consultas: falta fonte ou sobra portão?",
+   "evidencia": "os motivos das últimas consultas"
+  },
+  {
+   "comeca": "artefato lento",
+   "causa": "o modelo está demorando mais que no experimento",
+   "sugestao": "conferir a carga do computador e a conexão local com o Ollama",
+   "evidencia": "o tempo de cada etapa nos eventos"
+  },
+  {
+   "comeca": "o modelo não responde",
+   "causa": "o Ollama está fechado ou falta um modelo",
+   "sugestao": "rodar o passo 2 (operacao/2_ollama)",
+   "evidencia": "o ollama.log"
+  },
+  {
+   "comeca": "o chat não responde",
+   "causa": "o Open WebUI não está de pé",
+   "sugestao": "rodar o passo 4 (operacao/4_chat)",
+   "evidencia": "o chat.log"
+  },
+  {
+   "comeca": "verificação de dados falhou",
+   "causa": "a base servida não é a conferida",
+   "sugestao": "ver a sugestão da verificação que falhou, na Governança",
+   "evidencia": "a tabela das verificações"
+  }
+ ]
+}

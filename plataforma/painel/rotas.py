@@ -1,0 +1,526 @@
+"""As rotas do painel do administrador, no mesmo endereço da API: http://127.0.0.1:8000/admin
+
+A página (estatico/painel.html, painel.css e painel.js) abre sem dado nenhum; ela pede a entrada e só então
+busca os dados nas rotas abaixo, com o número da sessão no cabeçalho Authorization. A chave da API só serve para
+ENTRAR (POST /admin/entrar, que abre uma sessão e fica na auditoria) e para o /metrics, que só tem contagens: a
+chave fica no .env do chat, e quem a lesse não deve agir como administrador sem deixar rastro (doc 21, M1).
+
+  POST /admin/entrar                      a entrada: conta de administrador do chat, chave da API, link ou o código de
+                                          leitura do link público (leitura.py: uma sessão só de leitura, sem e-mails)
+  POST /admin/sair                        encerra a sessão
+  GET  /admin/estado                      o que a Lastrea está usando: parâmetros, variantes, algoritmos, camadas, fontes
+  GET  /admin/componentes                 quem está de pé: a API, o modelo (Ollama), o chat e o registro
+  GET  /admin/metricas                    as contas do registro: o fluxo ao vivo, motivos, tempos, dias e usuários
+  GET  /admin/consultas?n=&depois_de=     as últimas consultas, com o valor que um controle barrou
+  GET  /admin/consultas/{id}              uma consulta passo a passo: a busca, o contexto, a gulosa e cada controle
+  GET  /admin/usuarios                    as contas do chat (só leitura do banco do Open WebUI) e quanto cada uma perguntou
+  POST /admin/usuarios/senha-provisoria   gera uma senha provisória para uma conta (acesso/senha.py) e a mostra uma vez
+  GET  /admin/linhagem                    a linhagem do experimento (plataforma/linhagem/linhagem.json)
+  GET  /admin/saude                       os alertas, as verificações de dados por camada, a ficha das fontes e a retenção
+  GET  /admin/avaliacoes                  as avaliações (👍/👎) dos usuários no chat, ligadas às consultas (retorno.py)
+  GET  /admin/auditoria?n=                o que os administradores fizeram (entrar, senha, exportar, apagar, retenção)
+  POST /admin/usuarios/exportar           as consultas de uma pessoa, em JSON (LGPD, direito de acesso)
+  POST /admin/usuarios/apagar             apaga as consultas de uma pessoa (LGPD, eliminação), com confirmação
+  POST /admin/retencao                    conta ou apaga as consultas que passaram do prazo da política de dados
+  GET  /metrics                           as métricas no formato do Prometheus (observabilidade.py)
+
+Mudam alguma coisa só a senha provisória (no banco do chat; nunca a de uma conta de administrador, que se troca
+no terminal) e as ações da LGPD e da retenção (no registro de consultas, pelas mesmas funções do terminal:
+governanca.exportar_titular, apagar_titular e aplicar_retencao); a base de conhecimento só é lida. Cada uma dessas ações, e cada entrada no painel, vai para a trilha de
+auditoria (a tabela `auditoria` do registro).
+
+Segurança da página. As perguntas do registro foram digitadas por usuários: a página as escreve como texto (a
+função esc do painel.js troca < > & " ' pelos códigos do HTML), nunca como HTML, para que uma pergunta com
+<script> não vire código no painel (XSS). Segunda linha de defesa, a política de conteúdo (CSP): o navegador só
+roda o painel.js servido por esta API (nenhum script embutido na página, nenhum eval) e só fala com a própria API.
+Os estilos podem vir em atributos (style="..."), porque os desenhos do painel usam cores por elemento; um estilo
+não roda código.
+"""
+import asyncio
+import gzip
+import json
+import logging
+import os
+import sys
+import threading
+import time
+import urllib.request
+from pathlib import Path
+
+from fastapi import Depends, Header, HTTPException, Query, Request, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+
+from plataforma.governanca.acesso import senha as contas_do_chat
+from plataforma.governanca.acesso.chave_api import confere
+from plataforma.camadas import ArmazenamentoLocal
+from plataforma.configuracao import NOME, VARIANTES
+from plataforma.congelado import base
+from plataforma.servico.modelos import ollama
+from plataforma.api.formato import frase_com_valor
+from plataforma.servico.resposta.responder import citado
+from plataforma import diagnostico, governanca, observabilidade
+from plataforma.observabilidade import retorno
+from plataforma.painel import leitura, metricas
+from plataforma.painel.sessoes import Sessoes
+
+ESTATICO = Path(__file__).with_name("estatico")
+ARQUIVOS = {"painel.css": "text/css; charset=utf-8", "painel.js": "text/javascript; charset=utf-8"}
+CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; "
+       "img-src 'self' data:; connect-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; "
+       "frame-ancestors 'none'")
+SEGURANCA = {"Content-Security-Policy": CSP, "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff"}
+COLUNAS = ("id", "em", "usuario", "variante", "pergunta", "entregou", "resposta", "citacao", "motivo", "s",
+           "chamadas", "segundos")
+CHAT = "http://127.0.0.1:3000"
+log = logging.getLogger("lastrea")
+
+
+def estado_do_sistema(estado) -> dict:
+    """Tudo o que o painel mostra sobre a configuração, lido da configuração e dos registros da gold. A silver
+    é a soma: a gold reparte cada unidade da silver entre publicada e quarentena (a reconciliação do base.py)."""
+    armazenamento = ArmazenamentoLocal(estado.cfg.dados)
+    publicadas, quarentena = armazenamento.indice_info()["unidades"], armazenamento.quarentena()
+    return {
+        "sistema": NOME,
+        "modo": estado.modo,
+        "parametros": {"modelo": estado.cfg.modelo, "embeddings": estado.cfg.embed, "tau": estado.cfg.tau,
+                       "amostras": estado.cfg.m, "trechos": estado.cfg.k, "so_cpu": estado.cfg.so_cpu},
+        "variantes": [{"id": v.id, "nome": v.nome, "busca": v.recuperador, "controles": list(v.controles),
+                       "descricao": v.descricao} for v in VARIANTES],
+        "buscas": {nome: r.descricao for nome, r in estado.recuperadores.items()},
+        "controles": {nome: c.descricao for nome, c in estado.controles.items()},
+        "camadas": {"fontes": len(estado.fontes), "unidades": publicadas + len(quarentena),
+                    "publicadas": publicadas, "quarentena": len(quarentena)},
+        "quarentena": [{"id": u.get("id"), "motivo": u.get("motivo")} for u in quarentena],
+        "fontes": estado.fontes,
+    }
+
+
+def _responde(url: str) -> bool:
+    try:
+        with urllib.request.urlopen(url, timeout=1.5) as r:
+            return 200 <= r.status < 300
+    except OSError:
+        return False
+
+
+def componentes(estado) -> dict:
+    cfg = estado.cfg
+    if estado.modo == "reprodução":
+        modelo = {"ok": True, "nota": "modo reprodução: o modelo não é chamado; as respostas são as gravadas"}
+    else:
+        s = ollama.situacao(cfg)
+        modelo = {"ok": bool(s.get("ollama") and s.get("modelo") and s.get("embed")), **s,
+                  "nomes": [cfg.modelo, cfg.embed], "endereco": cfg.ollama}
+    chat = {"ok": _responde(f"{CHAT}/health"), "endereco": CHAT, "banco": str(cfg.webui_db),
+            "banco_existe": cfg.webui_db.exists(), "contas": None}
+    if chat["banco_existe"]:
+        try:
+            chat["contas"] = len(contas_do_chat.contas(cfg.webui_db))
+        except Exception as erro:                                   # banco travado ou de outra versão
+            chat["erro"] = str(erro)
+    desde = estado.ocupada_desde
+    api = {"ok": True, "modo": estado.modo, "desde": estado.iniciado_em, "na_fila": estado.na_fila,
+           "ocupada_desde": time.strftime("%Y-%m-%dT%H:%M:%S%z", time.localtime(desde)) if desde else None,
+           "fila": estado.fila.situacao() if getattr(estado, "fila", None) is not None else None}   # TCC 20
+    return {"api": api, "integridade": estado.integridade or {"ok": True}, "modelo": modelo, "chat": chat,
+            "registro": {"ok": True, "arquivo": str(cfg.banco), "consultas": estado.registro.contar()},
+            "linhagem": {"ok": cfg.linhagem.exists(), "arquivo": str(cfg.linhagem)}}
+
+
+def citado_pela_v2(gulosa: dict, contexto: list[dict]) -> dict | None:
+    """O trecho que a resposta cita, lido com a mesma regra da V2 (`responder.citado`, congelado): só "T2" ou "[T2]".
+    Antes, o painel tinha uma leitura própria, que aceitava "[[T1]]" (a V2 o barra) e quebrava com "T²"."""
+    return citado({"citacao": gulosa.get("citacao") or ""}, contexto)
+
+
+def detalhe(estado, linha: dict) -> dict:
+    """Uma consulta do registro, com o que o painel precisa para mostrá-la passo a passo: cada trecho do contexto
+    com o rótulo, o texto e o papel (achada pela busca ou vizinha), e a frase do trecho citado com o valor."""
+    d = linha["detalhes"]
+    busca = d.get("busca") or []
+    achadas = busca[:estado.cfg.k]
+    gulosa = d.get("gulosa") or {}
+    tipo = d.get("tipo")
+    contexto = []
+    for k, uid in enumerate(d.get("contexto") or [], 1):
+        u = estado.indice.unidades[estado.indice.pos[uid]] if uid in estado.indice.pos else None
+        if u is None:
+            contexto.append({"rotulo": f"T{k}", "id": uid, "ausente": True})
+            continue
+        contexto.append({"rotulo": f"T{k}", "id": uid, "fonte": u["fonte"], "nome_fonte": u["nome_fonte"],
+                         "secao": u["secao"], "titulo": u["titulo"], "conteudo": base.conteudo(u),
+                         "papel": ("achada" if uid in achadas else "vizinha") if busca else None,
+                         "pos_busca": busca.index(uid) + 1 if uid in busca else None})
+    citado = citado_pela_v2(gulosa, contexto)          # o mesmo critério da V2: "[[T1]]" e "T²" não citam nada
+    if citado:
+        if gulosa.get("resposta") and not citado.get("ausente"):
+            u = estado.indice.unidades[estado.indice.pos[citado["id"]]]
+            citado = {**citado, "frase": frase_com_valor(u, gulosa["resposta"], tipo) if tipo else None}
+    return {**{c: linha.get(c) for c in COLUNAS}, "tipo": tipo, "gulosa": gulosa, "controles": d.get("controles") or {},
+            "explicacao": d.get("explicacao"), "texto": d.get("texto"), "busca": busca, "contexto": contexto,
+            "citado": citado, "barrado": None if linha["entregou"] else gulosa.get("resposta"),
+            "diagnostico": None if linha["entregou"] else diagnostico.sugerir_motivo(linha.get("motivo")),
+            # TCC 20: todas as violações da validação, cada uma com a sugestão, as que bloqueiam primeiro
+            "diagnosticos": [] if linha["entregou"] else diagnostico.sugerir_violacoes(
+                ((d.get("controles") or {}).get("validacao") or {}).get("violacoes") or [])}
+
+
+def registrar(app, estado, exigir_chave) -> None:
+    """Acrescenta a página, os arquivos dela e as rotas de dados ao app da API."""
+    sessoes = Sessoes()
+    estado.sessoes = sessoes
+    estado.iniciado_em = time.strftime("%Y-%m-%dT%H:%M:%S%z")
+    if os.environ.get("LASTREA_PAINEL_LINK"):                     # o link de uso único do passo 3
+        sessoes.aceitar_link(os.environ["LASTREA_PAINEL_LINK"])
+    controles_por_variante = {v.id: v.controles for v in VARIANTES}
+    cache_linhagem: dict = {}
+    cache_dados: dict = {}
+    armazenamento = ArmazenamentoLocal(estado.cfg.dados)
+
+    def ator(quem: dict) -> str:
+        return quem.get("email") or quem.get("nome") or quem.get("como") or "?"
+
+    def marca_dos_dados() -> tuple:
+        """O tamanho e a data de cada arquivo das camadas: se um mudar (ou sumir), as verificações são refeitas na
+        hora, sem esperar os 60 s do cache."""
+        marcas = []
+        for pasta in ("bronze/manifesto.jsonl", "silver/unidades.jsonl", "gold/unidades.jsonl", "gold/quarentena.jsonl",
+                      "gold/indice.json", "gold/embeddings.npy"):
+            try:
+                s = (armazenamento.dados / pasta).stat()
+                marcas.append((pasta, s.st_size, s.st_mtime_ns))
+            except OSError:
+                marcas.append((pasta, None, None))
+        return tuple(marcas)
+
+    def dados_verificados() -> dict:
+        """A ficha das fontes e as verificações de dados, refeitas no máximo a cada 60 s (leem ~6 MB). Um dado
+        corrompido não derruba a rota: vira uma verificação com ok=False (governanca.verificacoes)."""
+        marca = marca_dos_dados()
+        if time.time() - cache_dados.get("em", 0) > 60 or cache_dados.get("marca") != marca:
+            pol = governanca.politica()
+            cache_dados.update(em=time.time(), marca=marca, politica=pol,
+                               ficha=governanca.ficha_das_fontes(armazenamento, pol),
+                               verificacoes=governanca.verificacoes(armazenamento, estado.registro))
+        return cache_dados
+
+    def avaliacoes() -> list[dict]:
+        try:
+            return retorno.avaliacoes(estado.cfg.webui_db, estado.registro.textos())
+        except Exception as erro:                                   # banco do chat travado ou de outra versão
+            log.warning("não consegui ler as avaliações do chat: %s", erro)
+            return []
+
+    def exigir_admin(authorization: str | None = Header(default=None)) -> dict:
+        """Só uma sessão aberta pelo POST /admin/entrar. A chave da API não serve aqui (M1)."""
+        esquema, _, token = (authorization or "").partition(" ")
+        token = token.strip()
+        if esquema.lower() == "bearer" and token:
+            sessao = sessoes.conferir(token)
+            if sessao:
+                return {**sessao, "token": token}
+        raise HTTPException(401, "entre no painel primeiro (POST /admin/entrar): conta de administrador do chat, "
+                                 "chave da API ou link", headers={"WWW-Authenticate": "Bearer"})
+
+    def exigir_escrita(quem: dict = Depends(exigir_admin)) -> dict:
+        """As ações que mudam alguma coisa: não para a sessão só de leitura do link público (leitura.py)."""
+        if quem.get("papel") == "leitor":
+            raise HTTPException(403, "o painel está no modo só de leitura (o link público): nada pode ser mudado por aqui")
+        return quem
+
+    def exigir_admin_ou_chave(authorization: str | None = Header(default=None)) -> dict:
+        """O /metrics: uma sessão ou a chave da API (um coletor do Prometheus não entra no painel). Só contagens."""
+        esquema, _, token = (authorization or "").partition(" ")
+        if esquema.lower() == "bearer" and confere(token.strip(), estado.cfg.chave_api_sha256):
+            return {"nome": "chave da API", "email": None, "como": "chave"}
+        return exigir_admin(authorization)
+
+    @app.middleware("http")
+    async def so_leitura(request: Request, chamar):
+        """Para a sessão só de leitura: cada resposta JSON do /admin sai sem e-mails nem nomes (leitura.mascarar). A
+        linhagem fica de fora: só tem as perguntas do gabarito, e é grande."""
+        resposta = await chamar(request)
+        caminho = request.url.path
+        if not caminho.startswith("/admin/") or caminho in ("/admin/linhagem", "/admin/entrar"):
+            return resposta
+        esquema, _, token = request.headers.get("authorization", "").partition(" ")
+        sessao = sessoes.conferir(token.strip()) if esquema.lower() == "bearer" else None
+        if not sessao or sessao.get("papel") != "leitor" or "json" not in resposta.headers.get("content-type", ""):
+            return resposta
+        corpo = b"".join([pedaco async for pedaco in resposta.body_iterator])
+        cabecalhos = {k: v for k, v in resposta.headers.items() if k.lower() not in ("content-length", "content-type")}
+        return JSONResponse(leitura.mascarar(json.loads(corpo)), status_code=resposta.status_code, headers=cabecalhos)
+
+    def sem_cache(resposta: Response) -> None:
+        resposta.headers["Cache-Control"] = "no-store"             # dados do administrador não ficam no cache
+
+    @app.get("/admin", response_class=HTMLResponse)
+    def pagina():
+        return HTMLResponse((ESTATICO / "painel.html").read_text(encoding="utf-8"),
+                            headers={**SEGURANCA, "Cache-Control": "no-cache"})
+
+    @app.get("/admin/estatico/{nome}")
+    def estatico(nome: str):
+        if nome not in ARQUIVOS:                                   # só os dois arquivos da página: nada de ../
+            raise HTTPException(404, "arquivo desconhecido")
+        return FileResponse(ESTATICO / nome, media_type=ARQUIVOS[nome],
+                            headers={**SEGURANCA, "Cache-Control": "no-cache"})
+
+    @app.post("/admin/entrar")
+    async def entrar(request: Request):
+        try:
+            corpo = await request.json()
+        except ValueError:
+            corpo = None
+        if not isinstance(corpo, dict):
+            return JSONResponse({"erro": "mande {\"email\", \"senha\"}, {\"chave\"} ou {\"link\"}"}, 400)
+        quem_tenta = ("link" if corpo.get("link") else "chave" if corpo.get("chave") else "leitura" if corpo.get("leitura")
+                      else str(corpo.get("email", "")).strip().lower()[:200])
+        espera = sessoes.travado(quem_tenta)
+        if espera > 0:
+            return JSONResponse({"erro": f"muitas tentativas erradas: espere {int(espera) + 1} s e tente de novo"},
+                                429, headers={"Retry-After": str(int(espera) + 1)})
+        if corpo.get("leitura"):                                   # o link público, só de leitura (leitura.py)
+            if leitura.conferir(estado.cfg.banco.parent, str(corpo["leitura"])):
+                sessoes.acertou(quem_tenta)
+                estado.registro.auditar("link de leitura", "entrada")
+                return sessoes.criar({"nome": "visitante (só leitura)", "email": None, "como": "leitura",
+                                      "papel": "leitor"})
+            sessoes.errou(quem_tenta)
+            return JSONResponse({"erro": "este link de leitura venceu ou não é mais válido: peça um novo a quem o enviou"},
+                                401)
+        if corpo.get("link"):
+            if sessoes.usar_link(str(corpo["link"])):
+                sessoes.acertou(quem_tenta)
+                estado.registro.auditar("link do iniciar", "entrada")
+                return sessoes.criar({"nome": "administrador", "email": None, "como": "link do iniciar"})
+            sessoes.errou(quem_tenta)
+            return JSONResponse({"erro": "este link de entrada já foi usado ou venceu: entre com a sua conta"}, 401)
+        if corpo.get("chave"):
+            if confere(str(corpo["chave"]).strip(), estado.cfg.chave_api_sha256):
+                sessoes.acertou(quem_tenta)
+                estado.registro.auditar("chave da API", "entrada")
+                return sessoes.criar({"nome": "chave da API", "email": None, "como": "chave"})
+            sessoes.errou(quem_tenta)
+            return JSONResponse({"erro": "chave errada (é a OPENAI_API_KEY de plataforma/chat/.env)"}, 401)
+        if not estado.cfg.webui_db.exists():
+            return JSONResponse({"erro": f"o banco do chat não está em {estado.cfg.webui_db} (o chat nunca foi aberto "
+                                         "neste computador, ou roda no Docker): entre com a chave da API"}, 503)
+        try:
+            conta = await asyncio.to_thread(contas_do_chat.conferir, estado.cfg.webui_db,
+                                            str(corpo.get("email", "")), str(corpo.get("senha", "")))
+        except contas_do_chat.ErroDeSenha as erro:
+            return JSONResponse({"erro": str(erro)}, 503)
+        if conta is None:
+            sessoes.errou(quem_tenta)
+            # só o pseudônimo do que se digitou: às vezes é a senha, escrita no campo errado (B26)
+            estado.registro.auditar(governanca.pseudonimo(quem_tenta) or "?", "entrada_recusada", None,
+                                    {"motivo": "e-mail ou senha errados"})
+            return JSONResponse({"erro": "e-mail ou senha errados (os mesmos do chat)"}, 401)
+        if conta["papel"] != "admin":
+            sessoes.errou(quem_tenta)
+            estado.registro.auditar(conta["email"], "entrada_recusada", None, {"motivo": "conta sem papel de administrador"})
+            return JSONResponse({"erro": "esta conta do chat não é de administrador"}, 403)
+        sessoes.acertou(quem_tenta)
+        log.info("painel: entrada de %s", governanca.pseudonimo(conta["email"]))
+        estado.registro.auditar(conta["email"], "entrada")
+        return sessoes.criar({"nome": conta["nome"], "email": conta["email"], "como": "conta do chat"})
+
+    @app.post("/admin/sair")
+    def sair(quem: dict = Depends(exigir_admin)):
+        if quem.get("token"):
+            sessoes.encerrar(quem["token"])
+        return {"ok": True}
+
+    @app.get("/admin/estado")
+    def estado_admin(resposta: Response, quem: dict = Depends(exigir_admin)):
+        sem_cache(resposta)
+        return {**estado_do_sistema(estado), "quem": {**{c: quem.get(c) for c in ("nome", "email", "como")},
+                                                     "papel": quem.get("papel") or "admin"}}
+
+    @app.get("/admin/componentes")
+    async def componentes_admin(resposta: Response, _: dict = Depends(exigir_admin)):
+        sem_cache(resposta)
+        return await asyncio.to_thread(componentes, estado)
+
+    # TCC 20: o frescor das fontes e o aviso de mudança (o webhook, para a fonte que o ofereça). As quatro fontes de
+    # hoje não avisam: a recaptura diária pergunta, com o GET condicional (camadas/recaptura/recapturar.py).
+    def recaptura():
+        caminho = str(Path(__file__).resolve().parents[1] / "camadas" / "recaptura")
+        if caminho not in sys.path:
+            sys.path.insert(0, caminho)
+        import recapturar                                        # noqa: PLC0415 (só quando o painel pede)
+        return recapturar
+
+    @app.get("/admin/frescor")
+    async def frescor_admin(resposta: Response, _: dict = Depends(exigir_admin)):
+        sem_cache(resposta)
+        r = await asyncio.to_thread(recaptura)
+        return {"fontes": await asyncio.to_thread(r.situacao), "dias_de_frescor": r.DIAS_DE_FRESCOR}
+
+    @app.post("/admin/fontes/{fonte}/avisar", status_code=202)
+    def avisar_fonte(fonte: str, _: dict = Depends(exigir_admin_ou_chave)):
+        r = recaptura()
+        if fonte not in r.manifesto_congelado():
+            raise HTTPException(404, f"fonte desconhecida: {fonte}")
+        threading.Thread(target=r.executar, kwargs={"so": {fonte}}, daemon=True).start()
+        return {"aceito": True, "fonte": fonte, "o_que": "a recaptura desta fonte começou; o resultado vai para "
+                "recaptura_fontes e, se algo mudou, as unidades vão para a quarentena"}
+
+    @app.get("/admin/metricas")
+    def metricas_admin(resposta: Response, _: dict = Depends(exigir_admin)):
+        sem_cache(resposta)
+        linhas = estado.registro.todas_com_etapas()
+        return {**metricas.calcular(linhas, controles_por_variante, estado.cfg.m),
+                "etapas": observabilidade.tempos_por_etapa(linhas)}
+
+    @app.get("/admin/consultas")
+    def consultas(resposta: Response, n: int = Query(50, ge=1, le=500), depois_de: int = Query(0, ge=0),
+                  _: dict = Depends(exigir_admin)):
+        sem_cache(resposta)
+        linhas = []
+        for r in estado.registro.ultimas(n, depois_de):
+            gulosa = (r.get("detalhes") or {}).get("gulosa") or {}
+            linhas.append({**{c: r.get(c) for c in COLUNAS}, "barrado": None if r["entregou"] else gulosa.get("resposta")})
+        return {"consultas": linhas}
+
+    @app.get("/admin/consultas/{ident}")
+    def consulta(ident: int, resposta: Response, _: dict = Depends(exigir_admin)):
+        sem_cache(resposta)
+        linha = estado.registro.uma(ident)
+        if linha is None:
+            raise HTTPException(404, f"não há consulta {ident} no registro")
+        return detalhe(estado, linha)
+
+    @app.get("/admin/usuarios")
+    def usuarios(resposta: Response, _: dict = Depends(exigir_admin)):
+        sem_cache(resposta)
+        por_email = {u["usuario"]: u for u in metricas.calcular(estado.registro.todas_leves(), controles_por_variante,
+                                                                 estado.cfg.m)["por_usuario"]}
+        banco = estado.cfg.webui_db
+        try:
+            contas = contas_do_chat.contas(banco)
+        except contas_do_chat.ErroDeSenha as erro:
+            return {"banco": str(banco), "acessivel": False, "erro": str(erro), "contas": [],
+                    "sem_conta": list(por_email.values())}
+        for c in contas:
+            uso = por_email.get(c["email"], {})
+            c.update(perguntas=uso.get("n", 0), entregues=uso.get("entregues", 0), ultima_pergunta=uso.get("ultima"))
+        emails = {c["email"] for c in contas}
+        return {"banco": str(banco), "acessivel": True, "contas": contas,
+                "sem_conta": [u for e, u in por_email.items() if e not in emails]}
+
+    @app.post("/admin/usuarios/senha-provisoria")
+    async def senha_provisoria(request: Request, quem: dict = Depends(exigir_escrita)):
+        try:
+            corpo = await request.json()
+        except ValueError:
+            corpo = None
+        email = str((corpo or {}).get("email", "")).strip().lower() if isinstance(corpo, dict) else ""
+        if not email:
+            return JSONResponse({"erro": "mande {\"email\": \"...\"}"}, 400)
+        try:
+            papel = next((c["papel"] for c in await asyncio.to_thread(contas_do_chat.contas, estado.cfg.webui_db)
+                          if c["email"] == email), None)
+        except contas_do_chat.ErroDeSenha as erro:
+            return JSONResponse({"erro": str(erro)}, 400)
+        if papel == "admin":                                       # M1: quem tem o painel não troca a do administrador
+            return JSONResponse({"erro": "a senha de uma conta de administrador não se troca pelo painel: no terminal, "
+                                         "python -m plataforma.governanca.acesso.senha"}, 403)
+        nova = contas_do_chat.gerar_provisoria()
+        try:
+            copia = await asyncio.to_thread(contas_do_chat.redefinir, estado.cfg.webui_db, email, nova)
+        except contas_do_chat.ErroDeSenha as erro:
+            return JSONResponse({"erro": str(erro)}, 400)
+        log.info("painel: senha provisória gerada para %s", governanca.pseudonimo(email))
+        estado.registro.auditar(ator(quem), "senha_provisoria", email)
+        return JSONResponse({"email": email, "senha": nova, "copia": str(copia)}, headers={"Cache-Control": "no-store"})
+
+    @app.get("/admin/linhagem")
+    def linhagem(request: Request, _: dict = Depends(exigir_admin)):
+        arquivo = estado.cfg.linhagem
+        if not arquivo.exists():
+            return JSONResponse({"erro": f"não achei {arquivo}: rode python plataforma/linhagem/exportar_linhagem.py"}, 404)
+        marca = (arquivo.stat().st_mtime_ns, arquivo.stat().st_size)
+        if cache_linhagem.get("marca") != marca:                  # lido e comprimido uma vez (1,3 MB viram ~0,2 MB)
+            cru = arquivo.read_bytes()
+            cache_linhagem.update(marca=marca, cru=cru, gz=gzip.compress(cru, 6))
+        cabecalhos = {"Cache-Control": "no-store", "Vary": "Accept-Encoding"}
+        if "gzip" in request.headers.get("accept-encoding", ""):
+            return Response(cache_linhagem["gz"], media_type="application/json",
+                            headers={**cabecalhos, "Content-Encoding": "gzip"})
+        return Response(cache_linhagem["cru"], media_type="application/json", headers=cabecalhos)
+
+    # ------------------------------------------------------------------ observabilidade e governança (23/10)
+    @app.get("/admin/saude")
+    async def saude_admin(resposta: Response, _: dict = Depends(exigir_admin)):
+        sem_cache(resposta)
+        dados = await asyncio.to_thread(dados_verificados)
+        comp = await asyncio.to_thread(componentes, estado)
+        lista = await asyncio.to_thread(avaliacoes)
+        pol = dados["politica"]
+        limite = governanca.limite_da_retencao(pol)
+        leves, passaram, total = await asyncio.to_thread(lambda: (estado.registro.todas_leves(),
+                                                                  estado.registro.contar_antes(limite),
+                                                                  estado.registro.contar()))
+        alertas = observabilidade.alertas(leves, comp, dados["ficha"], dados["verificacoes"], lista, pol)
+        return {"alertas": [{**a, "diagnostico": diagnostico.sugerir_alerta(a)} for a in alertas],
+                "verificacoes": [{**v, "diagnostico": diagnostico.sugerir_verificacao(v)} for v in dados["verificacoes"]],
+                "falhas_em_ordem": diagnostico.priorizar_verificacoes(dados["verificacoes"]),   # TCC 20
+                "ficha": dados["ficha"],
+                "retencao": {"dias": pol["registro_de_consultas"]["retencao_dias"], "antes_de": limite,
+                             "passaram": passaram, "total": total},
+                "politica": {c: pol[c] for c in ("versao", "atualizada_em", "curadoria", "registro_de_consultas",
+                                                 "eventos", "auditoria", "alertas")},
+                "eventos": {"arquivo": str(estado.cfg.eventos), "existe": estado.cfg.eventos.exists()}}
+
+    @app.get("/admin/avaliacoes")
+    async def avaliacoes_admin(resposta: Response, _: dict = Depends(exigir_admin)):
+        sem_cache(resposta)
+        return retorno.resumo(await asyncio.to_thread(avaliacoes))
+
+    @app.get("/admin/auditoria")
+    def auditoria(resposta: Response, n: int = Query(100, ge=1, le=1000), _: dict = Depends(exigir_admin)):
+        sem_cache(resposta)
+        return {"acoes": estado.registro.auditoria(n)}
+
+    async def email_do_pedido(request: Request) -> tuple[str, dict]:
+        try:
+            corpo = await request.json()
+        except ValueError:
+            corpo = None
+        corpo = corpo if isinstance(corpo, dict) else {}
+        return str(corpo.get("email", "")).strip().lower(), corpo
+
+    @app.post("/admin/usuarios/exportar")
+    async def exportar(request: Request, quem: dict = Depends(exigir_escrita)):
+        email, _ = await email_do_pedido(request)
+        if not email:
+            return JSONResponse({"erro": "mande {\"email\": \"...\"}"}, 400)
+        saida = await asyncio.to_thread(governanca.exportar_titular, estado.registro, email, ator(quem))
+        return JSONResponse(saida, headers={"Cache-Control": "no-store"})
+
+    @app.post("/admin/usuarios/apagar")
+    async def apagar(request: Request, quem: dict = Depends(exigir_escrita)):
+        email, corpo = await email_do_pedido(request)
+        if not email:
+            return JSONResponse({"erro": "mande {\"email\": \"...\", \"confirmar\": true}"}, 400)
+        # sem a confirmação explícita (confirmar: true), só conta
+        return await asyncio.to_thread(governanca.apagar_titular, estado.registro, email, ator(quem),
+                                       corpo.get("confirmar") is True)
+
+    @app.post("/admin/retencao")
+    async def retencao(request: Request, quem: dict = Depends(exigir_escrita)):
+        _, corpo = await email_do_pedido(request)
+        return await asyncio.to_thread(governanca.aplicar_retencao, estado.registro, governanca.politica(),
+                                       ator(quem), corpo.get("aplicar") is True)
+
+    @app.get("/metrics")
+    async def metricas_prometheus(_: dict = Depends(exigir_admin_ou_chave)):
+        dados = await asyncio.to_thread(dados_verificados)
+        comp = await asyncio.to_thread(componentes, estado)
+        linhas = await asyncio.to_thread(estado.registro.todas_com_etapas)
+        texto = observabilidade.prometheus(linhas, comp, dados["ficha"], await asyncio.to_thread(avaliacoes))
+        return Response(texto, media_type="text/plain; version=0.0.4; charset=utf-8",
+                        headers={"Cache-Control": "no-store"})

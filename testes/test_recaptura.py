@@ -1,11 +1,11 @@
-"""Testes do R1 (ferramentas/recaptura/recapturar.py), sem rede: o download é trocado pelos arquivos da Landing.
+"""Testes do R1 (plataforma/camadas/recaptura/recapturar.py), sem rede: o download é trocado pelos arquivos da Landing.
 
 Confere: (1) com as fontes iguais às conferidas, nenhuma unidade vai para a quarentena e as quatro capturas ficam
 registradas na tabela Delta; (2) mudando um valor no HTML do Tesouro Direto, só a fonte TD é refeita, e a unidade
 que contém o valor vai para a quarentena como "alterada"; (3) um site fora do ar fica registrado como erro, e,
 passados mais de 2 dias sem captura bem-sucedida, sai o alerta de frescor; (4) cada execução é uma versão nova
 da tabela (time travel); (5) refazer cada fonte com o arquivo ORIGINAL reproduz a Silver congelada (zero mudanças:
-sem isso, uma versão diferente do extrator de PDF daria alarme falso todo dia); (6) nada em experimento/ muda."""
+sem isso, uma versão diferente do extrator de PDF daria alarme falso todo dia); (6) nada em pesquisa/estudo1/ muda."""
 import hashlib
 import json
 import sys
@@ -13,18 +13,18 @@ import tempfile
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(RAIZ / "ferramentas" / "recaptura"))
+sys.path.insert(0, str(RAIZ / "plataforma" / "camadas" / "recaptura"))
 sys.dont_write_bytecode = True
 import recapturar as r1  # noqa: E402
 from deltalake import DeltaTable  # noqa: E402
-import tabela_delta  # noqa: E402  (o recapturar já pôs ferramentas/lakehouse no caminho)
+import tabela_delta  # noqa: E402  (o recapturar já pôs operacao/ferramentas/lakehouse no caminho)
 
-LANDING = RAIZ / "experimento" / "dados" / "landing"
+LANDING = RAIZ / "pesquisa" / "estudo1" / "dados" / "landing"
 
 
 def impressao_experimento() -> dict:
     return {str(p): hashlib.sha256(p.read_bytes()).hexdigest()
-            for p in sorted((RAIZ / "experimento").rglob("*")) if p.is_file() and "__pycache__" not in p.parts}
+            for p in sorted((RAIZ / "pesquisa" / "estudo1").rglob("*")) if p.is_file() and "__pycache__" not in p.parts}
 
 
 def pelo_disco(trocas: dict | None = None, fora: str | None = None):
@@ -88,7 +88,32 @@ def main():
     assert tabela.version() == 3 and tabela_delta.ler(kw["pasta"] / "recaptura_fontes").num_rows == 16
     assert tabela_delta.ler(kw["pasta"] / "recaptura_fontes", versao=0).num_rows == 4
     print("quatro execuções, quatro versões da tabela (time travel)")
-    assert impressao_experimento() == antes, "a recaptura não pode gravar nada em experimento/"
+
+    # TCC 20: o GET condicional. Um `baixar` que devolve None é o 304 (Not Modified): o site diz que nada mudou desde
+    # a última captura, sem mandar o arquivo; a fonte conta como capturada (fresca), com o SHA-256 da última vez.
+    def sem_mudanca(url):
+        return None
+    r = r1.executar(sem_mudanca, hoje="2026-10-31", **kw)
+    assert all(f["ok"] and f["nao_modificada"] and not f["mudou"] and f["bytes"] is None for f in r["fontes"]), r
+    assert all(f["sha256"] == f["sha256_conferido"] for f in r["fontes"]) and r["quarentena"] == []
+    assert r1.frescor(kw["pasta"], "2026-11-01") == []                                # 304 conta como captura
+    print("GET condicional: o 304 conta como captura, sem baixar o arquivo, e a fonte continua fresca")
+
+    # o cabeçalho condicional sai com os validadores da última captura (ETag e Last-Modified, RFC 9110)
+    validadores = {"FGC": {"etag": '"abc"', "last_modified": "Sat, 11 Oct 2026 10:00:00 GMT", "sha256": "x"}}
+    cab = r1.cabecalhos_condicionais(validadores.get("FGC"))
+    assert cab == {"If-None-Match": '"abc"', "If-Modified-Since": "Sat, 11 Oct 2026 10:00:00 GMT"}, cab
+    assert r1.cabecalhos_condicionais(None) == {}
+
+    # a situação de cada fonte, para o painel (/admin/frescor)
+    s = {x["fonte"]: x for x in r1.situacao(kw["pasta"], "2026-11-04")}
+    assert set(s) == {"B3-TD", "FGC", "RFB-IRPF", "TD"} and all(x["estado"] == "vencida" for x in s.values()), s
+    assert s["TD"]["ultima_captura"] == "2026-10-31" and s["TD"]["dias"] == 4 and s["TD"]["difere_da_conferida"] is False
+    s = {x["fonte"]: x for x in r1.situacao(kw["pasta"], "2026-11-01")}
+    assert all(x["estado"] == "fresca" for x in s.values()) and s["FGC"]["nao_modificada"], s
+    assert r1.situacao(pasta / "nao-existe", "2026-11-01")[0]["estado"] == "nunca capturada"
+    print("frescor por fonte: a última captura, a idade em dias e se a fonte difere da versão conferida")
+    assert impressao_experimento() == antes, "a recaptura não pode gravar nada em pesquisa/estudo1/"
 
 
 if __name__ == "__main__":

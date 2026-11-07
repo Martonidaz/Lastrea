@@ -20,6 +20,6 @@ Write-Host "Servidor do Ollama no ar, versao $($v.version) (o estudo 1 usou a 0.
 Passo "ollama pull llama3.1:8b (~4,9 GB)" { ollama pull llama3.1:8b }
 Passo "ollama pull gemma2:9b (~5,4 GB)" { ollama pull gemma2:9b }
 Passo "modelos instalados" { ollama list }
-Passo "gerar as candidatas (1 a 1,5 h)" { python experimento2\estudo2.py gerar --modelo llama3.1:8b }
+Passo "gerar as candidatas (1 a 1,5 h)" { python pesquisa\estudo2\estudo2.py gerar --modelo llama3.1:8b }
 Write-Host "`n===== FIM: candidatas geradas ($(Get-Date -Format 'HH:mm:ss'))"
 Stop-Transcript | Out-Null

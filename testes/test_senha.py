@@ -1,4 +1,4 @@
-"""Testes do "esqueci a senha" (sistema/acesso/senha.py), sem o Open WebUI: um banco falso com as mesmas
+"""Testes do "esqueci a senha" (plataforma/governanca/acesso/senha.py), sem o Open WebUI: um banco falso com as mesmas
 tabelas "user" e auth do Open WebUI 0.12.3 (copiadas do banco de verdade), três contas e senhas com bcrypt.
 
     python testes/test_senha.py          (na raiz do repositório; menos de 10 s: cada bcrypt leva ~0,2 s de propósito)
@@ -24,7 +24,7 @@ import bcrypt
 RAIZ = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RAIZ))
 
-from sistema.acesso import senha  # noqa: E402
+from plataforma.governanca.acesso import senha  # noqa: E402
 
 # As tabelas como o Open WebUI 0.12.3 as cria (só as colunas que importam aqui ficam com valor)
 ESQUEMA = """

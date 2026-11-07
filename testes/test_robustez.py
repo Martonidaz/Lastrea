@@ -19,7 +19,7 @@ Escrito ANTES das correções (M18): cada bloco reproduz um achado da revisão d
   B25  um Host estranho (DNS rebinding) recebe 400; os erros de uma conta não travam a entrada das outras
   B26  a auditoria não grava o que se digitou no campo e-mail, só o pseudônimo
   B27  a saída do modelo entra no Markdown escapada; um cabeçalho de e-mail inválido é ignorado
-  B28  o `exportar --saida` recusa gravar dentro do repositório fora de sistema/dados (o Git veria)
+  B28  o `exportar --saida` recusa gravar dentro do repositório fora de plataforma/dados (o Git veria)
 
 Termina em "tudo ok"; qualquer falha para com AssertionError. A pasta de dados do experimento não é tocada: o
 teste trabalha numa cópia."""
@@ -44,15 +44,15 @@ warnings.filterwarnings("ignore", message=".*httpx2.*")
 
 AQUI = Path(__file__).resolve().parent
 RAIZ = AQUI.parent
-ORIGINAL = RAIZ / "experimento" / "dados"
+ORIGINAL = RAIZ / "pesquisa" / "estudo1" / "dados"
 TMP = Path(tempfile.mkdtemp(prefix="robustez-"))
 DADOS = TMP / "dados_do_experimento"                      # uma cópia: o teste corrompe arquivos dela
 shutil.copytree(ORIGINAL, DADOS)
-PRIVADO = TMP / "dados"                                   # o papel de sistema/dados: o registro, os eventos, o log
+PRIVADO = TMP / "dados"                                   # o papel de plataforma/dados: o registro, os eventos, o log
 PRIVADO.mkdir()
 CHAVE = "tcc-chave-do-teste-de-robustez"
 TAU = json.loads((ORIGINAL / "laboratorio" / "tau.json").read_text(encoding="utf-8"))["tau"]
-os.environ.update({"LASTREA_CODIGO": str(RAIZ / "experimento"), "LASTREA_DADOS": str(DADOS),
+os.environ.update({"LASTREA_CODIGO": str(RAIZ / "pesquisa" / "estudo1"), "LASTREA_DADOS": str(DADOS),
                    "LASTREA_BANCO": str(PRIVADO / "consultas.sqlite"), "LASTREA_OLLAMA": "http://127.0.0.1:9",
                    "LASTREA_CHAVE_API_SHA256": hashlib.sha256(CHAVE.encode()).hexdigest(),
                    "LASTREA_TAU": str(TAU), "LASTREA_M": "5", "LASTREA_K": "5",
@@ -64,15 +64,17 @@ sys.path.insert(0, str(RAIZ))
 import bcrypt  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
-from sistema import governanca, observabilidade, retorno  # noqa: E402
-from sistema.acesso import senha as contas_do_chat  # noqa: E402
-from sistema.api import app as modulo_app  # noqa: E402
-from sistema.api import formato  # noqa: E402
-from sistema.configuracao import carregar  # noqa: E402
-from sistema.controles import validacao  # noqa: E402
-from sistema.registro import Registro  # noqa: E402
+from plataforma import governanca, observabilidade  # noqa: E402
 
-LOG = PRIVADO / "api.log"                                 # o que o passo 3 grava em sistema/dados/api.log
+from plataforma.observabilidade import retorno
+from plataforma.governanca.acesso import senha as contas_do_chat  # noqa: E402
+from plataforma.api import app as modulo_app  # noqa: E402
+from plataforma.api import formato  # noqa: E402
+from plataforma.configuracao import carregar  # noqa: E402
+from plataforma.portoes.entrega import validacao  # noqa: E402
+from plataforma.linhagem.registro import Registro  # noqa: E402
+
+LOG = PRIVADO / "api.log"                                 # o que o passo 3 grava em plataforma/dados/api.log
 manipulador = logging.FileHandler(LOG, encoding="utf-8")
 logging.getLogger("lastrea").addHandler(manipulador)
 logging.getLogger("lastrea").setLevel(logging.INFO)
@@ -219,18 +221,21 @@ c = cliente.get("/admin/componentes", headers=S).json()
 assert c["api"]["ocupada_desde"], c["api"]
 n_antes = estado.registro.contar()
 desistiu = threading.Event()
-desistiu.set()
 resultado = {}
 fio = threading.Thread(target=lambda: resultado.update(r=app.state.consultar(
     modulo_app.VARIANTES[0], perguntas["p016"], None, None, desistiu)))
 modulo_app.ESPERA_FILA = 5
 fio.start()
-time.sleep(0.2)
-assert cliente.get("/admin/componentes", headers=S).json()["api"]["na_fila"] == 1
+fim = time.monotonic() + 5
+while cliente.get("/admin/componentes", headers=S).json()["api"]["na_fila"] != 1:   # esperando a vez, contada
+    assert time.monotonic() < fim, "a consulta não entrou na fila"
+    time.sleep(0.05)
+desistiu.set()                                                       # a pessoa fechou o chat enquanto esperava
+fio.join(5)                                                          # TCC 20: sai da fila na hora, sem a trava
+assert resultado["r"][0] is None and "desistiu" in resultado["r"][1] and estado.registro.contar() == n_antes
+assert cliente.get("/admin/componentes", headers=S).json()["api"]["na_fila"] == 0
 estado.ocupada_desde = None
 estado.trava.release()
-fio.join(5)
-assert resultado["r"][0] is None and "desistiu" in resultado["r"][1] and estado.registro.contar() == n_antes
 modulo_app.ESPERA_FILA = espera_antes
 ultima = estado.registro.ultimas(1)[0]
 assert ultima["detalhes"]["execucao"]["fila_s"] >= 0, ultima["detalhes"]["execucao"]
@@ -338,7 +343,7 @@ except SystemExit as erro:
 assert codigo not in (0, None) and not saida_ruim.exists(), codigo
 saida_boa = TMP / "fora_do_repositorio.json"
 assert governanca.main(["exportar", "c@exemplo.com", "--saida", str(saida_boa)]) == 0 and saida_boa.exists()
-print("B28: o exportar recusa gravar dentro do repositório fora de sistema/dados (o Git veria os dados pessoais)")
+print("B28: o exportar recusa gravar dentro do repositório fora de plataforma/dados (o Git veria os dados pessoais)")
 
 # ------------------------------------------------- A9: dados corrompidos viram ok=False, não erro 500
 gold = DADOS / "gold" / "unidades.jsonl"

@@ -52,8 +52,8 @@ sys.path.insert(0, str(RAIZ))
 
 import uvicorn  # noqa: E402
 
-from sistema.api import app as modulo_app  # noqa: E402
-from sistema.configuracao import carregar  # noqa: E402
+from plataforma.api import app as modulo_app  # noqa: E402
+from plataforma.configuracao import carregar  # noqa: E402
 
 XSS = '<img src=x onerror="window.__xss=1">'
 MAL = '<b onmouseover="window.__xss=1">Mallory</b>'
@@ -87,7 +87,7 @@ def perguntar(pergunta, variante, email):
     return json.loads(urllib.request.urlopen(pedido, timeout=60).read())["choices"][0]["message"]["content"]
 
 
-gabarito = {q["id"]: q["pergunta"] for q in map(json.loads, (RAIZ / "experimento/dados/laboratorio/perguntas.jsonl").read_text(encoding="utf-8").splitlines())}
+gabarito = {q["id"]: q["pergunta"] for q in map(json.loads, (RAIZ / "pesquisa/estudo1/dados/laboratorio/perguntas.jsonl").read_text(encoding="utf-8").splitlines())}
 for pid, variante in (("p016", "base-com-controles"), ("p074", "base-com-controles"), ("p076", "base-so-validacao"),
                       ("p007", "base-sem-controles"), ("p012", "base-com-controles")):
     perguntar(gabarito[pid], variante, "admin@exemplo.com")
@@ -198,7 +198,7 @@ with sync_playwright() as pw:
     p.wait_for_selector("#senha-gerada code")
     provisoria = p.inner_text("#senha-gerada code")
     assert re.fullmatch(r"[A-Za-z2-9]{4}-[A-Za-z2-9]{4}-[A-Za-z2-9]{4}", provisoria), provisoria
-    from sistema.acesso import senha as contas_do_chat
+    from plataforma.governanca.acesso import senha as contas_do_chat
     assert contas_do_chat.conferir(TMP / "webui.db", "mal@exemplo.com", provisoria)
     if TELAS:
         p.screenshot(path=str(TELAS / "4_usuarios.png"), full_page=True)
@@ -257,7 +257,7 @@ with sync_playwright() as pw:
     p.click("button[data-parte=sobre]")
     assert "sete conferências" in p.inner_text("#sobre").lower()
     p.click("button[data-parte=ajuda]")
-    assert "executar\\3_api\\subir_api.py" in p.inner_text("#parte-ajuda")
+    assert "operacao\\3_api\\subir_api.py" in p.inner_text("#parte-ajuda")
     p.click("#sair")
     p.wait_for_selector("#entrada:not([hidden])")
 

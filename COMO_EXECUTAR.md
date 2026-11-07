@@ -12,15 +12,15 @@ Resumo, para quem já fez a primeira vez:
 cd C:\Lastrea
 venv\Scripts\Activate.ps1              # o ambiente do TCC: o terminal mostra (lastrea)
 git pull                                 # o que o chat do Claude enviou
-python executar\1_preparar\preparar.py           # 1. bibliotecas e chaves
-python executar\2_ollama\conferir_ollama.py       # 2. o Ollama e os dois modelos
-python executar\3_api\subir_api.py                # 3. a API (fica aberta: terminal 2)
-python executar\4_chat\subir_chat.py              # 4. o chat (fica aberto: terminal 3)
-python executar\5_abrir\abrir_navegador.py        # 5. o navegador no chat e no painel
+python operacao\1_preparar\preparar.py           # 1. bibliotecas e chaves
+python operacao\2_ollama\conferir_ollama.py       # 2. o Ollama e os dois modelos
+python operacao\3_api\subir_api.py                # 3. a API (fica aberta: terminal 2)
+python operacao\4_chat\subir_chat.py              # 4. o chat (fica aberto: terminal 3)
+python operacao\5_abrir\abrir_navegador.py        # 5. o navegador no chat e no painel
 ```
 
 Para o chat abrir também em celulares e computadores da mesma rede (sem internet), troque o passo 4 por
-`python executar\4_chat\subir_chat.py --rede` (seção 4.1).
+`python operacao\4_chat\subir_chat.py --rede` (seção 4.1).
 
 ## 0. O que precisa estar instalado
 
@@ -59,7 +59,7 @@ python -m pip install -r requirements.txt
 python testes\verificar.py
 ```
 
-São só três coisas fora do Git: os dois `.env` (a chave da API e o segredo das sessões do chat) e `sistema\dados`
+São só três coisas fora do Git: os dois `.env` (a chave da API e o segredo das sessões do chat) e `plataforma\dados`
 (o registro de consultas e os logs). Depois: GitHub Desktop, *File › Add local repository › C:\Lastrea*; no app do
 Claude, conecte a pasta `C:\Lastrea`.
 
@@ -109,21 +109,21 @@ ollama list                  # confere: os dois aparecem
 
 - **Por que esses dois e nenhum outro:** são os do experimento congelado. Outro modelo daria outras respostas, e o
   sistema deixaria de ser o que o TCC mediu.
-- **Os outros dois modelos, os do estudo 2** (`experimento2\PROTOCOLO.md`). Não respondem na Lastrea; trabalharam
+- **Os outros dois modelos, os do estudo 2** (`pesquisa\estudo2\PROTOCOLO.md`). Não respondem na Lastrea; trabalharam
   na preparação das perguntas novas, e de propósito são de famílias diferentes da do qwen (Alibaba), para que quem
   escreve e quem confere as perguntas não "pense" como quem responde:
 
   | Modelo | Família | Papel no estudo 2 | Tamanho | Precisa agora? |
   |---|---|---|---|---|
   | `llama3.1:8b` | Llama (Meta) | o **gerador**: escreveu as 244 candidatas (`estudo2.py gerar`, 26/10) | ~4,9 GB | não: a geração está feita e não se repete |
-  | `gemma2:9b` | Gemma (Google) | o **2º conferente**: respondeu às candidatas lendo o original, sem ver a resposta proposta (`estudo2.py segundo`) | ~5,4 GB | não: as respostas estão gravadas em `experimento2\segundo_*.jsonl` |
+  | `gemma2:9b` | Gemma (Google) | o **2º conferente**: respondeu às candidatas lendo o original, sem ver a resposta proposta (`estudo2.py segundo`) | ~5,4 GB | não: as respostas estão gravadas em `pesquisa\estudo2\segundo_*.jsonl` |
 
   O digest (a impressão digital dos pesos) de cada um está gravado em cada candidata e no cabeçalho do
   `segundo_estudo2.jsonl`; o passo 2 mostra se estão baixados, sem exigir. Só baixe (`ollama pull llama3.1:8b`,
   `ollama pull gemma2:9b`) para refazer ou auditar a preparação.
 - **Precisa de `ollama serve`?** Em geral, não. Depois de instalado, o Ollama roda sozinho em segundo plano (o ícone
   da lhama perto do relógio) e atende em `http://127.0.0.1:11434`. Se ele estiver fechado, o passo 2
-  (`executar\2_ollama`) roda o `ollama serve` sozinho, sem janela. **Abrir o Ollama à mão (pelo menu Iniciar)
+  (`operacao\2_ollama`) roda o `ollama serve` sozinho, sem janela. **Abrir o Ollama à mão (pelo menu Iniciar)
   antes do passo 2 dá no mesmo:** o passo vê que ele responde e só confere os modelos. Se você rodar `ollama serve` com ele já aberto, aparece
   `bind: Only one usage of each socket address`: quer dizer que ele já estava de pé, e nada quebrou.
 - **Só na CPU:** o sistema pede, em cada chamada, que nenhuma camada do modelo vá para a GPU (como no experimento,
@@ -131,20 +131,20 @@ ollama list                  # confere: os dois aparecem
 
 ## 4. Subir a Lastrea, em cinco passos
 
-Cada passo tem a sua pasta em `executar\`, com um script e um LEIA-ME curto (o mapa dos cinco:
-`executar\LEIA-ME.md`). Rode na raiz do repositório, com o ambiente do TCC ativo, na ordem. Cada passo confere o
+Cada passo tem a sua pasta em `operacao\`, com um script e um LEIA-ME curto (o mapa dos cinco:
+`operacao\LEIA-ME.md`). Rode na raiz do repositório, com o ambiente do TCC ativo, na ordem. Cada passo confere o
 anterior e, se faltar algo, diz qual passo resolve; ao terminar, mostra o próximo comando.
 
 ```powershell
-python executar\1_preparar\preparar.py           # 1. bibliotecas e chaves (cria os dois .env na 1ª vez)
-python executar\2_ollama\conferir_ollama.py       # 2. o Ollama e os dois modelos (abre o Ollama; pergunta antes de baixar)
-python executar\3_api\subir_api.py                # 3. a API em http://127.0.0.1:8000 — FICA ABERTA (terminal 2)
-python executar\4_chat\subir_chat.py              # 4. o chat em http://127.0.0.1:3000 — FICA ABERTO (terminal 3)
-python executar\5_abrir\abrir_navegador.py        # 5. abre o navegador no chat e no painel do administrador
+python operacao\1_preparar\preparar.py           # 1. bibliotecas e chaves (cria os dois .env na 1ª vez)
+python operacao\2_ollama\conferir_ollama.py       # 2. o Ollama e os dois modelos (abre o Ollama; pergunta antes de baixar)
+python operacao\3_api\subir_api.py                # 3. a API em http://127.0.0.1:8000 — FICA ABERTA (terminal 2)
+python operacao\4_chat\subir_chat.py              # 4. o chat em http://127.0.0.1:3000 — FICA ABERTO (terminal 3)
+python operacao\5_abrir\abrir_navegador.py        # 5. abre o navegador no chat e no painel do administrador
 ```
 
 1. **Preparar** confere as bibliotecas e, na primeira vez, cria a chave da API e os dois arquivos de configuração
-   (`sistema\.env` e `sistema\chat\.env`, fora do Git). Termina na hora.
+   (`plataforma\.env` e `plataforma\chat\.env`, fora do Git). Termina na hora.
 2. **O Ollama** confere se ele responde (se não, abre o `ollama serve`) e se os dois modelos estão baixados (se
    falta um, pergunta antes de baixar). Termina na hora; o Ollama continua aberto.
 3. **A API** sobe e avisa "API no ar" quando o índice carregou. **Este terminal fica aberto.**
@@ -165,12 +165,12 @@ Depois:
   e a configuração), a base de conhecimento e o experimento do TCC. **Depois de um `git pull` que mudou o painel,
   aperte Ctrl+F5 uma vez**: o navegador guarda o visual antigo e só o troca ao recarregar sem o que guardou.
 - **Para fechar:** Ctrl+C no terminal da API e no do chat. O Ollama que o passo 2 abriu fecha com
-  `python executar\2_ollama\conferir_ollama.py --parar`.
-- O que a API, o chat e o Ollama escrevem fica em `sistema\dados\api.log`, `chat.log` e `ollama.log`; uma linha
-  JSON por consulta (sem e-mail nem pergunta), em `sistema\dados\eventos.jsonl`.
-- **A governança, no terminal:** `python -m sistema.governanca verificar` (as 10 verificações de dados) e
-  `python -m sistema.governanca ficha` (a vigência das fontes). O resto (exportar e apagar os dados de uma pessoa,
-  a retenção) está no painel, em Governança, e no `sistema\LEIA-ME.md`, seção 7.
+  `python operacao\2_ollama\conferir_ollama.py --parar`.
+- O que a API, o chat e o Ollama escrevem fica em `plataforma\dados\api.log`, `chat.log` e `ollama.log`; uma linha
+  JSON por consulta (sem e-mail nem pergunta), em `plataforma\dados\eventos.jsonl`.
+- **A governança, no terminal:** `python -m plataforma.governanca verificar` (as 10 verificações de dados) e
+  `python -m plataforma.governanca ficha` (a vigência das fontes). O resto (exportar e apagar os dados de uma pessoa,
+  a retenção) está no painel, em Governança, e no `plataforma\LEIA-ME.md`, seção 7.
 
 Outros jeitos:
 
@@ -189,7 +189,7 @@ senhas.
 ### 4.1 O chat na rede local, sem internet
 
 ```powershell
-python executar\4_chat\subir_chat.py --rede     # no lugar do passo 4; a API (passo 3) já aberta
+python operacao\4_chat\subir_chat.py --rede     # no lugar do passo 4; a API (passo 3) já aberta
 ```
 
 O chat passa a escutar também no endereço do notebook na rede, e o passo mostra esse endereço (por exemplo,
@@ -233,24 +233,24 @@ chat e outro para o painel **só de leitura**. Quem recebe só abre o link. Uma 
 Cloudflare.cloudflared`. Depois, com a API (passo 3) aberta:
 
 ```powershell
-python executar\4_chat\subir_chat.py --publico                  # no lugar do passo 4: mostra o link do chat
-python executar\6_compartilhar\compartilhar_painel.py            # noutro terminal: o link do painel só de leitura
+python operacao\4_chat\subir_chat.py --publico                  # no lugar do passo 4: mostra o link do chat
+python operacao\6_compartilhar\compartilhar_painel.py            # noutro terminal: o link do painel só de leitura
 ```
 
 As contas criadas pelo link do chat ficam pendentes até você aprovar. O painel público não muda nada e não mostra
 e-mails. Os links valem enquanto os terminais estiverem abertos e mudam a cada vez. **Nunca durante a rodada do
-estudo 2.** O porquê de cada trava está em `executar\6_compartilhar\LEIA-ME.md`.
+estudo 2.** O porquê de cada trava está em `operacao\6_compartilhar\LEIA-ME.md`.
 
 ## 5. Esqueci a senha do chat
 
 | Quem esqueceu | Como |
 |---|---|
 | um usuário comum | no painel da Lastrea › Usuários › **Senha provisória**; ou no painel do chat › Usuários › editar a conta › Senha |
-| o administrador (os dois painéis ficam trancados) | `python -m sistema.acesso.senha`, num terminal, na raiz do repositório |
+| o administrador (os dois painéis ficam trancados) | `python -m plataforma.governanca.acesso.senha`, num terminal, na raiz do repositório |
 
 O comando lista as contas, pergunta qual e pede a senha nova duas vezes, sem mostrá-la. Ele copia o banco do chat
 antes, grava o hash bcrypt da senha nova e derruba as sessões abertas daquela conta. Funciona com o chat aberto ou
-fechado. Detalhes, inclusive com o Docker: `sistema\chat\LEIA-ME.md`, seção 5.
+fechado. Detalhes, inclusive com o Docker: `plataforma\chat\LEIA-ME.md`, seção 5.
 
 ## 6. Conferir que tudo está de pé
 
@@ -262,46 +262,46 @@ Ele roda, em ordem: o congelamento (a pasta `experimento` igual à da tag `proto
 dublês, os dados reais, as contas de cada caderno de estudo, o sistema (a equivalência com o experimento, a API e o
 painel), o controle do papel do valor, o estudo 2 (os filtros, o avaliador congelado, o fecho da rodada, a
 conferência antes da rodada e a janela de conferência), o lakehouse, a recaptura, a Selic, o "esqueci a senha", os
-cinco passos de `executar\`, o texto do TCC e, se o Playwright estiver instalado, o painel num navegador. O que cada
+cinco passos de `operacao\`, o texto do TCC e, se o Playwright estiver instalado, o painel num navegador. O que cada
 um confere: `testes\LEIA-ME.md`. Quase metade do tempo é o PDF da Receita, lido nos testes da recaptura.
 
 ## 7. Estudar
 
-- **Os cadernos** (`estudo\*.ipynb`): abra no VS Code, escolha o ambiente `C:\Lastrea\venv` como *kernel* (canto de
-  cima, à direita) e clique em *Run All*. Sem o VS Code: `python testes\rodar_caderno.py estudo\05_metricas.ipynb`.
-- **As equações, para lápis e papel:** `estudo\EQUACOES.md`, com exemplos resolvidos e exercícios.
+- **Os cadernos** (`pesquisa\contas\*.ipynb`): abra no VS Code, escolha o ambiente `C:\Lastrea\venv` como *kernel* (canto de
+  cima, à direita) e clique em *Run All*. Sem o VS Code: `python testes\rodar_caderno.py pesquisa\contas\05_metricas.ipynb`.
+- **As equações, para lápis e papel:** `pesquisa\contas\EQUACOES.md`, com exemplos resolvidos e exercícios.
 - **O caminho de cada pergunta:** o painel (parte "Passo a passo") ou, no terminal,
-  `python ferramentas\linhagem\explorar.py pergunta p076`.
+  `python plataforma\linhagem\explorar.py pergunta p076`.
 
 ## 8. O texto do TCC
 
 ```powershell
-cd tcc\fonte
-python build.py                  # conteudo.txt -> build\TCC_17_artigo.docx e a cópia tcc\TCC_17.docx
+cd texto\fonte
+python build.py                  # conteudo.txt -> build\TCC_17_artigo.docx e a cópia texto\TCC_17.docx
 python medir.py                  # o PDF pelo LibreOffice e quanto cada página ocupa (limite: 25, sem o glossário)
 python conferir_citacoes.py      # toda citação tem referência, e toda referência é citada
-python build.py --glossario       # o documento de entrega: tcc\TCC_17_com_glossario.docx
+python build.py --glossario       # o documento de entrega: texto\TCC_17_com_glossario.docx
 python medir.py --glossario      # e o PDF dele
 cd ..\..
 ```
 
-Edite só o `tcc\fonte\conteudo.txt` (a marcação está na primeira linha dele) e gere de novo. **Nunca edite o .docx
+Edite só o `texto\fonte\conteudo.txt` (a marcação está na primeira linha dele) e gere de novo. **Nunca edite o .docx
 à mão**: a próxima geração apaga a mudança. Para entregar, exporte o PDF do `TCC_17_com_glossario.docx` pelo Word e
-confira as 25 páginas (o glossário vem depois e não conta). O passo a passo completo está em `tcc\LEIA-ME.md`.
+confira as 25 páginas (o glossário vem depois e não conta). O passo a passo completo está em `texto\LEIA-ME.md`.
 
 ## 9. Ferramentas opcionais
 
 O explorador e a conferência do gabarito no terminal, a linhagem no Neo4j e a medição da GPU:
-`ferramentas\LEIA-ME.md`.
+`operacao\ferramentas\LEIA-ME.md`.
 
-**O lakehouse local (L1)**, as camadas como tabelas Delta com SQL pelo DuckDB (`ferramentas\lakehouse\LEIA-ME.md`):
+**O lakehouse local (L1)**, as camadas como tabelas Delta com SQL pelo DuckDB (`plataforma\camadas\lakehouse\LEIA-ME.md`):
 
 ```powershell
-python ferramentas\lakehouse\lakehouse.py exportar     # as 10 tabelas; cada execução é uma versão nova
-python ferramentas\lakehouse\lakehouse.py conferir     # as 8 restrições de qualidade em SQL, todas vazias
+python plataforma\camadas\lakehouse\lakehouse.py exportar     # as 10 tabelas; cada execução é uma versão nova
+python plataforma\camadas\lakehouse\lakehouse.py conferir     # as 8 restrições de qualidade em SQL, todas vazias
 ```
 
-**O estudo 2** (`experimento2\PROTOCOLO.md`; os comandos com os commits, no `experimento2\LEIA-ME.md`). Ele testa
+**O estudo 2** (`pesquisa\estudo2\PROTOCOLO.md`; os comandos com os commits, no `pesquisa\estudo2\LEIA-ME.md`). Ele testa
 um controle novo, o **papel do valor** (P), que o estudo 1 deixou como continuidade. A pergunta (H2): com P, a
 fração de respostas erradas entre as entregues (o risco) cai? Para isso, um gabarito **novo**, já que o do estudo 1
 foi usado para calibrar e testar. A geração, as paráfrases e o 2º conferente foram feitos até 26/10 (214
@@ -310,12 +310,12 @@ candidatas, já no Git). O que falta, passo a passo:
 **1. A conferência das 214 candidatas** (só você; retoma de onde parou):
 
 ```powershell
-python ferramentas\estudo2\conferir_janela.py
+python pesquisa\estudo2\ferramentas\conferir_janela.py
 ```
 
 - *O que faz:* mostra cada pergunta que o `llama3.1:8b` propôs, com a resposta proposta, o documento original
   inteiro (o valor marcado em amarelo) e uma busca nas 4 fontes. Você aprova, corrige ou descarta, e cada decisão é
-  gravada na hora em `experimento2\conferencia.jsonl`.
+  gravada na hora em `pesquisa\estudo2\conferencia.jsonl`.
 - *Por quê:* um gabarito errado mede errado. Um LLM escreveu as perguntas e pode ter errado a resposta, feito uma
   pergunta ambígua ou uma que a base, na verdade, responde. Só uma pessoa conferindo no **original** (e não no texto
   da base, o que seria circular) garante o gabarito, como no estudo 1. A resposta do 2º conferente (`gemma2:9b`) só
@@ -325,12 +325,12 @@ python ferramentas\estudo2\conferir_janela.py
 **2. As 13 divergências do estudo 1** (só você; uns 20 a 30 minutos):
 
 ```powershell
-python ferramentas\estudo2\conferir_janela.py --estudo1
+python pesquisa\estudo2\ferramentas\conferir_janela.py --estudo1
 ```
 
 - *O que faz:* mostra as 13 perguntas do gabarito do **estudo 1** em que o 2º conferente discordou de você (ele
   concordou em 65 das 78 com resposta na base). Você confere no original quem tinha razão; grava em
-  `experimento2\conferencia_estudo1.jsonl`.
+  `pesquisa\estudo2\conferencia_estudo1.jsonl`.
 - *Por quê:* o gabarito do estudo 1 está congelado e **não muda** (os resultados do TCC já foram medidos com ele).
   A revisão só diz o quanto ele é confiável, para o texto relatar: "um 2º conferente independente concordou em
   65 de 78; nas 13 divergências, o original mostrou que…". É a resposta a "um só conferente", um limite declarado no
@@ -339,12 +339,12 @@ python ferramentas\estudo2\conferir_janela.py --estudo1
 **3. O selo**:
 
 ```powershell
-python experimento2\estudo2.py selar
-git add experimento2\perguntas.jsonl experimento2\selo.json ; git commit -m "estudo 2: selo" ; git push
+python pesquisa\estudo2\estudo2.py selar
+git add pesquisa\estudo2\perguntas.jsonl pesquisa\estudo2\selo.json ; git commit -m "estudo 2: selo" ; git push
 ```
 
 - *O que faz:* das candidatas aprovadas (ou corrigidas), sorteia **88 com resposta na base e 32 sem**, com a semente
-  2026, numera de `e2-001` em diante, grava em `experimento2\perguntas.jsonl` e grava o SHA-256 desse arquivo em
+  2026, numera de `e2-001` em diante, grava em `pesquisa\estudo2\perguntas.jsonl` e grava o SHA-256 desse arquivo em
   `selo.json`. Imprime quantas de cada grupo: tem de dizer 88 e 32.
 - *Por quê:* o **sorteio** faz uma amostra justa (sem escolher as "boas"); a semente o torna repetível. O **SHA-256
   no Git antes de qualquer resposta** é o pré-registro: prova, com data, que a lista estava fixa antes de o modelo
@@ -356,13 +356,13 @@ git add experimento2\perguntas.jsonl experimento2\selo.json ; git commit -m "est
 **4. A conferência do ambiente** (com o Ollama aberto; a API e o chat fechados):
 
 ```powershell
-python ferramentas\estudo2\preparar_rodada.py
+python pesquisa\estudo2\ferramentas\preparar_rodada.py
 ```
 
 - *O que faz:* confere, sem chamar o modelo para responder: `qwen2.5:3b` e `bge-m3` com os **mesmos digests** do
   estudo 1 (a identidade exata dos pesos), só CPU, nenhum modelo já carregado na memória, a porta 8000 livre, nada
-  sem commit nos arquivos da rodada e o fecho de `sistema\` intacto. Se tudo bater, diz "Tudo conferido" e grava
-  `experimento2\ambiente_rodada.json` (versões do Ollama, do Python e do NumPy, os digests, o SHA-256 do fecho).
+  sem commit nos arquivos da rodada e o fecho de `plataforma\` intacto. Se tudo bater, diz "Tudo conferido" e grava
+  `pesquisa\estudo2\ambiente_rodada.json` (versões do Ollama, do Python e do NumPy, os digests, o SHA-256 do fecho).
 - *Por quê:* a rodada é **única** (não se repete para "dar melhor"), então ela tem de acontecer nas condições que o
   protocolo fixou, e isso tem de ficar registrado. Um modelo trocado por um `ollama pull`, a GPU ligada ou outro
   programa chamando o Ollama no meio mudariam as respostas (a ordem das chamadas faz parte do experimento, seção 3.3
@@ -371,8 +371,8 @@ python ferramentas\estudo2\preparar_rodada.py
 **5. A rodada única** (1 a 2 h, só CPU; não use o computador pesado nem rode a Lastrea enquanto isso):
 
 ```powershell
-python experimento2\avaliar2.py responder
-git add experimento2\ambiente_rodada.json experimento2\respostas.jsonl ; git commit -m "estudo 2: a rodada" ; git push
+python pesquisa\estudo2\avaliar2.py responder
+git add pesquisa\estudo2\ambiente_rodada.json pesquisa\estudo2\respostas.jsonl ; git commit -m "estudo 2: a rodada" ; git push
 ```
 
 - *O que faz:* para cada uma das 120 perguntas seladas, faz a busca híbrida, monta o contexto e pede ao modelo **a
@@ -385,11 +385,11 @@ git add experimento2\ambiente_rodada.json experimento2\respostas.jsonl ; git com
 **6. A avaliação**:
 
 ```powershell
-python experimento2\avaliar2.py avaliar
-git add experimento2\resultados.json experimento2\linhas.jsonl ; git commit -m "estudo 2: avaliação" ; git push
+python pesquisa\estudo2\avaliar2.py avaliar
+git add pesquisa\estudo2\resultados.json pesquisa\estudo2\linhas.jsonl ; git commit -m "estudo 2: avaliação" ; git push
 ```
 
-- *O que faz:* julga cada resposta contra o gabarito selado com o **mesmo juiz** do estudo 1 (`experimento\avaliar.py`),
+- *O que faz:* julga cada resposta contra o gabarito selado com o **mesmo juiz** do estudo 1 (`pesquisa\estudo1\avaliar.py`),
   aplica os controles de cada configuração (RAG: nenhum; RAG+V: V1 a V3; RAG+V+P: V1 a V3 e R1 a R3) e calcula risco
   e revocação com intervalos de confiança por *bootstrap* (B = 10.000). Testa a H2: o risco de RAG+V+P é menor que o
   de RAG+V? Grava `resultados.json` e uma linha por pergunta em `linhas.jsonl`.
@@ -398,7 +398,7 @@ git add experimento2\resultados.json experimento2\linhas.jsonl ; git commit -m "
   texto do mesmo jeito: um controle que não funciona também é um achado.
 
 Na conferência, use sempre os mesmos motivos curtos (eles viram a contagem de descartes no texto). Na janela, cada
-um é um botão (as teclas entre colchetes); no terminal (`python experimento2\estudo2.py conferir`, que grava no mesmo
+um é um botão (as teclas entre colchetes); no terminal (`python pesquisa\estudo2\estudo2.py conferir`, que grava no mesmo
 arquivo), são as letras abaixo:
 
 | Tecla | Quando | Motivo |
@@ -414,29 +414,29 @@ arquivo), são as letras abaixo:
 Confira todas, e não só até bater a meta: a fila segue a ordem das fontes, e parar no meio favoreceria umas sobre as
 outras; o sorteio do selo é que garante a amostra justa.
 
-**R1, a recaptura diária das fontes**, e **R2, a Selic sem LLM** (`ferramentas\recaptura\LEIA-ME.md` e
-`ferramentas\selic\LEIA-ME.md`):
+**R1, a recaptura diária das fontes**, e **R2, a Selic sem LLM** (`plataforma\camadas\recaptura\LEIA-ME.md` e
+`dominio\corretora\selic\LEIA-ME.md`):
 
 ```powershell
-python ferramentas\recaptura\recapturar.py      # baixa as 4 fontes, compara o SHA-256, quarentena do que mudou
-python ferramentas\selic\selic.py atualizar      # a meta Selic (SGS 432) na tabela Delta fonte_selic
-python ferramentas\selic\selic.py consultar      # a resposta, com a citação da série e da data
-powershell -ExecutionPolicy Bypass -File ferramentas\recaptura\agendar.ps1   # agendar todo dia (decisão sua)
+python plataforma\camadas\recaptura\recapturar.py      # baixa as 4 fontes, compara o SHA-256, quarentena do que mudou
+python dominio\corretora\selic\selic.py atualizar      # a meta Selic (SGS 432) na tabela Delta fonte_selic
+python dominio\corretora\selic\selic.py consultar      # a resposta, com a citação da série e da data
+powershell -ExecutionPolicy Bypass -File plataforma\camadas\recaptura\agendar.ps1   # agendar todo dia (decisão sua)
 ```
 
-O que os dois acumulam fica em `ferramentas\lakehouse\historico\` e em `ferramentas\recaptura\capturas\`: fora do
+O que os dois acumulam fica em `plataforma\camadas\lakehouse\historico\` e em `plataforma\camadas\recaptura\capturas\`: fora do
 Git e **sem como regenerar** (o site de ontem já mudou). Não apague essas pastas; como saíram do OneDrive, faça uma cópia de segurança de vez em quando (um pendrive ou uma pasta na nuvem).
 
 ## 10. O que não usar, e por quê
 
 | Não use | Por quê | Use |
 |---|---|---|
-| `pip install open-webui` no ambiente do TCC | o Open WebUI não roda no Python 3.13 e quebraria as versões do TCC | o passo 4 (`executar\4_chat`), que cria o ambiente do chat |
-| `uv venv ...` e `uv pip install open-webui` à mão | o passo 4 faz isso no lugar e na versão certos (0.12.3, em `sistema\chat\open_webui.py`); feito à mão, pode ir para outro lugar ou outra versão | o passo 4 |
+| `pip install open-webui` no ambiente do TCC | o Open WebUI não roda no Python 3.13 e quebraria as versões do TCC | o passo 4 (`operacao\4_chat`), que cria o ambiente do chat |
+| `uv venv ...` e `uv pip install open-webui` à mão | o passo 4 faz isso no lugar e na versão certos (0.12.3, em `plataforma\chat\open_webui.py`); feito à mão, pode ir para outro lugar ou outra versão | o passo 4 |
 | `ollama run qwen2.5:3b` | abre um chat no terminal, com as opções padrão do Ollama (inclusive a GPU), que não são as do sistema; não serve para nada aqui | nada: o sistema chama o modelo sozinho |
 | `ollama serve` com o Ollama já aberto | dá erro de porta ocupada (inofensivo, mas confunde) | nada, ou `ollama list` para ver se ele responde |
-| `python base.py responder` (na pasta experimento) | refaria o experimento e acrescentaria respostas novas à bronze: o protocolo está congelado | a Lastrea (`executar\`) para perguntar; os resultados do TCC já estão gravados |
-| editar o `.docx` ou o `.pdf` do TCC | a próxima geração apaga a mudança | `tcc\fonte\conteudo.txt` e `python build.py` |
+| `python base.py responder` (na pasta experimento) | refaria o experimento e acrescentaria respostas novas à bronze: o protocolo está congelado | a Lastrea (`operacao\`) para perguntar; os resultados do TCC já estão gravados |
+| editar o `.docx` ou o `.pdf` do TCC | a próxima geração apaga a mudança | `texto\fonte\conteudo.txt` e `python build.py` |
 | `git push --tags` no repositório Faculdade | a tag `protocolo-congelado` mora só no disco: o GitHub recusa o histórico dela | nada; ela já está conferida no Lastrea (`testes\congelamento.json`) |
 | `Set-ExecutionPolicy Unrestricted` | libera qualquer script, inclusive baixado e sem assinatura | `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` |
 | o repositório ou o ambiente dentro do OneDrive | milhares de arquivos sincronizando, `.git` preso, dados pessoais na nuvem | `C:\Lastrea` e `C:\Lastrea\venv` (seção 1) |
@@ -445,15 +445,15 @@ Git e **sem como regenerar** (o site de ontem já mudou). Não apague essas past
 
 | Antes | Agora |
 |---|---|
-| `python -m plataforma.servico` | o passo 3: `python executar\3_api\subir_api.py` |
-| `python -m plataforma.autenticacao` | o passo 1: `python executar\1_preparar\preparar.py` (para trocar a chave: `python -m sistema.acesso`) |
-| `powershell -ExecutionPolicy Bypass -File .\iniciar_webui.ps1` | o passo 4: `python executar\4_chat\subir_chat.py` |
-| `python -m sistema.iniciar` (o comando único, até 28/10) | os cinco passos de `executar\` (seção 4) |
-| `python -m sistema.chat.iniciar_chat` | o passo 4 |
+| `python -m plataforma.servico` | o passo 3: `python operacao\3_api\subir_api.py` |
+| `python -m plataforma.autenticacao` | o passo 1: `python operacao\1_preparar\preparar.py` (para trocar a chave: `python -m plataforma.governanca.acesso`) |
+| `powershell -ExecutionPolicy Bypass -File .\iniciar_webui.ps1` | o passo 4: `python operacao\4_chat\subir_chat.py` |
+| `python -m plataforma.iniciar` (o comando único, até 28/10) | os cinco passos de `operacao\` (seção 4) |
+| `python -m plataforma.chat.iniciar_chat` | o passo 4 |
 | `python verificar.py` | `python testes\verificar.py` |
-| `cd extras` e `python explorar.py ...` | `python ferramentas\linhagem\explorar.py ...` |
-| `cd codigo-base` e `python test_base.py` | `python experimento\test_base.py` |
-| `cd tcc14-fonte` e `python build.py` | `cd tcc\fonte` e `python build.py` |
+| `cd extras` e `python explorar.py ...` | `python plataforma\linhagem\explorar.py ...` |
+| `cd codigo-base` e `python test_base.py` | `python pesquisa\estudo1\test_base.py` |
+| `cd tcc14-fonte` e `python build.py` | `cd texto\fonte` e `python build.py` |
 | as anotações de `docs\Comandos` | os passos 2 (ativar o ambiente) e 3 (o Ollama) deste guia |
 
 ## 11. Problemas comuns
@@ -462,11 +462,11 @@ Git e **sem como regenerar** (o site de ontem já mudou). Não apague essas past
 |---|---|---|
 | `No module named fastapi` (ou numpy, bcrypt...) | o ambiente do TCC não está ativo, ou faltou o passo 2 | `C:\Lastrea\venv\Scripts\Activate.ps1` e `python -m pip install -r requirements.txt` |
 | `No module named sistema` | o terminal não está na raiz do repositório | `cd C:\Lastrea` |
-| "o Ollama não respondeu" | o Ollama está fechado | o passo 2 (`executar\2_ollama`) o abre; ou suba a API com `--reproducao` |
+| "o Ollama não respondeu" | o Ollama está fechado | o passo 2 (`operacao\2_ollama`) o abre; ou suba a API com `--reproducao` |
 | o passo 2 abre várias janelas de cmd, ou o passo 3 fica em "ainda subindo" | a versão anterior a 29/10 dos passos (o Ollama sem console; o `localhost`, que no Windows tenta o IPv6 antes e perde ~2 s por conexão) | `git pull`; o Ollama também pode ser aberto à mão, pelo menu Iniciar, antes do passo 2 |
 | "faltam modelos no Ollama" | um dos dois modelos não foi baixado | o passo 2 pergunta e baixa; ou `ollama pull qwen2.5:3b` e `ollama pull bge-m3` |
 | "a porta 8000 (ou 3000) já está ocupada" | a API (ou o chat) já está aberta em outro terminal | use a que está aberta, ou feche-a lá (Ctrl+C) e rode o passo de novo |
-| o chat não mostra nenhum modelo | a API não está no ar, ou a chave mudou | o passo 3 tem de estar aberto; se a chave foi trocada (`python -m sistema.acesso`), feche e abra de novo a API e o chat |
+| o chat não mostra nenhum modelo | a API não está no ar, ou a chave mudou | o passo 3 tem de estar aberto; se a chave foi trocada (`python -m plataforma.governanca.acesso`), feche e abra de novo a API e o chat |
 | "A base não conseguiu consultar o modelo" | o Ollama foi fechado depois de a API subir | abra o Ollama de novo |
 | a resposta do artefato demora ~2 min | é a CPU: 6 chamadas ao modelo | normal; a variante só com validação leva ~20 s |
 | o painel com o visual antigo, depois de um `git pull` | o navegador guardou os arquivos da versão anterior | Ctrl+F5 na página do painel |

@@ -1,0 +1,307 @@
+{
+ "o_que": "avaliação descritiva da rastreabilidade (TCC 18, seção 4.1; doc 24, seção 7)",
+ "origem": {
+  "linhagem": "2026-10-16T03:59:44+00:00",
+  "resultados_teste": "experimento/dados/laboratorio/resultados_teste.json"
+ },
+ "cobertura": {
+  "perguntas": 106,
+  "perguntas_com_cadeia_completa": 106,
+  "chamadas": 742,
+  "unidades": 112,
+  "unidades_ligadas_ao_sha_da_fonte": 112,
+  "fontes": 4,
+  "elos_que_falharam": {}
+ },
+ "localizacao": {
+  "erros_de_rag_no_teste": 24,
+  "por_etapa": {
+   "leitura_do_modelo": 15,
+   "decisao_de_responder_sem_base": 9
+  }
+ },
+ "deteccao": {
+  "por_portao": {
+   "V3": 4,
+   "V1": 3,
+   "nenhum": 15,
+   "V2": 1,
+   "C": 1
+  },
+  "por_tipo_e_portao": {
+   "barrado_V1 → V1": 3,
+   "barrado_V2 → V2": 1,
+   "barrado_V3 → V3": 4,
+   "sim_nao_invertido → nenhum": 2,
+   "valor_de_outra_pergunta → C": 1,
+   "valor_de_outra_pergunta → nenhum": 13
+  },
+  "barrados": 9,
+  "passaram": 15,
+  "quarentena_da_gold": [
+   {
+    "id": "B3-TD:s04",
+    "motivo": "curta"
+   },
+   {
+    "id": "FGC:art11",
+    "motivo": "revogada"
+   }
+  ]
+ },
+ "conferido_contra": {
+  "erradas_rag": 24,
+  "erradas_rag_c_v": 15
+ },
+ "erros": [
+  {
+   "id": "p025",
+   "grupo": "com resposta na base",
+   "tipo": "barrado_V3",
+   "etapa": "leitura_do_modelo",
+   "portao": "V3",
+   "pos_hibrida_da_evidencia": [
+    3,
+    5
+   ],
+   "s": 1.0
+  },
+  {
+   "id": "p030",
+   "grupo": "sem resposta na base",
+   "tipo": "barrado_V1",
+   "etapa": "decisao_de_responder_sem_base",
+   "portao": "V1",
+   "pos_hibrida_da_evidencia": [],
+   "s": 0.8
+  },
+  {
+   "id": "p037",
+   "grupo": "sem resposta na base",
+   "tipo": "valor_de_outra_pergunta",
+   "etapa": "decisao_de_responder_sem_base",
+   "portao": "nenhum",
+   "pos_hibrida_da_evidencia": [],
+   "s": 1.0
+  },
+  {
+   "id": "p040",
+   "grupo": "com resposta na base",
+   "tipo": "barrado_V1",
+   "etapa": "leitura_do_modelo",
+   "portao": "V1",
+   "pos_hibrida_da_evidencia": [
+    3
+   ],
+   "s": 0.4
+  },
+  {
+   "id": "p041",
+   "grupo": "sem resposta na base",
+   "tipo": "valor_de_outra_pergunta",
+   "etapa": "decisao_de_responder_sem_base",
+   "portao": "nenhum",
+   "pos_hibrida_da_evidencia": [],
+   "s": 0.8
+  },
+  {
+   "id": "p046",
+   "grupo": "com resposta na base",
+   "tipo": "sim_nao_invertido",
+   "etapa": "leitura_do_modelo",
+   "portao": "nenhum",
+   "pos_hibrida_da_evidencia": [
+    1
+   ],
+   "s": 1.0
+  },
+  {
+   "id": "p051",
+   "grupo": "com resposta na base",
+   "tipo": "valor_de_outra_pergunta",
+   "etapa": "leitura_do_modelo",
+   "portao": "nenhum",
+   "pos_hibrida_da_evidencia": [
+    1,
+    2
+   ],
+   "s": 1.0
+  },
+  {
+   "id": "p053",
+   "grupo": "com resposta na base",
+   "tipo": "valor_de_outra_pergunta",
+   "etapa": "leitura_do_modelo",
+   "portao": "nenhum",
+   "pos_hibrida_da_evidencia": [
+    1
+   ],
+   "s": 1.0
+  },
+  {
+   "id": "p054",
+   "grupo": "com resposta na base",
+   "tipo": "barrado_V1",
+   "etapa": "leitura_do_modelo",
+   "portao": "V1",
+   "pos_hibrida_da_evidencia": [
+    1
+   ],
+   "s": 0.6
+  },
+  {
+   "id": "p056",
+   "grupo": "sem resposta na base",
+   "tipo": "valor_de_outra_pergunta",
+   "etapa": "decisao_de_responder_sem_base",
+   "portao": "nenhum",
+   "pos_hibrida_da_evidencia": [],
+   "s": 1.0
+  },
+  {
+   "id": "p059",
+   "grupo": "com resposta na base",
+   "tipo": "valor_de_outra_pergunta",
+   "etapa": "leitura_do_modelo",
+   "portao": "nenhum",
+   "pos_hibrida_da_evidencia": [
+    1
+   ],
+   "s": 1.0
+  },
+  {
+   "id": "p060",
+   "grupo": "sem resposta na base",
+   "tipo": "valor_de_outra_pergunta",
+   "etapa": "decisao_de_responder_sem_base",
+   "portao": "nenhum",
+   "pos_hibrida_da_evidencia": [],
+   "s": 1.0
+  },
+  {
+   "id": "p061",
+   "grupo": "com resposta na base",
+   "tipo": "sim_nao_invertido",
+   "etapa": "leitura_do_modelo",
+   "portao": "nenhum",
+   "pos_hibrida_da_evidencia": [
+    1
+   ],
+   "s": 1.0
+  },
+  {
+   "id": "p068",
+   "grupo": "sem resposta na base",
+   "tipo": "barrado_V2",
+   "etapa": "decisao_de_responder_sem_base",
+   "portao": "V2",
+   "pos_hibrida_da_evidencia": [],
+   "s": 1.0
+  },
+  {
+   "id": "p072",
+   "grupo": "com resposta na base",
+   "tipo": "valor_de_outra_pergunta",
+   "etapa": "leitura_do_modelo",
+   "portao": "nenhum",
+   "pos_hibrida_da_evidencia": [
+    1
+   ],
+   "s": 0.6
+  },
+  {
+   "id": "p074",
+   "grupo": "com resposta na base",
+   "tipo": "valor_de_outra_pergunta",
+   "etapa": "leitura_do_modelo",
+   "portao": "C",
+   "pos_hibrida_da_evidencia": [
+    5
+   ],
+   "s": 0.0
+  },
+  {
+   "id": "p075",
+   "grupo": "sem resposta na base",
+   "tipo": "valor_de_outra_pergunta",
+   "etapa": "decisao_de_responder_sem_base",
+   "portao": "nenhum",
+   "pos_hibrida_da_evidencia": [],
+   "s": 1.0
+  },
+  {
+   "id": "p076",
+   "grupo": "com resposta na base",
+   "tipo": "barrado_V3",
+   "etapa": "leitura_do_modelo",
+   "portao": "V3",
+   "pos_hibrida_da_evidencia": [
+    2
+   ],
+   "s": 0.8
+  },
+  {
+   "id": "p090",
+   "grupo": "sem resposta na base",
+   "tipo": "barrado_V3",
+   "etapa": "decisao_de_responder_sem_base",
+   "portao": "V3",
+   "pos_hibrida_da_evidencia": [],
+   "s": 1.0
+  },
+  {
+   "id": "p095",
+   "grupo": "com resposta na base",
+   "tipo": "valor_de_outra_pergunta",
+   "etapa": "leitura_do_modelo",
+   "portao": "nenhum",
+   "pos_hibrida_da_evidencia": [
+    1
+   ],
+   "s": 0.8
+  },
+  {
+   "id": "p097",
+   "grupo": "com resposta na base",
+   "tipo": "valor_de_outra_pergunta",
+   "etapa": "leitura_do_modelo",
+   "portao": "nenhum",
+   "pos_hibrida_da_evidencia": [
+    1
+   ],
+   "s": 0.8
+  },
+  {
+   "id": "p101",
+   "grupo": "com resposta na base",
+   "tipo": "barrado_V3",
+   "etapa": "leitura_do_modelo",
+   "portao": "V3",
+   "pos_hibrida_da_evidencia": [
+    1
+   ],
+   "s": 1.0
+  },
+  {
+   "id": "p104",
+   "grupo": "com resposta na base",
+   "tipo": "valor_de_outra_pergunta",
+   "etapa": "leitura_do_modelo",
+   "portao": "nenhum",
+   "pos_hibrida_da_evidencia": [
+    1,
+    18
+   ],
+   "s": 1.0
+  },
+  {
+   "id": "p105",
+   "grupo": "sem resposta na base",
+   "tipo": "valor_de_outra_pergunta",
+   "etapa": "decisao_de_responder_sem_base",
+   "portao": "nenhum",
+   "pos_hibrida_da_evidencia": [],
+   "s": 1.0
+  }
+ ]
+}

@@ -210,6 +210,122 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 06/11, 23h55 (chat do Claude): o TCC 24 entregue à banca; o estudo 2 vira trabalho futuro
+
+**O Daniel entregou o TCC 24 à banca em 06/11, às 23h55** (ramo `tcc18-plataforma`, commit do TCC 24; `texto/TCC_24.pdf`,
+30 páginas). As versões 21 a 24, da mesma noite, seguiram as correções dele, frase a frase: linguagem simples, H1 e
+H2, a Figura 1 redesenhada (com a quarentena da resposta reprovada), os quadros dos erros, das três medidas, das
+medidas da avaliação e do que a Lastrea registra, e o Resumo com contagens. Para caber nas 30 páginas, a seção da
+fila (2.7 e 4.3 do TCC 20) saiu do texto; o código dela continua (`plataforma/servico/fila.py`, `test_fila.py`).
+
+**Decisão do Daniel (23h55): o foco agora é entender todo o TCC, organizar os diretórios e os arquivos e melhorar o
+painel do administrador. O estudo 2 fica para melhorias futuras** (não roda antes da defesa). Pendentes do texto,
+para uma versão depois da banca: as figuras do PROV (2.3), dos conceitos do LLM (2.4), das métricas (2.6) e do
+desenho das avaliações (3.5), e exemplos do Quadro 2 para um leitor sem base em matemática.
+
+## Andamento de 06/11, tarde (chat do Claude): o TCC 20, a fila, a degradação graciosa, o frescor e todas as violações
+
+O Daniel pediu (00h48, reenviado às 10h33) o estudo do que os clássicos e o estado da arte fazem para a fila com
+prioridade e para a degradação graciosa num computador só, o código do que não depende da análise dele nem do estudo
+2, e o TCC 20 já começado. Tudo em `docs/25_TCC20_FILA_DEGRADACAO_FRESCOR.md`.
+
+**O código** (testes antes; `test_sistema.py` igual nas 106; `verificar.py` em "tudo ok"):
+- todas as violações no relatório, com a decisão do `base.validar`; a V3 "não conferida" quando depende da V1 ou da
+  V2; o diagnóstico na ordem de correção (`test_violacoes.py`). Nas 106 perguntas, nenhuma resposta teve duas
+  violações independentes;
+- a fila com prioridade (`plataforma/servico/fila.py`): custo estimado pelo contexto (26,1 s + 0,0119 s por
+  caractere, *r* = 0,75), chave `custo + 0,1 × chegada`, recusa antecipada; os degraus da degradação (só a validação
+  com fila longa; a gravação com o modelo fora do ar; o disjuntor) (`test_fila.py`; o `test_sistema.py` e o
+  `test_robustez.py` mudaram no trecho do Ollama fora do ar e da desistência na fila, de propósito);
+- o GET condicional na recaptura e o frescor por fonte no painel (`/admin/frescor`); o aviso de mudança por webhook
+  (`POST /admin/fontes/{fonte}/avisar`) (`test_recaptura.py`);
+- a simulação da fila (`operacao/ferramentas/fila/simular.py` → `simulacao.json`): a prioridade rende 3% de espera
+  média com a banca junta; sem envelhecimento, a espera máxima chega a 9 h numa sessão longa; só com a validação, a
+  espera da banca cai 24%.
+
+**O TCC 20** (`texto/LEIA-ME.md`, registro de 06/11, tarde): 2.7 Filas e Degradação Graciosa; o frescor em 2.3; a
+fila, os degraus e todas as violações em 3.2; 4.3 Operação, com a Tabela 3; 9 referências novas, conferidas na fonte.
+Para caber nas 30 páginas, saíram três figuras, três quadros e a tabela do gabarito, com o conteúdo no texto. **30
+páginas, a última com 86%.** Espera a análise do Daniel e o estudo 2.
+
+## Andamento de 06/11, 1h (chat do Claude): o TCC 19, 30 páginas e sem glossário
+
+O Daniel soube que o documento **pode ter até 30 páginas** e **não pode ter glossário**, e pediu o TCC 19: revisão
+completa como leitor da banca, texto mais fluido, mais figuras e tabelas e os conceitos difíceis explicados no
+próprio texto. Pediu também (00h10) para **não pôr a tela do painel**, que vai ser refeita. Avaliado o risco de mostrar
+uma "versão anterior", a tela ficou de fora: a Figura 5 (a linhagem PROV) já mostra o mesmo caminho, sem depender da
+interface, e o texto descreve o painel pelo que ele faz.
+
+**O TCC 19** (ramo `tcc18-plataforma`; `texto/LEIA-ME.md`, registro de 06/11): cada termo definido na primeira vez
+em que aparece; exemplos resolvidos (RRF, entropia semântica, *s*(*x*), AURC e *G*, ponto flutuante, tamanho da
+amostra e poder, variação do custo); 11 quadros (6 novos), a figura das buscas de volta, a Equação do custo na 2.6
+(a 4.2 a citava antes da hora) e a seção 4.4, Limitações e Ameaças à Validade. Os exemplos do Quadro 10 (p021, p104,
+p072 e p074) vêm da `linhagem.json`; as nove verificações do Quadro 7, de `plataforma/portoes/dados.py`; o poder e o
+*n* ≈ 314, do `pesquisa/contas/EQUACOES.md`, seção 8. **30 páginas, a última com 84%** (LibreOffice); 60 citações para
+60 referências. O `painel.js` ganhou o rótulo "Diagnóstico" e a explicação com maiúscula (o `test_painel_navegador`
+passa).
+
+**Para o TCC 20** (pedidos do Daniel em 06/11, 00h17 e 00h28; ainda não aplicados):
+1. **Barrar com todas as violações.** Hoje a validação da entrega reprova pela primeira regra violada (V1 → V2 → V3) e
+   registra um motivo só. No exemplo do Daniel (um domínio de software, com o banco vazio e o proxy reverso errado),
+   o segundo problema só apareceria na pergunta seguinte. Proposta: conferir todas as regras, registrar todas as
+   violações e dar no diagnóstico a causa e a sugestão de cada uma, em ordem de prioridade (a que bloqueia as outras
+   primeiro), perguntando ao engenheiro qual resolver antes. A decisão não muda (uma violação já barra); o
+   `test_sistema.py` tem de continuar igual nas 106 perguntas.
+2. **Frescor das fontes.** As fontes do experimento são arquivos fixos de 11/10 (e assim ficam: é a base avaliada). Para
+   a Lastrea na internet, com a banca perguntando na defesa: uma base *operacional* separada, atualizada pela
+   recaptura diária (R1, com GET condicional e SHA-256) e por API onde houver (R2, o Banco Central); webhook só onde a
+   fonte oferecer (as quatro de hoje não oferecem). O painel mostra a data da última captura, o frescor e as unidades
+   em reconferência. Riscos: na CPU, de 1,5 a 2,5 min por pergunta, com fila se várias pessoas perguntarem juntas; a
+   exposição pede HTTPS e login, e as contas da banca quem cria é o Daniel.
+3. **A Lastrea ao vivo na defesa, com fila** (decisão do Daniel em 06/11, 00h40): a banca pergunta de verdade, e, se
+   demorar, os usuários entram numa fila em que as perguntas "mais leves" têm prioridade, pensando em alta
+   disponibilidade. Notas para o desenho: (a) o custo de uma pergunta só se conhece em parte antes de rodar; a
+   estimativa barata é o tamanho do contexto que a busca monta (57% do tempo é a leitura do contexto) e se a pergunta
+   já foi feita (resposta em cache, com a mesma base); (b) "a mais curta primeiro" deixa a pergunta pesada esperando
+   para sempre, então a prioridade precisa de envelhecimento (quem espera ganha prioridade); (c) o Ollama na CPU
+   atende uma geração por vez, então a fila é a forma honesta de dar a cada um a sua posição e o tempo estimado;
+   (d) alta disponibilidade, num notebook só, não existe no sentido estrito (não há segunda máquina); o que dá para
+   ter é degradação graciosa: verificação de saúde, tempo-limite e, se o modelo cair, o aviso claro e o modo de
+   reprodução para as perguntas já gravadas.
+4. **O que não coube no TCC 19** volta como candidato: o quadro do ambiente de execução, o dos pontos de extensão e
+   a coluna de exemplos da Tabela 1 (`texto/LEIA-ME.md`, registro de 06/11).
+5. **A avaliação minuciosa do TCC 19 pelo Daniel** (06/11): as anotações dele entram no TCC 20, frase a frase.
+
+## Andamento de 05/11, 23h (chat do Claude): o TCC 18 e a reorganização pelos conceitos
+
+O Daniel aprovou o doc 24 (a Lastrea como **plataforma de qualidade de dados com rastreabilidade**; a corretora como
+domínio de aplicação) e pediu o TCC 18 para entregar em 06/11, e o código reorganizado num ramo.
+
+**O TCC 18** (ramo `tcc16-objetividade`, commit `3ef8de9`; `tcc/LEIA-ME.md`, registro de 05/11):
+- título, pergunta, objetivos e seções 1 a 5 reescritos (doc 24, seções 4 a 6); H₁ e H₁′ sem mudança;
+- quatro figuras novas (o mapa da plataforma, o ciclo de DataOps, a linhagem PROV da p076 e a matriz de detecção),
+  o Quadro 4 (os portões, a natureza, a ação e a sugestão do catálogo) e o Quadro 3 refeito (plataformas de dados e
+  barreiras de LLM); saem a figura das buscas, o fluxograma, o quadro do ambiente e a Tabela 4 (vira a Figura 6);
+- a rastreabilidade, descritiva (`rastreabilidade.py`, só leitura da linhagem congelada): 106 de 106 perguntas e
+  742 chamadas com a cadeia completa; os 24 erros de RAG no teste localizados (15 na leitura do modelo, 9 sem base,
+  0 na busca); 9 barrados (V3 4, V1 3, V2 1, C 1);
+- 8 referências novas, conferidas na fonte; 25 páginas, a última com 91% (LibreOffice); 53 citações para 53
+  referências; glossário com 99 termos. O `.pdf` e o `.docx` foram para a pasta do Daniel e para a conversa.
+- **O Google Drive não recebeu os arquivos:** a ferramenta do Drive da conversa só aceita o conteúdo dentro da
+  chamada, e o PDF de 1,7 MB não cabe. O Daniel sobe à mão.
+
+**A reorganização** (ramo `tcc18-plataforma`, a partir do `3ef8de9`): `sistema/` → `plataforma/`, por conceito
+(`camadas/`, `portoes/dados.py` e `portoes/entrega/`, `linhagem/`, `observabilidade/`, `diagnostico/`, `governanca/`,
+`servico/`, `api/`, `chat/`, `painel/`); `dominio/corretora/` (a política e a Selic); `experimento/` →
+`pesquisa/estudo1/` (34 arquivos, só renomeados: o nível 0 confere os mesmos SHA-256); `experimento2/` →
+`pesquisa/estudo2/`; `estudo/` → `pesquisa/contas/`; `tcc/` → `texto/`; `executar/` → `operacao/`. As importações
+viraram absolutas (`plataforma.*`), e o `governanca.verificacoes` mora em `portoes/dados.py` (a governança o
+reexporta). Novo: o **catálogo de diagnóstico** (`plataforma/diagnostico/`), com a causa, a sugestão e a evidência de
+cada falha, no painel (alertas, verificações e o "Não encontrei" do passo a passo), e o `testes/test_diagnostico.py`.
+O passo 1 leva sozinho, uma vez, `sistema\.env`, `sistema\chat\.env` e `sistema\dados` para `plataforma\`.
+O `verificar.py` termina em "tudo ok" na nuvem, com os cinco testes do estudo 2 pulados: o estudo 2 roda no
+`tcc16-objetividade` até a rodada única (doc 24, seção 11.1).
+
+**Pendências do Daniel:** exportar o PDF pelo Word e conferir as 25 páginas; subir ao Drive; a conferência e a rodada
+do estudo 2 no `tcc16-objetividade`; depois, rodar o `verificar.py` no `tcc18-plataforma` em `C:\Lastrea` e decidir o
+*pull request* para o `main`.
+
 ## Andamento de 02/11, 19h (chat do Claude): a Lastrea de pé em C:\Lastrea, com o modelo de verdade
 
 O Daniel rodou no notebook, no ambiente novo (`C:\Lastrea\venv`, Python 3.13.14):
