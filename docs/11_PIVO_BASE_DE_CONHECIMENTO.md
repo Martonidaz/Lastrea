@@ -210,6 +210,19 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 06/11, 23h55 (chat do Claude): o TCC 24 entregue à banca; o estudo 2 vira trabalho futuro
+
+**O Daniel entregou o TCC 24 à banca em 06/11, às 23h55** (ramo `tcc18-plataforma`, commit do TCC 24; `texto/TCC_24.pdf`,
+30 páginas). As versões 21 a 24, da mesma noite, seguiram as correções dele, frase a frase: linguagem simples, H1 e
+H2, a Figura 1 redesenhada (com a quarentena da resposta reprovada), os quadros dos erros, das três medidas, das
+medidas da avaliação e do que a Lastrea registra, e o Resumo com contagens. Para caber nas 30 páginas, a seção da
+fila (2.7 e 4.3 do TCC 20) saiu do texto; o código dela continua (`plataforma/servico/fila.py`, `test_fila.py`).
+
+**Decisão do Daniel (23h55): o foco agora é entender todo o TCC, organizar os diretórios e os arquivos e melhorar o
+painel do administrador. O estudo 2 fica para melhorias futuras** (não roda antes da defesa). Pendentes do texto,
+para uma versão depois da banca: as figuras do PROV (2.3), dos conceitos do LLM (2.4), das métricas (2.6) e do
+desenho das avaliações (3.5), e exemplos do Quadro 2 para um leitor sem base em matemática.
+
 ## Andamento de 06/11, tarde (chat do Claude): o TCC 20, a fila, a degradação graciosa, o frescor e todas as violações
 
 O Daniel pediu (00h48, reenviado às 10h33) o estudo do que os clássicos e o estado da arte fazem para a fila com
