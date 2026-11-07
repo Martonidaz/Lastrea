@@ -6,7 +6,7 @@ pelo caminho de resposta (resposta/), que usa a busca (busca/), o modelo (modelo
 (painel/). Nada aqui reimplementa o experimento: congelado.py importa as funções congeladas de
 pesquisa/estudo1/base.py, e o testes/test_sistema.py prova, pergunta por pergunta, que o sistema decide igual a ele.
 
-Um comando sobe tudo (API, chat e painel): python -m plataforma.iniciar   (o passo a passo: COMO_EXECUTAR.md)
+Um comando sobe tudo (API, chat e painel): python -m plataforma.iniciar   (o passo a passo: README.md, seção 4, e operacao/LEIA-ME.md)
 
   iniciar.py       sobe a API, o chat e o painel juntos, e abre o navegador
   configuracao.py  os padrões (os do experimento), o .env e as quatro variantes do chat

@@ -79,7 +79,7 @@ ESTUDO2 = {"llama3.1:8b": "o gerador das perguntas do estudo 2", "gemma2:9b": "o
 
 
 def modelos_do_estudo2(cfg, baixados=None) -> list[str]:
-    """Só informa: os dois modelos do estudo 2 estão baixados? A Lastrea não os usa (COMO_EXECUTAR.md, seção 3)."""
+    """Só informa: os dois modelos do estudo 2 estão baixados? A Lastrea não os usa (historico/raiz/COMO_EXECUTAR.md, seção 3)."""
     if baixados is None:
         try:
             with urllib.request.urlopen(f"{cfg.ollama}/api/tags", timeout=5) as r:

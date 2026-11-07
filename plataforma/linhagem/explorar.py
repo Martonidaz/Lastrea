@@ -19,7 +19,7 @@ from pathlib import Path
 
 AQUI = Path(__file__).resolve().parent
 CONFIGS = ("B0", "G0", "G1", "A1", "A3")
-# Os nomes que se mostram são os do texto do TCC (CONTEXT.md); as chaves do linhagem.json (B0 a A3, estrato A e C)
+# Os nomes que se mostram são os do texto do TCC (historico/raiz/CONTEXT.md); as chaves do linhagem.json (B0 a A3, estrato A e C)
 # não mudam. O --config aceita os dois: "RAG+C+V" ou "A3".
 NOME = {"B0": "LLM", "G0": "RAG", "G1": "RAG+V", "A1": "RAG+C", "A3": "RAG+C+V"}
 CODIGO = {v: k for k, v in NOME.items()}

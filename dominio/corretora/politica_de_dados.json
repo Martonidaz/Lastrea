@@ -40,7 +40,7 @@
   "registro_de_consultas": {
     "finalidade": "auditar cada resposta entregue ou barrada e melhorar a base",
     "dados_pessoais": ["o e-mail de quem perguntou", "o texto da pergunta"],
-    "onde": "plataforma/dados/consultas.sqlite, neste computador e fora do Git; se a pasta do repositório estiver no OneDrive, ele também vai para a nuvem da Microsoft (pausar o OneDrive ou mover a pasta: COMO_EXECUTAR.md, seção 1)",
+    "onde": "plataforma/dados/consultas.sqlite, neste computador e fora do Git; se a pasta do repositório estiver no OneDrive, ele também vai para a nuvem da Microsoft (pausar o OneDrive ou mover a pasta: historico/raiz/COMO_EXECUTAR.md, seção 1)",
     "retencao_dias": 180,
     "direitos_do_titular": "exportar ou apagar as consultas de uma pessoa: o painel (Governança) ou python -m plataforma.governanca exportar|apagar EMAIL"
   },

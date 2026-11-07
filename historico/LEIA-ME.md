@@ -7,6 +7,7 @@ como o trabalho evoluiu, e a resposta está aqui (e no doc 11, que conta cada mu
 
 ```
 historico/
+├── raiz/              os guias e os scripts que ficavam na raiz até 07/11/2026 (CLAUDE, COMECE_AQUI, COMO_EXECUTAR, CONTEXT, _rodar_estudo2)
 ├── textos/            as versões 12, 13 e 14 do TCC (.docx e .pdf) e as fontes que geraram a 12 e a 13
 ├── documentos/        os planos e as revisões de 04 a 11/10 (docs 07 a 10, o guia de execução, a revisão do TCC 11)
 ├── codigo/
@@ -78,3 +79,15 @@ Hoje o explorador mora no painel do administrador (`python -m sistema.iniciar --
 9), com as mesmas telas e a linhagem lida pela API. A página antiga continua abrindo, com os mesmos dados (o
 experimento está congelado). Para montá-la de novo, na raiz:
 `python historico\explorador-html\montar.py --linhagem ferramentas\linhagem\linhagem.json`.
+
+**`raiz/`** (07/11/2026, depois da entrega do TCC 24): o que ficava na raiz do repositório, sem mudar uma linha. O
+`README.md` da raiz passou a ser a porta de entrada e reúne o que ainda vale de cada um.
+
+| Arquivo | O que é |
+|---|---|
+| `CLAUDE.md` | as instruções que o Claude Code lia ao abrir a pasta: as regras, os comandos, onde mexer e quem faz o quê |
+| `COMECE_AQUI.md` | o mapa de uma página: onde o TCC e o código começam e terminam, o que é núcleo e o que é a mais |
+| `COMO_EXECUTAR.md` | o passo a passo completo, do zero: instalar, subir, a rede local e a internet, o estudo 2, os problemas comuns e os nomes antigos das pastas (seção 10) |
+| `CONTEXT.md` | os nomes e os números do TCC, cada um com a fonte |
+| `_rodar_estudo2*.ps1` e `.log` | os cinco scripts e os cinco logs da preparação do estudo 2 (26/10): a geração das candidatas e o segundo conferente |
+

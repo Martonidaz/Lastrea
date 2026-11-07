@@ -4,7 +4,7 @@ Tudo aqui **lê** a pasta `experimento` (congelada) e nada escreve nela. Por iss
 dentro: o que veio depois do congelamento (15/10/2026) mora fora, para não haver dúvida sobre qual código produziu os
 resultados do TCC. Nenhuma ferramenta é necessária para o TCC; elas servem para entender, conferir e mostrar.
 
-Todos os comandos abaixo rodam **na raiz do repositório**, com o ambiente do TCC ativo (`COMO_EXECUTAR.md`, passo 2).
+Todos os comandos abaixo rodam **na raiz do repositório**, com o ambiente do TCC ativo (o `README.md`, seção 4).
 Cada script acha os seus arquivos pelo próprio caminho, então também funcionam de outra pasta.
 
 ```
