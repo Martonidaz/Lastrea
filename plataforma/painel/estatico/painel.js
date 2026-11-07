@@ -265,14 +265,52 @@ function pilula(ok, texto, dica) {
   const cls = ok === true ? 'ok' : ok === false ? 'nao' : 'neutro';
   return `<span class="pilula ${cls}" title="${esc(dica || '')}"><span class="icone">${ok === true ? '✓' : ok === false ? '✗' : '•'}</span>${esc(texto)}</span>`;
 }
-function desenharSaude() {
+// O cabeçalho: um estado por serviço. A situação vira a classe (a cor do ponto), o ícone e a palavra que o leitor de
+// tela lê; a dica guarda o detalhe. Os botões estão no painel.html: aqui só se troca o conteúdo deles.
+const ICONE = { ok: '✓', erro: '✗', atencao: '!', neutro: '–' };   // neutro: não se aplica (gravado, desligada)
+let atualizadoAs = '';          // "atualizado às 16:45:10": vai na dica da API (marcarAtualizado)
+function marcarServico(id, situacao, palavra, linhas) {
+  const b = $(`#saude [data-servico="${id}"]`);
+  b.className = `estado ${situacao}`;
+  $('.icone', b).textContent = ICONE[situacao];
+  $('.sr', b).textContent = palavra;
+  $('#dica-' + id).innerHTML = linhas.filter(Boolean).map(l => `<span>${l}</span>`).join('');
+}
+function desenharSaude(erro) {
+  if (erro) {                   // a API não respondeu: dos outros três, não se sabe nada
+    marcarServico('api', 'erro', 'fora do ar', ['<b>Fora do ar</b>', esc(erro)]);
+    ['modelo', 'chat', 'fila'].forEach(id => marcarServico(id, 'neutro', 'sem notícia', ['Sem notícia: a API não respondeu.']));
+    return;
+  }
   const c = COMPONENTES;
   if (!c) return;
-  const reproducao = c.api.modo === 'reprodução';
-  $('#saude').innerHTML = pilula(true, `API · ${c.api.modo}`, 'http://127.0.0.1:8000') +
-    pilula(reproducao ? null : c.modelo.ok, reproducao ? 'modelo: respostas gravadas' : c.modelo.ok ? 'modelo no ar' : 'modelo fora do ar', reproducao ? c.modelo.nota : `Ollama em ${c.modelo.endereco}`) +
-    pilula(c.chat.ok, c.chat.ok ? 'chat no ar' : 'chat fora do ar', c.chat.endereco) +
-    pilula(null, `${num(c.registro.consultas)} consultas`, c.registro.arquivo);
+  const integra = !(c.integridade && c.integridade.ok === false);
+  marcarServico('api', integra ? 'ok' : 'atencao', integra ? 'no ar' : 'no ar, com aviso', [
+    `<b>No ar</b> desde ${esc(quando(c.api.desde))}`,
+    c.api.modo === 'reprodução' ? 'modo reprodução: as respostas gravadas, sem o Ollama' : 'modo ao vivo: o modelo responde',
+    integra ? '' : 'o código ou os modelos diferem dos avaliados: veja os alertas',
+    `<span id="atualizado">${esc(atualizadoAs)}</span>`]);
+  const m = c.modelo;
+  if (c.api.modo === 'reprodução') marcarServico('modelo', 'neutro', 'respostas gravadas', ['<b>Respostas gravadas</b>', 'o modelo não é chamado no modo reprodução']);
+  else marcarServico('modelo', m.ok ? 'ok' : m.ollama ? 'atencao' : 'erro', m.ok ? 'no ar' : m.ollama ? 'falta um modelo' : 'fora do ar', [
+    `<b>${m.ok ? 'No ar' : m.ollama ? 'Falta um modelo' : 'Fora do ar'}</b>`,
+    `${esc(m.nomes[0])} ${m.modelo ? '✓' : '✗'} · ${esc(m.nomes[1])} ${m.embed ? '✓' : '✗'}`,
+    `Ollama em ${esc(m.endereco)}`]);
+  marcarServico('chat', c.chat.ok ? 'ok' : 'erro', c.chat.ok ? 'no ar' : 'fora do ar', [
+    `<b>${c.chat.ok ? 'No ar' : 'Fora do ar'}</b> em ${esc(c.chat.endereco)}`,
+    c.chat.contas === null || c.chat.contas === undefined ? '' : `${num(c.chat.contas)} ${c.chat.contas === 1 ? 'conta' : 'contas'}`,
+    c.chat.ok ? '' : 'para subir: o passo 4 (operacao\\4_chat)']);
+  // A fila (plataforma/servico/fila.py): quantos esperam e quanto falta para ela esvaziar, somando o que resta da
+  // consulta em andamento e o custo estimado de cada uma na fila. É uma estimativa, e a dica diz isso.
+  const f = c.api.fila;
+  if (!f) { marcarServico('fila', 'neutro', 'desligada', ['A fila não está ligada nesta API.']); return; }
+  const esperam = f.na_fila, esvazia = f.restante_da_atual_s + f.custos_estimados_s.reduce((a, b) => a + b, 0);
+  const cheia = esperam >= f.limite;
+  marcarServico('fila', cheia ? 'erro' : esperam ? 'atencao' : 'ok', cheia ? 'cheia' : esperam ? `${esperam} esperando` : 'vazia', [
+    cheia ? '<b>Cheia</b>' : esperam ? `<b>${num(esperam)} esperando</b>` : '<b>Vazia</b>: ninguém esperando',
+    c.api.ocupada_desde ? `respondendo uma consulta desde ${esc(quando(c.api.ocupada_desde))}` : 'nenhuma consulta em andamento',
+    esvazia ? `a fila esvazia em ~${segundos(esvazia)} (estimativa)` : '',
+    cheia ? `com ${num(f.limite)} na fila, a próxima é recusada na hora` : '']);
 }
 function componente(nome, ok, titulo, linhas) {
   const cls = ok === true ? 'ok' : ok === false ? 'nao' : 'neutro';
@@ -301,7 +339,7 @@ function desenharComponentes() {
 async function atualizarComponentes() {
   if (!TOKEN) return;
   try { COMPONENTES = await pedir('/admin/componentes'); desenharSaude(); desenharComponentes(); }
-  catch (e) { if (!(e instanceof NaoAutorizado)) $('#saude').innerHTML = pilula(false, 'API fora do ar', e.message); }
+  catch (e) { if (!(e instanceof NaoAutorizado)) desenharSaude(e.message); }
 }
 
 // um indicador: o número grande, o rótulo curto e, se houver, uma nota menor (o detalhe que antes ia no rótulo)
@@ -528,7 +566,7 @@ function desenharS(linhas) {
     if (v.barradas) s += `<text class="valor" x="${x0 + w + 2 + w / 2}" y="${base - hb - 5}" text-anchor="middle">${v.barradas}</text>`;
   });
   alvo.innerHTML = legendaDuas('entregues', 'barradas') + `<div class="grafico">${s}</svg></div>
-    <p class="nada" style="margin-top:6px">s = fração das 5 amostras que repetem o valor da gulosa; passa se s ≥ τ = ${num(tau)}. No TCC, s = 1 apareceu em 72% das validadas certas e em 69% das erradas: concordar não é acertar.</p>`;
+    <p class="nada" style="margin-top:6px">s = fração das 5 amostras que repetem o valor da gulosa; passa se s ≥ τ = ${num(tau)}. Concordar não é acertar: um erro que se repete nas 5 amostras também tem s = 1.</p>`;
 }
 
 // ======================================================================================================
@@ -558,35 +596,35 @@ const TEXTO = {
   indice: ['Serving: o índice', 'BM25 e vetores (1.024)'],
 };
 const EXPLICA = {
-  chat: { codigo: 'plataforma/chat/ (configuração) · plataforma/api/app.py (POST /v1/chat/completions)', tcc: 'a demonstração; fora das 15 páginas',
+  chat: { codigo: 'plataforma/chat/ (configuração) · plataforma/api/app.py (POST /v1/chat/completions)',
     texto: () => `<p>O usuário comum pergunta no Open WebUI. Cada variante da base aparece como um "modelo" no seletor; escolher dois põe as respostas lado a lado. O chat manda a pergunta à API no padrão da OpenAI, com a chave da API e o e-mail de quem perguntou (é assim que o registro sabe quem foi).</p><p>A base responde só à última mensagem: cada pergunta é independente.</p>` },
-  api: { codigo: 'plataforma/api/app.py, consultar()', tcc: 'a demonstração',
+  api: { codigo: 'plataforma/api/app.py, consultar()',
     texto: () => `<p>A API confere a chave (ela guarda só o hash SHA-256), pega a última mensagem do usuário, responde sem chamar o modelo às tarefas de fundo do Open WebUI (as perguntas que começam por "### Task") e passa a pergunta ao caminho de resposta da variante escolhida.</p><p>Uma consulta por vez: o Ollama na CPU atende uma chamada por vez, e duas consultas intercaladas atrasariam as duas.</p>` },
-  busca: { codigo: 'plataforma/servico/busca/hibrida_rrf.py → pesquisa/estudo1/base.py, Indice.buscar', tcc: 'seções 2.2 e 3.2; Equação 1',
+  busca: { codigo: 'plataforma/servico/busca/hibrida_rrf.py → pesquisa/estudo1/base.py, Indice.buscar',
     texto: () => `<p>Duas buscas, fundidas. A <b>BM25</b> (k₁ = 1,2; b = 0,75) acha os termos exatos da pergunta, pesados pela raridade. A <b>densa</b> transforma a pergunta num vetor (bge-m3, 1.024 números) e acha as unidades de sentido parecido, mesmo com outras palavras. A <b>RRF</b> junta as duas listas pela posição, porque as notas das duas não têm a mesma escala:</p><div class="formula">RRF(u) = Σ 1/(60 + posição de u em cada lista)</div><p>Saem os 20 ids mais bem colocados.</p>` },
-  contexto: { codigo: 'plataforma/servico/resposta/responder.py (passo 2) → Indice.expandir', tcc: 'seção 3.2',
+  contexto: { codigo: 'plataforma/servico/resposta/responder.py (passo 2) → Indice.expandir',
     texto: () => `<p>Entram as ${ESTADO ? ESTADO.parametros.trechos : 5} primeiras da busca (as <b>achadas</b>) e, se couber em 6.000 caracteres, a <b>vizinha</b> de cada uma, a unidade seguinte da mesma seção: a regra costuma continuar no parágrafo seguinte.</p><p>Os trechos recebem rótulos curtos, T1, T2…: o modelo cita o rótulo, e um modelo de 3 bilhões de parâmetros copia "T2" sem errar.</p>` },
-  gulosa: { codigo: 'plataforma/servico/resposta/responder.py (passo 3) → base.montar_chamada', tcc: 'seção 3.2',
+  gulosa: { codigo: 'plataforma/servico/resposta/responder.py (passo 3) → base.montar_chamada',
     texto: () => `<p>O modelo (${esc(ESTADO ? ESTADO.parametros.modelo : 'qwen2.5:3b')}, só na CPU) lê a instrução, a pergunta e os trechos e devolve um JSON que o motor obriga: o estado (RESPONDE ou NAO_CONSTA), a resposta (até 60 caracteres) e o rótulo do trecho citado.</p><p>Temperatura 0 e semente 2026: ele escolhe sempre o token mais provável. É a resposta que o usuário recebe, se passar nos controles. Se ele se abstém, a decisão está tomada: "não encontrei".</p>` },
-  validacao: { codigo: 'plataforma/portoes/entrega/validacao.py → base.validar', tcc: 'seção 3.2',
-    texto: () => `<p>V, a validação estrutural. Reprova pela primeira regra violada:</p><ul><li><b>V1, formato:</b> o valor é do tipo que a pergunta pede (percentual, valor em reais, prazo, horário, número ou sim/não)? "1.000.000,00" sem "R$" não vale como reais.</li><li><b>V2, integridade:</b> o rótulo citado está entre T1 e Tk? É como uma chave estrangeira: tem de apontar para um trecho que o modelo leu.</li><li><b>V3, ancoragem:</b> o valor aparece no trecho citado? Não se aplica a sim ou não.</li></ul><p>Olha só a gulosa: decide antes de qualquer amostra. O que ela não pega: um valor que está no trecho, mas responde a outra pergunta (o erro dominante do TCC).</p>` },
-  consistencia: { codigo: 'plataforma/portoes/entrega/consistencia.py → base.consistencia', tcc: 'seção 2.3; Equação 4',
+  validacao: { codigo: 'plataforma/portoes/entrega/validacao.py → base.validar',
+    texto: () => `<p>V, a validação estrutural. Reprova pela primeira regra violada:</p><ul><li><b>V1, formato:</b> o valor é do tipo que a pergunta pede (percentual, valor em reais, prazo, horário, número ou sim/não)? "1.000.000,00" sem "R$" não vale como reais.</li><li><b>V2, integridade:</b> o rótulo citado está entre T1 e Tk? É como uma chave estrangeira: tem de apontar para um trecho que o modelo leu.</li><li><b>V3, ancoragem:</b> o valor aparece no trecho citado? Não se aplica a sim ou não.</li></ul><p>Olha só a gulosa: decide antes de qualquer amostra. O que ela não pega: um valor que está no trecho, mas responde a outra pergunta (o erro mais comum nas respostas avaliadas).</p>` },
+  consistencia: { codigo: 'plataforma/portoes/entrega/consistencia.py → base.consistencia',
     texto: () => `<p>C, a consistência entre amostras. O modelo responde de novo ${ESTADO ? ESTADO.parametros.amostras : 5} vezes, com temperatura 0,7 (sementes 2027 a 2031), e conta quantas amostras repetem o valor da gulosa:</p><div class="formula">s = amostras iguais à gulosa / ${ESTADO ? ESTADO.parametros.amostras : 5}        passa se s ≥ τ = ${ESTADO ? num(ESTADO.parametros.tau) : '0,4'}</div><p>Só roda se a validação aprovou: é o curto-circuito, que poupa 5 chamadas (cerca de 1,5 min na CPU) nas que já pararam. A consistência mede estabilidade, não verdade: o erro que se repete em todas as amostras passa.</p>` },
-  entrega: { codigo: 'plataforma/api/formato.py', tcc: 'a demonstração',
+  entrega: { codigo: 'plataforma/api/formato.py',
     texto: () => `<p>O usuário lê o valor em negrito, a fonte com o link oficial, a frase do trecho citado em que o valor aparece (a prova que ele pode conferir) e, em itálico, o que os controles conferiram.</p>` },
-  naoencontrei: { codigo: 'plataforma/api/formato.py', tcc: 'seção 3.2 (a abstenção)',
+  naoencontrei: { codigo: 'plataforma/api/formato.py',
     texto: () => `<p>Quando o modelo se abstém, a resposta vem cortada ou um controle barra, o usuário lê "Não encontrei", o porquê em português simples, onde conferir na fonte (o trecho mais próximo que a busca achou) e o que a base cobre, <b>sem</b> o valor barrado, que ele poderia tomar como resposta. O valor barrado fica no registro, e só este painel o mostra.</p><p>Numa corretora, a resposta errada com fonte é pior que a abstenção, que devolve a pessoa à fonte.</p>` },
-  registro: { codigo: 'plataforma/linhagem/registro.py → plataforma/dados/consultas.sqlite', tcc: 'a demonstração',
+  registro: { codigo: 'plataforma/linhagem/registro.py → plataforma/dados/consultas.sqlite',
     texto: () => `<p>Cada consulta vira uma linha no SQLite (fora do Git, porque tem e-mails e perguntas): quando, quem, a variante, a pergunta, a decisão, o valor entregue ou o barrado, a consistência, as chamadas e o tempo. É daqui que este painel tira os números.</p>` },
-  landing: { codigo: 'pesquisa/estudo1/dados/landing/', tcc: 'seção 2.4', camada: true,
+  landing: { codigo: 'pesquisa/estudo1/dados/landing/', camada: true,
     texto: () => `<p>Os 4 arquivos salvos dos sites (Receita, FGC, Tesouro Direto e B3), como vieram. Nenhuma etapa os altera: tudo o que vem depois pode ser refeito a partir deles.</p>` },
-  bronze: { codigo: 'pesquisa/estudo1/dados/bronze/ · python base.py bronze', tcc: 'seção 3.2', camada: true,
+  bronze: { codigo: 'pesquisa/estudo1/dados/bronze/ · python base.py bronze', camada: true,
     texto: () => `<p>O manifesto de cada ingestão (a fonte, a URL, a data da vigência e o SHA-256 do arquivo, a impressão digital que prova qual versão foi lida) e o texto bruto, página por página.</p>` },
-  silver: { codigo: 'pesquisa/estudo1/dados/silver/ · python base.py silver', tcc: 'seção 3.2', camada: true,
+  silver: { codigo: 'pesquisa/estudo1/dados/silver/ · python base.py silver', camada: true,
     texto: () => `<p>Um conector por formato transforma o texto bruto em unidades de conhecimento, todas com os mesmos campos: uma por pergunta da Receita, por artigo do FGC e por seção do Tesouro e da B3.</p>` },
-  gold: { codigo: 'pesquisa/estudo1/dados/gold/ · python base.py gold', tcc: 'seções 2.4 e 3.2', camada: true,
+  gold: { codigo: 'pesquisa/estudo1/dados/gold/ · python base.py gold', camada: true,
     texto: () => `<p>O controle de qualidade da base: só é publicada a unidade que passa nas regras (não revogada, com texto suficiente e legível, sem repetir outra). As outras ficam na quarentena, com o motivo, e a reconciliação confere que silver = gold + quarentena.</p>` },
-  indice: { codigo: 'pesquisa/estudo1/dados/gold/ (embeddings.npy, indice.json) · plataforma/camadas/__init__.py', tcc: 'seções 2.2 e 3.2', camada: true,
+  indice: { codigo: 'pesquisa/estudo1/dados/gold/ (embeddings.npy, indice.json) · plataforma/camadas/__init__.py', camada: true,
     texto: () => `<p>O que a busca consulta: a BM25 sobre o texto das unidades publicadas e um vetor de 1.024 números por unidade (bge-m3). O sistema só lê estas camadas, que o experimento construiu e congelou; veja as partes 5 e 6.</p>` },
 };
 
@@ -705,7 +743,7 @@ function desenharFluxo() {
 function explicarCaixa(id) {
   const e = EXPLICA[id], [titulo] = TEXTO[id];
   $('#titulo-exp-fluxo').textContent = `Explicação · ${titulo}`;
-  $('#exp-fluxo').innerHTML = `${e.texto()}<p class="nada">No código: <code>${esc(e.codigo)}</code>. No TCC: ${esc(e.tcc)}.</p>`;
+  $('#exp-fluxo').innerHTML = `${e.texto()}<p class="nada">No código: <code>${esc(e.codigo)}</code>.</p>`;
 }
 function detalheNumeros(id) {
   const c = contasFluxo(), bv = c.barrou_V1 + c.barrou_V2 + c.barrou_V3, nomeF = filtroFluxo === 'todas' ? 'todas as variantes' : variante(filtroFluxo).nome;
@@ -882,12 +920,15 @@ async function gerarSenha(email) {
 // ======================================================================================================
 // Ao vivo: de tempos em tempos, o painel pergunta o que chegou de novo
 // ======================================================================================================
-function marcarAtualizado() {             // heurística 1 de Nielsen: o usuário sabe se o que vê é de agora
-  $('#atualizado').textContent = 'atualizado às ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+// O painel está sempre ao vivo e para quando a aba fica escondida (document.hidden). A hora da última atualização
+// fica na dica da API (heurística 1 de Nielsen: o usuário sabe se o que vê é de agora).
+function marcarAtualizado() {
+  atualizadoAs = 'atualizado às ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const span = $('#atualizado');
+  if (span) span.textContent = atualizadoAs;
 }
-$('#ao-vivo').addEventListener('change', e => { if (!e.target.checked) $('#atualizado').textContent = 'pausado'; else atualizarConsultas(); });
 async function atualizarConsultas() {
-  if (!TOKEN || !$('#ao-vivo').checked || document.hidden) return;
+  if (!TOKEN || document.hidden) return;
   try {
     const novas = (await pedir(`/admin/consultas?n=200&depois_de=${ULTIMA}`)).consultas;
     marcarAtualizado();
@@ -904,7 +945,7 @@ async function atualizarConsultas() {
 }
 setInterval(atualizarConsultas, 8000);
 setInterval(() => { if (TOKEN && !document.hidden) atualizarComponentes(); }, 20000);
-setInterval(() => { if (TOKEN && !document.hidden && $('#ao-vivo').checked) atualizarSaude(); }, 60000);
+setInterval(() => { if (TOKEN && !document.hidden) atualizarSaude(); }, 60000);
 
 // ======================================================================================================
 // O explorador da linhagem do experimento (partes 6 a 10). É o explorador de 16/10 (historico/explorador-html),
@@ -1615,6 +1656,15 @@ function irParte(nome, { hash = true } = {}) {
 let redimensionar = null;
 window.addEventListener('resize', () => { clearTimeout(redimensionar); redimensionar = setTimeout(() => { if (parte === 'visao') desenharVisao(); }, 200); });
 document.querySelector('.trilha').addEventListener('click', e => { const b = e.target.closest('button[data-parte]'); if (b) irParte(b.dataset.parte); });
+// A dica do topo fecha com o Esc, sem tirar o mouse nem o foco (WCAG 1.4.13), e volta quando o mouse ou o foco saem.
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') document.querySelectorAll('#saude .servico:hover, #saude .servico:focus-within').forEach(s => { s.dataset.dispensada = ''; });
+});
+document.querySelectorAll('#saude .servico').forEach(s => {
+  const voltar = () => { delete s.dataset.dispensada; };
+  s.addEventListener('mouseleave', voltar);
+  s.addEventListener('focusout', voltar);
+});
 document.addEventListener('keydown', e => {
   if (e.target.closest('input, select, textarea') || e.altKey || e.ctrlKey || e.metaKey) return;
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-caixa], tr.linha-c, [data-arquivo], tr.linha-p')) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent('click', { bubbles: true })); return; }
@@ -1629,7 +1679,11 @@ document.addEventListener('click', e => {
     return;
   }
   const ir = e.target.closest('[data-ir]');
-  if (ir) { e.preventDefault(); irParte(ir.dataset.ir); return; }
+  if (ir) {
+    e.preventDefault(); irParte(ir.dataset.ir);
+    if (ir.dataset.alvo) $(ir.dataset.alvo).scrollIntoView({ block: 'start' });   // o estado do topo leva aos cartões
+    return;
+  }
   const cx = e.target.closest('[data-caixa]');
   if (cx) {
     const id = cx.dataset.caixa;

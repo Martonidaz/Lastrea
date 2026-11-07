@@ -28,7 +28,7 @@
     <p><button type="button" class="link" id="alternar-entrada">Entrar com a chave da API</button></p>
     <details class="ajuda-entrada">
       <summary>Esqueci a senha</summary>
-      <p>Num terminal, na raiz do repositório, com o ambiente do TCC ativo:</p>
+      <p>Num terminal, na raiz do repositório, com o ambiente Python ativo:</p>
       <pre class="json">python -m plataforma.governanca.acesso.senha</pre>
       <p>Ele lista as contas do chat e pede a senha nova duas vezes. Funciona com o chat aberto ou fechado.</p>
     </details>
@@ -37,11 +37,17 @@
 
 <div class="app" id="app" hidden>
   <header class="topo">
-    <div class="marca"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8"/><path d="M10 8v16h12" /></svg><h1>Lastrea</h1><p>Administração</p></div>
-    <div class="saude" id="saude" aria-live="polite"></div>
+    <div class="marca"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8"/><path d="M10 8v16h12" /></svg><h1>Lastrea</h1></div>
+    <!-- API, Modelo, Chat e Fila. Cada um é um botão com o ponto de cor, o ícone (nunca só a cor) e o nome; a dica ao
+         lado é a descrição dele (aria-describedby) e aparece com o mouse e com o foco do teclado. Os botões ficam aqui,
+         fixos: o painel.js (desenharSaude) só troca o conteúdo, para que o foco de quem está num deles não se perca. -->
+    <div class="saude" id="saude" role="group" aria-label="Serviços">
+      <span class="servico"><button type="button" class="estado neutro" data-servico="api" data-ir="visao" data-alvo="#componentes" aria-describedby="dica-api"><span class="ponto" aria-hidden="true"></span><span class="icone" aria-hidden="true">–</span><span class="nome">API</span><span class="sr">sem notícia</span></button><span class="dica" role="tooltip" id="dica-api">Carregando…</span></span>
+      <span class="servico"><button type="button" class="estado neutro" data-servico="modelo" data-ir="visao" data-alvo="#componentes" aria-describedby="dica-modelo"><span class="ponto" aria-hidden="true"></span><span class="icone" aria-hidden="true">–</span><span class="nome">Modelo</span><span class="sr">sem notícia</span></button><span class="dica" role="tooltip" id="dica-modelo">Carregando…</span></span>
+      <span class="servico"><button type="button" class="estado neutro" data-servico="chat" data-ir="visao" data-alvo="#componentes" aria-describedby="dica-chat"><span class="ponto" aria-hidden="true"></span><span class="icone" aria-hidden="true">–</span><span class="nome">Chat</span><span class="sr">sem notícia</span></button><span class="dica" role="tooltip" id="dica-chat">Carregando…</span></span>
+      <span class="servico"><button type="button" class="estado neutro" data-servico="fila" data-ir="visao" data-alvo="#componentes" aria-describedby="dica-fila"><span class="ponto" aria-hidden="true"></span><span class="icone" aria-hidden="true">–</span><span class="nome">Fila</span><span class="sr">sem notícia</span></button><span class="dica" role="tooltip" id="dica-fila">Carregando…</span></span>
+    </div>
     <div class="quem">
-      <label class="ao-vivo" title="A cada 8 segundos, o painel pergunta à API se chegaram consultas novas"><input type="checkbox" id="ao-vivo" checked> ao vivo</label>
-      <span id="atualizado" class="suave" aria-live="off"></span>
       <span id="quem" class="suave"></span>
       <button class="b" id="sair" type="button">Sair</button>
     </div>
@@ -286,13 +292,13 @@
       </div>
       <div class="duas">
         <div class="painel"><h3>As partes</h3><div class="corpo explicacao">
-          <p><b>O sistema agora</b> mostra o que está acontecendo: o que pede atenção (os alertas, no alto da visão geral), quem está de pé (API, modelo, chat), as consultas que chegam, o caminho de cada uma pelo fluxo, as contas do chat, a governança dos dados e a configuração (camadas, parâmetros, variantes e algoritmos). Os números se atualizam sozinhos enquanto "ao vivo" estiver marcado.</p>
+          <p><b>O sistema agora</b> mostra o que está acontecendo: o que pede atenção (os alertas, no alto da visão geral), quem está de pé (API, modelo, chat), as consultas que chegam, o caminho de cada uma pelo fluxo, as contas do chat, a governança dos dados e a configuração (camadas, parâmetros, variantes e algoritmos). Os números se atualizam sozinhos a cada 8 segundos; a hora da última atualização está na dica da API, no topo.</p>
           <p><b>A base de conhecimento</b> mostra de onde vem o que o modelo lê: as 4 fontes, as camadas do medalhão (landing, bronze, silver, gold) e as 112 unidades, com o SHA-256 de cada arquivo.</p>
           <p><b>O experimento do TCC</b> é o explorador da linhagem: as 106 perguntas do gabarito, como o experimento congelado as respondeu, e os números do teste, que batem com o texto.</p>
           <p>Teclado: nas partes com tocador, ← e → andam um passo, espaço reproduz ou pausa, Home e End vão ao início e ao fim.</p>
         </div></div>
         <div class="painel"><h3>Os comandos</h3><div class="corpo explicacao">
-          <p>Na raiz do repositório, com o ambiente do TCC ativo (os cinco passos estão em <code>operacao\LEIA-ME.md</code>; o 3 e o 4 ficam abertos, cada um no seu terminal):</p>
+          <p>Na raiz do repositório, com o ambiente Python ativo (os cinco passos estão em <code>operacao\LEIA-ME.md</code>; o 3 e o 4 ficam abertos, cada um no seu terminal):</p>
           <div class="formula">python operacao\1_preparar\preparar.py           # 1. bibliotecas e chaves
 python operacao\2_ollama\conferir_ollama.py       # 2. o Ollama e os dois modelos
 python operacao\3_api\subir_api.py                # 3. a API e este painel (--reproducao: sem o Ollama)
