@@ -210,6 +210,17 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 07/11, 16h45 (chat do Claude): o painel como produto final, etapa 0 (o inventário e o plano)
+
+O Daniel colou o prompt do doc 26 numa conversa nova e pediu a etapa 0. Os três ramos foram conferidos pela data: o
+`tcc18-plataforma` é o mais atual; o `main` tem o mesmo conteúdo; os dois commits do `tcc16-objetividade` fora dele
+já estão aplicados. `verificar.py`: tudo ok. Achados: o desenho de 07/11 nunca foi implementado (os textos que a
+etapa 1 manda tirar estão só nele); quatro coisas da API sem tela (o frescor, a fila inteira, todas as violações e as
+falhas na ordem de correção); e a causa da falha intermitente do teste do navegador (ele lê o "atualizado às" sem
+esperar). **Aprovado às 16h41:** o mapa novo do menu, a ordem das etapas com a 2b (a divisão do CSS e do JS em
+arquivos, adiantada da etapa 7) e o painel sempre ao vivo. Tudo em `docs/27_PAINEL_PRODUTO_FINAL.md`. Falta saber a
+data da defesa, que decide o que vai ao `main` antes dela.
+
 ## Andamento de 07/11, madrugada (chat do Claude): o guia de estudo, a raiz organizada e a proposta do painel
 
 **O guia de estudo do TCC 24** (Claude Docs, "Guia de estudo do TCC 24"), pedido do Daniel às 00h08: o TCC em 2
