@@ -1,6 +1,6 @@
 # 13 — Onde estamos
 
-**Data:** 26/10/2026 (a primeira versão é de 19/10) · **Entrega da documentação:** até 17/11/2026 · **Para que
+**Data:** 26/10/2026 (a primeira versão é de 19/10) · **Entrega da documentação:** feita em 06/11/2026, às 23h55 (o TCC 24) · **Para que
 serve:** ler antes de revisar o TCC e de estudar para a defesa. Reúne, num lugar só, o que está pronto, o que falta (e
 de quem), os números que você precisa saber e o roteiro de estudo. O histórico completo e as decisões continuam no
 doc 11; as notas do texto, no doc 12; o mapa do repositório, no `README.md` da raiz; e o mapa curto, de começo a fim,
@@ -118,7 +118,7 @@ Cada um desses números está refeito, à mão, no `estudo/EQUACOES.md`, e em Py
 | Os slides: corrigir erros de digitação e palavras repetidas que o Daniel achou na versão 12, e o estudo 2 | Claude | **só quando o Daniel pedir**, depois de todas as pendências (24/10) | o artifact "Defesa da Lastrea" |
 | Ensaiar a demonstração | Daniel | antes de 09/11 | doc 16 |
 | Exportar o PDF pelo Word e conferir as 25 páginas | Daniel | antes de cada envio | `tcc/LEIA-ME.md`, seção 3 |
-| A entrega da documentação | Daniel | até 17/11 | — |
+| A entrega da documentação | Daniel | feita em 06/11 (o TCC 24) | ✓ |
 | Depois da entrega: L2 (Databricks Free Edition), dbt × Lakeflow, R3 (CVM e DOU), GPU e OAuth | — | depois de 17/11 | docs 19 e 18 |
 | O ensino (Cypher, revisão socrática, projeto de estudo em Python) | chat do Claude | **por último**, com o TCC fechado e validado | pedido do Daniel em 23/10 |
 

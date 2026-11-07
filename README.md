@@ -15,8 +15,7 @@ FGC, Tesouro Direto e B3); nenhum dado de empresa entra aqui.
 
 | O quê | Situação |
 |---|---|
-| O texto | o **TCC 24** foi entregue à banca em 06/11/2026: `texto/TCC_24.pdf` (30 páginas, sem glossário) |
-| A documentação | entrega até **17/11/2026** |
+| O texto e a documentação | **entregues** à banca em 06/11/2026, às 23h55 (o TCC 24): `texto/TCC_24.pdf` (30 páginas, sem glossário) |
 | O foco agora | entender o TCC para a defesa, organizar o repositório e melhorar o painel do administrador |
 | O estudo 2 (o portão do papel do valor em perguntas novas) | **trabalho futuro** (decisão de 06/11): o protocolo está aprovado e as perguntas geradas, mas a rodada não acontece antes da defesa |
 | Os ramos | `main`: o que foi entregue; `tcc18-plataforma`: o ramo de trabalho, que chega ao `main` por *pull request*; `tcc16-objetividade`: guardado, é onde o estudo 2 rodaria |

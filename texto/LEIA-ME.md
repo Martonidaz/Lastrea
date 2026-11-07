@@ -2,7 +2,7 @@
 
 **Lastrea: Plataforma de Qualidade de Dados com Rastreabilidade da Fonte à Resposta de um Modelo de Linguagem**
 (Daniel Marton Barbosa; orientador: Prof. Dr. Bruno Bustamante Ferreira Leonor; coorientador: Prof. Dr. Benedito
-Manoel de Almeida). A versão atual é a **24**, de 06/11/2026 (23h49), **entregue à banca às 23h55**; está no `main` (PR #19). A documentação é entregue até **17/11/2026**.
+Manoel de Almeida). A versão atual é a **24**, de 06/11/2026 (23h49), **entregue à banca às 23h55**; está no `main` (PR #19). Com ela, a documentação foi entregue (06/11/2026).
 
 **Duas regras novas (06/11/2026, decisão do Daniel):** o limite passa a **30 páginas**, do título às referências, e o
 documento entregue **não tem glossário**: cada termo é definido no próprio texto, na primeira vez em que aparece. O
