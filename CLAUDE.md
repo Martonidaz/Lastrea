@@ -7,7 +7,7 @@ Claude segue ao trabalhar no repositório). Para o Daniel, o mapa é o `README.m
 ## O projeto
 
 O TCC do Daniel Marton Barbosa (Engenharia de Computação, último semestre): **Lastrea: Plataforma de Qualidade de
-Dados com Rastreabilidade da Fonte à Resposta de um Modelo de Linguagem** (TCC 18, 05/11/2026, doc 24; o texto atual é o TCC 20, de 06/11; docs/25). A
+Dados com Rastreabilidade da Fonte à Resposta de um Modelo de Linguagem** (TCC 18, 05/11/2026, doc 24; o texto **entregue à banca é o TCC 24**, de 06/11; docs/25). **Desde 06/11, 23h55, o foco é entender o TCC, organizar os diretórios e melhorar o painel; o estudo 2 é trabalho futuro**. A
 documentação é entregue **até 17/11/2026**. A **Lastrea** é uma plataforma de qualidade de dados: registra a linhagem
 de cada dado, da fonte à resposta de um LLM local, e o submete a portões de qualidade em cada camada, para o engenheiro
 de dados localizar o que falhou, quando e onde. A corretora (fictícia) é o domínio de aplicação (`dominio/corretora/`).
