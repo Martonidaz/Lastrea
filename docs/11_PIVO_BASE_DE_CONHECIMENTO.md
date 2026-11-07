@@ -235,8 +235,9 @@ gravidade:
 
 1. o menu não segue os conceitos do TCC 24 (camadas, portões, linhagem, governança): "a base de conhecimento" e
    "controles" são nomes do TCC 15 a 17;
-2. o que foi feito no TCC 20 não aparece: o frescor das fontes (`/admin/frescor`), a fila (o painel lê `c.api.na_fila`,
-   e a API manda `c.api.fila`) e a lista de todas as violações só aparece no detalhe;
+2. o que foi feito no TCC 20 quase não aparece: o frescor das fontes (`/admin/frescor`) não tem tela; da fila, só o
+   número de quem espera (sem a ordem, o custo estimado nem as respostas degradadas); e todas as violações só aparecem
+   no detalhe de uma consulta;
 3. a visão geral responde "está de pé?", e não "o que falhou, quando e onde": os alertas não vêm na ordem de correção;
 4. no fluxo, o seletor de variante e a consulta acompanhada podem discordar (a pílula RAG marcada com uma consulta
    RAG+C+V), e "T = 0,7" (a temperatura) confunde com o τ;
