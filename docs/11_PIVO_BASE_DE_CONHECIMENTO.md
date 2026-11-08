@@ -210,6 +210,20 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 08/11, 18h (chat do Claude): a etapa 2d, segunda rodada
+
+O Daniel aprovou trocar o título do alerta para "respostas lentas" (a linha do `test_sistema.py` que confere a
+palavra mudou junto; as 106 perguntas não foram tocadas) e pediu mais dez ajustes. **O comando de terminal saiu de
+todas as telas**, inclusive de dentro das sugestões do catálogo de diagnóstico: o terminal vai ser um console de
+verdade no painel, como o do Databricks (etapa 12, com uma ADR antes, porque executar comandos pela web exige só o
+administrador, uma lista fechada e a auditoria). A média de chamadas virou inteiro. **"Por que não foi entregue"**:
+cada motivo diz o que barrou ("Barrada na consistência (C): as amostras discordaram da resposta"), porque "C ·
+consistência entre amostras" parecia dizer que a consistência foi o problema. "Avaliação dos usuários", sem emojis.
+A bronze diz que as 350 páginas são a soma dos 4 arquivos. **Um cartão novo, "Dentro da Serving"**: as dez etapas de
+uma pergunta, da pergunta no chat ao registro, cada uma com o que faz e para quê, com os dois destinos (entregue com
+a fonte, retida com o motivo); a versão interativa vem na 2f. O registro diz armazenamento, banco e nome (o caminho
+só no mouse). Saiu o mapa das 112 unidades de Fontes e frescor. `verificar.py`: tudo ok.
+
 ## Andamento de 08/11, 17h (chat do Claude): o painel, etapa 2d (textos profissionais e cartões assertivos)
 
 **O Daniel revisou as telas e listou cerca de 30 pontos.** Viraram três etapas: a 2d (textos e cartões, esta), a

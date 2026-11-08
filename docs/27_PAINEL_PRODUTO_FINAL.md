@@ -207,4 +207,7 @@ e RAG+C+V).
 proxy); até lá, os cartões mostram "Endereço: http://… (só nesta máquina)". O registro em duas tabelas físicas
 (etapa 2g). O monitoramento externo: Prometheus + Grafana, numa etapa depois da 2f. O botão que inicia o chat ou o
 modelo pelo painel fica na etapa 13 (Serviços, com a ADR), porque dá à API o poder de abrir programas na máquina.
-**Pendente com o Daniel:** o título do alerta "artefato lento" (o `test_sistema.py`, protegido, confere a palavra).
+O título do alerta de lentidão virou "respostas lentas", com o aval do Daniel (a linha do `test_sistema.py` que
+confere a palavra mudou junto). **O console no painel** (pedido de 08/11): o painel não mostra comandos de terminal;
+o terminal vira um console de verdade no painel, como o do Databricks, na etapa 12 (que era só o console SQL), com
+uma ADR antes: só o administrador, uma lista fechada do que pode rodar e tudo na trilha de auditoria.
