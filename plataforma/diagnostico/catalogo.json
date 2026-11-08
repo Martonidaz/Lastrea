@@ -150,7 +150,7 @@
   },
   {
    "comeca": "artefato lento",
-   "causa": "o modelo está demorando mais que no experimento",
+   "causa": "o modelo está demorando mais que o tempo de referência da política",
    "sugestao": "conferir a carga do computador e a conexão local com o Ollama",
    "evidencia": "o tempo de cada etapa nos eventos"
   },
@@ -169,7 +169,7 @@
   {
    "comeca": "verificação de dados falhou",
    "causa": "a base servida não é a conferida",
-   "sugestao": "ver a sugestão da verificação que falhou, na Governança",
+   "sugestao": "ver a sugestão da verificação que falhou, em Dados › Camadas e portões",
    "evidencia": "a tabela das verificações"
   }
  ]

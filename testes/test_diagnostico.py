@@ -60,7 +60,14 @@ al = observabilidade.alertas([], {"modelo": {"ok": False}, "chat": {"ok": False}
 onde = {a["titulo"].split(":")[0].split(" (")[0]: a["onde"] for a in al}
 assert onde["fonte vencida"] == onde["fonte a revisar"] == "fontes", onde
 assert onde["verificação de dados falhou"] == "camadas", onde
+assert onde["o modelo não responde"] == onde["o chat não responde"] == "servicos", onde   # Operação › Serviços
 assert {a["onde"] for a in al} <= PARTES_DO_PAINEL, [a["onde"] for a in al]
+
+# 5. o Início mostra a causa, a sugestão e a evidência de cada alerta: falam do produto (sem o experimento) e
+# apontam para onde a coisa está hoje (as verificações saíram da Governança na etapa 2)
+for e in cat["alertas"]:
+    texto = " ".join(e[k] for k in ("causa", "sugestao", "evidencia"))
+    assert "experimento" not in texto and "Governança" not in texto, e
 
 print(f"diagnóstico: {len(cat['motivos'])} motivos da entrega, {len(verificacoes)} verificações das camadas e "
       f"{len(cat['alertas'])} alertas com causa, sugestão e evidência")

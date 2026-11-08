@@ -6,13 +6,15 @@ consistência s, as chamadas ao modelo, o tempo, o e-mail e a data. Nada aqui ch
   fluxo(...)     quantas consultas passaram por cada caixa do fluxograma (busca, gulosa, validação, amostras,
                  consistência, entrega), por variante e no total: os números que aparecem nas caixas;
   calcular(...)  o resumo da visão geral: totais, motivos do "não encontrei", tempos (mediana e p90), chamadas
-                 ao modelo e as que o curto-circuito poupou, por dia, por usuário e a distribuição de s.
+                 ao modelo e as que o curto-circuito poupou, por dia, por usuário e a distribuição de s;
+  a_partir(...)  só as consultas de uma hora em diante (o "hoje" do Início, e depois o período escolhido).
 
 O curto-circuito: o experimento fazia sempre 1 + M chamadas por pergunta (a gulosa e as M amostras), porque media
 tudo; o sistema só pede as amostras se a gulosa respondeu e a validação aprovou (resposta/responder.py). Nas
 variantes com consistência, cada consulta que parou antes poupa M chamadas, cerca de 20 s de CPU cada.
 """
 from collections import Counter, defaultdict
+from datetime import datetime
 
 REGRA = {"formato": "V1", "citacao_inexistente": "V2", "sem_ancoragem": "V3"}
 CAIXAS = ("perguntas", "absteve", "falha", "respondeu", "validacao", "barrou_V1", "barrou_V2", "barrou_V3",
@@ -26,6 +28,18 @@ def _percentil(valores: list[float], p: float) -> float | None:
     ordenados = sorted(valores)
     k = max(0, min(len(ordenados) - 1, -(-p * len(ordenados) // 100) - 1))      # teto(p·n/100) − 1
     return ordenados[int(k)]
+
+
+def a_partir(linhas: list[dict], desde: str) -> list[dict]:
+    """As consultas feitas a partir de `desde`, uma data e hora com o fuso ("2026-11-08T00:00:00-03:00").
+
+    O registro grava em UTC ("...+00:00"); quem olha pode estar em outro fuso. Comparar instantes (datetime com
+    fuso), e não os textos, faz o "hoje" de quem está em Brasília começar à 0h00 de Brasília, que são 3h00 em UTC.
+    Sem o fuso, a hora seria ambígua: ValueError, como um texto que não é data."""
+    inicio = datetime.fromisoformat(desde)
+    if inicio.tzinfo is None:
+        raise ValueError(f"a data precisa do fuso (por exemplo, -03:00): {desde}")
+    return [r for r in linhas if datetime.fromisoformat(r["em"]) >= inicio]
 
 
 def fluxo(linhas: list[dict], controles_por_variante: dict[str, tuple]) -> dict:
@@ -91,6 +105,7 @@ def calcular(linhas: list[dict], controles_por_variante: dict[str, tuple], m: in
     s_barradas = Counter(round(r["s"], 1) for r in linhas if r["s"] is not None and not r["entregou"])
     return {
         "total": total, "entregues": entregues, "nao_encontrei": total - entregues,
+        "pessoas": len(por_usuario), "segundos_mediana": _percentil([r["segundos"] for r in linhas], 50),
         "chamadas": sum(r["chamadas"] for r in linhas), "chamadas_poupadas": poupadas,
         "motivos": dict(Counter(r["motivo"] for r in linhas if not r["entregou"]).most_common()),
         "por_variante": por_variante,
