@@ -210,6 +210,29 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 08/11, 17h (chat do Claude): o painel, etapa 2d (textos profissionais e cartões assertivos)
+
+**O Daniel revisou as telas e listou cerca de 30 pontos.** Viraram três etapas: a 2d (textos e cartões, esta), a
+2e (a ergonomia do Início e das Fontes) e a 2f (a Linhagem dos dados redesenhada, com o desenho primeiro). Decisões:
+o https dos serviços locais vira uma etapa própria (até lá, "Endereço: http://… (só nesta máquina)", porque
+escrever https num serviço que roda em http seria mostrar um endereço que não funciona); o registro em duas tabelas
+(a 2g); o monitoramento com Prometheus + Grafana; o botão que inicia o chat pelo painel na etapa 13, com a ADR.
+
+**O que mudou.** A entrada perdeu as dicas que soavam como falha de segurança (de onde vem a conta, onde fica o
+segredo, o comando que lista as contas). Os alertas ganharam três partes: o que aconteceu, o impacto e como
+resolver, com o botão "Verificar novamente" e o comando de terminal para copiar. "De pé" virou "em execução". Na
+Visão geral, "Entregues" mostra o percentual e a divisão do resto, somando 100% pelo método dos maiores restos
+(arredondar cada parte para baixo e dar os pontos que faltam às de maior sobra); as chamadas ao modelo explicam as
+evitadas; saiu o "tempo do artefato"; as barras de cada dia ficaram lado a lado. Em Dados › Camadas, um fluxo da
+captura à consulta, com a quarentena entre a silver e a gold (112 − 2 = 110) e as unidades retidas em frases.
+
+**No servidor**, com o teste antes: os alertas com `impacto` e `comando`; o catálogo de diagnóstico completo (as
+falhas técnicas, as avaliações negativas e a integridade não tinham entrada); a quarentena com a fonte, o título e o
+texto; o resumo do portão da quarentena. **Dois testes antigos pegaram mudanças minhas**: o `test_robustez.py`
+confere "congelad" no título do alerta de integridade (o título ficou "o código ou os modelos diferem da versão
+congelada"), e o `test_sistema.py`, o protegido, confere que o alerta de lentidão começa com "artefato". O título
+"artefato lento" ficou como estava, e trocá-lo depende do Daniel. `verificar.py`: tudo ok.
+
 ## Andamento de 08/11, 2h30 (chat do Claude): o painel, a identidade aprovada (só escuro) e o Início
 
 **O que o Daniel apontou nas telas da etapa 2**, com razão: faltava a casa do Início, e as telas misturavam as abas
