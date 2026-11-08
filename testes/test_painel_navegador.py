@@ -27,6 +27,8 @@ import sys
 import tempfile
 import threading
 import time
+import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -107,8 +109,9 @@ with contextlib.closing(sqlite3.connect(TMP / "consultas.sqlite")) as con, con: 
                  "gulosa": {"status": "RESPONDE", "resposta": XSS, "citacao": "T9"}, "explicacao": XSS, "texto": XSS})))
 
 TELAS = Path(os.environ["LASTREA_TELAS"]) if os.environ.get("LASTREA_TELAS") else None
-# as abas e as sub-abas (etapa 2 do doc 27, seção 6.4); "Início" (etapa 6) e "Fila e recursos" (etapa 9) entram depois
-MAPA = {"visao": ("Visão geral", []),
+# as abas e as sub-abas (doc 27, seção 6.4); a "Fila e recursos" entra na etapa 9
+MAPA = {"inicio": ("Início", []),
+        "visao": ("Visão geral", []),
         "dados": ("Dados", ["Fontes e frescor", "Camadas e portões"]),
         "consultas": ("Consultas", ["Todas", "O caminho"]),
         "operacao": ("Operação", ["Serviços", "Configuração"]),
@@ -125,6 +128,41 @@ def ir(p, aba, parte=None):
     expect(p.locator(f"#abas button[data-aba={aba}]")).to_have_attribute("aria-current", "true")
 
 
+# 0. o servidor, para a identidade e o Início (etapa 2c do doc 27):
+#    - as duas fontes (licença OFL) servidas pela própria API, sem internet, com a licença ao lado;
+#    - as contas a partir de uma hora (?desde=, com o fuso de quem olha): o "hoje" do Início. A consulta com HTML é
+#      de 22/10, 12h00 em UTC, ou seja, 9h00 em Brasília: "desde 9h00 de Brasília" a inclui, e "desde 9h00min01s",
+#      não. O registro grava em UTC; sem o fuso, o dia de quem olha à noite no Brasil viraria o dia seguinte;
+#    - a mediana do tempo e o número de pessoas, no todo (o Início mostra os do dia).
+def baixar(caminho, token=None):
+    pedido = urllib.request.Request(BASE + caminho, headers={"Authorization": f"Bearer {token}"} if token else {})
+    with urllib.request.urlopen(pedido, timeout=30) as r:
+        return r.headers, r.read()
+
+
+for nome in ("newsreader.woff2", "public-sans.woff2"):
+    cabecalho, corpo = baixar(f"/admin/estatico/{nome}")
+    assert cabecalho["content-type"] == "font/woff2" and corpo[:4] == b"wOF2", nome
+licenca = baixar("/admin/estatico/fontes-OFL.txt")[1].decode("utf-8")
+assert "SIL Open Font License" in licenca and "Newsreader" in licenca and "Public Sans" in licenca
+TOKEN = json.loads(urllib.request.urlopen(urllib.request.Request(
+    f"{BASE}/admin/entrar", method="POST", data=json.dumps({"chave": CHAVE}).encode(),
+    headers={"Content-Type": "application/json"}), timeout=30).read())["token"]
+tudo = json.loads(baixar("/admin/metricas", TOKEN)[1])
+assert tudo["pessoas"] == len(tudo["por_usuario"]) == 2, tudo["por_usuario"]
+tempos = sorted(c["segundos"] for c in json.loads(baixar("/admin/consultas?n=500", TOKEN)[1])["consultas"])
+assert tudo["segundos_mediana"] == tempos[-(-len(tempos) // 2) - 1], (tudo["segundos_mediana"], tempos)   # o teto de n/2
+desde = lambda iso: json.loads(baixar("/admin/metricas?desde=" + urllib.parse.quote(iso), TOKEN)[1])  # noqa: E731
+assert desde("2026-10-22T09:00:00-03:00")["total"] == tudo["total"]
+assert desde("2026-10-22T09:00:01-03:00")["total"] == tudo["total"] - 1
+assert desde("2026-10-22T12:00:01+00:00")["total"] == tudo["total"] - 1      # o mesmo instante, escrito em UTC
+assert desde("2026-10-22T09:00:01-03:00")["pessoas"] == 1                     # só o admin perguntou depois
+for ruim in ("ontem", "2026-10-22T09:00:00"):                                 # sem o fuso, a hora seria ambígua
+    try:
+        baixar("/admin/metricas?desde=" + urllib.parse.quote(ruim), TOKEN)
+        raise AssertionError(f"aceitou desde={ruim}")
+    except urllib.error.HTTPError as e:
+        assert e.code == 400, (ruim, e.code)
 
 problemas = []
 with sync_playwright() as pw:
@@ -137,12 +175,15 @@ with sync_playwright() as pw:
         pagina.on("dialog", lambda d: (problemas.append(f"diálogo: {d.message}"), d.dismiss()))
         return pagina
 
-    # 1. sem entrar: só o formulário
-    p = nova_pagina(viewport={"width": 1366, "height": 900})
+    # 1. sem entrar: só o formulário. O sistema pede o tema claro, e o painel fica escuro mesmo assim (só escuro, a
+    # pedido do Daniel em 08/11); o fuso é o de Brasília, para o "hoje" do Início
+    p = nova_pagina(viewport={"width": 1366, "height": 900}, color_scheme="light", timezone_id="America/Sao_Paulo")
     p.goto(f"{BASE}/admin")
     p.wait_for_selector("#entrada:not([hidden])")
     assert p.is_hidden("#app") and "Consultas" not in p.inner_text("body")
     sem_referencia_ao_texto(p.text_content("#entrada"), "a entrada")
+    assert p.evaluate("getComputedStyle(document.body).backgroundColor") == "rgb(15, 20, 27)", "a entrada também é escura"
+    assert p.locator("#entrada svg.medalha").count() == 1
     p.fill("#email", "admin@exemplo.com")
     p.fill("#senha", "errada")
     p.click("#form-conta button")
@@ -150,7 +191,41 @@ with sync_playwright() as pw:
     p.fill("#senha", "senha-do-teste")
     p.click("#form-conta button")
     p.wait_for_selector("#app:not([hidden])")
-    assert p.inner_text("#quem") == "admin@exemplo.com"
+    expect(p.locator("#parte-inicio")).to_be_visible()                 # a primeira tela depois da entrada é o Início
+
+    # 1a. a identidade aprovada (doc 27, seção 6.1): o fundo #0F141B com o sistema pedindo o claro; as letras servidas
+    # pela própria API (Newsreader nos títulos, Public Sans no resto); e o contraste de cada cor de texto com cada
+    # fundo em que ela aparece, pela fórmula da WCAG 2.x: pelo menos 4,5:1.
+    assert p.evaluate("matchMedia('(prefers-color-scheme: light)').matches"), "o contexto pede o tema claro"
+    assert p.evaluate("getComputedStyle(document.body).backgroundColor") == "rgb(15, 20, 27)"
+    carregadas = p.evaluate("document.fonts.ready.then(() => [...document.fonts].filter(f => f.status === 'loaded')"
+                            ".map(f => f.family.replaceAll('\"', '')))")
+    assert {"Newsreader", "Public Sans"} <= set(carregadas), carregadas
+    assert p.evaluate("getComputedStyle(document.querySelector('#parte-inicio h1')).fontFamily").startswith("Newsreader")
+    assert p.evaluate("getComputedStyle(document.body).fontFamily").startswith('"Public Sans"')
+
+    def luminancia(hexa):
+        """A luminância relativa da WCAG: cada canal (0 a 255) vira 0 a 1, sai da curva do sRGB (a "gama") e entra
+        com o peso que o olho dá a ele (o verde pesa mais: 0,7152)."""
+        canais = [int(hexa[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+        lineares = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in canais]
+        return 0.2126 * lineares[0] + 0.7152 * lineares[1] + 0.0722 * lineares[2]
+
+    def contraste(a, b):
+        """(a mais clara + 0,05) / (a mais escura + 0,05): de 1:1 (iguais) a 21:1 (preto no branco)."""
+        clara, escura = sorted((luminancia(a), luminancia(b)), reverse=True)
+        return (clara + 0.05) / (escura + 0.05)
+
+    cor = p.evaluate("""() => { const s = getComputedStyle(document.documentElement), o = {};
+        for (const n of ['fundo', 'superficie', 'tela', 'elevado', 'texto', 'texto-2', 'suave', 'acento', 'link',
+                         'sobre-acento', 'certo', 'atencao', 'erro']) o[n] = s.getPropertyValue('--' + n).trim().toLowerCase();
+        return o; }""")
+    assert cor["fundo"] == "#0f141b" and cor["acento"] == "#7aa7ff" and cor["texto"] == "#e8edf3", cor
+    for texto in ("texto", "texto-2", "suave", "acento", "link", "certo", "atencao", "erro"):
+        for fundo in ("fundo", "superficie", "tela", "elevado"):
+            assert contraste(cor[texto], cor[fundo]) >= 4.5, f"{texto} sobre {fundo}: {contraste(cor[texto], cor[fundo]):.2f}:1"
+    assert contraste(cor["sobre-acento"], cor["acento"]) >= 4.5, "o texto do botão principal"
+    print(f"identidade: o pior contraste é {min(contraste(cor[t], cor[f]) for t in ('texto', 'texto-2', 'suave', 'acento', 'link', 'certo', 'atencao', 'erro') for f in ('fundo', 'superficie', 'tela', 'elevado')):.2f}:1")
 
     # 1b. o cabeçalho (etapa 1 do doc 27): só API, Modelo, Chat e Fila, cada um com o ponto de cor E um ícone (nunca
     # só a cor); o detalhe aparece ao passar o mouse e também com o foco do teclado; sem "ao vivo" e sem rótulos.
@@ -186,16 +261,42 @@ with sync_playwright() as pw:
     sem_referencia_ao_texto(p.text_content(".topo"), "o cabeçalho")
     if TELAS:
         p.screenshot(path=str(TELAS / "0_cabecalho_dica.png"), clip={"x": 0, "y": 0, "width": 1366, "height": 260})
-    p.locator("#sair").focus()
+    # o desenho do cabeçalho (doc 27, seção 6.2): o símbolo (a medalha) e o nome à esquerda, levando ao Início; os
+    # quatro estados numa cápsula centralizada; à direita, só a inicial da conta, que abre um cartão com o e-mail, o
+    # papel e o Sair (no clique e no teclado; o Esc fecha e devolve o foco)
+    marca = p.locator("#marca")
+    assert marca.evaluate("e => e.tagName") == "BUTTON" and marca.get_attribute("aria-label") == "Lastrea, ir ao Início"
+    assert marca.locator("svg.medalha").count() == 1 and "Lastrea" in marca.inner_text()
+    assert p.evaluate("getComputedStyle(document.querySelector('#saude')).borderRadius") == "999px", "a cápsula"
+    caixa = p.locator("#saude").bounding_box()
+    assert abs(caixa["x"] + caixa["width"] / 2 - 683) <= 24, f"a cápsula fora do centro: {caixa}"
+    conta = p.locator("#conta")
+    assert conta.inner_text().strip() == "D" and conta.get_attribute("aria-label") == "Daniel (admin@exemplo.com): a sua conta"
+    expect(conta).to_have_attribute("aria-expanded", "false")
+    expect(p.locator("#cartao-conta")).to_be_hidden()
+    conta.click()
+    expect(conta).to_have_attribute("aria-expanded", "true")
+    expect(p.locator("#cartao-conta")).to_be_visible()
+    expect(p.locator("#cartao-conta")).to_contain_text("Daniel")
+    expect(p.locator("#cartao-conta")).to_contain_text("admin@exemplo.com")
+    expect(p.locator("#cartao-conta")).to_contain_text("administrador")
+    expect(p.locator("#cartao-conta #sair")).to_be_visible()
+    p.keyboard.press("Escape")
+    expect(p.locator("#cartao-conta")).to_be_hidden()
+    assert p.evaluate("document.activeElement.id") == "conta", "o Esc devolve o foco à inicial"
+    assert p.locator("#quem").count() == 0, "o e-mail saiu do cabeçalho: está no cartão da conta"
+    marca.focus()
 
-    # 1c. as abas, na horizontal no alto (a barra lateral saiu): cada uma com o ícone e o nome; as sub-abas aparecem só
-    # nas abas que têm mais de uma; uma parte visível por vez; cada aba volta à última sub-aba aberta; o botão
-    # "nomes" recolhe os nomes (fica só o ícone, com o nome na dica e para o leitor de tela) e a escolha fica guardada
+    # 1c. as abas, na horizontal no alto (a barra lateral saiu): a primeira é o Início, com a casa; cada uma tem o
+    # ícone e o nome; as sub-abas aparecem só nas abas que têm mais de uma; uma parte visível por vez; cada aba volta
+    # à última sub-aba aberta. Os nomes: no Início, à vista; nas outras, só os ícones (o nome fica na dica e no
+    # leitor de tela), e o botão "nomes" os mostra; a escolha fica guardada (doc 27, seção 6.2)
     assert p.locator(".trilha").count() == 0, "a barra lateral saiu: as abas ficam no alto"
     assert p.locator("#abas button[data-aba]").evaluate_all("bs => bs.map(b => b.dataset.aba)") == list(MAPA)
+    assert "M3 11 12 4l9 7" in p.locator("#abas button[data-aba=inicio] svg").inner_html(), "a casa"
     for aba, (nome, subs) in MAPA.items():
         b = p.locator(f"#abas button[data-aba={aba}]")
-        assert b.locator("svg").count() == 1 and b.locator(".rotulo").inner_text().strip() == nome, aba
+        assert b.locator("svg").count() == 1 and b.locator(".rotulo").text_content().strip() == nome, aba
         assert b.get_attribute("aria-label") == nome and b.get_attribute("title") == nome, aba
         b.click()
         expect(b).to_have_attribute("aria-current", "true")
@@ -215,23 +316,74 @@ with sync_playwright() as pw:
     ir(p, "visao")
     p.click("#abas button[data-aba=dados]")
     expect(p.locator("#parte-camadas")).to_be_visible()                          # voltou à última sub-aba de Dados
+    ir(p, "inicio")
+    expect(p.locator("#abas .rotulo").first).to_be_visible()                     # no Início, com os nomes
+    expect(p.locator("#nomes-abas")).to_be_hidden()
     servico["api"].click()                                                        # o estado do topo leva aos serviços
     expect(p.locator("#parte-servicos")).to_be_visible()
     expect(p.locator("#abas button[data-aba=operacao]")).to_have_attribute("aria-current", "true")
     nomes = p.locator("#nomes-abas")
-    expect(nomes).to_have_attribute("aria-pressed", "true")
-    nomes.click()
-    expect(nomes).to_have_attribute("aria-pressed", "false")
+    expect(nomes).to_have_attribute("aria-pressed", "false")                     # fora do Início, só os ícones
     expect(p.locator("#abas .rotulo").first).to_be_hidden()
+    if TELAS:
+        p.screenshot(path=str(TELAS / "0b_abas_so_icones.png"), clip={"x": 0, "y": 0, "width": 1366, "height": 200})
+    nomes.click()
+    expect(nomes).to_have_attribute("aria-pressed", "true")
+    expect(p.locator("#abas .rotulo").first).to_be_visible()
     p.reload()
     p.wait_for_selector("#app:not([hidden])")
-    expect(p.locator("#nomes-abas")).to_have_attribute("aria-pressed", "false")  # guardado
-    expect(p.locator("#abas .rotulo").first).to_be_hidden()
-    expect(p.locator("#parte-servicos")).to_be_visible()                          # e a parte também
-    if TELAS:
-        p.screenshot(path=str(TELAS / "0b_abas_recolhidas.png"), clip={"x": 0, "y": 0, "width": 1366, "height": 200})
-    p.click("#nomes-abas")
+    expect(p.locator("#nomes-abas")).to_have_attribute("aria-pressed", "true")   # guardado
     expect(p.locator("#abas .rotulo").first).to_be_visible()
+    expect(p.locator("#parte-servicos")).to_be_visible()                          # e a parte também
+    p.click("#nomes-abas")
+    expect(p.locator("#abas .rotulo").first).to_be_hidden()
+    p.click("#marca")                                                             # o símbolo leva ao Início
+    expect(p.locator("#parte-inicio")).to_be_visible()
+
+    # 1d. o Início (doc 27, seção 6.2): a página de relatório, com as consultas de hoje no fuso de quem olha (as 5 do
+    # admin; a com HTML é de 22/10). O título conta as consultas e as coisas para conferir; "O que fazer, em ordem"
+    # traz os alertas da origem para a entrega, cada um com a ação e os "Detalhes técnicos"; a estante, as quatro
+    # fontes (a que pede atenção sobe e ganha uma etiqueta); os números do dia somam o total
+    saude = json.loads(baixar("/admin/saude", TOKEN)[1])
+    expect(p.locator("#inicio-quando")).to_have_text(re.compile(r"^[a-zçá]+(-feira)?, \d{1,2} de [a-zç]+ de \d{4}, às \d\dh\d\d$"))
+    n = len(saude["alertas"])
+    coisas = "nada para conferir" if n == 0 else "uma coisa para você conferir" if n == 1 else f"{n} coisas para você conferir"
+    expect(p.locator("#inicio-titulo")).to_have_text(f"5 consultas hoje, e {coisas}.")
+    expect(p.locator("#inicio-resumo")).to_contain_text("saíram com a fonte")
+    itens = p.locator("#inicio-fazer > li")
+    expect(itens).to_have_count(n)
+    ORDEM = ["fontes", "camadas", "servicos", "visao", "consultas"]                # da origem para a entrega
+    ondes = itens.evaluate_all("ls => ls.map(l => l.dataset.onde)")
+    assert ondes == sorted(ondes, key=ORDEM.index), ondes
+    chat = itens.filter(has_text="O chat não responde")
+    expect(chat).to_have_count(1)
+    expect(chat.locator("details summary")).to_have_text("Detalhes técnicos")
+    expect(chat.locator("details")).not_to_have_attribute("open", "")
+    chat.locator("details summary").click()
+    expect(chat.locator("details dl")).to_contain_text("Causa provável")
+    livros = p.locator("#estante .livro")
+    expect(livros).to_have_count(len(saude["ficha"]))
+    pedem = [f for f in saude["ficha"] if f["situacao"] != "em dia"]
+    expect(p.locator("#estante .etiqueta")).to_have_count(len(pedem))
+    for f in saude["ficha"]:
+        expect(livros.filter(has_text=f["nome"])).to_have_count(1)
+    linhas = p.locator("#inicio-numeros tr")
+    expect(linhas).to_have_count(5)
+    expect(linhas.first).to_have_text(re.compile(r"Consultas, de 1 pessoa\s*5"))
+    partes = [int(re.search(r"(\d+)$", linhas.nth(i).inner_text().strip()).group(1)) for i in (1, 2, 3)]
+    assert sum(partes) == 5, f"entregues + barradas + sem base = {partes}"
+    expect(linhas.nth(4)).to_have_text(re.compile(r"Tempo por consulta, a mediana\s*[\d,]+ (s|min)"))
+    expect(p.locator("#inicio-continuar a[href='http://127.0.0.1:3000']")).to_have_attribute("rel", "noopener")
+    sem_referencia_ao_texto(p.inner_text("#parte-inicio"), "o Início")
+    assert "experimento" not in p.inner_text("#parte-inicio").lower()
+    if TELAS:
+        p.evaluate("window.scrollTo(0, 0)")
+        p.screenshot(path=str(TELAS / "0c_inicio.png"), full_page=True)
+    chat.locator("[data-ir]").click()                                             # a ação leva aonde resolver
+    expect(p.locator("#parte-servicos")).to_be_visible()
+    ir(p, "inicio")
+    p.locator("#estante .livro").first.click()                                    # um livro leva à ficha das fontes
+    expect(p.locator("#parte-fontes")).to_be_visible()
 
     # 2. a visão geral (os serviços foram para Operação › Serviços)
     ir(p, "visao")
@@ -240,7 +392,7 @@ with sync_playwright() as pw:
     assert "V3" in p.inner_text("#motivos") and p.locator("#tempos tbody tr").count() == 3
     sem_referencia_ao_texto(p.inner_text("#parte-visao"), "a visão geral")
     expect(p.locator("#alertas .alerta")).to_have_count(1)                      # o chat está fora: um alerta de atenção
-    assert "o chat não responde" in p.inner_text("#alertas") and p.locator("#alertas .alerta.atencao").count() == 1
+    assert "O chat não responde" in p.inner_text("#alertas") and p.locator("#alertas .alerta.atencao").count() == 1
     assert p.locator("#etapas tbody tr").count() == 3 and "os tempos não valem" in p.inner_text("#etapas")  # reprodução
     assert "Ninguém avaliou" in p.inner_text("#retorno")
     if TELAS:
@@ -409,6 +561,7 @@ with sync_playwright() as pw:
     ir(p, "ajuda")
     assert "operacao\\3_api\\subir_api.py" in p.inner_text("#parte-ajuda")
     sem_referencia_ao_texto(p.inner_text("#parte-ajuda"), "a ajuda")
+    p.click("#conta")                                                          # o Sair fica no cartão da conta
     p.click("#sair")
     p.wait_for_selector("#entrada:not([hidden])")
 
@@ -418,8 +571,12 @@ with sync_playwright() as pw:
     p.wait_for_selector("#app:not([hidden])")
     assert "entrada=" not in p.url
     expect(p.locator("#componentes .componente")).to_have_count(5)
+    expect(p.locator("#parte-inicio")).to_be_visible()                # o Início também no celular
+    expect(p.locator("#estante .livro").first).to_be_visible()
     largura = p.evaluate("document.documentElement.scrollWidth")
-    assert largura <= 390, f"a página rola de lado no celular ({largura} px)"
+    assert largura <= 390, f"a página rola de lado no celular ({largura} px); a estante rola dentro da caixa dela"
+    if TELAS:
+        p.screenshot(path=str(TELAS / "8a_celular_inicio.png"), full_page=True)
     ir(p, "governanca", "dados-pessoais")                     # as sub-abas mais longas: rolam dentro da barra, não a página
     largura = p.evaluate("document.documentElement.scrollWidth")
     assert largura <= 390, f"a página rola de lado no celular com as sub-abas ({largura} px)"
