@@ -112,9 +112,9 @@ TELAS = Path(os.environ["LASTREA_TELAS"]) if os.environ.get("LASTREA_TELAS") els
 # as abas e as sub-abas (doc 27, seção 6.4); a "Fila e recursos" entra na etapa 9
 MAPA = {"inicio": ("Início", []),
         "visao": ("Visão geral", []),
-        "dados": ("Dados", ["Fontes e frescor", "Camadas e portões"]),
-        "consultas": ("Consultas", ["Todas", "Linhagem dos dados"]),
-        "operacao": ("Operação", ["Serviços", "Configuração"]),
+        "dados": ("Dados", ["Fontes e frescor", "Camadas", "Portões"]),
+        "consultas": ("Consultas", ["Todas", "Fluxo da consulta", "Linhagem dos dados"]),
+        "operacao": ("Operação", ["Serviços", "Fila e recursos", "Configuração"]),
         "governanca": ("Governança", ["Usuários e acesso", "Dados pessoais", "Auditoria"]),
         "ajuda": ("Ajuda", [])}
 
@@ -293,6 +293,7 @@ with sync_playwright() as pw:
     expect(p.locator("#cartao-conta")).to_be_hidden()
     assert p.evaluate("document.activeElement.id") == "conta", "o Esc devolve o foco à inicial"
     assert p.locator("#quem").count() == 0, "o e-mail saiu do cabeçalho: está no cartão da conta"
+    assert "python " not in p.text_content("#saude"), "nenhum comando de terminal nas dicas do topo (08/11)"
     marca.focus()
 
     # 1c. as abas, na horizontal no alto (a barra lateral saiu): a primeira é o Início, com a casa; cada uma tem o
@@ -360,7 +361,7 @@ with sync_playwright() as pw:
     expect(p.locator("#inicio-resumo")).to_contain_text("saíram com a fonte")
     itens = p.locator("#inicio-fazer > li")
     expect(itens).to_have_count(n)
-    ORDEM = ["fontes", "camadas", "servicos", "visao", "consultas"]                # da origem para a entrega
+    ORDEM = ["fontes", "portoes", "camadas", "servicos", "visao", "consultas"]     # da origem para a entrega
     ondes = itens.evaluate_all("ls => ls.map(l => l.dataset.onde)")
     assert ondes == sorted(ondes, key=ORDEM.index), ondes
     chat = itens.filter(has_text="O chat não responde")
@@ -410,11 +411,12 @@ with sync_playwright() as pw:
     # ao modelo com a média por consulta e as evitadas explicadas; o tempo de todas as consultas, e não do "artefato"
     numeros = p.inner_text("#numeros-visao")
     assert "artefato" not in numeros.lower() and "curto-circuito" not in numeros, numeros
-    entregues = p.locator("#numeros-visao .numero", has_text="Entregues com a fonte").inner_text()
+    entregues = p.locator("#numeros-visao .numero", has_text="Respostas entregues com a fonte").inner_text()
     assert f"{tudo['entregues']} de {tudo['total']} consultas" in entregues, entregues
     assert sum(int(x) for x in re.findall(r"(\d+)%", entregues)) == 100, f"as partes não somam 100%: {entregues}"
     chamadas = p.locator("#numeros-visao .numero", has_text="Chamadas ao modelo").inner_text()
     assert "por consulta" in chamadas and "evitadas" in chamadas, chamadas
+    assert re.search(r"média de \d+ por consulta", chamadas) and not re.search(r"média de \d+,\d", chamadas), chamadas
     expect(p.locator("#numeros-visao .numero", has_text="Tempo por consulta")).to_have_count(1)
     # as barras de cada dia lado a lado, para comparar (08/11): todas partem da mesma linha, e nenhuma "entregues" fica
     # embaixo de uma "não entregues"
@@ -422,15 +424,16 @@ with sync_playwright() as pw:
         "ps => ps.map(e => { const b = e.getBBox(); return {c: e.getAttribute('class'), x0: b.x, x1: b.x + b.width, fundo: b.y + b.height}; })")
     assert len({round(b["fundo"]) for b in barras}) == 1, f"empilhadas: {barras}"
     assert all(a["x1"] <= b["x0"] or b["x1"] <= a["x0"] for a in barras for b in barras if a["c"] != b["c"]), barras
-    assert "V3" in p.inner_text("#motivos") and p.locator("#tempos tbody tr").count() == 3
-    # 08/11: a média de chamadas é um inteiro; o cartão dos motivos diz o que barrou, e não só o nome do portão (antes,
-    # "C · consistência entre amostras" parecia dizer que a consistência foi o problema); a avaliação sem emojis
-    assert re.search(r"média de \d+ por consulta", chamadas) and not re.search(r"média de \d+,\d", chamadas), chamadas
-    expect(p.locator("#parte-visao .painel > h3", has_text="Por que não foi entregue")).to_have_count(1)
-    motivos = p.inner_text("#motivos")
-    assert "C · consistência entre amostras" not in motivos and "Barrada na consistência" in motivos, motivos
-    assert "Barrada na validação (V3)" in motivos and "Sem base" in motivos, motivos
-    expect(p.locator("#parte-visao .painel > h3", has_text="Avaliação dos usuários")).to_have_count(1)
+    # 08/11, terceira rodada: a visão geral enxuta. Sem o subtítulo; o cartão "Consultas" sem a nota; "Respostas
+    # entregues com a fonte"; ficam os números, as consultas por dia e a avaliação dos usuários; os cartões de detalhe
+    # foram para as suas abas
+    assert p.locator("#parte-visao .cabeca-parte p").count() == 0, "o subtítulo da visão geral saiu"
+    consultas_ = p.locator("#numeros-visao .numero").first
+    assert consultas_.locator(".r").inner_text() == "Consultas" and consultas_.locator(".nota").count() == 0
+    assert p.locator("#parte-visao .painel > h3").all_inner_texts() == ["Consultas por dia", "Avaliação dos usuários"]
+    for cartao, parte in (("#motivos", "consultas"), ("#tempos", "fila"), ("#etapas", "fila"), ("#grafico-s", "fluxo-consulta"),
+                          ("#serving-etapas", "fluxo-consulta"), ("#verificacoes", "portoes"), ("#cartoes-fontes", "fontes")):
+        assert p.locator(f"#parte-{parte} {cartao}").count() == 1, f"{cartao} devia estar em {parte}"
     assert not re.search("[\U0001F44D\U0001F44E]", p.inner_text("#parte-visao")), "emojis na visão geral"
     sem_referencia_ao_texto(p.inner_text("#parte-visao"), "a visão geral")
     expect(p.locator("#alertas .alerta")).to_have_count(1)                      # o chat está fora: um alerta de atenção
@@ -440,10 +443,36 @@ with sync_playwright() as pw:
     assert not re.search(r"python |ollama list", p.inner_text("#parte-visao")), "nenhum comando de terminal na tela, nem na sugestão"
     expect(p.locator("#alertas .alerta [data-verificar]")).to_have_count(1)
     assert not re.search(r"de pé|\bnuma?\b|passo \d", p.inner_text("#parte-visao")), "termos informais na visão geral"
-    assert p.locator("#etapas tbody tr").count() == 3 and "os tempos não valem" in p.inner_text("#etapas")  # reprodução
     assert "Ninguém avaliou" in p.inner_text("#retorno")
     if TELAS:
         p.screenshot(path=str(TELAS / "1_visao.png"), full_page=True)
+
+    # 2a2. Consultas › Todas: por que não foi entregue, com o motivo de cada barrada e não só o nome do portão (antes,
+    # "C · consistência entre amostras" parecia dizer que a consistência foi o problema)
+    ir(p, "consultas", "consultas")
+    expect(p.locator("#parte-consultas .painel > h3", has_text="Por que não foi entregue")).to_have_count(1)
+    motivos = p.inner_text("#motivos")
+    assert "C · consistência entre amostras" not in motivos and "Barrada na consistência" in motivos, motivos
+    assert "Barrada na validação (V3)" in motivos and "Sem base" in motivos, motivos
+
+    # 2a3. Operação › Fila e recursos: a fila agora, o tempo e as chamadas por variante e onde o tempo vai
+    ir(p, "operacao", "fila")
+    expect(p.locator("#fila-agora")).to_contain_text("na fila")
+    assert p.locator("#tempos tbody tr").count() == 3
+    assert p.locator("#etapas tbody tr").count() == 3 and "os tempos não valem" in p.inner_text("#etapas")  # demonstração
+    sem_referencia_ao_texto(p.inner_text("#parte-fila"), "a fila e os recursos")
+
+    # 2a4. Consultas › Fluxo da consulta: as etapas de uma pergunta dentro da serving, cada uma com o que faz e para quê,
+    # com os dois destinos (entregue ou retida) antes do registro; a consistência s, junto (o fluxograma vem na 2f)
+    ir(p, "consultas", "fluxo-consulta")
+    servindo = p.locator("#serving-etapas .etapa-serving")
+    assert servindo.evaluate_all("es => es.map(e => e.dataset.etapa)") == [
+        "pergunta", "api", "busca", "contexto", "resposta", "validacao", "consistencia", "entregue", "retida", "registro"]
+    for i in range(servindo.count()):
+        assert servindo.nth(i).locator(".faz").inner_text().strip() and servindo.nth(i).locator(".para").inner_text().strip(), i
+    expect(p.locator("#serving-etapas [data-etapa=retida]")).to_contain_text("motivo")
+    expect(p.locator("#grafico-s svg")).to_have_count(1)
+    sem_referencia_ao_texto(p.inner_text("#parte-fluxo-consulta"), "o fluxo da consulta")
 
     # 2b. Operação › Configuração: os parâmetros, as variantes e os algoritmos (as camadas foram para Dados)
     ir(p, "operacao", "config")
@@ -454,12 +483,22 @@ with sync_playwright() as pw:
     if TELAS:
         p.screenshot(path=str(TELAS / "1b_configuracao.png"), full_page=True)
 
-    # 2c. Dados › Camadas e portões (08/11): o fluxo das camadas, da captura à consulta, cada uma com o que faz e para
-    # quê; a quarentena entre a silver e a gold, explicando 112 − 2 = 110, com as unidades retidas em frases (e não
-    # "B3-TD:s04:curta"); os portões com o contexto que os separa da quarentena
+    # 2c. Dados › Camadas (08/11): o fluxo das camadas, da captura à consulta, cada uma com o que faz e para quê; a
+    # quarentena entre a silver e a gold, explicando 112 − 2 = 110, com as unidades retidas em frases (e não
+    # "B3-TD:s04:curta"). Cada camada recolhe e expande sozinha, na ordem do fluxo: começam recolhidas (o nome e o
+    # número à vista), o engenheiro abre as que quiser, e "Expandir todas" abre todas. Sem o subtítulo.
     ir(p, "dados", "camadas")
+    assert p.locator("#parte-camadas .cabeca-parte p").count() == 0, "o subtítulo das camadas saiu"
     etapas = p.locator("#camadas .etapa-camada")
     assert etapas.evaluate_all("es => es.map(e => e.dataset.camada)") == ["landing", "bronze", "silver", "quarentena", "gold", "serving"]
+    expect(p.locator("#camadas .etapa-camada details[open]")).to_have_count(0)
+    expect(p.locator("#camadas [data-camada=bronze] .faz")).to_be_hidden()
+    expect(p.locator("#camadas [data-camada=bronze] summary")).to_contain_text("350 páginas no total, somando os 4 arquivos")
+    p.click("#camadas [data-camada=bronze] summary")
+    expect(p.locator("#camadas [data-camada=bronze] .faz")).to_be_visible()
+    expect(p.locator("#camadas [data-camada=silver] .faz")).to_be_hidden()      # só a que ele abriu
+    p.click("#camadas-todas")
+    expect(p.locator("#camadas .etapa-camada details[open]")).to_have_count(6)
     for camada in ("landing", "bronze", "silver", "quarentena", "gold", "serving"):
         caixa = p.locator(f"#camadas .etapa-camada[data-camada={camada}]")
         assert caixa.locator(".faz").inner_text().strip() and caixa.locator(".para").inner_text().strip(), camada
@@ -470,23 +509,20 @@ with sync_playwright() as pw:
     expect(p.locator("#camadas .retidas")).to_contain_text("Regulamento do FGC, Art. 11")
     expect(p.locator("#camadas .retidas")).to_contain_text("revogado")
     expect(p.locator("#camadas .retidas")).to_contain_text("curto demais")
+    assert "Por fonte" not in p.inner_text("#parte-camadas"), "o \"Por fonte\" foi para Fontes e frescor"
+    assert not re.search(r"de pé|\bnuma?\b", p.inner_text("#parte-camadas")), "termos informais nas camadas"
+    sem_referencia_ao_texto(p.inner_text("#parte-camadas"), "as camadas")
+    p.click("#camadas-todas")                                                     # e recolhe todas de novo
+    expect(p.locator("#camadas .etapa-camada details[open]")).to_have_count(0)
+
+    # 2c2. Dados › Portões (08/11, uma aba própria): as verificações automáticas, com o contexto que as separa da
+    # quarentena e o resumo legível da quarentena
+    ir(p, "dados", "portoes")
     expect(p.locator("#verificacoes")).to_contain_text("10 de 10 verificações aprovadas")
     expect(p.locator("#verificacoes")).to_contain_text("diferentes da quarentena")
-    assert not re.search(r"de pé|\bnuma?\b", p.inner_text("#parte-camadas")), "termos informais nas camadas"
-    assert "B3-TD:s04" not in p.inner_text("#parte-camadas"), "o código da unidade retida também não vai para a tabela dos portões"
-    # 08/11: a bronze diz que as páginas são a soma dos arquivos; depois da serving, um cartão com as etapas de uma
-    # consulta dentro dela, cada uma com o que faz e para quê, e os dois destinos (entregue ou retida) antes do
-    # registro; sem a nota "São testes dos dados"
-    expect(p.locator("#camadas [data-camada=bronze]")).to_contain_text("350 páginas no total, somando os 4 arquivos")
-    servindo = p.locator("#serving-etapas .etapa-serving")
-    assert servindo.evaluate_all("es => es.map(e => e.dataset.etapa)") == [
-        "pergunta", "api", "busca", "contexto", "resposta", "validacao", "consistencia", "entregue", "retida", "registro"]
-    for i in range(servindo.count()):
-        assert servindo.nth(i).locator(".faz").inner_text().strip() and servindo.nth(i).locator(".para").inner_text().strip(), i
-    expect(p.locator("#serving-etapas [data-etapa=retida]")).to_contain_text("motivo")
-    assert "São testes dos dados" not in p.inner_text("#parte-camadas")
     expect(p.locator("#verificacoes")).to_contain_text("2 retidas, todas com o motivo: 1 curta, 1 revogada")
-    sem_referencia_ao_texto(p.inner_text("#parte-camadas"), "as camadas")
+    assert "B3-TD:s04" not in p.inner_text("#parte-portoes") and "São testes dos dados" not in p.inner_text("#parte-portoes")
+    sem_referencia_ao_texto(p.inner_text("#parte-portoes"), "os portões")
     if TELAS:
         p.screenshot(path=str(TELAS / "1c_camadas.png"), full_page=True)
 
@@ -635,6 +671,18 @@ with sync_playwright() as pw:
     ir(p, "dados", "fontes")
     expect(p.locator("#ficha-fontes tbody tr")).to_have_count(4)
     assert p.locator("#cartoes-fontes .fonte").count() == 4
+    # 08/11: sem o subtítulo e sem a nota do prazo; o "Por fonte" veio das camadas e funciona como elas: cada fonte
+    # recolhida (o nome e as unidades à vista), aberta no clique; sem a tabela repetida
+    assert p.locator("#parte-fontes .cabeca-parte p").count() == 0, "o subtítulo das fontes saiu"
+    assert "O prazo de cada fonte" not in p.inner_text("#parte-fontes")
+    expect(p.locator("#parte-fontes .painel > h3", has_text="Por fonte")).to_have_count(1)
+    expect(p.locator("#cartoes-fontes .fonte details[open]")).to_have_count(0)
+    p.locator("#cartoes-fontes .fonte summary").first.click()
+    expect(p.locator("#cartoes-fontes .fonte details[open]")).to_have_count(1)
+    expect(p.locator("#cartoes-fontes .fonte details[open]")).to_contain_text("SHA-256")
+    fgc = p.locator("#cartoes-fontes .fonte", has_text="Regulamento do FGC")
+    fgc.locator("summary").click()                                     # a retida pelo artigo, e não pelo capítulo
+    expect(fgc.locator("details")).to_contain_text("Art. 11 (CAPÍTULO IV")
     assert p.locator("#grade-unidades, #ficha-unidade, #metricas").count() == 0, "o mapa das unidades saiu (08/11)"
     # os nomes do texto na tela (historico/raiz/CONTEXT.md; doc 21, A8): nenhuma chave dos dados à vista
     restos = re.findall(r"\b(?:B0|G0|G1|A1|A3|C1|C2|C3)\b|estrato", p.inner_text("#parte-fontes"))

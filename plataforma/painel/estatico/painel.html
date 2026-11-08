@@ -116,20 +116,11 @@
     <section class="parte" id="parte-visao" hidden>
       <div class="cabeca-parte">
         <h2>Visão geral</h2>
-        <p>O que pede atenção e como a base tem respondido. Os números vêm do registro das consultas.</p>
       </div>
       <div class="alertas" id="alertas" aria-live="polite"></div>
       <div class="numeros" id="numeros-visao"></div>
       <div class="duas">
         <div class="painel"><h3>Consultas por dia</h3><div class="corpo" id="grafico-dias"></div></div>
-        <div class="painel"><h3>Por que não foi entregue</h3><div class="corpo" id="motivos"></div></div>
-      </div>
-      <div class="duas">
-        <div class="painel"><h3>Tempo e chamadas por variante</h3><div class="corpo rolagem" id="tempos"></div></div>
-        <div class="painel"><h3>A consistência s, entregues e barradas</h3><div class="corpo" id="grafico-s"></div></div>
-      </div>
-      <div class="duas">
-        <div class="painel"><h3>Onde o tempo vai: cada etapa da resposta</h3><div class="corpo rolagem" id="etapas"></div></div>
         <div class="painel"><h3>Avaliação dos usuários</h3><div class="corpo" id="retorno"></div></div>
       </div>
     </section>
@@ -147,6 +138,14 @@
       </div></div>
     </section>
 
+    <!-- OPERAÇÃO › FILA E RECURSOS: a fila agora e onde o tempo vai (os recursos da máquina entram na etapa 4) -->
+    <section class="parte" id="parte-fila" hidden>
+      <div class="cabeca-parte"><h2>A fila e os recursos</h2></div>
+      <div class="painel"><h3>A fila agora</h3><div class="corpo" id="fila-agora"></div></div>
+      <div class="painel"><h3>Tempo e chamadas por variante</h3><div class="corpo rolagem" id="tempos"></div></div>
+      <div class="painel"><h3>Onde o tempo vai: cada etapa da resposta</h3><div class="corpo rolagem" id="etapas"></div></div>
+    </section>
+
     <!-- OPERAÇÃO › CONFIGURAÇÃO: o que a resposta usa ------------------------------------------>
     <section class="parte" id="parte-config" hidden>
       <div class="cabeca-parte">
@@ -162,13 +161,24 @@
 
     <!-- DADOS › CAMADAS E PORTÕES: as camadas da base e as verificações que os dados passam em cada uma -->
     <section class="parte" id="parte-camadas" hidden>
-      <div class="cabeca-parte">
-        <h2>As camadas e os portões dos dados</h2>
-        <p>As camadas da base, da fonte baixada às unidades que o modelo lê, e os portões: as verificações que os dados de cada camada passam antes de seguir.</p>
+      <div class="cabeca-parte"><h2>As camadas dos dados</h2></div>
+      <div class="painel">
+        <div class="titulo-com-acao"><h3>Da captura à consulta: o que cada camada faz</h3><button type="button" class="b pequeno" id="camadas-todas" aria-pressed="false">Expandir todas</button></div>
+        <div class="corpo" id="camadas"></div>
       </div>
-      <div class="painel"><h3>Da captura à consulta: o que cada camada faz</h3><div class="corpo" id="camadas"></div></div>
+    </section>
+
+    <!-- DADOS › PORTÕES: as verificações automáticas de cada camada (uma aba própria desde 08/11) ------>
+    <section class="parte" id="parte-portoes" hidden>
+      <div class="cabeca-parte"><h2>Os portões dos dados</h2></div>
+      <div class="painel"><h3>As verificações automáticas de cada camada</h3><div class="corpo rolagem" id="verificacoes"></div></div>
+    </section>
+
+    <!-- CONSULTAS › FLUXO DA CONSULTA: o que acontece com uma pergunta dentro da serving (o fluxograma vem na 2f) -->
+    <section class="parte" id="parte-fluxo-consulta" hidden>
+      <div class="cabeca-parte"><h2>O fluxo de uma consulta</h2></div>
       <div class="painel"><h3>Dentro da Serving: o que acontece com uma pergunta</h3><div class="corpo" id="serving-etapas"></div></div>
-      <div class="painel"><h3>Os portões: as verificações automáticas de cada camada</h3><div class="corpo rolagem" id="verificacoes"></div></div>
+      <div class="painel"><h3>A consistência s, entregues e barradas</h3><div class="corpo" id="grafico-s"></div></div>
     </section>
 
     <!-- CONSULTAS › LINHAGEM DOS DADOS (refeita na etapa 2f) ----------------------------------------------------------------------->
@@ -200,6 +210,7 @@
         <h2>Todas as consultas</h2>
         <p>Cada pergunta, a mais nova primeiro, com a decisão e o valor barrado (só você o vê). Clique em uma linha para abri-la no fluxo.</p>
       </div>
+      <div class="painel"><h3>Por que não foi entregue</h3><div class="corpo" id="motivos"></div></div>
       <div class="painel">
         <div class="filtros" id="filtros-consultas"></div>
         <div class="rolagem"><table id="tabela-consultas"></table></div>
@@ -267,10 +278,9 @@
     <section class="parte" id="parte-fontes" hidden>
       <div class="cabeca-parte">
         <h2>As fontes e a vigência de cada uma</h2>
-        <p>As 4 fontes, com o dono, a vigência conferida e o SHA-256, e quantas unidades cada uma deu: publicadas e em quarentena.</p>
       </div>
       <div class="painel"><h3>A ficha das fontes</h3><div class="corpo rolagem" id="ficha-fontes"></div></div>
-      <div class="fontes" id="cartoes-fontes"></div>
+      <div class="painel"><h3>Por fonte</h3><div class="corpo"><div class="fontes" id="cartoes-fontes"></div></div></div>
     </section>
 
     <!-- AJUDA ------------------------------------------------------------------------------------->
@@ -281,7 +291,7 @@
       </div>
       <div class="duas">
         <div class="painel"><h3>As partes</h3><div class="corpo explicacao">
-          <p><b>As abas</b>, no alto, vão do geral ao detalhe: <b>Visão geral</b> (o que pede atenção e como a base tem respondido), <b>Dados</b> (as fontes, com a vigência de cada uma, e as camadas, com os portões), <b>Consultas</b> (cada pergunta e a linhagem dos dados, da fonte à resposta), <b>Operação</b> (os serviços em execução e a configuração), <b>Governança</b> (as contas, os dados de cada pessoa e a trilha de auditoria) e esta <b>Ajuda</b>. O botão ao lado das abas esconde ou mostra os nomes delas; cada aba volta à última sub-aba aberta.</p>
+          <p><b>As abas</b>, no alto, vão do geral ao detalhe: <b>Início</b> (o relatório do dia), <b>Visão geral</b> (os números e as consultas por dia), <b>Dados</b> (as fontes e a vigência de cada uma, as camadas e os portões), <b>Consultas</b> (cada pergunta, o fluxo de uma consulta e a linhagem dos dados), <b>Operação</b> (os serviços em execução, a fila e os recursos, a configuração), <b>Governança</b> (as contas, os dados de cada pessoa e a trilha de auditoria) e esta <b>Ajuda</b>. Fora do Início, as abas mostram só os ícones; o botão ao lado delas mostra os nomes. Cada aba volta à última sub-aba aberta.</p>
           <p>Os números se atualizam sozinhos a cada 8 segundos; a hora da última atualização está na dica da API, no topo. Clicar em um estado do topo (API, Modelo, Chat, Fila) abre <b>Operação › Serviços</b>.</p>
           <p>Teclado: nas partes com tocador, ← e → andam um passo, espaço reproduz ou pausa, Home e End vão ao início e ao fim.</p>
         </div></div>

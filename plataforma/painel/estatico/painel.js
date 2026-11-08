@@ -296,7 +296,7 @@ function desenharSaude(erro) {
   marcarServico('chat', c.chat.ok ? 'ok' : 'erro', c.chat.ok ? 'no ar' : 'fora do ar', [
     `<b>${c.chat.ok ? 'No ar' : 'Fora do ar'}</b> em ${esc(c.chat.endereco)}`,
     c.chat.contas === null || c.chat.contas === undefined ? '' : `${num(c.chat.contas)} ${c.chat.contas === 1 ? 'conta cadastrada' : 'contas cadastradas'}`,
-    c.chat.ok ? '' : 'para iniciar: python operacao\\4_chat\\subir_chat.py']);
+    c.chat.ok ? '' : 'o diagnóstico está em Operação › Serviços']);
   // A fila (plataforma/servico/fila.py): quantos esperam e quanto falta para ela esvaziar, somando o que resta da
   // consulta em andamento e o custo estimado de cada uma na fila. É uma estimativa, e a dica diz isso.
   const f = c.api.fila;
@@ -308,6 +308,17 @@ function desenharSaude(erro) {
     c.api.ocupada_desde ? `respondendo uma consulta desde ${esc(quando(c.api.ocupada_desde))}` : 'nenhuma consulta em andamento',
     esvazia ? `a fila esvazia em ~${segundos(esvazia)} (estimativa)` : '',
     cheia ? `com ${num(f.limite)} na fila, a próxima é recusada na hora` : '']);
+}
+function desenharFilaAgora() {
+  const c = COMPONENTES;
+  if (!c) return;
+  const f = c.api.fila;
+  if (!f) { $('#fila-agora').innerHTML = '<p class="vazio">A fila não está ligada nesta API.</p>'; return; }
+  const esvazia = f.restante_da_atual_s + f.custos_estimados_s.reduce((a, b) => a + b, 0);
+  $('#fila-agora').innerHTML = `<div class="numeros">${numero(num(f.na_fila), 'Consultas na fila', f.na_fila >= f.limite ? 'cheia: a próxima é recusada na hora' : `cabem até ${num(f.limite)}`)}${
+    numero(c.api.ocupada_desde ? 'sim' : 'não', 'Respondendo agora', c.api.ocupada_desde ? `desde ${esc(quando(c.api.ocupada_desde))}` : 'nenhuma consulta em andamento')}${
+    numero(esvazia ? `~${segundos(esvazia)}` : '—', 'Para a fila esvaziar', 'estimativa: o que resta da atual e o custo de cada uma na fila')}</div>
+    <p class="nada" style="margin-top:10px">A fila atende uma consulta por vez, porque o modelo roda no processador desta máquina. Os recursos da máquina por consulta (processador e memória) entram aqui na etapa 4.</p>`;
 }
 function componente(nome, ok, titulo, linhas) {
   const cls = ok === true ? 'ok' : ok === false ? 'nao' : 'neutro';
@@ -344,7 +355,7 @@ function desenharComponentes() {
 }
 async function atualizarComponentes() {
   if (!TOKEN) return;
-  try { COMPONENTES = await pedir('/admin/componentes'); desenharSaude(); desenharComponentes(); desenharInicio(); }
+  try { COMPONENTES = await pedir('/admin/componentes'); desenharSaude(); desenharComponentes(); desenharFilaAgora(); desenharInicio(); }
   catch (e) { if (!(e instanceof NaoAutorizado)) desenharSaude(e.message); }
 }
 
@@ -372,6 +383,25 @@ function desenharServing(e) {
   $('#serving-etapas').innerHTML = `<ol class="etapas-serving">${ETAPAS_SERVING.map(([id, nome, papel, faz, para]) =>
     `<li class="etapa-serving" data-etapa="${id}"><span class="funcao">${papel}</span><h4>${nome}</h4><p class="faz">${faz}</p><p class="para">${para}</p></li>`).join('')}</ol>`;
 }
+// As camadas abertas (08/11): começam recolhidas; o engenheiro abre as que quiser, e a escolha fica guardada.
+const CAMADAS_ABERTAS = new Set((() => { const x = lembrar('camadas-abertas', []); return Array.isArray(x) ? x : []; })());
+function pintarBotaoCamadas() {
+  const todas = $('#camadas').querySelectorAll('details'), abertas = [...todas].filter(d => d.open).length;
+  const tudo = todas.length && abertas === todas.length;
+  $('#camadas-todas').textContent = tudo ? 'Recolher todas' : 'Expandir todas';
+  $('#camadas-todas').setAttribute('aria-pressed', String(tudo));
+}
+$('#camadas').addEventListener('toggle', e => {      // o "toggle" não sobe: escuta na captura
+  const li = e.target.closest('[data-camada]');
+  if (!li) return;
+  if (e.target.open) CAMADAS_ABERTAS.add(li.dataset.camada); else CAMADAS_ABERTAS.delete(li.dataset.camada);
+  guardar('camadas-abertas', [...CAMADAS_ABERTAS]);
+  pintarBotaoCamadas();
+}, true);
+$('#camadas-todas').addEventListener('click', () => {
+  const abrir = $('#camadas-todas').getAttribute('aria-pressed') !== 'true';
+  $('#camadas').querySelectorAll('details').forEach(d => { d.open = abrir; });
+});
 function desenharVisao() {
   const e = ESTADO, m = METRICAS;
   if (!e || !m) return;
@@ -379,8 +409,8 @@ function desenharVisao() {
   const semBase = m.motivos.nao_consta || 0, barradas = m.nao_encontrei - semBase;
   const [pe, pb, ps] = porcentagens([m.entregues, barradas, semBase]);
   $('#numeros-visao').innerHTML =
-    numero(num(m.total), 'Consultas', `registradas, de ${vezes(m.pessoas, '1 pessoa', '# pessoas')}`) +
-    numero(m.total ? `${pe}%` : '—', 'Entregues com a fonte', m.total
+    numero(num(m.total), 'Consultas') +
+    numero(m.total ? `${pe}%` : '—', 'Respostas entregues com a fonte', m.total
       ? `${num(m.entregues)} de ${num(m.total)} consultas · barradas por um portão: ${pb}% · sem base na fonte: ${ps}%` : 'nenhuma consulta ainda') +
     numero(num(m.chamadas), 'Chamadas ao modelo', `média de ${num(m.total ? Math.round(m.chamadas / m.total) : 0)} por consulta · ${num(m.chamadas_poupadas)} evitadas: as ${e.parametros.amostras} amostras da consistência só são pedidas quando a resposta passou na validação`) +
     numero(duracao(m.segundos_mediana), 'Tempo por consulta, a mediana', e.modo === 'reprodução'
@@ -402,7 +432,7 @@ function desenharVisao() {
   const porArquivo = LIN ? LIN.fontes.map(f => `${esc(f.nome)}: ${num(f.paginas)}`).join(' · ') : '';
   const dimensao = LIN && LIN.parametros ? LIN.parametros.dimensao : null;
   const etapa = (id, nome, papel, valor, faz, para, extra = '') =>
-    `<li class="etapa-camada" data-camada="${id}"><span class="funcao">${papel}</span><h4>${nome}</h4><span class="v">${valor}</span><p class="faz">${faz}</p><p class="para">${para}</p>${extra}</li>`;
+    `<li class="etapa-camada" data-camada="${id}"><details${CAMADAS_ABERTAS.has(id) ? ' open' : ''}><summary><span class="funcao">${papel}</span><h4>${nome}</h4><span class="v">${valor}</span></summary><p class="faz">${faz}</p><p class="para">${para}</p>${extra}</details></li>`;
   $('#camadas').innerHTML = `<ol class="fluxo-camadas">
     ${etapa('landing', 'Landing', 'Captura', `${num(c.fontes)} arquivos`, 'Guarda cada arquivo exatamente como a fonte o publicou (PDF ou página HTML), sem nenhuma alteração.', 'Para provar o que foi lido: se a fonte mudar, a versão usada continua aqui.')}
     ${etapa('bronze', 'Bronze', 'Extração', paginas ? `${num(paginas)} páginas no total, somando os ${num(c.fontes)} arquivos` : `${num(c.fontes)} textos`, 'Extrai o texto de cada arquivo, página por página, e registra a procedência: de onde veio, quando foi conferido e a impressão digital do arquivo (o SHA-256).', 'Para ligar cada resposta ao arquivo exato de onde ela saiu.', porArquivo ? `<p class="por-arquivo">${porArquivo}</p>` : '')}
@@ -411,10 +441,8 @@ function desenharVisao() {
       `<ul class="retidas">${e.quarentena.map(q => `<li><b>${esc(q.nome_fonte || q.id)}${q.titulo ? `, ${esc(q.titulo)}` : ''}</b>: ${esc(RETIDA[q.motivo] || q.motivo)}</li>`).join('')}</ul>`)}
     ${etapa('gold', 'Gold', 'Publicação', `${num(c.publicadas)} publicadas`, 'As unidades aprovadas, cada uma com a vigência e a procedência.', 'É o que a Lastrea pode citar: a busca só enxerga estas.')}
     ${etapa('serving', 'Serving', 'Consulta', `${num(c.publicadas)} indexadas`, `O índice de busca sobre as publicadas: por palavras (BM25) e por significado (vetores${dimensao ? ` de ${num(dimensao)} números` : ''}, do modelo ${esc(e.parametros.embeddings)}).`, 'Para achar, em milissegundos, os trechos que respondem a cada pergunta.')}
-  </ol>
-    <h4 class="sub-camadas">Por fonte</h4>
-    <div class="rolagem" style="margin-top:10px"><table><thead><tr><th>fonte</th><th>nome</th><th class="n">unidades</th><th class="n">quarentena</th><th>conferida em</th><th>endereço</th></tr></thead><tbody>${e.fontes.map(f =>
-      `<tr><td class="dado">${esc(f.fonte)}</td><td>${esc(f.nome)}</td><td class="n">${f.unidades}</td><td class="n">${f.quarentena}</td><td>${esc(f.conferida_em || '')}</td><td>${/^https?:\/\//.test(f.url || '') ? `<a href="${esc(f.url)}" target="_blank" rel="noopener noreferrer">${esc(trunc(f.url.replace(/^https?:\/\//, ''), 48))}</a>` : esc(f.url)}</td></tr>`).join('')}</tbody></table></div>`;
+  </ol>`;
+  pintarBotaoCamadas();
   desenharServing(e);
   const p = e.parametros;
   $('#parametros').innerHTML = `<table><tbody>
@@ -450,7 +478,7 @@ function duracao(s) {                                       // 112 -> "1 min 52 
   return `${Math.floor(t / 60)} min ${t % 60} s`;
 }
 const vezes = (n, um, varios) => n === 1 ? um : varios.replace('#', num(n));
-const ORDEM_ONDE = ['fontes', 'camadas', 'servicos', 'visao', 'consultas'];   // da origem para a entrega
+const ORDEM_ONDE = ['fontes', 'portoes', 'camadas', 'servicos', 'visao', 'consultas'];   // da origem para a entrega
 const posicao = onde => { const i = ORDEM_ONDE.indexOf(onde); return i < 0 ? ORDEM_ONDE.length : i; };
 const COR_LIVRO = { 'RFB-IRPF': '#2C5638', FGC: '#22477A', TD: '#145450', 'B3-TD': '#463772' };   // a lombada de cada fonte
 const DONO_CURTO = { 'RFB-IRPF': 'Receita Federal', FGC: 'FGC', TD: 'Tesouro Nacional', 'B3-TD': 'B3' };   // o nome inteiro fica na dica
@@ -567,8 +595,7 @@ function desenharGovernanca() {
   if (!g) return;
   const SIT = { 'em dia': true, 'revisar em breve': null, vencida: false };
   $('#ficha-fontes').innerHTML = `<table><thead><tr><th>fonte</th><th>dono</th><th>classificação</th><th>recorte</th><th>vigência conferida</th><th>revisar até</th><th>situação</th><th>SHA-256</th></tr></thead><tbody>${g.ficha.map(f =>
-    `<tr><td><span class="dado">${esc(f.fonte)}</span><br><span class="nada">${esc(f.nome)}</span></td><td>${esc(f.dono)}</td><td>${esc(f.classificacao)}</td><td>${esc(f.recorte)}</td><td style="white-space:nowrap">${esc(f.conferida_em || '—')}</td><td style="white-space:nowrap">${esc(f.revisar_ate || '—')}<br><span class="nada">a cada ${num(f.revisar_a_cada_dias)} dias</span></td><td>${pilula(SIT[f.situacao], f.situacao, f.por_que)}</td><td class="dado" title="${esc(f.sha256)}">${esc((f.sha256 || '').slice(0, 12))}…</td></tr>`).join('')}</tbody></table>
-    <p class="nada" style="margin-top:8px">O prazo de cada fonte e o porquê dele estão na política. Uma fonte vencida não para a Lastrea: vira um alerta, para alguém conferir no site se a regra mudou.</p>`;
+    `<tr><td><span class="dado">${esc(f.fonte)}</span><br><span class="nada">${esc(f.nome)}</span></td><td>${esc(f.dono)}</td><td>${esc(f.classificacao)}</td><td>${esc(f.recorte)}</td><td style="white-space:nowrap">${esc(f.conferida_em || '—')}</td><td style="white-space:nowrap">${esc(f.revisar_ate || '—')}<br><span class="nada">a cada ${num(f.revisar_a_cada_dias)} dias</span></td><td>${pilula(SIT[f.situacao], f.situacao, f.por_que)}</td><td class="dado" title="${esc(f.sha256)}">${esc((f.sha256 || '').slice(0, 12))}…</td></tr>`).join('')}</tbody></table>`;
   const ok = g.verificacoes.filter(v => v.ok).length;
   const nv = g.verificacoes.length;
   $('#verificacoes').innerHTML = `<p class="contexto">Os portões são testes automáticos que conferem cada camada inteira antes de ela ser servida: por exemplo, se o SHA-256 de cada arquivo é o registrado e se as publicadas somadas às retidas dão a silver. São diferentes da quarentena: a quarentena retém unidades uma a uma; os portões aprovam ou reprovam a camada toda.</p>
@@ -1130,18 +1157,21 @@ function arquivos(caixa) { return (DA_CAIXA[caixa] || []).filter(id => ARQ.has(i
 // 2. Fontes e unidades
 // ======================================================================================================
 function desenharFontes() {
+  // Por fonte (08/11): recolhida, cada fonte mostra o nome e as unidades (silver → gold, e as retidas); aberta, o
+  // arquivo, a origem, o tamanho, a vigência, o extrator, o SHA-256 e o motivo de cada unidade retida.
   $('#cartoes-fontes').innerHTML = L.fontes.map(f => {
     const q = L.unidades.filter(u => u.fonte === f.id && u.camada === 'quarentena');
-    return `<div class="painel fonte">
-      <h3><span class="ponto" style="width:10px;height:10px;border-radius:50%;background:${COR_FONTE[f.id]};display:inline-block"></span>${esc(f.nome)}</h3>
+    return `<div class="fonte"><details><summary>
+      <span class="nome-fonte"><span class="ponto" style="width:10px;height:10px;border-radius:50%;background:${COR_FONTE[f.id]};display:inline-block"></span>${esc(f.nome)}</span>
+      <span class="fluxo"><span class="chip" style="border-color:var(--silver)">silver ${f.unidades.silver}</span>→<span class="chip" style="border-color:var(--gold)">gold ${f.unidades.gold}</span>${f.unidades.quarentena ? `<span class="chip" style="border-color:var(--atencao);color:var(--atencao)">${f.unidades.quarentena} em quarentena</span>` : ''}</span></summary>
       <dl><dt>arquivo</dt><dd class="dado">${esc(f.arquivo)}</dd>
         <dt>origem</dt><dd><a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.url.replace(/^https?:\/\//, '').slice(0, 42))}…</a></dd>
         <dt>tamanho</dt><dd>${num(f.paginas)} ${f.paginas === 1 ? 'página' : 'páginas'} · ${num(f.bytes / 1024, 0)} KB</dd>
         <dt>vigência</dt><dd>conferida em ${esc(f.vigencia_conferida_em.split('-').reverse().join('/'))}</dd>
         <dt>extrator</dt><dd class="dado">${esc(f.extrator)}${f.filtro ? `<br>filtro ${esc(f.filtro)}` : ''}</dd>
-        <dt>SHA-256</dt><dd class="dado">${esc(f.sha256.slice(0, 16))}… ${f.sha256_confere ? '<span class="sim">✓</span>' : ''}</dd></dl>
-      <div class="fluxo"><span class="chip" style="border-color:var(--silver)">silver ${f.unidades.silver}</span>→<span class="chip" style="border-color:var(--gold)">gold ${f.unidades.gold}</span>${f.unidades.quarentena ? `<span class="chip" style="border-color:var(--erro);color:var(--erro)">quarentena ${f.unidades.quarentena}: ${esc(q.map(u => u.motivo).join(', '))}</span>` : ''}</div>
-    </div>`;
+        <dt>SHA-256</dt><dd class="dado">${esc(f.sha256.slice(0, 16))}… ${f.sha256_confere ? '<span class="sim">✓ confere</span>' : ''}</dd>
+        ${q.length ? `<dt>em quarentena</dt><dd>${q.map(u => `<b>${esc(u.titulo || u.id)}</b> (${esc(u.secao)}): ${esc(RETIDA[u.motivo] || u.motivo)}`).join('<br>')}</dd>` : ''}</dl>
+    </details></div>`;
   }).join('');
 }
 desenharFontes();
@@ -1159,9 +1189,9 @@ return { arquivos, clique };
 const ABAS = {
   inicio: [['inicio', 'Início']],
   visao: [['visao', 'Visão geral']],
-  dados: [['fontes', 'Fontes e frescor'], ['camadas', 'Camadas e portões']],
-  consultas: [['consultas', 'Todas'], ['fluxo', 'Linhagem dos dados']],
-  operacao: [['servicos', 'Serviços'], ['config', 'Configuração']],
+  dados: [['fontes', 'Fontes e frescor'], ['camadas', 'Camadas'], ['portoes', 'Portões']],
+  consultas: [['consultas', 'Todas'], ['fluxo-consulta', 'Fluxo da consulta'], ['fluxo', 'Linhagem dos dados']],
+  operacao: [['servicos', 'Serviços'], ['fila', 'Fila e recursos'], ['config', 'Configuração']],
   governanca: [['usuarios', 'Usuários e acesso'], ['dados-pessoais', 'Dados pessoais'], ['auditoria', 'Auditoria']],
   ajuda: [['ajuda', 'Ajuda']],
 };
@@ -1172,7 +1202,7 @@ for (const [aba, subs] of Object.entries(ABAS)) {
 }
 const PARTES = Object.keys(ABA_DA);
 const DA_LINHAGEM = new Set(['fontes']);   // as partes que só existem com o linhagem.json
-const DA_SAUDE = new Set(['fontes', 'camadas', 'dados-pessoais', 'auditoria']);   // as que leem /admin/saude
+const DA_SAUDE = new Set(['fontes', 'camadas', 'portoes', 'dados-pessoais', 'auditoria']);   // as que leem /admin/saude
 const ultimaSub = lembrar('subabas', {});    // cada aba volta à última sub-aba aberta
 let parte = null;
 function irParte(nome, { hash = true } = {}) {
@@ -1199,7 +1229,7 @@ function irParte(nome, { hash = true } = {}) {
   if (nome === 'usuarios') carregarUsuarios();
   if (DA_SAUDE.has(nome)) atualizarSaude();
   if (nome === 'auditoria') carregarAuditoria();
-  if (nome === 'visao' || nome === 'camadas' || nome === 'config') desenharVisao();   // os gráficos pegam a largura da caixa, que só existe visível
+  if (['visao', 'camadas', 'config', 'consultas', 'fila', 'fluxo-consulta'].includes(nome)) desenharVisao();   // os gráficos pegam a largura da caixa, que só existe visível
 }
 $('#abas').addEventListener('click', e => {
   const b = e.target.closest('button[data-aba]');
