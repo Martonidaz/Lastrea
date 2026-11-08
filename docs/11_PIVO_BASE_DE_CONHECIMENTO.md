@@ -210,6 +210,18 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 07/11, 22h10 (chat do Claude): a interface aprovada
+
+Depois da etapa 1, o Daniel achou o visual do painel "artificial" e pediu cinco direções a partir de sites de
+referência (Linear, Vercel, Stripe, Stripe Press, Tableau, Tremor, Apple, Cuberto e outros). Das cinco (Trilho,
+Medalhão, Painel analítico, Relatório do dia e Calmo e grande), ele escolheu o melhor de cada uma, e a combinação foi
+revista três vezes: as abas horizontais com ícones e a casa do Início; a data sempre com a hora; os gráficos que
+mostram os números ao passar o mouse e filtram a página ao clicar; o período com "Personalizado"; a exportação em CSV,
+XLSX e PDF; uma tela própria para a fila; o processador e a memória de cada consulta; "Usuários atendidos" em
+percentuais que somam 100%. **Aprovada às 22h10.** O desenho está no Claude Design ("Lastrea: cinco direções
+visuais", página "A interface combinada"); a identidade, os princípios novos, o mapa do menu e a ordem revista das
+etapas estão na seção 6 do `docs/27`. Fica para outra conversa: testar ao vivo as cinco variantes.
+
 ## Andamento de 07/11, 17h (chat do Claude): o painel, etapa 1 (o cabeçalho e os textos que sobravam)
 
 **O cabeçalho** mostra só API, Modelo, Chat e Fila. Cada um é um botão com o ponto de cor e um ícone (✓, ✗, ! ou –),

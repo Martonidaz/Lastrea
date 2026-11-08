@@ -45,7 +45,7 @@ que o `#app` aparece (linha 127), mas o `painel.js` mostra o `#app` (linha 1690)
 chamar `marcarAtualizado()` (linhas 1696 a 1700). Com a máquina ocupada, o campo ainda está vazio. O erro é do teste,
 que lê sem esperar; a correção é um `expect(...)` do Playwright, que espera o texto chegar.
 
-## 3. O mapa novo do menu (aprovado)
+## 3. O mapa novo do menu (aprovado; revisto na seção 6)
 
 | Grupo (barra lateral) | Sub-abas | De onde vem |
 |---|---|---|
@@ -65,7 +65,7 @@ Os três ajustes à proposta do doc 26:
 - Em "O caminho", a linhagem dos arquivos vai da Landing à Serving; os arquivos do laboratório (gabarito, divisão, τ,
   resultados) são do experimento e saem com ele.
 
-## 4. A ordem das etapas (aprovada)
+## 4. A ordem das etapas (aprovada; revista na seção 6)
 
 | Etapa | O que muda | Arquitetura e pastas | Lote (PR) |
 |---|---|---|---|
@@ -108,3 +108,93 @@ dela, e o `main` não muda até a defesa passar.
   as do "administrador", compartilhadas. Decide-se na etapa 8.
 - **O `plataforma/LEIA-ME.md`** ainda cita caminhos antigos (`controles/`, `camadas.py`, `registro.py`); a etapa 12 o
   atualiza.
+
+## 6. A interface aprovada (07/11, 22h10) e o plano revisto
+
+O Daniel achou o painel de antes "artificial" e pediu cinco direções visuais a partir de sites de referência (Linear,
+Vercel, Stripe e Stripe Press, Tableau, Tremor, Apple, Cuberto e outros). Elas estão no Claude Design, em "Lastrea:
+cinco direções visuais", na página "As cinco direções". Ele escolheu o melhor de cada uma, e a combinação foi revista
+três vezes até a aprovação. Ela está na página "A interface combinada" do mesmo desenho, com quatro telas: Início,
+Visão geral, Consultas e Operação › Fila e recursos. **Esse desenho é o modelo**: as etapas seguintes o implementam.
+
+### 6.1 A identidade
+
+- **Tema escuro por padrão.** Fundo `#0F141B`; superfícies `#131A23`, `#151C25` e `#1B2430`; linhas `#222B38` e
+  `#253041`; texto `#E8EDF3`, `#C3CCD8` e, o mais suave, `#8E9BAD` (contraste de pelo menos 4,5:1 sobre as superfícies).
+- **O acento** é o azul `#7AA7FF` (botões principais, links e o símbolo). **Os estados:** certo `#5BC08A`, atenção
+  `#E9B44C`, erro `#F07B6E`; sempre com um ícone ou uma palavra (✓, !, ✕, –), nunca só a cor.
+- **Os sete tipos de pergunta** (os de `plataforma/servico/resposta/tipo_pedido.py`) têm cor fixa, sempre ao lado do
+  nome: valor `#7AA7FF`, percentual `#C59BF2`, prazo `#4FC3C7`, horário `#F5C26B`, sim ou não `#9AD27A`, número
+  `#E58FB5`, em aberto `#8E9BAD`.
+- **As letras:** Newsreader (com serifa) nos títulos e nos textos para ler; Public Sans nos controles, nas tabelas e
+  nos números (com algarismos tabulares). As duas têm licença OFL e serão servidas pelo próprio projeto, sem internet.
+- **O símbolo:** uma medalha (o círculo com um anel e o L) no azul do acento; leva ao Início.
+
+### 6.2 A estrutura
+
+- **O cabeçalho:** o símbolo e o nome à esquerda; API, Modelo, Chat e Fila **centralizados**, numa cápsula; à direita,
+  a busca rápida (Ctrl K) e só a inicial do usuário, que abre um cartão (nome, e-mail, papel, Preferências e Sair) ao
+  passar o mouse ou ao clicar.
+- **As abas ficam na horizontal, abaixo do cabeçalho, com ícones**, e um botão as expande para mostrar os nomes (no
+  Início, elas aparecem com os nomes). A primeira é o **Início**, com o ícone de casa, que faz o mesmo que o símbolo.
+  Isso substitui a barra lateral recolhível do doc 26.
+- **O Início** é a página de relatório: a data e a hora, um título objetivo ("24 consultas hoje, e duas coisas para
+  você conferir."), o resumo em prosa, "O que fazer, em ordem" (com os termos técnicos dentro de "Detalhes técnicos"),
+  a estante das quatro fontes (a que mudou sobe e ganha uma etiqueta, sem contorno vermelho) e os números do dia.
+
+### 6.3 Os princípios novos (valem para todas as etapas)
+
+- **Data sempre com hora, e hora sempre com data** ("sáb 07/11, 14h31"). Um total de um dia mostra a janela na dica
+  ("qui 05/11, das 00h00 às 23h59").
+- **Todo gráfico responde ao mouse e ao clique**: passar o mouse mostra os números daquele ponto; clicar filtra os
+  outros gráficos e as listas da página, como num painel do Power BI. O filtro aparece num chip com ✕ para tirar.
+- **Os termos técnicos** (TD, Landing, 200/304, V3) ficam no detalhe; a tela fala por extenso ("Conferir o que mudou
+  nas Regras do Tesouro Direto"). Os percentuais de um todo somam 100% (o método do maior resto).
+- **O período** é um botão discreto ao lado do título: Hoje, 7 dias, 30 dias e Personalizado (data e hora de início e
+  de fim). O cartão de tempo e recursos tem o seu próprio período.
+- **Exportar** em CSV, XLSX e PDF, com os filtros de agora.
+
+### 6.4 O mapa do menu, revisto
+
+| Aba | Sub-abas | Etapa |
+|---|---|---|
+| Início | nenhuma | 6 |
+| Visão geral | nenhuma | 5 |
+| Dados | Fontes e frescor · Camadas e portões | 2 (a estrutura) e 8 |
+| Consultas | Todas · O caminho (a linhagem, da fonte à resposta; opção A: o fluxograma é a tela única, e clicar numa camada mostra os arquivos dela) | 2 e 7 |
+| Operação | Serviços · Fila e recursos · Configuração | 2 e 9 |
+| Governança | Usuários e acesso · Dados pessoais · Auditoria | 2 |
+| Ajuda | nenhuma | 2 |
+
+### 6.5 A ordem das etapas, revista
+
+As etapas de 1 a 3 continuam; a identidade visual vem para a 2c; entram as etapas novas pedidas na revisão do desenho
+(os recursos, a exportação e a tela da fila).
+
+| Etapa | O que muda | Lote |
+|---|---|---|
+| 1. Cabeçalho e textos | feita (commit `22dbbe6`) | A |
+| 2. As abas e as sub-abas; o experimento sai; "O caminho" junta o fluxo e a linhagem | `painel.html`, `painel.js`, `painel.css`; o teste do navegador | A |
+| 2b. A casa arrumada | o CSS e o JS divididos em arquivos por papel, sem mudar a tela | A |
+| 2c. A identidade | os *tokens* da seção 6.1, as fontes locais (OFL), o símbolo; o tema escuro | A |
+| 3. Endereço e ponto de leitura | cada aba e sub-aba com o seu endereço; a rolagem guardada | A |
+| 4. Os recursos de cada consulta | o registro guarda o processador e a memória do Ollama durante cada resposta (a fila responde uma por vez, então a medida é da consulta) e o tipo da pergunta; teste antes | B |
+| 5. Visão geral | o caminho dos dados, as perguntas por tipo, por dia, tempo e recursos, a fila; os gráficos que filtram | B |
+| 6. Início | a página de relatório da seção 6.2 | B |
+| 7. Consultas | a lista com os filtros, o gráfico de linhas, uma consulta na ordem da história, a exportação (CSV, XLSX, PDF) | B |
+| 8. Dados | as fontes e o frescor (Recapturar), as camadas e os portões | B |
+| 9. Operação › Fila e recursos | quem espera, a fila hora a hora, a espera e a resposta de cada consulta, o processador e a memória | B |
+| 10. Preferências | o tema, o tamanho do texto, os cards, o idioma, o modo para daltonismo | C |
+| 11. Acesso | papéis e permissões | D |
+| 12. Console SQL | DuckDB só de leitura | D |
+| 13. Serviços | o ADR; depois a API, o modelo e o chat | E |
+| 14. Pastas | `git mv` para a forma final | E |
+
+**O que já se sabe das etapas novas:** o registro guarda `segundos`, mas não o processador, a memória nem o tipo da
+pergunta (o tipo existe em `responder.py`, no `Resultado`). O `psutil` já está instalado (vem com outro pacote) e
+entraria no `requirements.txt`. O `openpyxl` (para o XLSX) não está; a alternativa sem dependência nova é escrever o
+XLSX com a biblioteca padrão (um arquivo zip com XML), e o PDF pode sair da impressão do navegador. Decide-se na
+etapa 7.
+
+**Fora deste plano, para outra conversa:** testar ao vivo, na apresentação, as cinco variantes (LLM, RAG, RAG+V, RAG+C
+e RAG+C+V).
