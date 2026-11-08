@@ -3,8 +3,8 @@
    os filtros). Os textos que vêm do registro (perguntas, e-mails, valores) passam sempre por esc(): viram texto,
    nunca HTML.
 
-   Partes: o sistema agora (visão geral, fluxo de uma pergunta, consultas, usuários), a base de conhecimento e o
-   experimento do TCC (o explorador da linhagem, de historico/explorador-html, agora lendo /admin/linhagem). */
+   As abas (doc 27, seção 6.4): Visão geral, Dados, Consultas, Operação, Governança e Ajuda; cada parte (#parte-*)
+   é uma sub-aba. O mapa está em ABAS, na navegação, no fim do arquivo. */
 (() => {
 'use strict';
 
@@ -209,7 +209,7 @@ let ULTIMA = 0;           // o maior id de consulta já visto
 let USUARIOS = null;      // /admin/usuarios
 let SAUDE = null;         // /admin/saude: alertas, verificações de dados, ficha das fontes, retenção, política
 let RETORNO = null;       // /admin/avaliacoes: os 👍 e 👎 do chat
-let EXP = null;           // o explorador do experimento, montado quando a linhagem chega
+let EXP = null;           // as fontes, as unidades e os arquivos das camadas, montados quando a linhagem chega
 let erroLinhagem = '';
 const MOTIVO = {
   nao_consta: 'o modelo não achou nos trechos', falha_tecnica: 'falha técnica (resposta cortada ou fora do formato)',
@@ -306,13 +306,13 @@ function desenharComponentes() {
   $('#componentes').innerHTML =
     componente('A API', true, `no ar · ${c.api.modo}`, [`desde ${esc(quando(c.api.desde))}`,
       c.api.ocupada_desde ? `respondendo uma pergunta desde ${esc(quando(c.api.ocupada_desde))}${c.api.na_fila ? ` · ${num(c.api.na_fila)} na fila` : ''}` : 'livre: nenhuma pergunta em andamento',
-      c.integridade && c.integridade.ok === false ? '<span class="erro">o código ou os modelos não são os do experimento (veja os alertas)</span>' : 'código e modelos do experimento ✓',
+      c.integridade && c.integridade.ok === false ? '<span class="erro">o código ou os modelos mudaram desde a última conferência (veja os alertas)</span>' : 'código e modelos conferidos ✓',
       'http://127.0.0.1:8000']) + modelo +
     componente('O chat', ch.ok, ch.ok ? 'no ar' : 'fora do ar', [
       `<a href="${esc(ch.endereco)}" target="_blank" rel="noopener noreferrer">${esc(ch.endereco)}</a>`,
       ch.banco_existe ? `${ch.contas === null ? 'o banco do chat não abriu' : num(ch.contas) + (ch.contas === 1 ? ' conta' : ' contas')}` : 'o banco do chat ainda não existe (o chat nunca foi aberto aqui)']) +
     componente('O registro', true, `${num(c.registro.consultas)} consultas`, [`<span class="dado" title="${esc(c.registro.arquivo)}">${esc(c.registro.arquivo.split(/[\\/]/).pop())}</span>`]) +
-    componente('A linhagem', c.linhagem.ok, c.linhagem.ok ? 'carregada' : 'não achada', [c.linhagem.ok ? 'a base e o experimento vêm dela' : 'rode <code>python plataforma/linhagem/exportar_linhagem.py</code>']);
+    componente('A linhagem', c.linhagem.ok, c.linhagem.ok ? 'carregada' : 'não achada', [c.linhagem.ok ? 'as fontes, as camadas e os arquivos vêm dela' : 'rode <code>python plataforma/linhagem/exportar_linhagem.py</code>']);
 }
 async function atualizarComponentes() {
   if (!TOKEN) return;

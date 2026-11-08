@@ -383,6 +383,7 @@ with sync_playwright() as pw:
     p.click("#ver-metricas")
     expect(p.locator("#metricas-texto")).to_contain_text('lastrea_componente_de_pe{componente="chat"} 0')
     sem_referencia_ao_texto(p.inner_text("#parte-servicos"), "os serviços")
+    assert "experimento" not in p.inner_text("#parte-servicos").lower(), "os serviços falam do produto, não do experimento"
     if TELAS:
         p.screenshot(path=str(TELAS / "5d_servicos.png"), full_page=True)
 
