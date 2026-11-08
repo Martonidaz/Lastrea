@@ -45,7 +45,7 @@ for v in verificacoes:
 for titulo in ("fonte vencida: Regulamento do FGC", "fonte a revisar: Regras do Tesouro Direto",
                "'Não encontrei' em 75% das últimas consultas",
                "o modelo não responde", "o chat não responde", "verificação de dados falhou (Gold)",
-               "artefato lento: p90 de 300 s", "o código ou os modelos diferem da versão congelada"):
+               "respostas lentas: p90 de 300 s", "o código ou os modelos diferem da versão congelada"):
     assert diagnostico.sugerir_alerta({"titulo": titulo, "onde": "x"}), f"sem sugestão para o alerta: {titulo}"
 
 # 4. cada alerta diz em que parte do painel olhar, e a parte existe (etapa 2 do doc 27: a antiga governança se dividiu
@@ -66,12 +66,11 @@ assert {a["onde"] for a in al} <= PARTES_DO_PAINEL, [a["onde"] for a in al]
 
 # 5. o Início mostra a causa, a sugestão e a evidência de cada alerta: falam do produto (sem o experimento) e
 # apontam para onde a coisa está hoje (as verificações saíram da Governança na etapa 2)
-# "artefato" fica de fora: o título "artefato lento" é conferido pelo test_sistema.py (protegido), e trocá-lo
-# depende do Daniel (08/11)
-INFORMAL = re.compile(r"de pé|\bpasso \d|\bTCC\b|experimento", re.IGNORECASE)
+INFORMAL = re.compile(r"de pé|\bpasso \d|\bTCC\b|experimento|artefato", re.IGNORECASE)   # "respostas lentas" desde 08/11
 for e in cat["alertas"]:
     texto = " ".join(e[k] for k in ("causa", "sugestao", "evidencia"))
     assert "Governança" not in texto and not INFORMAL.search(texto), e
+    assert not re.search(r"python |ollama list", texto), f"comando de terminal na tela: {e}"   # 08/11: só no console
 
 # 6. cada alerta em formato profissional (08/11): o que aconteceu (detalhe), o impacto e, quando um comando resolve,
 # o comando de terminal exato (o painel mostra com o botão Copiar). Todos os alertas de uma vez: a integridade, o

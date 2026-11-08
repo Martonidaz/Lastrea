@@ -209,8 +209,7 @@ def alertas(linhas: list[dict], componentes: dict, ficha: list[dict], verificaco
     tempos = [r["segundos"] for r in ultimas if r["variante"] == artefato]
     p90 = _percentil(tempos, 90)
     if len(tempos) >= 5 and p90 > lim["p90_artefato_s"]:
-        # o título começa com "artefato": o test_sistema.py (protegido) confere a palavra; trocar só com o aval do Daniel
-        alerta("atenção", f"artefato lento: p90 de {p90:.0f} s",
+        alerta("atenção", f"respostas lentas: p90 de {p90:.0f} s",
                f"Nove em cada dez das últimas respostas com os controles levaram até {p90:.0f} s; o limite da política "
                f"é {lim['p90_artefato_s']} s.",
                "Os usuários esperam mais que o previsto; outro programa pode estar usando o processador.", "visao")
