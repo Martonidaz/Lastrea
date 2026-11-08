@@ -113,7 +113,7 @@ TELAS = Path(os.environ["LASTREA_TELAS"]) if os.environ.get("LASTREA_TELAS") els
 MAPA = {"inicio": ("Início", []),
         "visao": ("Visão geral", []),
         "dados": ("Dados", ["Fontes e frescor", "Camadas e portões"]),
-        "consultas": ("Consultas", ["Todas", "O caminho"]),
+        "consultas": ("Consultas", ["Todas", "Linhagem dos dados"]),
         "operacao": ("Operação", ["Serviços", "Configuração"]),
         "governanca": ("Governança", ["Usuários e acesso", "Dados pessoais", "Auditoria"]),
         "ajuda": ("Ajuda", [])}
@@ -163,6 +163,12 @@ for ruim in ("ontem", "2026-10-22T09:00:00"):                                 # 
         raise AssertionError(f"aceitou desde={ruim}")
     except urllib.error.HTTPError as e:
         assert e.code == 400, (ruim, e.code)
+# a quarentena com o que o painel precisa para uma frase legível (08/11): a fonte, o título e o texto da unidade, e
+# não só o código ("FGC:art11") e o motivo ("revogada")
+retidas = {q["id"]: q for q in json.loads(baixar("/admin/estado", TOKEN)[1])["quarentena"]}
+assert retidas["FGC:art11"] == {"id": "FGC:art11", "motivo": "revogada", "nome_fonte": "Regulamento do FGC",
+                                "titulo": "Art. 11", "texto": "Art. 11. [revogado pela Resolução CMN nº 5.279 de 22/01/2026]"}, retidas
+assert retidas["B3-TD:s04"]["motivo"] == "curta" and retidas["B3-TD:s04"]["nome_fonte"] == "Tarifas do Tesouro Direto (B3)"
 
 problemas = []
 with sync_playwright() as pw:
@@ -182,6 +188,8 @@ with sync_playwright() as pw:
     p.wait_for_selector("#entrada:not([hidden])")
     assert p.is_hidden("#app") and "Consultas" not in p.inner_text("body")
     sem_referencia_ao_texto(p.text_content("#entrada"), "a entrada")
+    assert "mesma conta" not in p.text_content("#entrada") and "Open WebUI" not in p.text_content("#entrada"), \
+        "a entrada não diz de onde vem a conta (08/11)"
     assert p.evaluate("getComputedStyle(document.body).backgroundColor") == "rgb(15, 20, 27)", "a entrada também é escura"
     assert p.locator("#entrada svg.medalha").count() == 1
     p.fill("#email", "admin@exemplo.com")
@@ -254,7 +262,7 @@ with sync_playwright() as pw:
     servico["fila"].focus()
     expect(p.locator("#dica-fila")).to_be_visible()
     expect(p.locator("#dica-fila")).to_contain_text("ninguém esperando")
-    assert "respostas gravadas" in p.text_content("#dica-modelo").lower()
+    assert "não usado neste modo" in p.text_content("#dica-modelo").lower() and "demonstração" in p.text_content("#dica-modelo")
     topo = p.inner_text(".topo")
     assert p.locator("#ao-vivo").count() == 0 and "ao vivo" not in topo and "Administração" not in topo
     assert "consultas" not in topo, "o número de consultas sai do cabeçalho: está na visão geral"
@@ -361,6 +369,15 @@ with sync_playwright() as pw:
     expect(chat.locator("details")).not_to_have_attribute("open", "")
     chat.locator("details summary").click()
     expect(chat.locator("details dl")).to_contain_text("Causa provável")
+    # o formato profissional (08/11): o que aconteceu, o impacto e como resolver: verificar de novo e, para quem prefere
+    # o terminal, o comando com o botão Copiar
+    expect(chat).to_contain_text("O Open WebUI não respondeu em http://127.0.0.1:3000.")
+    expect(chat).to_contain_text("Impacto: os usuários não conseguem enviar perguntas")
+    expect(chat.locator(".comando code")).to_have_text("python operacao\\4_chat\\subir_chat.py")
+    expect(chat.locator(".comando [data-copiar]")).to_have_attribute("data-copiar", "python operacao\\4_chat\\subir_chat.py")
+    with p.expect_response(re.compile(r"/admin/componentes")):
+        chat.locator("[data-verificar]").click()
+    assert not re.search(r"de pé|\bnuma?\b|passo \d", p.inner_text("#parte-inicio")), "termos informais no Início"
     livros = p.locator("#estante .livro")
     expect(livros).to_have_count(len(saude["ficha"]))
     pedem = [f for f in saude["ficha"] if f["situacao"] != "em dia"]
@@ -389,10 +406,30 @@ with sync_playwright() as pw:
     ir(p, "visao")
     assert p.locator("#parte-visao #componentes").count() == 0
     assert "6" in p.inner_text("#numeros-visao") and p.locator("#grafico-dias svg path.s1").count() >= 1
+    # 2a. os números, assertivos (08/11): "Entregues" com o percentual e a divisão do resto, somando 100%; as chamadas
+    # ao modelo com a média por consulta e as evitadas explicadas; o tempo de todas as consultas, e não do "artefato"
+    numeros = p.inner_text("#numeros-visao")
+    assert "artefato" not in numeros.lower() and "curto-circuito" not in numeros, numeros
+    entregues = p.locator("#numeros-visao .numero", has_text="Entregues com a fonte").inner_text()
+    assert f"{tudo['entregues']} de {tudo['total']} consultas" in entregues, entregues
+    assert sum(int(x) for x in re.findall(r"(\d+)%", entregues)) == 100, f"as partes não somam 100%: {entregues}"
+    chamadas = p.locator("#numeros-visao .numero", has_text="Chamadas ao modelo").inner_text()
+    assert "por consulta" in chamadas and "evitadas" in chamadas, chamadas
+    expect(p.locator("#numeros-visao .numero", has_text="Tempo por consulta")).to_have_count(1)
+    # as barras de cada dia lado a lado, para comparar (08/11): todas partem da mesma linha, e nenhuma "entregues" fica
+    # embaixo de uma "não entregues"
+    barras = p.locator("#grafico-dias svg path.s1, #grafico-dias svg path.s2").evaluate_all(
+        "ps => ps.map(e => { const b = e.getBBox(); return {c: e.getAttribute('class'), x0: b.x, x1: b.x + b.width, fundo: b.y + b.height}; })")
+    assert len({round(b["fundo"]) for b in barras}) == 1, f"empilhadas: {barras}"
+    assert all(a["x1"] <= b["x0"] or b["x1"] <= a["x0"] for a in barras for b in barras if a["c"] != b["c"]), barras
     assert "V3" in p.inner_text("#motivos") and p.locator("#tempos tbody tr").count() == 3
     sem_referencia_ao_texto(p.inner_text("#parte-visao"), "a visão geral")
     expect(p.locator("#alertas .alerta")).to_have_count(1)                      # o chat está fora: um alerta de atenção
     assert "O chat não responde" in p.inner_text("#alertas") and p.locator("#alertas .alerta.atencao").count() == 1
+    expect(p.locator("#alertas .alerta")).to_contain_text("Impacto: os usuários não conseguem enviar perguntas")
+    expect(p.locator("#alertas .alerta .comando code")).to_have_text("python operacao\\4_chat\\subir_chat.py")
+    expect(p.locator("#alertas .alerta [data-verificar]")).to_have_count(1)
+    assert not re.search(r"de pé|\bnuma?\b|passo \d", p.inner_text("#parte-visao")), "termos informais na visão geral"
     assert p.locator("#etapas tbody tr").count() == 3 and "os tempos não valem" in p.inner_text("#etapas")  # reprodução
     assert "Ninguém avaliou" in p.inner_text("#retorno")
     if TELAS:
@@ -407,11 +444,27 @@ with sync_playwright() as pw:
     if TELAS:
         p.screenshot(path=str(TELAS / "1b_configuracao.png"), full_page=True)
 
-    # 2c. Dados › Camadas e portões: as camadas da base e as verificações de cada uma
+    # 2c. Dados › Camadas e portões (08/11): o fluxo das camadas, da captura à consulta, cada uma com o que faz e para
+    # quê; a quarentena entre a silver e a gold, explicando 112 − 2 = 110, com as unidades retidas em frases (e não
+    # "B3-TD:s04:curta"); os portões com o contexto que os separa da quarentena
     ir(p, "dados", "camadas")
-    expect(p.locator("#camadas .numero")).to_have_count(4)
-    assert "112" in p.inner_text("#camadas")
-    expect(p.locator("#verificacoes")).to_contain_text("10 de 10 passaram")
+    etapas = p.locator("#camadas .etapa-camada")
+    assert etapas.evaluate_all("es => es.map(e => e.dataset.camada)") == ["landing", "bronze", "silver", "quarentena", "gold", "serving"]
+    for camada in ("landing", "bronze", "silver", "quarentena", "gold", "serving"):
+        caixa = p.locator(f"#camadas .etapa-camada[data-camada={camada}]")
+        assert caixa.locator(".faz").inner_text().strip() and caixa.locator(".para").inner_text().strip(), camada
+    camadas = p.inner_text("#camadas")
+    assert "landing e bronze" not in camadas and "Na quarentena" not in camadas and "B3-TD:s04" not in camadas, camadas
+    expect(p.locator("#camadas [data-camada=quarentena]")).to_contain_text("Em quarentena")
+    expect(p.locator("#camadas [data-camada=quarentena]")).to_contain_text("112 − 2 = 110")
+    expect(p.locator("#camadas .retidas")).to_contain_text("Regulamento do FGC, Art. 11")
+    expect(p.locator("#camadas .retidas")).to_contain_text("revogado")
+    expect(p.locator("#camadas .retidas")).to_contain_text("curto demais")
+    expect(p.locator("#verificacoes")).to_contain_text("10 de 10 verificações aprovadas")
+    expect(p.locator("#verificacoes")).to_contain_text("diferentes da quarentena")
+    assert not re.search(r"de pé|\bnuma?\b", p.inner_text("#parte-camadas")), "termos informais nas camadas"
+    assert "B3-TD:s04" not in p.inner_text("#parte-camadas"), "o código da unidade retida também não vai para a tabela dos portões"
+    expect(p.locator("#verificacoes")).to_contain_text("2 retidas, todas com o motivo: 1 curta, 1 revogada")
     sem_referencia_ao_texto(p.inner_text("#parte-camadas"), "as camadas")
     if TELAS:
         p.screenshot(path=str(TELAS / "1c_camadas.png"), full_page=True)
@@ -536,6 +589,18 @@ with sync_playwright() as pw:
     expect(p.locator("#metricas-texto")).to_contain_text('lastrea_componente_de_pe{componente="chat"} 0')
     sem_referencia_ao_texto(p.inner_text("#parte-servicos"), "os serviços")
     assert "experimento" not in p.inner_text("#parte-servicos").lower(), "os serviços falam do produto, não do experimento"
+    # 08/11: sem "de pé"; o endereço com o rótulo e honesto (http, só nesta máquina; o https vira uma etapa própria);
+    # o modo de demonstração explicado; o chat com as contas, o diagnóstico e o comando; o registro com o banco
+    servicos = p.inner_text("#parte-servicos")
+    assert not re.search(r"de pé|\bnuma?\b|passo \d", servicos), "termos informais nos serviços"
+    assert "Endereço: http://127.0.0.1:8000 (só nesta máquina)" in servicos and "Endereço: http://127.0.0.1:3000 (só nesta máquina)" in servicos
+    def cartao(nome):                                  # o cartão pelo nome exato ("a API" aparece no texto de outros)
+        return p.locator("#componentes .componente").filter(has=p.get_by_text(nome, exact=True))
+    expect(cartao("A API")).to_contain_text("Modo: demonstração")
+    expect(cartao("O chat")).to_contain_text(re.compile(r"\d+ (conta cadastrada|contas cadastradas) no chat"))
+    expect(cartao("O chat").locator(".comando [data-copiar]")).to_have_attribute("data-copiar", "python operacao\\4_chat\\subir_chat.py")
+    expect(cartao("O registro")).to_contain_text("SQLite")
+    expect(cartao("A linhagem")).to_contain_text("carregada corretamente")
     if TELAS:
         p.screenshot(path=str(TELAS / "5d_servicos.png"), full_page=True)
 

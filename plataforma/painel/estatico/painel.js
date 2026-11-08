@@ -22,6 +22,21 @@ function num(x, casas) {                       // 1234.5 -> "1.234,5" (pt-BR), c
   return (neg ? '−' : '') + int + (dec ? ',' + dec : '');
 }
 const pct = (x, casas = 0) => num(100 * x, casas) + '%';
+// As partes de um todo em percentuais inteiros que somam 100 (o método dos maiores restos): arredonda cada parte
+// para baixo e dá o ponto que falta às de maior sobra. 2, 2 e 1 de 5: 40, 40 e 20 (e não 40, 40 e 20,000…1).
+function porcentagens(partes) {
+  const total = partes.reduce((a, b) => a + b, 0);
+  if (!total) return partes.map(() => 0);
+  const exatos = partes.map(n => 100 * n / total), saida = exatos.map(Math.floor);
+  let falta = 100 - saida.reduce((a, b) => a + b, 0);
+  exatos.map((x, i) => [x - saida[i], i]).sort((a, b) => b[0] - a[0]).forEach(([, i]) => { if (falta > 0) { saida[i] += 1; falta -= 1; } });
+  return saida;
+}
+const minuscula = s => String(s).charAt(0).toLowerCase() + String(s).slice(1);
+// O comando de terminal que resolve, com o botão Copiar (para quem prefere a linha de comando).
+const comandoHTML = cmd => `<span class="comando"><span class="nada">Pelo terminal:</span> <code>${esc(cmd)}</code> <button type="button" class="copiar" data-copiar="${esc(cmd)}">copiar</button></span>`;
+// O endereço com o rótulo; os serviços desta máquina rodam em http, e o cartão diz isso (o https é uma etapa própria).
+const endereco = url => `Endereço: <a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(url)}</a>${/\/\/(127\.0\.0\.1|localhost)\b/.test(url) ? ' (só nesta máquina)' : ''}`;
 function trunc(s, n) { s = String(s ?? ''); return s.length > n ? s.slice(0, n - 1) + '…' : s; }
 function guardar(chave, valor) { try { localStorage.setItem('lastrea:' + chave, JSON.stringify(valor)); } catch (e) { /* sem armazenamento: tudo bem */ } }
 function lembrar(chave, padrao) { try { const v = localStorage.getItem('lastrea:' + chave); return v === null ? padrao : JSON.parse(v); } catch (e) { return padrao; } }
@@ -202,7 +217,8 @@ $('#sair').addEventListener('click', async () => {
 // O estado do painel
 // ======================================================================================================
 let ESTADO = null;        // /admin/estado: parâmetros, variantes, algoritmos, camadas, fontes
-let COMPONENTES = null;   // /admin/componentes: quem está de pé
+let COMPONENTES = null;   // /admin/componentes: o que está em execução
+let LIN = null;           // /admin/linhagem, quando chega (as camadas leem as páginas da bronze e a dimensão dos vetores)
 let METRICAS = null;      // /admin/metricas: as contas do registro
 let CONSULTAS = [];       // /admin/consultas: as mais recentes primeiro
 let ULTIMA = 0;           // o maior id de consulta já visto
@@ -265,19 +281,19 @@ function desenharSaude(erro) {
   const integra = !(c.integridade && c.integridade.ok === false);
   marcarServico('api', integra ? 'ok' : 'atencao', integra ? 'no ar' : 'no ar, com aviso', [
     `<b>No ar</b> desde ${esc(quando(c.api.desde))}`,
-    c.api.modo === 'reprodução' ? 'modo reprodução: as respostas gravadas, sem o Ollama' : 'modo ao vivo: o modelo responde',
+    c.api.modo === 'reprodução' ? 'modo de demonstração: respostas gravadas, sem chamar o modelo' : 'modo ao vivo: o modelo responde cada pergunta',
     integra ? '' : 'o código ou os modelos diferem dos avaliados: veja os alertas',
     `<span id="atualizado">${esc(atualizadoAs)}</span>`]);
   const m = c.modelo;
-  if (c.api.modo === 'reprodução') marcarServico('modelo', 'neutro', 'respostas gravadas', ['<b>Respostas gravadas</b>', 'o modelo não é chamado no modo reprodução']);
+  if (c.api.modo === 'reprodução') marcarServico('modelo', 'neutro', 'não usado', ['<b>Não usado neste modo</b>', 'no modo de demonstração, as respostas vêm gravadas']);
   else marcarServico('modelo', m.ok ? 'ok' : m.ollama ? 'atencao' : 'erro', m.ok ? 'no ar' : m.ollama ? 'falta um modelo' : 'fora do ar', [
     `<b>${m.ok ? 'No ar' : m.ollama ? 'Falta um modelo' : 'Fora do ar'}</b>`,
     `${esc(m.nomes[0])} ${m.modelo ? '✓' : '✗'} · ${esc(m.nomes[1])} ${m.embed ? '✓' : '✗'}`,
     `Ollama em ${esc(m.endereco)}`]);
   marcarServico('chat', c.chat.ok ? 'ok' : 'erro', c.chat.ok ? 'no ar' : 'fora do ar', [
     `<b>${c.chat.ok ? 'No ar' : 'Fora do ar'}</b> em ${esc(c.chat.endereco)}`,
-    c.chat.contas === null || c.chat.contas === undefined ? '' : `${num(c.chat.contas)} ${c.chat.contas === 1 ? 'conta' : 'contas'}`,
-    c.chat.ok ? '' : 'para subir: o passo 4 (operacao\\4_chat)']);
+    c.chat.contas === null || c.chat.contas === undefined ? '' : `${num(c.chat.contas)} ${c.chat.contas === 1 ? 'conta cadastrada' : 'contas cadastradas'}`,
+    c.chat.ok ? '' : 'para iniciar: python operacao\\4_chat\\subir_chat.py']);
   // A fila (plataforma/servico/fila.py): quantos esperam e quanto falta para ela esvaziar, somando o que resta da
   // consulta em andamento e o custo estimado de cada uma na fila. É uma estimativa, e a dica diz isso.
   const f = c.api.fila;
@@ -297,22 +313,30 @@ function componente(nome, ok, titulo, linhas) {
 function desenharComponentes() {
   const c = COMPONENTES;
   if (!c) return;
-  const m = c.modelo, ch = c.chat;
-  const modelo = c.api.modo === 'reprodução'
-    ? componente('O modelo', null, 'respostas gravadas', ['o modo reprodução não chama o modelo', 'ao vivo: passo 2 e passo 3 sem <code>--reproducao</code>'])
-    : componente('O modelo', m.ok, m.ok ? 'Ollama respondendo' : m.ollama ? 'falta um modelo' : 'Ollama fora do ar',
-      [`${esc(m.nomes[0])} ${m.modelo ? '✓' : '✗'} · ${esc(m.nomes[1])} ${m.embed ? '✓' : '✗'}`,
-       m.ok ? esc(m.endereco) : 'Abra o Ollama (ou rode <code>ollama serve</code>); o que faltar: <code>ollama pull</code>.']);
-  $('#componentes').innerHTML =
-    componente('A API', true, `no ar · ${c.api.modo}`, [`desde ${esc(quando(c.api.desde))}`,
-      c.api.ocupada_desde ? `respondendo uma pergunta desde ${esc(quando(c.api.ocupada_desde))}${c.api.na_fila ? ` · ${num(c.api.na_fila)} na fila` : ''}` : 'livre: nenhuma pergunta em andamento',
-      c.integridade && c.integridade.ok === false ? '<span class="erro">o código ou os modelos mudaram desde a última conferência (veja os alertas)</span>' : 'código e modelos conferidos ✓',
-      'http://127.0.0.1:8000']) + modelo +
-    componente('O chat', ch.ok, ch.ok ? 'no ar' : 'fora do ar', [
-      `<a href="${esc(ch.endereco)}" target="_blank" rel="noopener noreferrer">${esc(ch.endereco)}</a>`,
-      ch.banco_existe ? `${ch.contas === null ? 'o banco do chat não abriu' : num(ch.contas) + (ch.contas === 1 ? ' conta' : ' contas')}` : 'o banco do chat ainda não existe (o chat nunca foi aberto aqui)']) +
-    componente('O registro', true, `${num(c.registro.consultas)} consultas`, [`<span class="dado" title="${esc(c.registro.arquivo)}">${esc(c.registro.arquivo.split(/[\\/]/).pop())}</span>`]) +
-    componente('A linhagem', c.linhagem.ok, c.linhagem.ok ? 'carregada' : 'não achada', [c.linhagem.ok ? 'as fontes, as camadas e os arquivos vêm dela' : 'rode <code>python plataforma/linhagem/exportar_linhagem.py</code>']);
+  const m = c.modelo, ch = c.chat, demo = c.api.modo === 'reprodução';
+  const api = componente('A API', true, 'em execução', [
+    demo ? 'Modo: demonstração (as respostas vêm gravadas, sem chamar o modelo)' : 'Modo: ao vivo (o modelo responde cada pergunta)',
+    `Em execução desde ${esc(quando(c.api.desde))}`,
+    c.api.ocupada_desde ? `Respondendo uma consulta desde ${esc(quando(c.api.ocupada_desde))}${c.api.na_fila ? ` · ${num(c.api.na_fila)} na fila` : ''}` : 'Livre: nenhuma consulta em andamento',
+    c.integridade && c.integridade.ok === false ? '<span class="erro">O código ou os modelos diferem da versão congelada (veja os alertas)</span>' : 'Código e modelos conferidos ✓',
+    endereco('http://127.0.0.1:8000')]);
+  const modelo = demo
+    ? componente('O modelo', null, 'não usado neste modo', ['No modo de demonstração, as respostas vêm gravadas e o modelo não é chamado.',
+      'Para usar o modelo, inicie a API no modo ao vivo:', comandoHTML('python operacao\\3_api\\subir_api.py')])
+    : componente('O modelo', m.ok, m.ok ? 'em execução' : m.ollama ? 'falta um modelo' : 'sem resposta', [
+      `${esc(m.nomes[0])} ${m.modelo ? '✓' : '✗'} · ${esc(m.nomes[1])} ${m.embed ? '✓' : '✗'}`, endereco(m.endereco),
+      ...(m.ok ? [] : ['Diagnóstico: o Ollama está fechado ou falta um dos modelos; as perguntas recebem uma mensagem de erro.', comandoHTML('python operacao\\2_ollama\\conferir_ollama.py')])]);
+  const contas = !ch.banco_existe ? 'O banco do chat ainda não foi criado: o chat nunca foi iniciado nesta máquina.'
+    : ch.contas === null ? 'O banco do chat não abriu.' : `${num(ch.contas)} ${ch.contas === 1 ? 'conta cadastrada' : 'contas cadastradas'} no chat`;
+  const chat = componente('O chat', ch.ok, ch.ok ? 'em execução' : 'sem resposta', [endereco(ch.endereco), contas,
+    ...(ch.ok ? [] : ['Diagnóstico: o Open WebUI não está em execução; os usuários não conseguem enviar perguntas.', comandoHTML('python operacao\\4_chat\\subir_chat.py')])]);
+  const registro = componente('O registro', true, `${num(c.registro.consultas)} consultas gravadas`, [
+    `Banco SQLite: <span class="dado" title="${esc(c.registro.arquivo)}">${esc(c.registro.arquivo.split(/[\\/]/).slice(-3).join('/'))}</span>`,
+    'Cada consulta fica gravada com a decisão, o motivo e o tempo de cada etapa.']);
+  const linhagem = componente('A linhagem', c.linhagem.ok, c.linhagem.ok ? 'carregada corretamente' : 'não encontrada', c.linhagem.ok
+    ? ['As fontes, as camadas e os arquivos da base foram lidos e conferidos.']
+    : ['O arquivo da linhagem não foi encontrado. Para gerá-lo:', comandoHTML('python plataforma\\linhagem\\exportar_linhagem.py')]);
+  $('#componentes').innerHTML = api + modelo + chat + registro + linhagem;
 }
 async function atualizarComponentes() {
   if (!TOKEN) return;
@@ -322,17 +346,22 @@ async function atualizarComponentes() {
 
 // um indicador: o número grande, o rótulo curto e, se houver, uma nota menor (o detalhe que antes ia no rótulo)
 function numero(valor, rotulo, nota) { return `<div class="painel numero"><div class="r">${rotulo}</div><div class="v">${valor}</div>${nota ? `<div class="nota">${nota}</div>` : ''}</div>`; }
+// Por que uma unidade fica em quarentena (pesquisa/estudo1/base.py, motivo_quarentena), em uma frase.
+const RETIDA = { revogada: 'revogado: o artigo existe, mas não vale mais', curta: 'curto demais para responder sozinho (um título ou uma linha de menu)',
+  texto_quebrado: 'texto ilegível: a extração do PDF virou símbolos', duplicada: 'duplicado: a mesma regra já está em outra unidade' };
 function desenharVisao() {
   const e = ESTADO, m = METRICAS;
   if (!e || !m) return;
-  const art = m.por_variante['base-com-controles'];
+  // Entregues, barradas e sem base: as três partes do total, em percentuais que somam 100
+  const semBase = m.motivos.nao_consta || 0, barradas = m.nao_encontrei - semBase;
+  const [pe, pb, ps] = porcentagens([m.entregues, barradas, semBase]);
   $('#numeros-visao').innerHTML =
-    numero(num(m.total), 'Consultas', 'no registro') +
-    numero(m.total ? pct(m.entregues / m.total) : '—', 'Entregues com a fonte', `${num(m.entregues)}; o resto foi "não encontrei"`) +
-    numero(num(m.chamadas), 'Chamadas ao modelo', `o curto-circuito poupou ${num(m.chamadas_poupadas)}`) +
-    (e.modo === 'reprodução'
-      ? numero('—', 'Tempo do artefato', 'no modo reprodução não vale (na CPU, ~2 min)')
-      : numero(art ? segundos(art.segundos_mediana) : '—', 'Tempo do artefato', 'mediana por pergunta (RAG+C+V)'));
+    numero(num(m.total), 'Consultas', `registradas, de ${vezes(m.pessoas, '1 pessoa', '# pessoas')}`) +
+    numero(m.total ? `${pe}%` : '—', 'Entregues com a fonte', m.total
+      ? `${num(m.entregues)} de ${num(m.total)} consultas · barradas por um portão: ${pb}% · sem base na fonte: ${ps}%` : 'nenhuma consulta ainda') +
+    numero(num(m.chamadas), 'Chamadas ao modelo', `média de ${num(m.total ? m.chamadas / m.total : 0, 1)} por consulta · ${num(m.chamadas_poupadas)} evitadas: as ${e.parametros.amostras} amostras da consistência só são pedidas quando a resposta passou na validação`) +
+    numero(duracao(m.segundos_mediana), 'Tempo por consulta, a mediana', e.modo === 'reprodução'
+      ? 'no modo de demonstração as respostas vêm gravadas: o tempo não representa o modelo' : 'metade das consultas levou até esse tempo');
   desenharDias(m.por_dia);
   const motivos = Object.entries(m.motivos);
   const maxM = Math.max(1, ...motivos.map(([, n]) => n));
@@ -346,8 +375,20 @@ function desenharVisao() {
   desenharS(m.consistencia);
   desenharEtapas(m.etapas || {});
   const c = e.camadas;
-  $('#camadas').innerHTML = `<div class="numeros">${numero(num(c.fontes), 'Fontes', 'landing e bronze')}${numero(num(c.unidades), 'Unidades', 'silver')}${numero(num(c.publicadas), 'Publicadas', 'gold: a busca só vê estas')}${numero(num(c.quarentena), 'Na quarentena')}</div>
-    <p style="margin-top:10px">${e.quarentena.map(q => `<span class="dado">${esc(q.id)}</span>: ${esc(q.motivo)}`).join(' · ')}</p>
+  const paginas = LIN ? (LIN.arquivos.find(a => a.id === 'bronze/paginas.jsonl') || {}).linhas : null;
+  const dimensao = LIN && LIN.parametros ? LIN.parametros.dimensao : null;
+  const etapa = (id, nome, papel, valor, faz, para, extra = '') =>
+    `<li class="etapa-camada" data-camada="${id}"><span class="funcao">${papel}</span><h4>${nome}</h4><span class="v">${valor}</span><p class="faz">${faz}</p><p class="para">${para}</p>${extra}</li>`;
+  $('#camadas').innerHTML = `<ol class="fluxo-camadas">
+    ${etapa('landing', 'Landing', 'Captura', `${num(c.fontes)} arquivos`, 'Guarda cada arquivo exatamente como a fonte o publicou (PDF ou página HTML), sem nenhuma alteração.', 'Para provar o que foi lido: se a fonte mudar, a versão usada continua aqui.')}
+    ${etapa('bronze', 'Bronze', 'Extração', paginas ? `${num(paginas)} páginas` : `${num(c.fontes)} textos`, 'Extrai o texto de cada arquivo, página por página, e registra a procedência: de onde veio, quando foi conferido e a impressão digital do arquivo (o SHA-256).', 'Para ligar cada resposta ao arquivo exato de onde ela saiu.')}
+    ${etapa('silver', 'Silver', 'Padronização', `${num(c.unidades)} unidades`, 'Divide o texto em unidades (um artigo, uma pergunta e a resposta, uma seção), todas com os mesmos campos: fonte, título, texto e vigência.', 'Para que a busca compare trechos comparáveis.')}
+    ${etapa('quarentena', 'Em quarentena', 'Portão de publicação', `${num(c.quarentena)} ${c.quarentena === 1 ? 'retida' : 'retidas'}`, `Retém as unidades que não podem servir de resposta: ${num(c.unidades)} − ${num(c.quarentena)} = ${num(c.publicadas)} seguem para a gold.`, 'Para que a busca nunca encontre um trecho revogado, ilegível, duplicado ou curto demais.',
+      `<ul class="retidas">${e.quarentena.map(q => `<li><b>${esc(q.nome_fonte || q.id)}${q.titulo ? `, ${esc(q.titulo)}` : ''}</b>: ${esc(RETIDA[q.motivo] || q.motivo)}</li>`).join('')}</ul>`)}
+    ${etapa('gold', 'Gold', 'Publicação', `${num(c.publicadas)} publicadas`, 'As unidades aprovadas, cada uma com a vigência e a procedência.', 'É o que a Lastrea pode citar: a busca só enxerga estas.')}
+    ${etapa('serving', 'Serving', 'Consulta', `${num(c.publicadas)} indexadas`, `O índice de busca sobre as publicadas: por palavras (BM25) e por significado (vetores${dimensao ? ` de ${num(dimensao)} números` : ''}, do modelo ${esc(e.parametros.embeddings)}).`, 'Para achar, em milissegundos, os trechos que respondem a cada pergunta.')}
+  </ol>
+    <h4 class="sub-camadas">Por fonte</h4>
     <div class="rolagem" style="margin-top:10px"><table><thead><tr><th>fonte</th><th>nome</th><th class="n">unidades</th><th class="n">quarentena</th><th>conferida em</th><th>endereço</th></tr></thead><tbody>${e.fontes.map(f =>
       `<tr><td class="dado">${esc(f.fonte)}</td><td>${esc(f.nome)}</td><td class="n">${f.unidades}</td><td class="n">${f.quarentena}</td><td>${esc(f.conferida_em || '')}</td><td>${/^https?:\/\//.test(f.url || '') ? `<a href="${esc(f.url)}" target="_blank" rel="noopener noreferrer">${esc(trunc(f.url.replace(/^https?:\/\//, ''), 48))}</a>` : esc(f.url)}</td></tr>`).join('')}</tbody></table></div>`;
   const p = e.parametros;
@@ -419,10 +460,10 @@ function desenharInicio() {
   $('#inicio-nada').hidden = alertas.length > 0;
   $('#inicio-fazer').innerHTML = alertas.map((a, i) => {
     const critico = a.nivel === 'crítico', d = a.diagnostico;
-    const ver = a.onde && NOME_PARTE[a.onde] ? `<div class="acoes"><button type="button" class="b principal" data-ir="${esc(a.onde)}">Ver em ${esc(NOME_PARTE[a.onde])}</button></div>` : '';
+    const ver = `<div class="acoes">${a.onde && NOME_PARTE[a.onde] ? `<button type="button" class="b principal" data-ir="${esc(a.onde)}">Ver em ${esc(NOME_PARTE[a.onde])}</button>` : ''}<button type="button" class="b" data-verificar>Verificar novamente</button></div>${a.comando ? `<p class="linha-comando">${comandoHTML(a.comando)}</p>` : ''}`;
     return `<li data-onde="${esc(a.onde)}" class="${critico ? 'critico' : 'atencao'}"><span class="ordem" aria-hidden="true">${i + 1}</span><div>
       <h3>${esc(maiuscula(a.titulo))} <span class="nivel">${critico ? '✗ crítico' : '! atenção'}</span></h3>
-      <p>${esc(maiuscula(a.detalhe))}</p>${ver}
+      <p>${esc(maiuscula(a.detalhe))}</p>${a.impacto ? `<p class="impacto">Impacto: ${esc(minuscula(a.impacto))}</p>` : ''}${ver}
       <details><summary>Detalhes técnicos</summary><dl>
         ${d ? `<dt>Causa provável</dt><dd>${esc(maiuscula(d.causa))}</dd><dt>O que fazer</dt><dd>${esc(maiuscula(d.sugestao))}</dd><dt>Como confirmar</dt><dd>${esc(maiuscula(d.evidencia))}</dd>` : ''}
         <dt>Onde olhar</dt><dd>${esc(NOME_PARTE[a.onde] || a.onde || '—')}</dd><dt>Gravidade</dt><dd>${critico ? 'crítico: algo deixou de funcionar' : 'atenção: funciona, mas pede um olhar'}</dd>
@@ -460,7 +501,7 @@ function htmlAlertas(lista, aqui) {
   return lista.map(a => {
     const critico = a.nivel === 'crítico';
     const ver = a.onde && a.onde !== aqui ? `<button type="button" class="link" data-ir="${esc(a.onde)}">ver em ${esc(NOME_PARTE[a.onde] || a.onde)}</button>` : '';
-    return `<div class="alerta ${critico ? 'critico' : 'atencao'}" role="${critico ? 'alert' : 'status'}"><span class="nivel">${critico ? '✗ crítico' : '! atenção'}</span><b>${esc(maiuscula(a.titulo))}</b><span>${esc(a.detalhe)}</span>${a.diagnostico ? `<span class="sugestao">Sugestão: ${esc(a.diagnostico.sugestao)} (olhe: ${esc(a.diagnostico.evidencia)})</span>` : ''}${ver}</div>`;
+    return `<div class="alerta ${critico ? 'critico' : 'atencao'}" role="${critico ? 'alert' : 'status'}"><span class="nivel">${critico ? '✗ crítico' : '! atenção'}</span><b>${esc(maiuscula(a.titulo))}</b><span>${esc(a.detalhe)}</span>${a.impacto ? `<span class="impacto">Impacto: ${esc(minuscula(a.impacto))}</span>` : ''}${a.diagnostico && !a.comando ? `<span class="sugestao">Sugestão: ${esc(a.diagnostico.sugestao)} (evidência: ${esc(a.diagnostico.evidencia)}).</span>` : ''}<span class="resolver"><button type="button" class="b pequeno" data-verificar>Verificar novamente</button>${a.comando ? comandoHTML(a.comando) : ''}${ver}</span></div>`;
   }).join('');
 }
 function desenharAlertas() {
@@ -482,12 +523,12 @@ function desenharEtapas(etapas) {
     return `<tr><td>${esc(curtoVariante(v))}</td><td style="min-width:140px"><div class="pilha-etapas">${pilha}</div></td>${celulas}</tr>`;
   }).join('');
   $('#etapas').innerHTML = legenda + `<table><thead><tr><th>variante</th><th>parte do tempo</th>${ETAPAS.map(([, r]) => `<th class="n">${esc(r)}</th>`).join('')}</tr></thead><tbody>${linhas}</tbody></table>
-    <p class="nada" style="margin-top:8px">Cada célula: a mediana da etapa e quanto do tempo total ela ocupa. Na CPU, quase todo o tempo é o modelo (a gulosa e as 5 amostras); a busca e os controles levam milissegundos.${ESTADO && ESTADO.modo === 'reprodução' ? ' No modo reprodução, o modelo não é chamado: os tempos não valem.' : ''}</p>`;
+    <p class="nada" style="margin-top:8px">Cada célula: a mediana da etapa e quanto do tempo total ela ocupa. Na CPU, quase todo o tempo é o modelo (a gulosa e as 5 amostras); a busca e os controles levam milissegundos.${ESTADO && ESTADO.modo === 'reprodução' ? ' No modo de demonstração, o modelo não é chamado: os tempos não valem.' : ''}</p>`;
 }
 function desenharRetorno() {
   const r = RETORNO;
   if (!r) return;
-  if (!r.total) { $('#retorno').innerHTML = '<p class="vazio">Ninguém avaliou uma resposta ainda. No chat, os botões 👍 e 👎 ficam embaixo de cada resposta; um 👎 é uma candidata a erro, para conferir na fonte e, se for erro, virar pergunta do próximo gabarito.</p>'; return; }
+  if (!r.total) { $('#retorno').innerHTML = '<p class="vazio">Ninguém avaliou uma resposta ainda. No chat, os botões 👍 e 👎 ficam embaixo de cada resposta; um 👎 é uma candidata a erro: confira a resposta na fonte e, se for erro, corrija a base.</p>'; return; }
   const vs = Object.entries(r.por_variante);
   $('#retorno').innerHTML = `<div class="barras-h">${vs.map(([v, x]) => {
       const n = x.positivas + x.negativas;
@@ -504,7 +545,9 @@ function desenharGovernanca() {
     `<tr><td><span class="dado">${esc(f.fonte)}</span><br><span class="nada">${esc(f.nome)}</span></td><td>${esc(f.dono)}</td><td>${esc(f.classificacao)}</td><td>${esc(f.recorte)}</td><td style="white-space:nowrap">${esc(f.conferida_em || '—')}</td><td style="white-space:nowrap">${esc(f.revisar_ate || '—')}<br><span class="nada">a cada ${num(f.revisar_a_cada_dias)} dias</span></td><td>${pilula(SIT[f.situacao], f.situacao, f.por_que)}</td><td class="dado" title="${esc(f.sha256)}">${esc((f.sha256 || '').slice(0, 12))}…</td></tr>`).join('')}</tbody></table>
     <p class="nada" style="margin-top:8px">O prazo de cada fonte e o porquê dele estão na política. Uma fonte vencida não para a Lastrea: vira um alerta, para alguém conferir no site se a regra mudou.</p>`;
   const ok = g.verificacoes.filter(v => v.ok).length;
-  $('#verificacoes').innerHTML = `<p style="margin-bottom:8px">${veredito(ok === g.verificacoes.length, `${ok} de ${g.verificacoes.length} passaram`, `${g.verificacoes.length - ok} de ${g.verificacoes.length} falharam`)}</p>
+  const nv = g.verificacoes.length;
+  $('#verificacoes').innerHTML = `<p class="contexto">Os portões são testes automáticos que conferem cada camada inteira antes de ela ser servida: por exemplo, se o SHA-256 de cada arquivo é o registrado e se as publicadas somadas às retidas dão a silver. São diferentes da quarentena: a quarentena retém unidades uma a uma; os portões aprovam ou reprovam a camada toda.</p>
+    <p style="margin-bottom:8px">${veredito(ok === nv, `${ok} de ${nv} verificações aprovadas`, `${nv - ok} de ${nv} verificações reprovadas`)}</p>
     <table><thead><tr><th>camada</th><th>o que se confere</th><th></th><th>resultado</th></tr></thead><tbody>${g.verificacoes.map(v =>
     `<tr><td>${esc(v.camada)}</td><td>${esc(v.nome)}</td><td>${pilula(v.ok, v.ok ? 'ok' : 'falhou')}</td><td class="dado">${esc(v.detalhe)}${v.diagnostico ? `<br><span class="sugestao">Sugestão: ${esc(v.diagnostico.sugestao)}</span>` : ''}</td></tr>`).join('')}</tbody></table>
     <p class="nada" style="margin-top:8px">São testes dos dados, e não do código: rodam sobre os arquivos que a API está servindo. Os mesmos, no terminal: <code>python -m plataforma.governanca verificar</code>.</p>`;
@@ -600,19 +643,23 @@ function barraArredondada(x, y, w, h, cls, dica) {
 function desenharDias(dias) {
   const alvo = $('#grafico-dias');
   if (!dias.length) { alvo.innerHTML = '<p class="vazio">Sem consultas ainda.</p>'; return; }
-  const ult = dias.slice(-21), W = Math.max(300, alvo.clientWidth || 600), H = 190, base = 160, topo = 18, max = Math.max(1, ...ult.map(d => d.n));
-  const passo = (W - 40) / ult.length, w = Math.min(28, passo * 0.6);
-  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Consultas por dia, entregues e não encontradas"><line class="eixo" x1="30" x2="${W - 6}" y1="${base}" y2="${base}"/>`;
+  // as duas barras de cada dia lado a lado (e não empilhadas), para comparar as entregues com as não entregues
+  const ult = dias.slice(-21), W = Math.max(300, alvo.clientWidth || 600), H = 190, base = 160, topo = 18;
+  const max = Math.max(1, ...ult.map(d => Math.max(d.entregues, d.n - d.entregues)));
+  const passo = (W - 40) / ult.length, w = Math.min(22, passo * 0.32);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Consultas por dia: entregues e não entregues, lado a lado"><line class="eixo" x1="30" x2="${W - 6}" y1="${base}" y2="${base}"/>`;
   ult.forEach((d, i) => {
-    const x = 34 + i * passo + (passo - w) / 2, he = (base - topo) * d.entregues / max, hn = (base - topo) * (d.n - d.entregues) / max;
+    const nao = d.n - d.entregues, x0 = 34 + i * passo + passo / 2 - w - 1, he = (base - topo) * d.entregues / max, hn = (base - topo) * nao / max;
     const dia = d.dia.split('-').reverse().slice(0, 2).join('/');
-    s += barraArredondada(x, base - he, w, he, 's1', `${dia}: ${d.entregues} entregues`);
-    if (hn > 0) s += barraArredondada(x, base - he - hn - (he > 0 ? 2 : 0), w, hn, 's2', `${dia}: ${d.n - d.entregues} não encontradas`);
-    s += `<text x="${x + w / 2}" y="${base + 14}" text-anchor="middle">${dia}</text><text class="valor" x="${x + w / 2}" y="${base - he - hn - 6}" text-anchor="middle">${d.n}</text>`;
+    if (he > 0) s += barraArredondada(x0, base - he, w, he, 's1', `${dia}: ${d.entregues} entregues`);
+    if (hn > 0) s += barraArredondada(x0 + w + 2, base - hn, w, hn, 's2', `${dia}: ${nao} não entregues`);
+    s += `<text x="${x0 + w + 1}" y="${base + 14}" text-anchor="middle">${dia}</text>`;
+    if (d.entregues) s += `<text class="valor" x="${x0 + w / 2}" y="${base - he - 5}" text-anchor="middle">${d.entregues}</text>`;
+    if (nao) s += `<text class="valor" x="${x0 + w * 1.5 + 2}" y="${base - hn - 5}" text-anchor="middle">${nao}</text>`;
   });
-  alvo.innerHTML = legendaDuas('entregues', 'não encontrei') + `<div class="grafico">${s}</svg></div>` +
-    `<details style="margin-top:8px"><summary>ver em tabela</summary><div class="rolagem"><table><thead><tr><th>dia</th><th class="n">consultas</th><th class="n">entregues</th><th class="n">tempo total</th></tr></thead><tbody>${dias.map(d =>
-      `<tr><td>${esc(d.dia.split('-').reverse().join('/'))}</td><td class="n">${d.n}</td><td class="n">${d.entregues}</td><td class="n">${segundos(d.segundos)}</td></tr>`).join('')}</tbody></table></div></details>`;
+  alvo.innerHTML = legendaDuas('entregues', 'não entregues (barradas ou sem base)') + `<div class="grafico">${s}</svg></div>` +
+    `<details style="margin-top:8px"><summary>ver em tabela</summary><div class="rolagem"><table><thead><tr><th>dia</th><th class="n">consultas</th><th class="n">entregues</th><th class="n">não entregues</th><th class="n">tempo total</th></tr></thead><tbody>${dias.map(d =>
+      `<tr><td>${esc(d.dia.split('-').reverse().join('/'))}</td><td class="n">${d.n}</td><td class="n">${d.entregues}</td><td class="n">${d.n - d.entregues}</td><td class="n">${segundos(d.segundos)}</td></tr>`).join('')}</tbody></table></div></details>`;
 }
 function desenharS(linhas) {
   const alvo = $('#grafico-s');
@@ -666,7 +713,7 @@ const EXPLICA = {
   api: { codigo: 'plataforma/api/app.py, consultar()',
     texto: () => `<p>A API confere a chave (ela guarda só o hash SHA-256), pega a última mensagem do usuário, responde sem chamar o modelo às tarefas de fundo do Open WebUI (as perguntas que começam por "### Task") e passa a pergunta ao caminho de resposta da variante escolhida.</p><p>Uma consulta por vez: o Ollama na CPU atende uma chamada por vez, e duas consultas intercaladas atrasariam as duas.</p>` },
   busca: { codigo: 'plataforma/servico/busca/hibrida_rrf.py → pesquisa/estudo1/base.py, Indice.buscar',
-    texto: () => `<p>Duas buscas, fundidas. A <b>BM25</b> (k₁ = 1,2; b = 0,75) acha os termos exatos da pergunta, pesados pela raridade. A <b>densa</b> transforma a pergunta num vetor (bge-m3, 1.024 números) e acha as unidades de sentido parecido, mesmo com outras palavras. A <b>RRF</b> junta as duas listas pela posição, porque as notas das duas não têm a mesma escala:</p><div class="formula">RRF(u) = Σ 1/(60 + posição de u em cada lista)</div><p>Saem os 20 ids mais bem colocados.</p>` },
+    texto: () => `<p>Duas buscas, fundidas. A <b>BM25</b> (k₁ = 1,2; b = 0,75) acha os termos exatos da pergunta, pesados pela raridade. A <b>densa</b> transforma a pergunta em um vetor (bge-m3, 1.024 números) e acha as unidades de sentido parecido, mesmo com outras palavras. A <b>RRF</b> junta as duas listas pela posição, porque as notas das duas não têm a mesma escala:</p><div class="formula">RRF(u) = Σ 1/(60 + posição de u em cada lista)</div><p>Saem os 20 ids mais bem colocados.</p>` },
   contexto: { codigo: 'plataforma/servico/resposta/responder.py (passo 2) → Indice.expandir',
     texto: () => `<p>Entram as ${ESTADO ? ESTADO.parametros.trechos : 5} primeiras da busca (as <b>achadas</b>) e, se couber em 6.000 caracteres, a <b>vizinha</b> de cada uma, a unidade seguinte da mesma seção: a regra costuma continuar no parágrafo seguinte.</p><p>Os trechos recebem rótulos curtos, T1, T2…: o modelo cita o rótulo, e um modelo de 3 bilhões de parâmetros copia "T2" sem errar.</p>` },
   gulosa: { codigo: 'plataforma/servico/resposta/responder.py (passo 3) → base.montar_chamada',
@@ -678,7 +725,7 @@ const EXPLICA = {
   entrega: { codigo: 'plataforma/api/formato.py',
     texto: () => `<p>O usuário lê o valor em negrito, a fonte com o link oficial, a frase do trecho citado em que o valor aparece (a prova que ele pode conferir) e, em itálico, o que os controles conferiram.</p>` },
   naoencontrei: { codigo: 'plataforma/api/formato.py',
-    texto: () => `<p>Quando o modelo se abstém, a resposta vem cortada ou um controle barra, o usuário lê "Não encontrei", o porquê em português simples, onde conferir na fonte (o trecho mais próximo que a busca achou) e o que a base cobre, <b>sem</b> o valor barrado, que ele poderia tomar como resposta. O valor barrado fica no registro, e só este painel o mostra.</p><p>Numa corretora, a resposta errada com fonte é pior que a abstenção, que devolve a pessoa à fonte.</p>` },
+    texto: () => `<p>Quando o modelo se abstém, a resposta vem cortada ou um controle barra, o usuário lê "Não encontrei", o porquê em português simples, onde conferir na fonte (o trecho mais próximo que a busca achou) e o que a base cobre, <b>sem</b> o valor barrado, que ele poderia tomar como resposta. O valor barrado fica no registro, e só este painel o mostra.</p><p>Em uma corretora, a resposta errada com fonte é pior que a abstenção, que devolve a pessoa à fonte.</p>` },
   registro: { codigo: 'plataforma/linhagem/registro.py → plataforma/dados/consultas.sqlite',
     texto: () => `<p>Cada consulta vira uma linha no SQLite (fora do Git, porque tem e-mails e perguntas): quando, quem, a variante, a pergunta, a decisão, o valor entregue ou o barrado, a consistência, as chamadas e o tempo. É daqui que este painel tira os números.</p>` },
   landing: { codigo: 'pesquisa/estudo1/dados/landing/', camada: true,
@@ -946,7 +993,7 @@ function desenharConsultas() {
   $('#filtro-usuario').addEventListener('change', e => { filtroC.usuario = e.target.value; guardar('filtro-consultas', filtroC); desenharConsultas(); });
   const qs = CONSULTAS.filter(q => (filtroC.variante === 'todas' || q.variante === filtroC.variante) && (filtroC.decisao === 'todas' || (filtroC.decisao === 'entregou') === !!q.entregou) && (!filtroC.usuario || (q.usuario || '(sem e-mail)') === filtroC.usuario));
   if (!CONSULTAS.length) { $('#tabela-consultas').innerHTML = '<caption class="vazio" style="caption-side:top;text-align:left;padding:12px 14px">Nenhuma consulta no registro ainda. Pergunte alguma coisa no chat (http://127.0.0.1:3000): ela aparece aqui sozinha.</caption>'; return; }
-  $('#tabela-consultas').innerHTML = `<caption style="caption-side:bottom;text-align:left;padding:8px;color:var(--suave);font-size:12.5px">${qs.length} de ${CONSULTAS.length} consultas carregadas. Clique numa linha para acompanhá-la no fluxo.</caption>
+  $('#tabela-consultas').innerHTML = `<caption style="caption-side:bottom;text-align:left;padding:8px;color:var(--suave);font-size:12.5px">${qs.length} de ${CONSULTAS.length} consultas carregadas. Clique em uma linha para acompanhá-la no fluxo.</caption>
     <thead><tr><th class="n">#</th><th>quando</th><th>usuário</th><th>variante</th><th>pergunta</th><th>decisão</th><th>valor</th><th>motivo</th><th class="n">s</th><th class="n">chamadas</th><th class="n">tempo</th></tr></thead><tbody>${qs.map(q =>
     `<tr class="linha-c${novasIds.has(q.id) ? ' nova' : ''}" data-consulta="${q.id}" tabindex="0"><td class="n">${q.id}</td><td style="white-space:nowrap">${esc(quando(q.em))}</td><td>${esc(q.usuario || '—')}</td><td>${esc(curtoVariante(q.variante))}</td><td style="min-width:260px">${esc(q.pergunta)}</td><td>${q.entregou ? '<span class="sim">entregou</span>' : '<span class="nao">não encontrei</span>'}</td><td>${q.entregou ? esc(q.resposta || '') : q.barrado ? `<span class="nada">barrado:</span> ${esc(q.barrado)}` : ''}</td><td>${esc(nomeMotivo(q.motivo))}</td><td class="n">${q.s === null ? '—' : num(q.s, 1)}</td><td class="n">${q.chamadas}</td><td class="n">${esc(segundos(q.segundos))}</td></tr>`).join('')}</tbody>`;
   novasIds = new Set();
@@ -1054,7 +1101,7 @@ function trechoHTML(u, { rotulo = '', papel = '', m1 = [], m2 = [], citado = fal
 }
 
 // ======================================================================================================
-// Os arquivos de cada camada: em "O caminho", clicar numa camada do fluxograma mostra estes arquivos (opção A do
+// Os arquivos de cada camada: em "O caminho", clicar em uma camada do fluxograma mostra estes arquivos (opção A do
 // doc 27: a linhagem é o próprio fluxograma). Os arquivos do laboratório ficam em pesquisa/, fora do painel.
 // ======================================================================================================
 const ARQ = new Map(L.arquivos.map(a => [a.id, a]));
@@ -1118,7 +1165,7 @@ function pintarUnidades() {
 }
 function fichaUnidade(id) {
   const u = UN.get(id);
-  if (!u) { $('#ficha-unidade').innerHTML = '<p class="nada">Clique numa unidade para ler o texto dela e ver as perguntas que dependeram dela: se a fonte mudar, são essas as respostas a refazer.</p>'; return; }
+  if (!u) { $('#ficha-unidade').innerHTML = '<p class="nada">Clique em uma unidade para ler o texto dela e ver as perguntas que dependeram dela: se a fonte mudar, são essas as respostas a refazer.</p>'; return; }
   const botoes = ids => ids.length ? `<div class="lista-perguntas">${ids.map(q => `<span title="${esc(PQ.get(q).pergunta)}">${esc(q)}</span>`).join('')}</div>` : '<span class="nada">nenhuma</span>';
   $('#ficha-unidade').innerHTML = `<div style="display:flex;flex-direction:column;gap:10px">
     <dl style="display:grid;grid-template-columns:auto 1fr;gap:3px 10px;margin:0;font-size:13px">
@@ -1156,7 +1203,7 @@ const ABAS = {
   inicio: [['inicio', 'Início']],
   visao: [['visao', 'Visão geral']],
   dados: [['fontes', 'Fontes e frescor'], ['camadas', 'Camadas e portões']],
-  consultas: [['consultas', 'Todas'], ['fluxo', 'O caminho']],
+  consultas: [['consultas', 'Todas'], ['fluxo', 'Linhagem dos dados']],
   operacao: [['servicos', 'Serviços'], ['config', 'Configuração']],
   governanca: [['usuarios', 'Usuários e acesso'], ['dados-pessoais', 'Dados pessoais'], ['auditoria', 'Auditoria']],
   ajuda: [['ajuda', 'Ajuda']],
@@ -1251,6 +1298,12 @@ document.addEventListener('click', e => {
     try { navigator.clipboard.writeText(t).then(ok, () => { c.textContent = t; }); } catch (err) { c.textContent = t; }
     return;
   }
+  const vf = e.target.closest('[data-verificar]');               // verificar de novo: os componentes e os alertas
+  if (vf) {
+    vf.disabled = true; vf.textContent = 'Verificando…';
+    Promise.all([atualizarComponentes(), atualizarSaude()]).finally(() => { vf.disabled = false; vf.textContent = 'Verificar novamente'; });
+    return;
+  }
   const ir = e.target.closest('[data-ir]');
   if (ir) {
     e.preventDefault(); irParte(ir.dataset.ir);
@@ -1299,7 +1352,9 @@ document.addEventListener('click', e => {
 async function carregarLinhagem() {
   try {
     const L = await pedir('/admin/linhagem');
+    LIN = L;
     EXP = montarExplorador(L);
+    desenharVisao();
     erroLinhagem = '';
     if (!CONSULTA && selCaixa) detalheCaixa(selCaixa);     // a camada clicada antes de a linhagem chegar
   } catch (e) {

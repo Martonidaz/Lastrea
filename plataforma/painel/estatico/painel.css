@@ -214,7 +214,7 @@ details pre { margin: 0; white-space: pre-wrap; font: 12px/1.5 var(--t-dado); }
 /* os arquivos de uma camada, no painel "Detalhe" de "O caminho" */
 .arquivo h4 { font-size: 13px; font-weight: 600; margin: 0 0 6px; }
 .arquivo + .arquivo { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--borda); }
-.copiar { border: 1px solid var(--borda); background: var(--superficie); border-radius: 4px; font-size: 11.5px; padding: 0 6px; cursor: pointer; margin-left: 4px; }
+.copiar { border: 1px solid var(--borda-controle); background: var(--tela); border-radius: 6px; font-size: 12px; padding: 2px 8px; cursor: pointer; margin-left: 4px; }
 
 @media (max-width: 1100px) {
   .duas, .lado { grid-template-columns: minmax(0, 1fr); }
@@ -399,6 +399,15 @@ td.corta { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-sp
 .alerta.critico .nivel { color: var(--erro); background: color-mix(in srgb, var(--erro) 12%, transparent); }
 .alerta.tudo-ok .nivel { color: var(--certo); background: color-mix(in srgb, var(--certo) 13%, transparent); }
 .alerta .link { margin-left: auto; }
+/* O formato profissional do alerta (08/11): o que aconteceu, o impacto e, na mesma linha, como resolver: verificar de
+   novo, o comando de terminal com o Copiar e o atalho para a parte em que se resolve. */
+.alerta .impacto { flex-basis: 100%; color: var(--texto-2); }
+.alerta .resolver { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 4px; }
+.alerta .resolver .link { margin-left: auto; }
+.b.pequeno { height: 30px; padding: 0 10px; font-size: 13px; }
+.comando { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; }
+.comando code { font: 12.5px/1.4 var(--t-dado); color: var(--texto); background: var(--tela); border: 1px solid var(--borda-controle); border-radius: 6px; padding: 3px 8px; overflow-wrap: anywhere; }
+.copiar { color: var(--texto-2); }
 /* O tempo de cada etapa: uma pilha horizontal, com 2 px de folga entre as partes. */
 :root { --etapa-1: #b8c2cc; --etapa-2: var(--serie-1); --etapa-3: var(--serie-2); --etapa-4: #5ccf7a; }
 .pilha-etapas { display: flex; gap: 2px; height: 12px; background: var(--tela); border-radius: 4px; overflow: hidden; }
@@ -497,3 +506,27 @@ td.corta { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-sp
   .fazer dl { grid-template-columns: minmax(0, 1fr); }
   .cabeca-parte h2 { font-size: 28px; }
 }
+
+/* O alerta no Início: o impacto logo abaixo do que aconteceu; o comando embaixo das ações. */
+.fazer p.impacto { margin-top: 6px; color: var(--texto-2); }
+.fazer .acoes { display: flex; flex-wrap: wrap; gap: 10px; }
+.fazer .linha-comando { margin-top: 12px; }
+
+/* Dados › Camadas (08/11): o fluxo da captura à consulta. Cada camada é um passo, com o papel, o número, o que faz e
+   para quê; a quarentena fica entre a silver e a gold, com a borda tracejada de quem está de fora do caminho. No
+   celular, um embaixo do outro. A seta entre os passos é desenhada pelo CSS, sem imagem. */
+.fluxo-camadas { list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; counter-reset: camada; }
+.etapa-camada { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 14px 14px 16px; background: var(--tela); border: 1px solid var(--borda-forte); border-radius: 12px; }
+.etapa-camada + .etapa-camada::before { content: "→"; position: absolute; left: -13px; top: 22px; color: var(--suave); font-size: 14px; }
+.etapa-camada .funcao { font-size: 12.5px; color: var(--suave); }
+.etapa-camada h4 { font: 500 20px/1.2 var(--t-titulo); }
+.etapa-camada .v { font: 600 17px/1.2 var(--t-texto); font-variant-numeric: tabular-nums; color: var(--texto); }
+.etapa-camada .faz { font-size: 13.5px; color: var(--texto-2); }
+.etapa-camada .para { font-size: 13px; color: var(--suave); border-top: 1px solid var(--borda); padding-top: 8px; margin-top: auto; }
+.etapa-camada[data-camada="quarentena"] { border-style: dashed; border-color: color-mix(in srgb, var(--atencao) 55%, var(--borda-forte)); background: color-mix(in srgb, var(--atencao) 5%, var(--tela)); }
+.etapa-camada[data-camada="quarentena"] h4 { color: var(--atencao); }
+.retidas { margin: 4px 0 0; padding-left: 16px; font-size: 13px; color: var(--texto-2); display: flex; flex-direction: column; gap: 4px; }
+.sub-camadas { margin-top: 22px; font: 500 18px/1.2 var(--t-titulo); }
+#verificacoes .contexto { color: var(--texto-2); max-width: 90ch; margin-bottom: 10px; }
+@media (max-width: 1100px) { .fluxo-camadas { grid-template-columns: repeat(3, minmax(0, 1fr)); } .etapa-camada:nth-child(3n + 1)::before { display: none; } }
+@media (max-width: 640px) { .fluxo-camadas { grid-template-columns: minmax(0, 1fr); } .etapa-camada + .etapa-camada::before { content: "↓"; left: 18px; top: -16px; } .etapa-camada:nth-child(3n + 1)::before { display: block; } }

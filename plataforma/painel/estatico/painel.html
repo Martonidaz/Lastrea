@@ -14,23 +14,20 @@
   <div class="cartao-entrada painel">
     <p class="chapeu"><svg class="medalha" viewBox="0 0 30 30" aria-hidden="true"><circle class="m-disco" cx="15" cy="15" r="14"/><circle class="m-anel" cx="15" cy="15" r="10.2"/><path class="m-l" d="M11.5 9.5v11h8"/></svg>Lastrea</p>
     <h1>Painel do administrador</h1>
-    <p class="suave">Entre com a mesma conta de <b>administrador</b> do chat (o e-mail e a senha do Open WebUI).</p>
     <form id="form-conta" class="formulario" novalidate>
       <label>E-mail <input id="email" type="email" autocomplete="username" spellcheck="false"></label>
       <label>Senha <input id="senha" type="password" autocomplete="current-password"></label>
       <button type="submit" class="b principal">Entrar</button>
     </form>
     <form id="form-chave" class="formulario" hidden novalidate>
-      <label>Chave da API <input id="chave" type="password" autocomplete="off" spellcheck="false" placeholder="a OPENAI_API_KEY de plataforma\chat\.env"></label>
+      <label>Chave da API <input id="chave" type="password" autocomplete="off" spellcheck="false"></label>
       <button type="submit" class="b principal">Entrar com a chave</button>
     </form>
     <p class="erro" id="erro-entrada" role="alert"></p>
     <p><button type="button" class="link" id="alternar-entrada">Entrar com a chave da API</button></p>
     <details class="ajuda-entrada">
       <summary>Esqueci a senha</summary>
-      <p>Num terminal, na raiz do repositório, com o ambiente Python ativo:</p>
-      <pre class="json">python -m plataforma.governanca.acesso.senha</pre>
-      <p>Ele lista as contas do chat e pede a senha nova duas vezes. Funciona com o chat aberto ou fechado.</p>
+      <p>A senha é redefinida no servidor da Lastrea, por quem administra o servidor.</p>
     </details>
   </div>
 </div>
@@ -41,7 +38,7 @@
     <div class="lado-marca"><button type="button" class="marca" id="marca" data-ir="inicio" aria-label="Lastrea, ir ao Início"><svg class="medalha" viewBox="0 0 30 30" aria-hidden="true"><circle class="m-disco" cx="15" cy="15" r="14"/><circle class="m-anel" cx="15" cy="15" r="10.2"/><path class="m-l" d="M11.5 9.5v11h8"/></svg><span>Lastrea</span></button></div>
     <!-- API, Modelo, Chat e Fila. Cada um é um botão com o ponto de cor, o ícone (nunca só a cor) e o nome; a dica ao
          lado é a descrição dele (aria-describedby) e aparece com o mouse e com o foco do teclado. Os botões ficam aqui,
-         fixos: o painel.js (desenharSaude) só troca o conteúdo, para que o foco de quem está num deles não se perca. -->
+         fixos: o painel.js (desenharSaude) só troca o conteúdo, para que o foco de quem está em um deles não se perca. -->
     <div class="saude" id="saude" role="group" aria-label="Serviços">
       <span class="servico"><button type="button" class="estado neutro" data-servico="api" data-ir="servicos" aria-describedby="dica-api"><span class="ponto" aria-hidden="true"></span><span class="icone" aria-hidden="true">–</span><span class="nome">API</span><span class="sr">sem notícia</span></button><span class="dica" role="tooltip" id="dica-api">Carregando…</span></span>
       <span class="servico"><button type="button" class="estado neutro" data-servico="modelo" data-ir="servicos" aria-describedby="dica-modelo"><span class="ponto" aria-hidden="true"></span><span class="icone" aria-hidden="true">–</span><span class="nome">Modelo</span><span class="sr">sem notícia</span></button><span class="dica" role="tooltip" id="dica-modelo">Carregando…</span></span>
@@ -96,7 +93,7 @@
         </section>
         <section class="bloco" aria-labelledby="t-estante">
           <h2 id="t-estante">A estante</h2>
-          <p class="sub">As fontes da base e a vigência de cada uma. A que pede atenção sobe e ganha uma etiqueta; clique numa para ver a ficha.</p>
+          <p class="sub">As fontes da base e a vigência de cada uma. A que pede atenção sobe e ganha uma etiqueta; clique em uma para ver a ficha.</p>
           <div class="estante-rolagem"><div class="estante" id="estante"></div></div>
         </section>
         <div class="bloco fim-inicio">
@@ -119,7 +116,7 @@
     <section class="parte" id="parte-visao" hidden>
       <div class="cabeca-parte">
         <h2>Visão geral</h2>
-        <p>O que está de pé e como a base tem respondido. Os números vêm do registro das consultas.</p>
+        <p>O que pede atenção e como a base tem respondido. Os números vêm do registro das consultas.</p>
       </div>
       <div class="alertas" id="alertas" aria-live="polite"></div>
       <div class="numeros" id="numeros-visao"></div>
@@ -137,10 +134,10 @@
       </div>
     </section>
 
-    <!-- OPERAÇÃO › SERVIÇOS: o que está de pé (o estado do topo leva para cá) -------------------->
+    <!-- OPERAÇÃO › SERVIÇOS: o que está em execução (o estado do topo leva para cá) -------------------->
     <section class="parte" id="parte-servicos" hidden>
       <div class="cabeca-parte">
-        <h2>O que está de pé</h2>
+        <h2>O que está em execução</h2>
         <p>A API, o modelo, o chat, a fila e a base que a API está servindo. Os estados no alto da página trazem você para cá.</p>
       </div>
       <div class="componentes" id="componentes"></div>
@@ -169,15 +166,15 @@
         <h2>As camadas e os portões dos dados</h2>
         <p>As camadas da base, da fonte baixada às unidades que o modelo lê, e os portões: as verificações que os dados de cada camada passam antes de seguir.</p>
       </div>
-      <div class="painel"><h3>As camadas da base</h3><div class="corpo" id="camadas"></div></div>
-      <div class="painel"><h3>Os portões: as verificações dos dados, camada por camada</h3><div class="corpo rolagem" id="verificacoes"></div></div>
+      <div class="painel"><h3>Da captura à consulta: o que cada camada faz</h3><div class="corpo" id="camadas"></div></div>
+      <div class="painel"><h3>Os portões: as verificações automáticas de cada camada</h3><div class="corpo rolagem" id="verificacoes"></div></div>
     </section>
 
-    <!-- CONSULTAS › O CAMINHO ----------------------------------------------------------------------->
+    <!-- CONSULTAS › LINHAGEM DOS DADOS (refeita na etapa 2f) ----------------------------------------------------------------------->
     <section class="parte" id="parte-fluxo" hidden>
       <div class="cabeca-parte">
-        <h2>O caminho de uma pergunta</h2>
-        <p>Da fonte à resposta: à esquerda, as camadas da base; ao centro, o caminho de uma pergunta, do chat ao registro. Clique numa camada para ver os arquivos dela, numa caixa para ver o que ela faz, ou escolha uma consulta para acompanhá-la passo a passo.</p>
+        <h2>A linhagem dos dados</h2>
+        <p>As camadas da base, à esquerda, e as etapas de uma consulta, da pergunta no chat ao registro. Clique em uma camada para ver os arquivos dela, em uma etapa para ver o que ela faz, ou escolha uma consulta para acompanhá-la etapa por etapa.</p>
       </div>
       <div class="painel">
         <div class="filtros" id="filtro-variante"></div>
@@ -200,7 +197,7 @@
     <section class="parte" id="parte-consultas" hidden>
       <div class="cabeca-parte">
         <h2>Todas as consultas</h2>
-        <p>Cada pergunta, a mais nova primeiro, com a decisão e o valor barrado (só você o vê). Clique numa linha para abri-la no fluxo.</p>
+        <p>Cada pergunta, a mais nova primeiro, com a decisão e o valor barrado (só você o vê). Clique em uma linha para abri-la no fluxo.</p>
       </div>
       <div class="painel">
         <div class="filtros" id="filtros-consultas"></div>
@@ -220,7 +217,7 @@
       <div class="duas">
         <div class="painel"><h3>Esqueci a senha: três caminhos</h3><div class="corpo explicacao">
           <p><b>Um usuário comum esqueceu:</b> o botão <b>Gerar senha provisória</b> acima, ou o painel do próprio chat (Painel do administrador › Usuários › editar a conta › Senha).</p>
-          <p><b>O administrador esqueceu</b> (os dois painéis ficam trancados): num terminal, na raiz do repositório:</p>
+          <p><b>O administrador esqueceu</b> (os dois painéis ficam trancados): em um terminal, na raiz do repositório:</p>
           <div class="formula">python -m plataforma.governanca.acesso.senha</div>
           <p>Nos três caminhos, o banco do chat é copiado antes, a senha nova vira um hash bcrypt e as sessões abertas daquela conta caem. O passo a passo está em <code>plataforma/governanca/acesso/senha.py</code>.</p>
         </div></div>
@@ -294,8 +291,8 @@
       </div>
       <div class="duas">
         <div class="painel"><h3>As partes</h3><div class="corpo explicacao">
-          <p><b>As abas</b>, no alto, vão do geral ao detalhe: <b>Visão geral</b> (o que pede atenção e como a base tem respondido), <b>Dados</b> (as fontes, com a vigência de cada uma, e as camadas, com os portões), <b>Consultas</b> (cada pergunta e o caminho dela, do chat à resposta), <b>Operação</b> (os serviços de pé e a configuração), <b>Governança</b> (as contas, os dados de cada pessoa e a trilha de auditoria) e esta <b>Ajuda</b>. O botão ao lado das abas esconde ou mostra os nomes delas; cada aba volta à última sub-aba aberta.</p>
-          <p>Os números se atualizam sozinhos a cada 8 segundos; a hora da última atualização está na dica da API, no topo. Clicar num estado do topo (API, Modelo, Chat, Fila) abre <b>Operação › Serviços</b>.</p>
+          <p><b>As abas</b>, no alto, vão do geral ao detalhe: <b>Visão geral</b> (o que pede atenção e como a base tem respondido), <b>Dados</b> (as fontes, com a vigência de cada uma, e as camadas, com os portões), <b>Consultas</b> (cada pergunta e a linhagem dos dados, da fonte à resposta), <b>Operação</b> (os serviços em execução e a configuração), <b>Governança</b> (as contas, os dados de cada pessoa e a trilha de auditoria) e esta <b>Ajuda</b>. O botão ao lado das abas esconde ou mostra os nomes delas; cada aba volta à última sub-aba aberta.</p>
+          <p>Os números se atualizam sozinhos a cada 8 segundos; a hora da última atualização está na dica da API, no topo. Clicar em um estado do topo (API, Modelo, Chat, Fila) abre <b>Operação › Serviços</b>.</p>
           <p>Teclado: nas partes com tocador, ← e → andam um passo, espaço reproduz ou pausa, Home e End vão ao início e ao fim.</p>
         </div></div>
         <div class="painel"><h3>Os comandos</h3><div class="corpo explicacao">
@@ -307,7 +304,7 @@ python operacao\4_chat\subir_chat.py              # 4. o chat
 python operacao\5_abrir\abrir_navegador.py        # 5. o navegador no chat e neste painel
 python -m plataforma.governanca.acesso.senha                    # esqueci a senha do chat
 python -m plataforma.governanca verificar            # as verificações de dados, no terminal
-python testes/verificar.py                        # tudo de pé? (termina em "tudo ok")</div>
+python testes/verificar.py                        # tudo em execução? (termina em "tudo ok")</div>
           <p>Para entrar no painel, a conta de administrador do chat. Sem o chat, a chave da API (<code>OPENAI_API_KEY</code> em <code>plataforma/chat/.env</code>).</p>
         </div></div>
       </div>
