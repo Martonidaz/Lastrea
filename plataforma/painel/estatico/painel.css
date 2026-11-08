@@ -55,24 +55,32 @@ button, select, input { font: inherit; color: inherit; }
 h1, h2, h3 { text-wrap: balance; margin: 0; }
 p { margin: 0; }
 
-.app { display: grid; grid-template-columns: 236px minmax(0, 1fr); grid-template-rows: auto 1fr; min-height: 100vh; }
-.topo { grid-column: 1 / -1; position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px;
+.app { min-height: 100vh; }
+.alto { position: sticky; top: 0; z-index: 5; }                    /* o topo e as abas ficam à vista ao rolar */
+.topo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px;
   min-height: 56px; padding-block: 8px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
   border-bottom: 1px solid var(--borda); background: var(--superficie); }
 .logo { width: 26px; height: 26px; flex: none; }
 .logo rect { fill: var(--acento); }
 .logo path { fill: none; stroke: var(--sobre-acento); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
-.trilha { position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
-  padding: 16px 12px 24px max(12px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; gap: 2px;
-  border-right: 1px solid var(--borda); background: var(--superficie); }
-.trilha .grupo { font: 600 11px/1 var(--t-texto); letter-spacing: .06em; color: var(--suave); text-transform: uppercase; margin: 18px 10px 6px; }
-.trilha .grupo:first-child { margin-top: 0; }
-.trilha button { all: unset; box-sizing: border-box; cursor: pointer; padding: 7px 10px; border-radius: 8px; font-size: 14px; color: var(--texto);
-  display: flex; gap: 10px; align-items: center; position: relative; }
-.trilha button:hover { background: var(--tela); }
-.trilha button[aria-current="true"] { background: var(--acento-suave); color: var(--acento); font-weight: 600; }
-.trilha button[aria-current="true"]::before { content: ""; position: absolute; left: -12px; top: 6px; bottom: 6px; width: 3px; border-radius: 0 3px 3px 0; background: var(--acento); }
-.trilha button:focus-visible { outline: 2px solid var(--acento); outline-offset: 1px; }
+/* As abas (doc 27, seção 6.4): na horizontal, sob o topo. A aba atual tem a cor, o negrito e o traço embaixo (nunca só
+   a cor). Recolhidas, só o ícone; o nome fica no title e no aria-label. No celular, a barra rola de lado sozinha. */
+.abas { display: flex; align-items: center; gap: 2px; overflow-x: auto; scrollbar-width: thin; background: var(--superficie);
+  padding: 6px max(16px, env(safe-area-inset-right, 0px)) 6px max(16px, env(safe-area-inset-left, 0px)); border-bottom: 1px solid var(--borda); }
+.abas button { all: unset; box-sizing: border-box; cursor: pointer; flex: none; display: flex; align-items: center; gap: 8px; height: 36px;
+  padding: 0 12px; border-radius: 8px; font-size: 14px; color: var(--suave); white-space: nowrap; }
+.abas button:hover { background: var(--tela); color: var(--texto); }
+.abas button[aria-current="true"] { background: var(--acento-suave); color: var(--acento); font-weight: 600; box-shadow: inset 0 -2px 0 var(--acento); }
+.abas button:focus-visible, .subabas button:focus-visible { outline: 2px solid var(--acento); outline-offset: 1px; }
+.abas.recolhidas .rotulo { display: none; }
+.abas .divisor { flex: none; width: 1px; height: 20px; margin: 0 6px; background: var(--borda); }
+.abas.recolhidas #nomes-abas .ic { transform: scaleX(-1); }       /* as setas viram: "mostrar" em vez de "esconder" */
+/* As sub-abas: no alto da parte, como as guias de um fichário; rolam de lado no celular, sem empurrar a página. */
+.subabas { display: flex; gap: 4px; overflow-x: auto; max-width: 1360px; margin-bottom: 18px; border-bottom: 1px solid var(--borda); }
+.subabas button { all: unset; box-sizing: border-box; cursor: pointer; flex: none; white-space: nowrap; padding: 8px 12px 9px; font-size: 13.5px;
+  color: var(--suave); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.subabas button:hover { color: var(--texto); }
+.subabas button[aria-current="true"] { color: var(--texto); font-weight: 600; border-bottom-color: var(--acento); }
 .ic { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; opacity: .85; }
 main { min-width: 0; padding-block: 28px 56px; padding-left: max(16px, 2.4vw); padding-right: max(16px, env(safe-area-inset-right, 0px), 2.4vw); }
 .parte { display: flex; flex-direction: column; gap: 16px; max-width: 1360px; }
@@ -221,8 +229,6 @@ details pre { margin: 0; white-space: pre-wrap; font: 12px/1.5 var(--t-dado); }
 .nao { color: var(--erro); font-weight: 600; }
 .nada { color: var(--suave); }
 .corpo p.nada, .corpo .nada { font-size: 12.5px; line-height: 1.5; }
-/* o menu lateral pinta a coluna inteira, também abaixo da altura da tela */
-.app { background: linear-gradient(to right, var(--superficie) 235px, var(--borda) 235px 236px, transparent 236px); }
 
 .numeros { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
 .numero { padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; }
@@ -239,12 +245,7 @@ details pre { margin: 0; white-space: pre-wrap; font: 12px/1.5 var(--t-dado); }
   .duas, .lado { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 860px) {
-  .app { grid-template-columns: minmax(0, 1fr); }
-  .trilha { position: static; height: auto; flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--borda); padding: 8px max(16px, env(safe-area-inset-right, 0px)) 8px max(16px, env(safe-area-inset-left, 0px)); gap: 4px; }
-  .trilha button[aria-current="true"]::before { display: none; }
-  .topo { position: static; }
-  .trilha .grupo { display: none; }
-  .trilha button { white-space: nowrap; }
+  .alto { position: static; }
   main { padding-block: 16px 40px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
   .vel { margin-left: 0; }
 }
@@ -425,7 +426,6 @@ td.corta { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-sp
 
 /* O celular (no fim do arquivo, para valer sobre as regras de cima): os indicadores e os componentes em duas colunas. */
 @media (max-width: 860px) {
-  .app { background: none; }
   .numeros, .componentes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .numero .v { font-size: 24px; }
   .componente, .numero { padding: 12px; }

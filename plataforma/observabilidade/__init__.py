@@ -159,15 +159,15 @@ def alertas(linhas: list[dict], componentes: dict, ficha: list[dict], verificaco
                "conseguem perguntar (o passo 4 o sobe: operacao\\4_chat).", "visao")
     for v in verificacoes:
         if not v["ok"]:
-            alerta("crítico", f"verificação de dados falhou ({v['camada']})", f"{v['nome']}: {v['detalhe']}", "governanca")
+            alerta("crítico", f"verificação de dados falhou ({v['camada']})", f"{v['nome']}: {v['detalhe']}", "camadas")
     for f in ficha:
         if f["situacao"] == "vencida":
             alerta("atenção", f"fonte vencida: {f['nome']}", f"a vigência foi conferida em {f['conferida_em']} e "
                    f"precisava ser conferida de novo até {f['revisar_ate']}. Confira no site ({f['url']}) e, se mudou, "
-                   "baixe a versão nova e refaça as camadas.", "governanca")
+                   "baixe a versão nova e refaça as camadas.", "fontes")
         elif f["situacao"] == "revisar em breve":
             alerta("atenção", f"fonte a revisar: {f['nome']}", f"a vigência precisa ser conferida até "
-                   f"{f['revisar_ate']} (faltam {f['faltam_dias']} dias).", "governanca")
+                   f"{f['revisar_ate']} (faltam {f['faltam_dias']} dias).", "fontes")
     ultimas = linhas[-lim["ultimas_consultas"]:]
     falhas = sum(1 for r in ultimas if r["motivo"] == "falha_tecnica")
     if falhas >= lim["falhas_tecnicas_critico"]:
