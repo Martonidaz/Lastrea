@@ -169,8 +169,8 @@ details pre { margin: 0; white-space: pre-wrap; font: 12px/1.5 var(--t-dado); }
 .barra span { display: block; height: 100%; }
 
 /* Fontes e unidades */
-.fontes { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; }
-.fonte { padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+.fontes { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; align-items: start; }
+.fonte { display: flex; flex-direction: column; gap: 6px; background: var(--tela); border: 1px solid var(--borda-forte); border-radius: 12px; }
 .fonte h3 { font: 600 15.5px/1.3 var(--t-titulo); display: flex; gap: 8px; align-items: center; text-transform: none; letter-spacing: 0; color: var(--texto); padding: 0; }
 .fonte dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; margin: 0; font-size: 12.5px; }
 .fonte dt { color: var(--suave); }
@@ -529,3 +529,22 @@ td.corta { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-sp
 .etapa-serving[data-etapa="retida"] h4 { color: var(--atencao); }
 .etapa-camada .funcao { font-size: 12.5px; color: var(--suave); }
 .etapa-camada .por-arquivo { font-size: 12.5px; color: var(--suave); }
+
+/* Recolher e expandir (08/11): as camadas e as fontes são <details>; recolhidas, mostram o nome e o número, na ordem
+   do fluxo; a seta gira quando abrem. Sem a borda e o fundo do <details> genérico (a caixa é o próprio cartão). */
+.titulo-com-acao { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 20px 22px 0; }
+.titulo-com-acao h3 { font: 500 21px/1.3 var(--t-titulo); color: var(--texto); }
+.etapa-camada { padding: 0; }
+.etapa-camada details, .fonte details { border: 0; background: none; border-radius: 0; }
+.etapa-camada details { display: flex; flex-direction: column; gap: 6px; padding: 14px 14px 16px; height: 100%; }
+.etapa-camada summary, .fonte summary { list-style: none; display: flex; flex-direction: column; gap: 6px; padding: 0; color: inherit; font-size: inherit; cursor: pointer; position: relative; }
+.etapa-camada summary::-webkit-details-marker, .fonte summary::-webkit-details-marker { display: none; }
+.etapa-camada summary::after, .fonte summary::after { content: "›"; position: absolute; right: 0; top: -2px; color: var(--suave); font-size: 18px; transition: transform .15s; }
+.etapa-camada details[open] summary::after, .fonte details[open] summary::after { transform: rotate(90deg); }
+.etapa-camada details[open] summary, .fonte details[open] summary { border-bottom: 0; }
+.etapa-camada summary:focus-visible, .fonte summary:focus-visible { outline: 2px solid var(--acento); outline-offset: 4px; border-radius: 4px; }
+.fluxo-camadas { align-items: start; }
+.fonte details { padding: 12px 14px 14px; }
+.fonte .nome-fonte { font: 500 17px/1.3 var(--t-titulo); display: flex; gap: 8px; align-items: center; padding-right: 18px; }
+.fonte details[open] dl { margin-top: 10px; }
+@media (prefers-reduced-motion: reduce) { .etapa-camada summary::after, .fonte summary::after { transition: none; } }
