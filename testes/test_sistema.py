@@ -602,7 +602,7 @@ else:
     assert [a["nivel"] for a in al[:2]] == ["crítico", "crítico"] and sum(a["titulo"].startswith("fonte vencida") for a in al) == 3
     lentas = [{"variante": "base-com-controles", "entregou": 0, "motivo": "consistencia", "segundos": 300} for _ in range(12)]
     al = observabilidade.alertas(lentas, {}, [], [], [{"nota": -1}] * 5, pol)
-    assert {a["titulo"].split(" ")[0] for a in al} >= {"'Não", "artefato", "100%"}, al
+    assert {a["titulo"].split(" ")[0] for a in al} >= {"'Não", "respostas", "100%"}, al   # "respostas lentas" (08/11, com o aval do Daniel)
     copia = TMP / "dados_adulterados"                                          # um byte trocado num original
     shutil.copytree(estado.cfg.dados, copia)
     original = copia / "landing" / "td-regras.htm"
