@@ -174,7 +174,7 @@ As etapas de 1 a 3 continuam; a identidade visual vem para a 2c; entram as etapa
 | Etapa | O que muda | Lote |
 |---|---|---|
 | 1. Cabeçalho e textos | feita (commit `22dbbe6`) | A |
-| 2. As abas e as sub-abas; o experimento sai; "O caminho" junta o fluxo e a linhagem | `painel.html`, `painel.js`, `painel.css`; o teste do navegador | A |
+| 2. As abas e as sub-abas; o experimento sai; "O caminho" junta o fluxo e a linhagem | feita (commits `581e2fd`, `b8c3193`, `25f35b4` e `06c1499`); no servidor, só o `onde` de três alertas | A |
 | 2b. A casa arrumada | o CSS e o JS divididos em arquivos por papel, sem mudar a tela | A |
 | 2c. A identidade | os *tokens* da seção 6.1, as fontes locais (OFL), o símbolo; o tema escuro | A |
 | 3. Endereço e ponto de leitura | cada aba e sub-aba com o seu endereço; a rolagem guardada | A |

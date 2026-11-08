@@ -210,6 +210,39 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 07/11, 22h40 (chat do Claude): o painel, etapa 2 (as abas, a saída do experimento e "O caminho")
+
+**As abas.** A barra lateral saiu. No alto, sob o cabeçalho, ficam seis abas, do geral ao detalhe: Visão geral,
+Dados, Consultas, Operação, Governança e Ajuda (o mapa da seção 6.4 do `docs/27`; o Início vem na etapa 6 e a "Fila e
+recursos", na 9). Cada aba tem o ícone e o nome. O botão ao lado (as setas) deixa só os ícones; o nome continua no
+`aria-label` (leitor de tela) e no `title` (dica), e a escolha fica guardada no navegador. As sub-abas aparecem só nas
+abas que têm mais de uma, e cada aba volta à última sub-aba aberta. A aba atual tem a cor, o negrito e um traço
+embaixo, nunca só a cor. No celular, a barra rola de lado e abre com a aba atual à vista.
+
+**O que mudou de lugar.** Os serviços de pé e as métricas para o Prometheus: Operação › Serviços (os estados do
+cabeçalho levam para lá). As camadas e as verificações de cada uma: Dados › Camadas e portões. A ficha das fontes
+(dono, vigência): Dados › Fontes e frescor, com os cartões e as 112 unidades. A antiga "Governança e observabilidade"
+virou Governança › Usuários e acesso, Dados pessoais (a LGPD e a retenção) e Auditoria (a trilha e a política). **No
+servidor mudou uma coisa só**, e o Daniel precisa saber: o campo `onde` de três alertas
+(`plataforma/observabilidade/__init__.py`), que dizia "governanca", uma parte que não existe mais. A fonte vencida e a
+fonte a revisar apontam para "fontes"; a verificação que falhou, para "camadas". O teste veio antes (seção 4 do
+`testes/test_diagnostico.py`: cada alerta aponta para uma parte que existe no painel).
+
+**O experimento saiu do painel** (commit `581e2fd`): o passo a passo, as perguntas e o resultado e as conferências.
+Continuam em `pesquisa/` e no `python plataforma/linhagem/explorar.py`. Saíram também o código e o CSS que só eles
+usavam, e os textos de Serviços que diziam "do experimento".
+
+**"O caminho"** (a opção A): a tela separada da linhagem saiu, e o fluxograma é a tela única, da fonte à resposta.
+Clicar numa camada (ou Enter nela) mostra, no painel ao lado, os arquivos dela: o que guarda, o tamanho, os campos, o
+SHA-256 e a etapa que o gravou. Os arquivos do laboratório (o gabarito, a divisão, o τ e o teste) não aparecem.
+
+**Os testes** (escritos antes, vistos falhando): as seis abas na ordem, com ícone e nome; as sub-abas de cada uma;
+uma parte visível por vez; a volta à última sub-aba; o botão dos nomes, guardado depois de recarregar; o estado do
+cabeçalho levando a Serviços; o botão "Dados" de uma conta levando a Dados pessoais; os arquivos de cada camada, pelo
+mouse e pelo teclado; nenhuma página que role de lado no celular; a aba atual à vista no celular. O
+`test_compartilhar.py` (o link só de leitura) navega pelas abas novas. `verificar.py`: tudo ok. Commits: `581e2fd`,
+`b8c3193`, `25f35b4` e `06c1499`, no ramo `tcc18-plataforma`.
+
 ## Andamento de 07/11, 22h10 (chat do Claude): a interface aprovada
 
 Depois da etapa 1, o Daniel achou o visual do painel "artificial" e pediu cinco direções a partir de sites de
