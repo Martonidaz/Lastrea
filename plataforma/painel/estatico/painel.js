@@ -316,7 +316,7 @@ function desenharComponentes() {
 }
 async function atualizarComponentes() {
   if (!TOKEN) return;
-  try { COMPONENTES = await pedir('/admin/componentes'); desenharSaude(); desenharComponentes(); }
+  try { COMPONENTES = await pedir('/admin/componentes'); desenharSaude(); desenharComponentes(); desenharInicio(); }
   catch (e) { if (!(e instanceof NaoAutorizado)) desenharSaude(e.message); }
 }
 
@@ -363,6 +363,96 @@ function desenharVisao() {
 }
 
 // ======================================================================================================
+// O Início (doc 27, seção 6.2): a página de relatório. "Hoje" é o dia de quem olha: a 0h00 no fuso do navegador,
+// mandada à API com o fuso (o registro grava em UTC; sem o fuso, às 22h em Brasília já seria amanhã em UTC).
+// ======================================================================================================
+let HOJE = null;            // /admin/metricas?desde=<a 0h00 de hoje, com o fuso>
+const dois = n => String(n).padStart(2, '0');
+const DIAS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+function inicioDoDia(agora = new Date()) {
+  const meia = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate());   // a 0h00 de hoje, no fuso local
+  const fuso = -meia.getTimezoneOffset(), a = Math.abs(fuso);                      // em minutos: Brasília = −180
+  return `${meia.getFullYear()}-${dois(meia.getMonth() + 1)}-${dois(meia.getDate())}T00:00:00${fuso >= 0 ? '+' : '-'}${dois(Math.floor(a / 60))}:${dois(a % 60)}`;
+}
+const horaCurta = d => `${dois(d.getHours())}h${dois(d.getMinutes())}`;                     // 14h31
+const diaCurto = d => `${DIAS[d.getDay()]} ${dois(d.getDate())}/${dois(d.getMonth() + 1)}`;   // sáb 07/11
+function dataSo(iso) { const [a, m, d] = String(iso).split('-').map(Number); return new Date(a, m - 1, d); }   // "2026-11-25", no fuso local
+function duracao(s) {                                       // 112 -> "1 min 52 s"; 8.4 -> "8,4 s"
+  if (s === null || s === undefined) return '—';
+  if (s < 59.5) return `${num(s, s < 10 ? 1 : 0)} s`;
+  const t = Math.round(s);
+  return `${Math.floor(t / 60)} min ${t % 60} s`;
+}
+const vezes = (n, um, varios) => n === 1 ? um : varios.replace('#', num(n));
+const ORDEM_ONDE = ['fontes', 'camadas', 'servicos', 'visao', 'consultas'];   // da origem para a entrega
+const posicao = onde => { const i = ORDEM_ONDE.indexOf(onde); return i < 0 ? ORDEM_ONDE.length : i; };
+const COR_LIVRO = { 'RFB-IRPF': '#2C5638', FGC: '#22477A', TD: '#145450', 'B3-TD': '#463772' };   // a lombada de cada fonte
+const DONO_CURTO = { 'RFB-IRPF': 'Receita Federal', FGC: 'FGC', TD: 'Tesouro Nacional', 'B3-TD': 'B3' };   // o nome inteiro fica na dica
+const maiuscula = s => String(s).charAt(0).toUpperCase() + String(s).slice(1);
+async function atualizarHoje() {
+  if (!TOKEN) return;
+  try { HOJE = await pedir('/admin/metricas?desde=' + encodeURIComponent(inicioDoDia())); desenharInicio(); }
+  catch (e) { /* a próxima volta tenta de novo */ }
+}
+function desenharInicio() {
+  const agora = new Date(), h = HOJE, s = SAUDE;
+  $('#inicio-quando').textContent = `${agora.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}, às ${horaCurta(agora)}`;
+  if (!h || !s) return;                                     // o título espera as consultas de hoje e os alertas
+  const alertas = [...s.alertas].sort((a, b) => posicao(a.onde) - posicao(b.onde) || (b.nivel === 'crítico') - (a.nivel === 'crítico'));
+  const consultas = h.total === 0 ? 'Nenhuma consulta hoje' : vezes(h.total, '1 consulta hoje', '# consultas hoje');
+  const coisas = alertas.length === 0 ? 'nada para conferir' : vezes(alertas.length, 'uma coisa para você conferir', '# coisas para você conferir');
+  $('#inicio-titulo').textContent = `${consultas}, e ${coisas}.`;
+  // o resumo em prosa: as que saíram, as que a base não cobre, as barradas; e se os dados estão em ordem
+  const semBase = h.motivos.nao_consta || 0, falhas = h.motivos.falha_tecnica || 0, barradas = h.nao_encontrei - semBase;
+  const resumo = [];
+  if (h.total === 0) resumo.push('Ninguém perguntou ainda hoje. Os dias anteriores estão na visão geral.');
+  else {
+    resumo.push(`${h.entregues === 0 ? 'Nenhuma resposta saiu com a fonte' : vezes(h.entregues, '1 resposta saiu com a fonte', '# respostas saíram com a fonte')}${semBase ? `, e ${vezes(semBase, '1 disse, como devia, que a base não trata do assunto', '# disseram, como deviam, que a base não trata do assunto')}` : ''}.`);
+    if (barradas) resumo.push(vezes(barradas, 'Outra não chegou a quem perguntou', 'Outras # não chegaram a quem perguntou') + (falhas ? ` (${vezes(falhas, '1 por uma falha técnica', '# por falha técnica')}; as demais, barradas por um portão).` : ', barradas por um portão antes da entrega.'));
+  }
+  const falhouVerificacao = s.verificacoes.filter(v => !v.ok).length, fontesPedem = s.ficha.filter(f => f.situacao !== 'em dia').length;
+  resumo.push(falhouVerificacao ? vezes(falhouVerificacao, 'Uma verificação dos dados falhou.', '# verificações dos dados falharam.')
+    : fontesPedem ? `Os dados passaram nas verificações, e ${vezes(fontesPedem, 'uma fonte pede', '# fontes pedem')} revisão.`
+    : 'Da captura à publicação, os dados estão em ordem.');
+  $('#inicio-resumo').textContent = resumo.join(' ');
+  // o que fazer, em ordem: cada alerta com a ação e os detalhes técnicos (recolhidos)
+  $('#inicio-nada').hidden = alertas.length > 0;
+  $('#inicio-fazer').innerHTML = alertas.map((a, i) => {
+    const critico = a.nivel === 'crítico', d = a.diagnostico;
+    const ver = a.onde && NOME_PARTE[a.onde] ? `<div class="acoes"><button type="button" class="b principal" data-ir="${esc(a.onde)}">Ver em ${esc(NOME_PARTE[a.onde])}</button></div>` : '';
+    return `<li data-onde="${esc(a.onde)}" class="${critico ? 'critico' : 'atencao'}"><span class="ordem" aria-hidden="true">${i + 1}</span><div>
+      <h3>${esc(maiuscula(a.titulo))} <span class="nivel">${critico ? '✗ crítico' : '! atenção'}</span></h3>
+      <p>${esc(maiuscula(a.detalhe))}</p>${ver}
+      <details><summary>Detalhes técnicos</summary><dl>
+        ${d ? `<dt>Causa provável</dt><dd>${esc(maiuscula(d.causa))}</dd><dt>O que fazer</dt><dd>${esc(maiuscula(d.sugestao))}</dd><dt>Como confirmar</dt><dd>${esc(maiuscula(d.evidencia))}</dd>` : ''}
+        <dt>Onde olhar</dt><dd>${esc(NOME_PARTE[a.onde] || a.onde || '—')}</dd><dt>Gravidade</dt><dd>${critico ? 'crítico: algo deixou de funcionar' : 'atenção: funciona, mas pede um olhar'}</dd>
+      </dl></details></div></li>`;
+  }).join('');
+  // a estante: cada fonte é um livro; a que pede atenção sobe e ganha uma etiqueta (sem contorno vermelho)
+  $('#estante').innerHTML = s.ficha.map(f => {
+    const ate = f.revisar_ate ? diaCurto(dataSo(f.revisar_ate)) : '';
+    const [etiqueta, classe, rodape] = {
+      'vencida': [`✗ vencida desde ${ate}`, 'vencida', 'conferir a vigência no site'],
+      'revisar em breve': [`! revisar até ${ate}`, 'revisar', vezes(f.faltam_dias, 'falta 1 dia', 'faltam # dias')],
+      'sem regra': ['– sem prazo de revisão', 'sem-regra', 'a política não diz quando revisar'],
+    }[f.situacao] || ['', '', `✓ em dia até ${ate}`];
+    return `<div class="lugar">${etiqueta ? `<span class="etiqueta ${classe}">${esc(etiqueta)}</span>` : ''}<button type="button" class="livro${etiqueta ? ' alto' : ''}" data-ir="fontes" style="--cor-livro:${COR_LIVRO[f.fonte] || '#2A3442'}" title="${esc(f.nome)}, de ${esc(f.dono || f.fonte)}: ${esc(f.situacao)}${f.revisar_ate ? ` (revisar até ${ate}, 23h59)` : ''}"><span class="dono">${esc(DONO_CURTO[f.fonte] || f.dono || f.fonte)}</span><span class="titulo-livro">${esc(f.nome)}</span><span class="rodape">${esc(rodape)}</span></button></div>`;
+  }).join('');
+  // os números do dia (a janela: da 0h00 até agora, com a data)
+  $('#inicio-janela').textContent = `${diaCurto(agora)}, das 00h00 às ${horaCurta(agora)}`;
+  $('#inicio-numeros tbody').innerHTML = [
+    [`Consultas, de ${vezes(h.pessoas, '1 pessoa', '# pessoas')}`, num(h.total)],
+    ['Entregues com a fonte', num(h.entregues)],
+    [falhas ? 'Barradas ou com falha técnica' : 'Barradas antes de chegar', num(barradas)],
+    ['Sem base na fonte', num(semBase)],
+    ['Tempo por consulta, a mediana', duracao(h.segundos_mediana)],
+  ].map(([r, v]) => `<tr><td>${esc(r)}</td><td class="n">${esc(v)}</td></tr>`).join('');
+  const chat = COMPONENTES && COMPONENTES.chat && COMPONENTES.chat.endereco;
+  $('#abrir-chat').hidden = !chat;
+  if (chat) $('#abrir-chat').href = chat;
+}
+
+// ======================================================================================================
 // Observabilidade e governança (23/10): os alertas, o tempo de cada etapa, o retorno dos usuários e a parte 5
 // ======================================================================================================
 function htmlAlertas(lista, aqui) {
@@ -370,7 +460,7 @@ function htmlAlertas(lista, aqui) {
   return lista.map(a => {
     const critico = a.nivel === 'crítico';
     const ver = a.onde && a.onde !== aqui ? `<button type="button" class="link" data-ir="${esc(a.onde)}">ver em ${esc(NOME_PARTE[a.onde] || a.onde)}</button>` : '';
-    return `<div class="alerta ${critico ? 'critico' : 'atencao'}" role="${critico ? 'alert' : 'status'}"><span class="nivel">${critico ? '✗ crítico' : '! atenção'}</span><b>${esc(a.titulo)}</b><span>${esc(a.detalhe)}</span>${a.diagnostico ? `<span class="sugestao">Sugestão: ${esc(a.diagnostico.sugestao)} (olhe: ${esc(a.diagnostico.evidencia)})</span>` : ''}${ver}</div>`;
+    return `<div class="alerta ${critico ? 'critico' : 'atencao'}" role="${critico ? 'alert' : 'status'}"><span class="nivel">${critico ? '✗ crítico' : '! atenção'}</span><b>${esc(maiuscula(a.titulo))}</b><span>${esc(a.detalhe)}</span>${a.diagnostico ? `<span class="sugestao">Sugestão: ${esc(a.diagnostico.sugestao)} (olhe: ${esc(a.diagnostico.evidencia)})</span>` : ''}${ver}</div>`;
   }).join('');
 }
 function desenharAlertas() {
@@ -435,7 +525,7 @@ async function atualizarSaude() {
   if (!TOKEN) return;
   try {
     [SAUDE, RETORNO] = await Promise.all([pedir('/admin/saude'), pedir('/admin/avaliacoes')]);
-    desenharAlertas(); desenharRetorno(); desenharGovernanca();
+    desenharAlertas(); desenharRetorno(); desenharGovernanca(); desenharInicio();
   } catch (e) { if (!(e instanceof NaoAutorizado)) $('#alertas').innerHTML = `<p class="erro">Os alertas não carregaram: ${esc(e.message)}</p>`; }
 }
 async function carregarAuditoria() {
@@ -496,7 +586,7 @@ async function recarregarDados() {         // depois de apagar: o registro mudou
   desenharVisao(); desenharConsultas(); preencherSeletorConsultas();
   if (!CONSULTA) { desenharFluxo(); detalheCaixa(selCaixa); }
   if (USUARIOS) carregarUsuarios();
-  await atualizarSaude(); carregarAuditoria();
+  await atualizarSaude(); carregarAuditoria(); atualizarHoje();
 }
 
 // Gráficos pequenos em SVG: barras finas com o fim arredondado, uma folga de 2 px entre as partes de uma pilha,
@@ -917,6 +1007,7 @@ async function atualizarConsultas() {
     CONSULTAS = [...novas, ...CONSULTAS].slice(0, 500);
     ULTIMA = Math.max(ULTIMA, ...novas.map(q => q.id));
     METRICAS = await pedir('/admin/metricas');
+    atualizarHoje();
     desenharVisao(); desenharConsultas(); preencherSeletorConsultas();
     if (!CONSULTA) { desenharFluxo(); detalheCaixa(selCaixa); }
     aviso(novas.length === 1 ? `Consulta nova: #${novas[0].id}, ${novas[0].entregou ? 'entregue' : 'não encontrei'} (${curtoVariante(novas[0].variante)}).` : `${novas.length} consultas novas.`);
@@ -925,7 +1016,7 @@ async function atualizarConsultas() {
 }
 setInterval(atualizarConsultas, 8000);
 setInterval(() => { if (TOKEN && !document.hidden) atualizarComponentes(); }, 20000);
-setInterval(() => { if (TOKEN && !document.hidden) atualizarSaude(); }, 60000);
+setInterval(() => { if (TOKEN && !document.hidden) { atualizarSaude(); atualizarHoje(); } }, 60000);   // o Início vira o dia sozinho
 
 // ======================================================================================================
 // A base vista de perto: as fontes, as unidades e os arquivos de cada camada. O linhagem.json chega da API
@@ -1062,6 +1153,7 @@ return { arquivos, clique };
 // As abas e as sub-abas (doc 27, seção 6.4): do geral ao detalhe. Cada parte (#parte-*) é uma sub-aba; as abas com
 // uma parte só (Visão geral, Ajuda) não mostram a barra das sub-abas.
 const ABAS = {
+  inicio: [['inicio', 'Início']],
   visao: [['visao', 'Visão geral']],
   dados: [['fontes', 'Fontes e frescor'], ['camadas', 'Camadas e portões']],
   consultas: [['consultas', 'Todas'], ['fluxo', 'O caminho']],
@@ -1080,7 +1172,7 @@ const DA_SAUDE = new Set(['fontes', 'camadas', 'dados-pessoais', 'auditoria']); 
 const ultimaSub = lembrar('subabas', {});    // cada aba volta à última sub-aba aberta
 let parte = null;
 function irParte(nome, { hash = true } = {}) {
-  if (!PARTES.includes(nome)) nome = 'visao';
+  if (!PARTES.includes(nome)) nome = 'inicio';
   parte = nome;
   const aba = ABA_DA[nome], subs = ABAS[aba], barra = $('#subabas');
   ultimaSub[aba] = nome; guardar('subabas', ultimaSub);
@@ -1096,9 +1188,10 @@ function irParte(nome, { hash = true } = {}) {
     barra.innerHTML = subs.length < 2 ? '' : subs.map(([p, rot]) => `<button type="button" data-parte="${p}">${esc(rot)}</button>`).join('');
   }
   barra.querySelectorAll('button').forEach(b => b.setAttribute('aria-current', String(b.dataset.parte === nome)));
-  guardar('parte', nome);
   if (hash) { try { history.replaceState(null, '', '#' + nome); } catch (e) { /* sem histórico: tudo bem */ } }
   if (DA_LINHAGEM.has(nome) && !EXP) aviso(erroLinhagem || 'A linhagem ainda está carregando...');
+  pintarNomes();
+  if (nome === 'inicio') desenharInicio();
   if (nome === 'usuarios') carregarUsuarios();
   if (DA_SAUDE.has(nome)) atualizarSaude();
   if (nome === 'auditoria') carregarAuditoria();
@@ -1111,20 +1204,35 @@ $('#abas').addEventListener('click', e => {
   irParte(ABA_DA[u] === b.dataset.aba ? u : ABAS[b.dataset.aba][0][0]);
 });
 $('#subabas').addEventListener('click', e => { const b = e.target.closest('button[data-parte]'); if (b) irParte(b.dataset.parte); });
-// O botão "nomes": recolhidas, as abas mostram só o ícone (o nome fica no aria-label e no title); a escolha fica guardada.
-function nomesAbas(mostrar) {
-  $('#abas').classList.toggle('recolhidas', !mostrar);
-  $('#nomes-abas').setAttribute('aria-pressed', String(mostrar));
-  guardar('nomes-abas', mostrar);
+// Os nomes das abas (doc 27, seção 6.2): no Início, sempre à vista; nas outras partes, só os ícones (o nome fica no
+// aria-label e no title), e o botão ao lado os mostra. A escolha fica guardada (chave nova: a de 07/11 nascia "mostrar").
+let comNomes = lembrar('abas-com-nomes', false) === true;
+function pintarNomes() {
+  const noInicio = parte === 'inicio';
+  $('#abas').classList.toggle('recolhidas', !(noInicio || comNomes));
+  $('#nomes-abas').hidden = $('#abas .divisor').hidden = noInicio;
+  $('#nomes-abas').setAttribute('aria-pressed', String(comNomes));
 }
-nomesAbas(lembrar('nomes-abas', true) !== false);
-$('#nomes-abas').addEventListener('click', () => nomesAbas($('#nomes-abas').getAttribute('aria-pressed') !== 'true'));
+$('#nomes-abas').addEventListener('click', () => { comNomes = !comNomes; guardar('abas-com-nomes', comNomes); pintarNomes(); });
 let redimensionar = null;
 window.addEventListener('resize', () => { clearTimeout(redimensionar); redimensionar = setTimeout(() => { if (parte === 'visao') desenharVisao(); }, 200); });
 // A dica do topo fecha com o Esc, sem tirar o mouse nem o foco (WCAG 1.4.13), e volta quando o mouse ou o foco saem.
+// O cartão da conta também: o Esc o fecha e devolve o foco à inicial.
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') document.querySelectorAll('#saude .servico:hover, #saude .servico:focus-within').forEach(s => { s.dataset.dispensada = ''; });
+  if (e.key !== 'Escape') return;
+  document.querySelectorAll('#saude .servico:hover, #saude .servico:focus-within').forEach(s => { s.dataset.dispensada = ''; });
+  const caixa = $('#conta-box');
+  if (caixa.classList.contains('aberta') || caixa.matches(':hover, :focus-within')) {
+    abrirConta(false); caixa.dataset.dispensada = ''; $('#conta').focus();
+  }
 });
+function abrirConta(abrir) {
+  $('#conta-box').classList.toggle('aberta', abrir);
+  $('#conta').setAttribute('aria-expanded', String(abrir));
+}
+$('#conta').addEventListener('click', () => { delete $('#conta-box').dataset.dispensada; abrirConta(!$('#conta-box').classList.contains('aberta')); });
+$('#conta-box').addEventListener('mouseleave', () => { delete $('#conta-box').dataset.dispensada; });
+document.addEventListener('click', e => { if (!e.target.closest('#conta-box')) abrirConta(false); });
 document.querySelectorAll('#saude .servico').forEach(s => {
   const voltar = () => { delete s.dataset.dispensada; };
   s.addEventListener('mouseleave', voltar);
@@ -1207,18 +1315,24 @@ async function abrirPainel() {
   ESTADO = await pedir('/admin/estado');
   $('#entrada').hidden = true;
   $('#app').hidden = false;
-  $('#quem').textContent = ESTADO.quem.email || ESTADO.quem.nome || '';
+  const { nome = '', email = '' } = ESTADO.quem;            // a inicial do nome (ou do e-mail, sem nome)
+  $('#conta').textContent = ((nome || email || '?').trim().charAt(0) || '?').toUpperCase();
+  $('#conta').setAttribute('aria-label', `${nome && email ? `${nome} (${email})` : nome || email || 'sem nome'}: a sua conta`);
+  $('#conta-nome').textContent = nome;
+  $('#conta-email').textContent = email;
   // o link público (operacao/6_compartilhar): só leitura, sem e-mails; os botões que mudam algo somem (a API os recusa)
   const soLeitura = ESTADO.quem.papel === 'leitor';
   document.body.classList.toggle('so-leitura', soLeitura);
   $('#aviso-leitura').hidden = !soLeitura;
-  [METRICAS, CONSULTAS] = await Promise.all([pedir('/admin/metricas'), pedir('/admin/consultas?n=200').then(r => r.consultas)]);
+  $('#conta-papel').textContent = soLeitura ? 'só leitura (link público)' : 'administrador';
+  [METRICAS, CONSULTAS, HOJE] = await Promise.all([pedir('/admin/metricas'), pedir('/admin/consultas?n=200').then(r => r.consultas),
+    pedir('/admin/metricas?desde=' + encodeURIComponent(inicioDoDia()))]);
   ULTIMA = Math.max(0, ...CONSULTAS.map(q => q.id));
   if (filtroFluxo !== 'todas' && !ESTADO.variantes.some(v => v.id === filtroFluxo)) filtroFluxo = 'todas';
   desenharVisao(); desenharConsultas(); desenharFiltroVariante(); preencherSeletorConsultas(); semConsulta();
   marcarAtualizado(); atualizarComponentes(); atualizarSaude();
   const h = (location.hash || '').slice(1);
-  irParte(PARTES.includes(h) ? h : lembrar('parte', 'visao'), { hash: false });
+  irParte(PARTES.includes(h) ? h : 'inicio', { hash: false });     // depois da entrada, o Início (doc 27, seção 6.2)
   carregarLinhagem();
 }
 (async function iniciar() {
