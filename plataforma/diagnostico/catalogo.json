@@ -169,7 +169,7 @@
   {
    "comeca": "verificação de dados falhou",
    "causa": "a base servida não é a conferida",
-   "sugestao": "ver a sugestão da verificação que falhou, em Dados › Camadas e portões",
+   "sugestao": "ver a sugestão da verificação que falhou, em Dados › Portões",
    "evidencia": "a tabela das verificações"
   },
   {
