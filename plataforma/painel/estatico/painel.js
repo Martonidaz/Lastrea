@@ -381,7 +381,6 @@ function desenharVisao() {
 // ======================================================================================================
 // Observabilidade e governança (23/10): os alertas, o tempo de cada etapa, o retorno dos usuários e a parte 5
 // ======================================================================================================
-const NOME_PARTE = { visao: 'Visão geral', governanca: 'Governança', consultas: 'Consultas' };
 function htmlAlertas(lista, aqui) {
   if (!lista.length) return `<div class="alerta tudo-ok"><span class="nivel">tudo certo</span><b>Nada pede atenção agora.</b><span class="nada">Os componentes, as verificações dos dados, a vigência das fontes e as últimas consultas estão dentro dos limites da política de dados.</span></div>`;
   return lista.map(a => {
@@ -393,7 +392,6 @@ function htmlAlertas(lista, aqui) {
 function desenharAlertas() {
   if (!SAUDE) return;
   $('#alertas').innerHTML = htmlAlertas(SAUDE.alertas, 'visao');
-  $('#alertas-gov').innerHTML = htmlAlertas(SAUDE.alertas.filter(a => a.onde === 'governanca'), 'governanca');
 }
 const ETAPAS = [['busca', 'busca dos trechos'], ['gulosa', 'resposta gulosa'], ['amostras', 'amostras (C)'], ['controles', 'controles']];
 function desenharEtapas(etapas) {
@@ -446,8 +444,7 @@ function desenharGovernanca() {
   $('#politica').innerHTML = `<p>Versão ${esc(pol.versao)}, de ${esc(pol.atualizada_em)}. Curadoria: <b>${esc(pol.curadoria.responsavel)}</b>, ${esc(pol.curadoria.papel)}.</p>
     <p><b>O log estruturado</b>, um evento JSON por consulta: <span class="dado">${esc(g.eventos.arquivo)}</span>${g.eventos.existe ? '' : ' <span class="nada">(ainda vazio)</span>'}. Quem perguntou: ${esc(pol.eventos.pessoa)}.</p>
     <p><b>Os limites dos alertas</b> (nas últimas ${num(lim.ultimas_consultas)} consultas): "não encontrei" acima de ${pct(lim.nao_encontrei_max)}; p90 do artefato acima de ${num(lim.p90_artefato_s)} s; ${num(lim.falhas_tecnicas_critico)} falhas técnicas é crítico; avaliações negativas acima de ${pct(lim.avaliacoes_negativas_max)}; aviso ${num(lim.fonte_revisar_aviso_dias)} dias antes de uma fonte vencer.</p>
-    <p><b>Para uma ferramenta de monitoramento</b> (Prometheus, Grafana): <code>GET /metrics</code>, com a mesma sessão do painel. <button type="button" class="link" id="ver-metricas">ver as métricas agora</button></p>
-    <pre class="json" id="metricas-texto" hidden></pre>`;
+    <p>As métricas para uma ferramenta de monitoramento estão em <b>Operação › Serviços</b>.</p>`;
 }
 let confirmandoRetencao = false;
 async function atualizarSaude() {
@@ -1194,24 +1191,68 @@ return { tocLinhagem, clique };
 // ======================================================================================================
 // Navegação entre as partes, teclado e cliques
 // ======================================================================================================
-const PARTES = ['visao', 'fluxo', 'consultas', 'usuarios', 'governanca', 'config', 'linhagem', 'fontes', 'ajuda'];
+// As abas e as sub-abas (doc 27, seção 6.4): do geral ao detalhe. Cada parte (#parte-*) é uma sub-aba; as abas com
+// uma parte só (Visão geral, Ajuda) não mostram a barra das sub-abas.
+const ABAS = {
+  visao: [['visao', 'Visão geral']],
+  dados: [['fontes', 'Fontes e frescor'], ['camadas', 'Camadas e portões']],
+  consultas: [['consultas', 'Todas'], ['fluxo', 'O caminho'], ['linhagem', 'Linhagem dos arquivos']],
+  operacao: [['servicos', 'Serviços'], ['config', 'Configuração']],
+  governanca: [['usuarios', 'Usuários e acesso'], ['dados-pessoais', 'Dados pessoais'], ['auditoria', 'Auditoria']],
+  ajuda: [['ajuda', 'Ajuda']],
+};
+const ABA_DA = {}, NOME_PARTE = {};          // de cada parte: a aba dela e o nome completo ("Dados › Fontes e frescor")
+for (const [aba, subs] of Object.entries(ABAS)) {
+  const nomeAba = $(`#abas [data-aba="${aba}"]`).title;
+  subs.forEach(([p, nome]) => { ABA_DA[p] = aba; NOME_PARTE[p] = subs.length > 1 ? `${nomeAba} › ${nome}` : nome; });
+}
+const PARTES = Object.keys(ABA_DA);
 const DA_LINHAGEM = new Set(['linhagem', 'fontes']);   // as partes que leem o linhagem.json
+const DA_SAUDE = new Set(['fontes', 'camadas', 'dados-pessoais', 'auditoria']);   // as que leem /admin/saude
+const ultimaSub = lembrar('subabas', {});    // cada aba volta à última sub-aba aberta
 let parte = null;
 function irParte(nome, { hash = true } = {}) {
   if (!PARTES.includes(nome)) nome = 'visao';
   parte = nome;
+  const aba = ABA_DA[nome], subs = ABAS[aba], barra = $('#subabas');
+  ultimaSub[aba] = nome; guardar('subabas', ultimaSub);
   PARTES.forEach(p => { $('#parte-' + p).hidden = p !== nome; });
-  document.querySelectorAll('.trilha button').forEach(b => b.setAttribute('aria-current', String(b.dataset.parte === nome)));
+  document.querySelectorAll('#abas [data-aba]').forEach(b => b.setAttribute('aria-current', String(b.dataset.aba === aba)));
+  const faixa = $('#abas'), atual = $(`#abas [data-aba="${aba}"]`);   // no celular a barra rola: a aba atual fica no meio
+  faixa.scrollLeft = atual.offsetLeft - (faixa.clientWidth - atual.offsetWidth) / 2;
+  // a barra só é refeita quando a aba muda: trocar de sub-aba não tira o foco de quem está nela
+  if (barra.dataset.aba !== aba) {
+    barra.dataset.aba = aba;
+    barra.hidden = subs.length < 2;
+    barra.setAttribute('aria-label', `Partes de ${$(`#abas [data-aba="${aba}"]`).title}`);
+    barra.innerHTML = subs.length < 2 ? '' : subs.map(([p, rot]) => `<button type="button" data-parte="${p}">${esc(rot)}</button>`).join('');
+  }
+  barra.querySelectorAll('button').forEach(b => b.setAttribute('aria-current', String(b.dataset.parte === nome)));
   guardar('parte', nome);
   if (hash) { try { history.replaceState(null, '', '#' + nome); } catch (e) { /* sem histórico: tudo bem */ } }
   if (DA_LINHAGEM.has(nome) && !EXP) aviso(erroLinhagem || 'A linhagem ainda está carregando...');
   if (nome === 'usuarios') carregarUsuarios();
-  if (nome === 'governanca') { atualizarSaude(); carregarAuditoria(); }
-  if (nome === 'visao' || nome === 'config') desenharVisao();   // os gráficos pegam a largura da caixa, que só existe visível
+  if (DA_SAUDE.has(nome)) atualizarSaude();
+  if (nome === 'auditoria') carregarAuditoria();
+  if (nome === 'visao' || nome === 'camadas' || nome === 'config') desenharVisao();   // os gráficos pegam a largura da caixa, que só existe visível
 }
+$('#abas').addEventListener('click', e => {
+  const b = e.target.closest('button[data-aba]');
+  if (!b) return;
+  const u = ultimaSub[b.dataset.aba];
+  irParte(ABA_DA[u] === b.dataset.aba ? u : ABAS[b.dataset.aba][0][0]);
+});
+$('#subabas').addEventListener('click', e => { const b = e.target.closest('button[data-parte]'); if (b) irParte(b.dataset.parte); });
+// O botão "nomes": recolhidas, as abas mostram só o ícone (o nome fica no aria-label e no title); a escolha fica guardada.
+function nomesAbas(mostrar) {
+  $('#abas').classList.toggle('recolhidas', !mostrar);
+  $('#nomes-abas').setAttribute('aria-pressed', String(mostrar));
+  guardar('nomes-abas', mostrar);
+}
+nomesAbas(lembrar('nomes-abas', true) !== false);
+$('#nomes-abas').addEventListener('click', () => nomesAbas($('#nomes-abas').getAttribute('aria-pressed') !== 'true'));
 let redimensionar = null;
 window.addEventListener('resize', () => { clearTimeout(redimensionar); redimensionar = setTimeout(() => { if (parte === 'visao') desenharVisao(); }, 200); });
-document.querySelector('.trilha').addEventListener('click', e => { const b = e.target.closest('button[data-parte]'); if (b) irParte(b.dataset.parte); });
 // A dica do topo fecha com o Esc, sem tirar o mouse nem o foco (WCAG 1.4.13), e volta quando o mouse ou o foco saem.
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') document.querySelectorAll('#saude .servico:hover, #saude .servico:focus-within').forEach(s => { s.dataset.dispensada = ''; });
@@ -1237,7 +1278,6 @@ document.addEventListener('click', e => {
   const ir = e.target.closest('[data-ir]');
   if (ir) {
     e.preventDefault(); irParte(ir.dataset.ir);
-    if (ir.dataset.alvo) $(ir.dataset.alvo).scrollIntoView({ block: 'start' });   // o estado do topo leva aos cartões
     return;
   }
   const cx = e.target.closest('[data-caixa]');
@@ -1260,7 +1300,7 @@ document.addEventListener('click', e => {
   if (sim) { confirmando = null; desenharUsuarios(); gerarSenha(sim.dataset.senhaSim); return; }
   if (e.target.closest('[data-senha-nao]')) { confirmando = null; desenharUsuarios(); return; }
   const tit = e.target.closest('[data-titular]');
-  if (tit) { irParte('governanca'); $('#titular-email').value = tit.dataset.titular; $('#titular-resultado').innerHTML = ''; $('#titular-email').focus(); return; }
+  if (tit) { irParte('dados-pessoais'); $('#titular-email').value = tit.dataset.titular; $('#titular-resultado').innerHTML = ''; $('#titular-email').focus(); return; }
   const apS = e.target.closest('[data-apagar-sim]');
   if (apS) { apagarTitular(apS.dataset.apagarSim); return; }
   if (e.target.closest('[data-apagar-nao]')) { $('#titular-resultado').innerHTML = '<p class="nada">Cancelado: nada foi apagado.</p>'; return; }

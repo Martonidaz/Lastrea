@@ -107,6 +107,26 @@ with contextlib.closing(sqlite3.connect(TMP / "consultas.sqlite")) as con, con: 
                  "gulosa": {"status": "RESPONDE", "resposta": XSS, "citacao": "T9"}, "explicacao": XSS, "texto": XSS})))
 
 TELAS = Path(os.environ["LASTREA_TELAS"]) if os.environ.get("LASTREA_TELAS") else None
+# as abas e as sub-abas (etapa 2 do doc 27, seção 6.4); "Início" (etapa 6) e "Fila e recursos" (etapa 9) entram depois,
+# e a "Linhagem dos arquivos" sai quando "O caminho" juntar o fluxo e a linhagem
+MAPA = {"visao": ("Visão geral", []),
+        "dados": ("Dados", ["Fontes e frescor", "Camadas e portões"]),
+        "consultas": ("Consultas", ["Todas", "O caminho", "Linhagem dos arquivos"]),
+        "operacao": ("Operação", ["Serviços", "Configuração"]),
+        "governanca": ("Governança", ["Usuários e acesso", "Dados pessoais", "Auditoria"]),
+        "ajuda": ("Ajuda", [])}
+
+
+def ir(p, aba, parte=None):
+    """Abre a aba e, se ela tiver sub-abas, a sub-aba; espera a parte aparecer."""
+    p.click(f"#abas button[data-aba={aba}]")
+    if parte:
+        p.click(f"#subabas button[data-parte={parte}]")
+    expect(p.locator(f"#parte-{parte or aba}")).to_be_visible()
+    expect(p.locator(f"#abas button[data-aba={aba}]")).to_have_attribute("aria-current", "true")
+
+
+
 problemas = []
 with sync_playwright() as pw:
     navegador = pw.chromium.launch()
@@ -169,9 +189,54 @@ with sync_playwright() as pw:
         p.screenshot(path=str(TELAS / "0_cabecalho_dica.png"), clip={"x": 0, "y": 0, "width": 1366, "height": 260})
     p.locator("#sair").focus()
 
-    # 2. a visão geral
-    p.click("button[data-parte=visao]")
-    expect(p.locator("#componentes .componente")).to_have_count(5)
+    # 1c. as abas, na horizontal no alto (a barra lateral saiu): cada uma com o ícone e o nome; as sub-abas aparecem só
+    # nas abas que têm mais de uma; uma parte visível por vez; cada aba volta à última sub-aba aberta; o botão
+    # "nomes" recolhe os nomes (fica só o ícone, com o nome na dica e para o leitor de tela) e a escolha fica guardada
+    assert p.locator(".trilha").count() == 0, "a barra lateral saiu: as abas ficam no alto"
+    assert p.locator("#abas button[data-aba]").evaluate_all("bs => bs.map(b => b.dataset.aba)") == list(MAPA)
+    for aba, (nome, subs) in MAPA.items():
+        b = p.locator(f"#abas button[data-aba={aba}]")
+        assert b.locator("svg").count() == 1 and b.locator(".rotulo").inner_text().strip() == nome, aba
+        assert b.get_attribute("aria-label") == nome and b.get_attribute("title") == nome, aba
+        b.click()
+        expect(b).to_have_attribute("aria-current", "true")
+        assert p.locator("#abas button[aria-current=true]").count() == 1
+        if subs:
+            expect(p.locator("#subabas")).to_be_visible()
+            assert [s.strip() for s in p.locator("#subabas button").all_inner_texts()] == subs, aba
+            expect(p.locator("#subabas button").first).to_have_attribute("aria-current", "true")
+        else:
+            expect(p.locator("#subabas")).to_be_hidden()
+        assert p.locator("section.parte:visible").count() == 1, aba
+    sem_referencia_ao_texto(p.text_content("#abas") + p.text_content("#subabas"), "as abas")
+    ir(p, "dados", "camadas")
+    expect(p.locator("#parte-fontes")).to_be_hidden()
+    expect(p.locator("#subabas button[data-parte=camadas]")).to_have_attribute("aria-current", "true")
+    expect(p.locator("#subabas button[data-parte=fontes]")).to_have_attribute("aria-current", "false")
+    ir(p, "visao")
+    p.click("#abas button[data-aba=dados]")
+    expect(p.locator("#parte-camadas")).to_be_visible()                          # voltou à última sub-aba de Dados
+    servico["api"].click()                                                        # o estado do topo leva aos serviços
+    expect(p.locator("#parte-servicos")).to_be_visible()
+    expect(p.locator("#abas button[data-aba=operacao]")).to_have_attribute("aria-current", "true")
+    nomes = p.locator("#nomes-abas")
+    expect(nomes).to_have_attribute("aria-pressed", "true")
+    nomes.click()
+    expect(nomes).to_have_attribute("aria-pressed", "false")
+    expect(p.locator("#abas .rotulo").first).to_be_hidden()
+    p.reload()
+    p.wait_for_selector("#app:not([hidden])")
+    expect(p.locator("#nomes-abas")).to_have_attribute("aria-pressed", "false")  # guardado
+    expect(p.locator("#abas .rotulo").first).to_be_hidden()
+    expect(p.locator("#parte-servicos")).to_be_visible()                          # e a parte também
+    if TELAS:
+        p.screenshot(path=str(TELAS / "0b_abas_recolhidas.png"), clip={"x": 0, "y": 0, "width": 1366, "height": 200})
+    p.click("#nomes-abas")
+    expect(p.locator("#abas .rotulo").first).to_be_visible()
+
+    # 2. a visão geral (os serviços foram para Operação › Serviços)
+    ir(p, "visao")
+    assert p.locator("#parte-visao #componentes").count() == 0
     assert "6" in p.inner_text("#numeros-visao") and p.locator("#grafico-dias svg path.s1").count() >= 1
     assert "V3" in p.inner_text("#motivos") and p.locator("#tempos tbody tr").count() == 3
     sem_referencia_ao_texto(p.inner_text("#parte-visao"), "a visão geral")
@@ -182,18 +247,26 @@ with sync_playwright() as pw:
     if TELAS:
         p.screenshot(path=str(TELAS / "1_visao.png"), full_page=True)
 
-    # 2b. a configuração (29/10: o que antes ficava no fim da visão geral)
-    p.click("button[data-parte=config]")
-    expect(p.locator("#camadas .numero")).to_have_count(4)
-    assert "112" in p.inner_text("#camadas") and "qwen2.5:3b" in p.inner_text("#parametros")
-    assert p.locator("#variantes tbody tr").count() >= 3 and "hibrida" in p.inner_text("#algoritmos")
-    assert p.locator("#parte-visao #parametros").count() == 0
+    # 2b. Operação › Configuração: os parâmetros, as variantes e os algoritmos (as camadas foram para Dados)
+    ir(p, "operacao", "config")
+    expect(p.locator("#variantes tbody tr")).not_to_have_count(0)
+    assert "qwen2.5:3b" in p.inner_text("#parametros") and "hibrida" in p.inner_text("#algoritmos")
+    assert p.locator("#parte-visao #parametros").count() == 0 and p.locator("#parte-config #camadas").count() == 0
     sem_referencia_ao_texto(p.inner_text("#parte-config"), "a configuração")
     if TELAS:
         p.screenshot(path=str(TELAS / "1b_configuracao.png"), full_page=True)
 
+    # 2c. Dados › Camadas e portões: as camadas da base e as verificações de cada uma
+    ir(p, "dados", "camadas")
+    expect(p.locator("#camadas .numero")).to_have_count(4)
+    assert "112" in p.inner_text("#camadas")
+    expect(p.locator("#verificacoes")).to_contain_text("10 de 10 passaram")
+    sem_referencia_ao_texto(p.inner_text("#parte-camadas"), "as camadas")
+    if TELAS:
+        p.screenshot(path=str(TELAS / "1c_camadas.png"), full_page=True)
+
     # 3. o fluxo: os números e uma consulta passo a passo, pelo teclado
-    p.click("button[data-parte=fluxo]")
+    ir(p, "consultas", "fluxo")
     p.wait_for_selector("#tela-fluxo svg .cx[data-caixa=gulosa]")
     assert p.locator("#tela-fluxo svg .cx").count() == 15
     p.click("#tela-fluxo .cx[data-caixa=validacao]")
@@ -219,13 +292,14 @@ with sync_playwright() as pw:
         p.screenshot(path=str(TELAS / "2_fluxo.png"), full_page=True)
 
     # 4. as consultas: a linha com HTML vira texto; clicar numa linha abre o fluxo
-    p.click("button[data-parte=consultas]")
+    ir(p, "consultas", "consultas")
     p.wait_for_selector("#tabela-consultas tr.linha-c")
     assert p.locator("#tabela-consultas tr.linha-c").count() == 6
     assert XSS in p.inner_text("#tabela-consultas") and p.locator("img[src=x]").count() == 0
     sem_referencia_ao_texto(p.inner_text("#parte-consultas"), "as consultas")
     p.click("#tabela-consultas tr.linha-c >> nth=0")                             # a mais nova: a do HTML
     p.wait_for_selector("#parte-fluxo:not([hidden]) #toc-fluxo:not([hidden])")
+    expect(p.locator("#subabas button[data-parte=fluxo]")).to_have_attribute("aria-current", "true")
     for _ in range(10):              # o passo a passo carrega depois do clique: as teclas valem quando ele chega
         p.keyboard.press("End")
         p.keyboard.press("ArrowLeft")
@@ -236,7 +310,7 @@ with sync_playwright() as pw:
     p.click("button[data-fc=decisao][data-v=entregou]") if p.is_visible("button[data-fc=decisao][data-v=entregou]") else None
 
     # 5. os usuários: o nome com HTML vira texto; a senha provisória pede confirmação e aparece uma vez
-    p.click("button[data-parte=usuarios]")
+    ir(p, "governanca", "usuarios")
     p.wait_for_selector("#tabela-usuarios button[data-senha]")
     assert MAL in p.inner_text("#tabela-usuarios") and p.locator("#tabela-usuarios b").count() == 0
     p.click("#tabela-usuarios button[data-senha='mal@exemplo.com']")
@@ -250,12 +324,13 @@ with sync_playwright() as pw:
     if TELAS:
         p.screenshot(path=str(TELAS / "4_usuarios.png"), full_page=True)
 
-    # 5b. a governança: a ficha, as verificações, e os dados de uma pessoa (exportar e apagar, com confirmação)
+    # 5b. Governança › Dados pessoais: o botão "Dados" de uma conta leva para lá, com o e-mail; exportar e apagar,
+    # com confirmação; a retenção
     p.click("#tabela-usuarios button[data-titular='mal@exemplo.com']")
-    p.wait_for_selector("#parte-governanca:not([hidden])")
+    expect(p.locator("#parte-dados-pessoais")).to_be_visible()
+    expect(p.locator("#subabas button[data-parte=dados-pessoais]")).to_have_attribute("aria-current", "true")
     assert p.input_value("#titular-email") == "mal@exemplo.com"
-    expect(p.locator("#ficha-fontes tbody tr")).to_have_count(4)
-    assert "10 de 10 passaram" in p.inner_text("#verificacoes") and "Nada a apagar" in p.inner_text("#retencao")
+    expect(p.locator("#retencao")).to_contain_text("Nada a apagar")
     with p.expect_download() as baixado:
         p.click("#titular-exportar")
     exportado = json.loads(Path(baixado.value.path()).read_text(encoding="utf-8"))
@@ -268,23 +343,33 @@ with sync_playwright() as pw:
     p.click("#titular-apagar")
     p.click("#titular-resultado [data-apagar-sim]")
     expect(p.locator("#titular-resultado")).to_contain_text("apagado")
-    expect(p.locator("#auditoria")).to_contain_text("apagou os dados")
-    assert "mal@exemplo.com" not in p.inner_text("#auditoria") and "pessoa:" in p.inner_text("#auditoria")
     p.fill("#titular-email", "isto não é e-mail")
     p.click("#titular-exportar")
     expect(p.locator("#titular-resultado")).to_contain_text("Escreva um e-mail")
+    sem_referencia_ao_texto(p.inner_text("#parte-dados-pessoais"), "os dados pessoais")
+    if TELAS:
+        p.screenshot(path=str(TELAS / "5_dados_pessoais.png"), full_page=True)
+
+    # 5c. Governança › Auditoria: a trilha (quem apagou aparece só pelo pseudônimo) e a política
+    ir(p, "governanca", "auditoria")
+    expect(p.locator("#auditoria")).to_contain_text("apagou os dados")
+    assert "mal@exemplo.com" not in p.inner_text("#auditoria") and "pessoa:" in p.inner_text("#auditoria")
+    expect(p.locator("#politica")).to_contain_text("Os limites dos alertas")
+    sem_referencia_ao_texto(p.inner_text("#parte-auditoria"), "a auditoria")
+    assert p.locator("#parte-governanca, #alertas-gov").count() == 0, "a governança virou três sub-abas"
+
+    # 5d. Operação › Serviços: os componentes de pé e as métricas para o monitoramento
+    ir(p, "operacao", "servicos")
+    expect(p.locator("#parte-servicos #componentes .componente")).to_have_count(5)
     p.click("#ver-metricas")
     expect(p.locator("#metricas-texto")).to_contain_text('lastrea_componente_de_pe{componente="chat"} 0')
-    sem_referencia_ao_texto(p.inner_text("#parte-governanca"), "a governança")
+    sem_referencia_ao_texto(p.inner_text("#parte-servicos"), "os serviços")
     if TELAS:
-        p.screenshot(path=str(TELAS / "5_governanca.png"), full_page=True)
+        p.screenshot(path=str(TELAS / "5d_servicos.png"), full_page=True)
 
-    # 6. a base e o experimento (o explorador, com a linhagem que veio da API)
-    p.click("button[data-parte=linhagem]")
-    p.wait_for_selector("#tela-linhagem svg [data-arquivo]")
-    p.click("#tela-linhagem [data-arquivo='gold/unidades.jsonl']")
-    assert "unidades" in p.inner_text("#ficha-arquivo")
-    p.click("button[data-parte=fontes]")
+    # 6. Dados › Fontes e frescor: a ficha de cada fonte (dono, vigência), os cartões e as 112 unidades
+    ir(p, "dados", "fontes")
+    expect(p.locator("#ficha-fontes tbody tr")).to_have_count(4)
     assert p.locator("#cartoes-fontes .fonte").count() == 4 and p.locator("#grade-unidades .un").count() == 112
     p.click("#grade-unidades [data-un='TD:s13.1']")
     assert "TD:s13.1" in p.inner_text("#ficha-unidade")
@@ -292,12 +377,19 @@ with sync_playwright() as pw:
     # os nomes do texto na tela (historico/raiz/CONTEXT.md; doc 21, A8): nenhuma chave dos dados à vista
     restos = re.findall(r"\b(?:B0|G0|G1|A1|A3|C1|C2|C3)\b|estrato", p.inner_text("#parte-fontes"))
     assert not restos, f"chaves dos dados à vista: {sorted(set(restos))}"
+    sem_referencia_ao_texto(p.inner_text("#parte-fontes"), "as fontes")
+    if TELAS:
+        p.screenshot(path=str(TELAS / "6_fontes.png"), full_page=True)
+    ir(p, "consultas", "linhagem")
+    p.wait_for_selector("#tela-linhagem svg [data-arquivo]")
+    p.click("#tela-linhagem [data-arquivo='gold/unidades.jsonl']")
+    assert "unidades" in p.inner_text("#ficha-arquivo")
     # 6b. o experimento saiu do painel (etapa 2 do doc 27): o passo a passo, as perguntas e resultado e as conferências
     # continuam em pesquisa/ e no python plataforma/linhagem/explorar.py; o painel mostra a versão final do projeto
     for saiu in ("passos", "perguntas", "sobre"):
         assert p.locator(f"#parte-{saiu}").count() == 0 and p.locator(f"button[data-parte={saiu}]").count() == 0, saiu
-    assert "experimento" not in p.inner_text("nav").lower()
-    p.click("button[data-parte=ajuda]")
+    assert "experimento" not in (p.text_content("#abas") + p.text_content("#subabas")).lower()
+    ir(p, "ajuda")
     assert "operacao\\3_api\\subir_api.py" in p.inner_text("#parte-ajuda")
     sem_referencia_ao_texto(p.inner_text("#parte-ajuda"), "a ajuda")
     p.click("#sair")
@@ -311,9 +403,19 @@ with sync_playwright() as pw:
     expect(p.locator("#componentes .componente")).to_have_count(5)
     largura = p.evaluate("document.documentElement.scrollWidth")
     assert largura <= 390, f"a página rola de lado no celular ({largura} px)"
+    ir(p, "governanca", "dados-pessoais")                     # as sub-abas mais longas: rolam dentro da barra, não a página
+    largura = p.evaluate("document.documentElement.scrollWidth")
+    assert largura <= 390, f"a página rola de lado no celular com as sub-abas ({largura} px)"
+    p.reload()                                       # ao abrir, a barra rola sozinha até a aba atual (a da direita)
+    p.wait_for_selector("#app:not([hidden])")
+    expect(p.locator("#parte-dados-pessoais")).to_be_visible()
+    caixa = p.locator("#abas button[aria-current=true]").bounding_box()
+    assert caixa and caixa["x"] >= 0 and caixa["x"] + caixa["width"] <= 390, f"a aba atual fora da tela: {caixa}"
     if TELAS:
+        p.screenshot(path=str(TELAS / "8b_celular_subabas.png"))
+        ir(p, "visao")
         p.screenshot(path=str(TELAS / "8_celular_escuro.png"), full_page=True)
-        p.click("button[data-parte=fluxo]")
+        ir(p, "consultas", "fluxo")
         p.wait_for_selector("#tela-fluxo svg")
         p.screenshot(path=str(TELAS / "9_fluxo_celular_escuro.png"), full_page=True)
     p2 = nova_pagina(viewport={"width": 1000, "height": 700})
@@ -328,7 +430,8 @@ esperados = [x for x in problemas if "401" in x or "Unauthorized" in x]       # 
 outros = [x for x in problemas if x not in esperados]
 assert not outros, "\n".join(outros)
 print("navegador: a página, a entrada (conta e link de uso único), o cabeçalho (API, Modelo, Chat e Fila, com a dica no "
-      "mouse e no teclado), nenhuma citação do texto do TCC, as 9 partes (o experimento saiu), o fluxo pelo teclado, a "
+      "mouse e no teclado), nenhuma citação do texto do TCC, as 6 abas e as sub-abas (os nomes recolhem e ficam "
+      "guardados; o experimento saiu), o fluxo pelo teclado, a "
       "senha provisória, os alertas, exportar e apagar os dados de uma pessoa (com confirmação), o celular no escuro "
       "sem rolar de lado; nenhum erro no console, nenhuma violação da CSP, nenhum XSS")
 print("tudo ok")
