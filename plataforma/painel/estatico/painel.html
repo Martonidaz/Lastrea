@@ -122,7 +122,7 @@
       <div class="numeros" id="numeros-visao"></div>
       <div class="duas">
         <div class="painel"><h3>Consultas por dia</h3><div class="corpo" id="grafico-dias"></div></div>
-        <div class="painel"><h3>Por que não encontrou</h3><div class="corpo" id="motivos"></div></div>
+        <div class="painel"><h3>Por que não foi entregue</h3><div class="corpo" id="motivos"></div></div>
       </div>
       <div class="duas">
         <div class="painel"><h3>Tempo e chamadas por variante</h3><div class="corpo rolagem" id="tempos"></div></div>
@@ -130,7 +130,7 @@
       </div>
       <div class="duas">
         <div class="painel"><h3>Onde o tempo vai: cada etapa da resposta</h3><div class="corpo rolagem" id="etapas"></div></div>
-        <div class="painel"><h3>O que os usuários acharam (👍 e 👎 no chat)</h3><div class="corpo" id="retorno"></div></div>
+        <div class="painel"><h3>Avaliação dos usuários</h3><div class="corpo" id="retorno"></div></div>
       </div>
     </section>
 
@@ -167,6 +167,7 @@
         <p>As camadas da base, da fonte baixada às unidades que o modelo lê, e os portões: as verificações que os dados de cada camada passam antes de seguir.</p>
       </div>
       <div class="painel"><h3>Da captura à consulta: o que cada camada faz</h3><div class="corpo" id="camadas"></div></div>
+      <div class="painel"><h3>Dentro da Serving: o que acontece com uma pergunta</h3><div class="corpo" id="serving-etapas"></div></div>
       <div class="painel"><h3>Os portões: as verificações automáticas de cada camada</h3><div class="corpo rolagem" id="verificacoes"></div></div>
     </section>
 
@@ -266,21 +267,10 @@
     <section class="parte" id="parte-fontes" hidden>
       <div class="cabeca-parte">
         <h2>As fontes e a vigência de cada uma</h2>
-        <p>As 4 fontes, com o dono, a vigência conferida e o SHA-256, e as 112 unidades que saíram delas: publicadas, em quarentena e quanto cada uma foi usada.</p>
+        <p>As 4 fontes, com o dono, a vigência conferida e o SHA-256, e quantas unidades cada uma deu: publicadas e em quarentena.</p>
       </div>
       <div class="painel"><h3>A ficha das fontes</h3><div class="corpo rolagem" id="ficha-fontes"></div></div>
       <div class="fontes" id="cartoes-fontes"></div>
-      <div class="lado">
-        <div class="painel">
-          <div class="metricas" id="metricas" role="radiogroup" aria-label="Colorir as unidades por">
-            <label><input type="radio" name="metrica" value="contexto" id="m-contexto" checked> no contexto de quantas perguntas</label>
-            <label><input type="radio" name="metrica" value="citada" id="m-citada"> citada pela resposta gulosa</label>
-            <label><input type="radio" name="metrica" value="evidencia" id="m-evidencia"> evidência do gabarito</label>
-          </div>
-          <div class="grade-unidades" id="grade-unidades"></div>
-        </div>
-        <div class="painel ficha"><h3>Unidade</h3><div class="corpo" id="ficha-unidade"></div></div>
-      </div>
     </section>
 
     <!-- AJUDA ------------------------------------------------------------------------------------->

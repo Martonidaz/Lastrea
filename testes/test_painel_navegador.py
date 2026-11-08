@@ -369,12 +369,12 @@ with sync_playwright() as pw:
     expect(chat.locator("details")).not_to_have_attribute("open", "")
     chat.locator("details summary").click()
     expect(chat.locator("details dl")).to_contain_text("Causa provável")
-    # o formato profissional (08/11): o que aconteceu, o impacto e como resolver: verificar de novo e, para quem prefere
-    # o terminal, o comando com o botão Copiar
+    # o formato profissional (08/11): o que aconteceu, o impacto e como resolver (verificar de novo); o comando de
+    # terminal saiu da tela: o terminal vai ser um console de verdade no painel, numa etapa própria
     expect(chat).to_contain_text("O Open WebUI não respondeu em http://127.0.0.1:3000.")
     expect(chat).to_contain_text("Impacto: os usuários não conseguem enviar perguntas")
-    expect(chat.locator(".comando code")).to_have_text("python operacao\\4_chat\\subir_chat.py")
-    expect(chat.locator(".comando [data-copiar]")).to_have_attribute("data-copiar", "python operacao\\4_chat\\subir_chat.py")
+    assert p.locator("#parte-inicio .comando").count() == 0 and "Pelo terminal" not in p.inner_text("#parte-inicio"), "o comando saiu da tela (08/11)"
+    assert not re.search(r"python |ollama list", p.inner_text("#parte-inicio")), "nenhum comando de terminal na tela, nem na sugestão"
     with p.expect_response(re.compile(r"/admin/componentes")):
         chat.locator("[data-verificar]").click()
     assert not re.search(r"de pé|\bnuma?\b|passo \d", p.inner_text("#parte-inicio")), "termos informais no Início"
@@ -423,11 +423,21 @@ with sync_playwright() as pw:
     assert len({round(b["fundo"]) for b in barras}) == 1, f"empilhadas: {barras}"
     assert all(a["x1"] <= b["x0"] or b["x1"] <= a["x0"] for a in barras for b in barras if a["c"] != b["c"]), barras
     assert "V3" in p.inner_text("#motivos") and p.locator("#tempos tbody tr").count() == 3
+    # 08/11: a média de chamadas é um inteiro; o cartão dos motivos diz o que barrou, e não só o nome do portão (antes,
+    # "C · consistência entre amostras" parecia dizer que a consistência foi o problema); a avaliação sem emojis
+    assert re.search(r"média de \d+ por consulta", chamadas) and not re.search(r"média de \d+,\d", chamadas), chamadas
+    expect(p.locator("#parte-visao .painel > h3", has_text="Por que não foi entregue")).to_have_count(1)
+    motivos = p.inner_text("#motivos")
+    assert "C · consistência entre amostras" not in motivos and "Barrada na consistência" in motivos, motivos
+    assert "Barrada na validação (V3)" in motivos and "Sem base" in motivos, motivos
+    expect(p.locator("#parte-visao .painel > h3", has_text="Avaliação dos usuários")).to_have_count(1)
+    assert not re.search("[\U0001F44D\U0001F44E]", p.inner_text("#parte-visao")), "emojis na visão geral"
     sem_referencia_ao_texto(p.inner_text("#parte-visao"), "a visão geral")
     expect(p.locator("#alertas .alerta")).to_have_count(1)                      # o chat está fora: um alerta de atenção
     assert "O chat não responde" in p.inner_text("#alertas") and p.locator("#alertas .alerta.atencao").count() == 1
     expect(p.locator("#alertas .alerta")).to_contain_text("Impacto: os usuários não conseguem enviar perguntas")
-    expect(p.locator("#alertas .alerta .comando code")).to_have_text("python operacao\\4_chat\\subir_chat.py")
+    assert p.locator("#parte-visao .comando").count() == 0 and "Pelo terminal" not in p.inner_text("#parte-visao"), "o comando saiu da tela (08/11)"
+    assert not re.search(r"python |ollama list", p.inner_text("#parte-visao")), "nenhum comando de terminal na tela, nem na sugestão"
     expect(p.locator("#alertas .alerta [data-verificar]")).to_have_count(1)
     assert not re.search(r"de pé|\bnuma?\b|passo \d", p.inner_text("#parte-visao")), "termos informais na visão geral"
     assert p.locator("#etapas tbody tr").count() == 3 and "os tempos não valem" in p.inner_text("#etapas")  # reprodução
@@ -464,6 +474,17 @@ with sync_playwright() as pw:
     expect(p.locator("#verificacoes")).to_contain_text("diferentes da quarentena")
     assert not re.search(r"de pé|\bnuma?\b", p.inner_text("#parte-camadas")), "termos informais nas camadas"
     assert "B3-TD:s04" not in p.inner_text("#parte-camadas"), "o código da unidade retida também não vai para a tabela dos portões"
+    # 08/11: a bronze diz que as páginas são a soma dos arquivos; depois da serving, um cartão com as etapas de uma
+    # consulta dentro dela, cada uma com o que faz e para quê, e os dois destinos (entregue ou retida) antes do
+    # registro; sem a nota "São testes dos dados"
+    expect(p.locator("#camadas [data-camada=bronze]")).to_contain_text("350 páginas no total, somando os 4 arquivos")
+    servindo = p.locator("#serving-etapas .etapa-serving")
+    assert servindo.evaluate_all("es => es.map(e => e.dataset.etapa)") == [
+        "pergunta", "api", "busca", "contexto", "resposta", "validacao", "consistencia", "entregue", "retida", "registro"]
+    for i in range(servindo.count()):
+        assert servindo.nth(i).locator(".faz").inner_text().strip() and servindo.nth(i).locator(".para").inner_text().strip(), i
+    expect(p.locator("#serving-etapas [data-etapa=retida]")).to_contain_text("motivo")
+    assert "São testes dos dados" not in p.inner_text("#parte-camadas")
     expect(p.locator("#verificacoes")).to_contain_text("2 retidas, todas com o motivo: 1 curta, 1 revogada")
     sem_referencia_ao_texto(p.inner_text("#parte-camadas"), "as camadas")
     if TELAS:
@@ -598,8 +619,14 @@ with sync_playwright() as pw:
         return p.locator("#componentes .componente").filter(has=p.get_by_text(nome, exact=True))
     expect(cartao("A API")).to_contain_text("Modo: demonstração")
     expect(cartao("O chat")).to_contain_text(re.compile(r"\d+ (conta cadastrada|contas cadastradas) no chat"))
-    expect(cartao("O chat").locator(".comando [data-copiar]")).to_have_attribute("data-copiar", "python operacao\\4_chat\\subir_chat.py")
-    expect(cartao("O registro")).to_contain_text("SQLite")
+    assert p.locator("#parte-servicos .comando").count() == 0 and "Pelo terminal" not in p.inner_text("#parte-servicos"), "o comando saiu da tela (08/11)"
+    # 08/11: o registro diz onde fica e qual é o banco; o caminho do arquivo só ao passar o mouse
+    registro = cartao("O registro")
+    expect(registro).to_contain_text("Armazenamento: local (nesta máquina)")
+    expect(registro).to_contain_text("Banco: SQLite")
+    expect(registro).to_contain_text(re.compile(r"Nome do banco: \S+"))
+    assert ".sqlite" not in registro.inner_text() and "/tmp" not in registro.inner_text(), registro.inner_text()
+    assert ".sqlite" in registro.locator("[title]").first.get_attribute("title")
     expect(cartao("A linhagem")).to_contain_text("carregada corretamente")
     if TELAS:
         p.screenshot(path=str(TELAS / "5d_servicos.png"), full_page=True)
@@ -607,10 +634,8 @@ with sync_playwright() as pw:
     # 6. Dados › Fontes e frescor: a ficha de cada fonte (dono, vigência), os cartões e as 112 unidades
     ir(p, "dados", "fontes")
     expect(p.locator("#ficha-fontes tbody tr")).to_have_count(4)
-    assert p.locator("#cartoes-fontes .fonte").count() == 4 and p.locator("#grade-unidades .un").count() == 112
-    p.click("#grade-unidades [data-un='TD:s13.1']")
-    assert "TD:s13.1" in p.inner_text("#ficha-unidade")
-    assert p.locator("#ficha-unidade [data-pergunta]").count() == 0, "as perguntas da unidade não levam mais ao experimento"
+    assert p.locator("#cartoes-fontes .fonte").count() == 4
+    assert p.locator("#grade-unidades, #ficha-unidade, #metricas").count() == 0, "o mapa das unidades saiu (08/11)"
     # os nomes do texto na tela (historico/raiz/CONTEXT.md; doc 21, A8): nenhuma chave dos dados à vista
     restos = re.findall(r"\b(?:B0|G0|G1|A1|A3|C1|C2|C3)\b|estrato", p.inner_text("#parte-fontes"))
     assert not restos, f"chaves dos dados à vista: {sorted(set(restos))}"

@@ -176,20 +176,6 @@ details pre { margin: 0; white-space: pre-wrap; font: 12px/1.5 var(--t-dado); }
 .fonte dt { color: var(--suave); }
 .fonte dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 .fluxo { display: flex; align-items: center; gap: 6px; font-size: 12.5px; flex-wrap: wrap; }
-.grade-unidades { display: flex; flex-direction: column; gap: 14px; padding: 12px 14px 16px; }
-.grade-unidades h4 { margin: 0 0 6px; font: 600 13px var(--t-texto); display: flex; gap: 8px; align-items: center; }
-.pilhas { display: flex; flex-wrap: wrap; gap: 4px; }
-.un { all: unset; cursor: pointer; font: 500 11.5px/1 var(--t-dado); padding: 6px 7px; border-radius: 4px; border: 1px solid var(--borda);
-  background: var(--superficie); min-width: 46px; text-align: center; }
-.un:hover { border-color: var(--suave); }
-.un.retida { border-style: dashed; border-color: var(--erro); color: var(--erro); }
-.un[aria-pressed="true"] { outline: 2px solid var(--acento); outline-offset: 1px; }
-.un:focus-visible { outline: 2px solid var(--destaque); }
-.metricas { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 14px 0; }
-.metricas label { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; border: 1px solid var(--borda); border-radius: 999px; padding: 4px 11px; cursor: pointer; }
-.metricas input { accent-color: var(--acento); margin: 0; }
-.lista-perguntas { display: flex; flex-wrap: wrap; gap: 4px; }
-.lista-perguntas span { cursor: default; font: 500 11.5px var(--t-dado); padding: 2px 7px; border-radius: 4px; border: 1px solid var(--borda); }
 
 /* Os filtros das tabelas */
 .filtros { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; padding: 12px 14px; font-size: 13px; }
@@ -405,8 +391,6 @@ td.corta { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-sp
 .alerta .resolver { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 4px; }
 .alerta .resolver .link { margin-left: auto; }
 .b.pequeno { height: 30px; padding: 0 10px; font-size: 13px; }
-.comando { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; }
-.comando code { font: 12.5px/1.4 var(--t-dado); color: var(--texto); background: var(--tela); border: 1px solid var(--borda-controle); border-radius: 6px; padding: 3px 8px; overflow-wrap: anywhere; }
 .copiar { color: var(--texto-2); }
 /* O tempo de cada etapa: uma pilha horizontal, com 2 px de folga entre as partes. */
 :root { --etapa-1: #b8c2cc; --etapa-2: var(--serie-1); --etapa-3: var(--serie-2); --etapa-4: #5ccf7a; }
@@ -510,7 +494,6 @@ td.corta { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-sp
 /* O alerta no Início: o impacto logo abaixo do que aconteceu; o comando embaixo das ações. */
 .fazer p.impacto { margin-top: 6px; color: var(--texto-2); }
 .fazer .acoes { display: flex; flex-wrap: wrap; gap: 10px; }
-.fazer .linha-comando { margin-top: 12px; }
 
 /* Dados › Camadas (08/11): o fluxo da captura à consulta. Cada camada é um passo, com o papel, o número, o que faz e
    para quê; a quarentena fica entre a silver e a gold, com a borda tracejada de quem está de fora do caminho. No
@@ -530,3 +513,19 @@ td.corta { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-sp
 #verificacoes .contexto { color: var(--texto-2); max-width: 90ch; margin-bottom: 10px; }
 @media (max-width: 1100px) { .fluxo-camadas { grid-template-columns: repeat(3, minmax(0, 1fr)); } .etapa-camada:nth-child(3n + 1)::before { display: none; } }
 @media (max-width: 640px) { .fluxo-camadas { grid-template-columns: minmax(0, 1fr); } .etapa-camada + .etapa-camada::before { content: "↓"; left: 18px; top: -16px; } .etapa-camada:nth-child(3n + 1)::before { display: block; } }
+
+/* Dentro da Serving (08/11): as etapas de uma consulta em duas colunas de cartões numerados, porque são uma
+   sequência de verdade; os dois destinos (entregue e retida) lado a lado, antes do registro. */
+.etapas-serving { list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; counter-reset: etapa; }
+.etapa-serving { counter-increment: etapa; display: flex; flex-direction: column; gap: 6px; padding: 14px 14px 16px; background: var(--tela); border: 1px solid var(--borda-forte); border-radius: 12px; }
+.etapa-serving .funcao { font-size: 12.5px; color: var(--suave); }
+.etapa-serving .funcao::before { content: counter(etapa) ". "; color: var(--texto-2); font-weight: 600; }
+.etapa-serving h4 { font: 500 19px/1.2 var(--t-titulo); }
+.etapa-serving .faz { font-size: 13.5px; color: var(--texto-2); }
+.etapa-serving .para { font-size: 13px; color: var(--suave); border-top: 1px solid var(--borda); padding-top: 8px; margin-top: auto; }
+.etapa-serving[data-etapa="entregue"] { border-color: color-mix(in srgb, var(--certo) 50%, var(--borda-forte)); }
+.etapa-serving[data-etapa="entregue"] h4 { color: var(--certo); }
+.etapa-serving[data-etapa="retida"] { border-style: dashed; border-color: color-mix(in srgb, var(--atencao) 55%, var(--borda-forte)); }
+.etapa-serving[data-etapa="retida"] h4 { color: var(--atencao); }
+.etapa-camada .funcao { font-size: 12.5px; color: var(--suave); }
+.etapa-camada .por-arquivo { font-size: 12.5px; color: var(--suave); }
