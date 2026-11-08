@@ -125,25 +125,8 @@ svg text { font-family: var(--t-texto); font-size: 11.5px; fill: var(--texto); }
 svg .mono { font-family: var(--t-dado); font-size: 11px; }
 svg .num { font-family: var(--t-dado); font-size: 10.5px; fill: var(--suave); }
 svg .col { font-size: 10.5px; font-weight: 600; letter-spacing: .08em; fill: var(--suave); text-transform: uppercase; }
-svg .no rect.fundo { fill: var(--superficie); stroke: var(--apagado); stroke-width: 1; }
-svg .no.vazio text { display: none; }
-svg .no.futuro { opacity: .22; }
-svg .no.novo rect.fundo { fill: color-mix(in srgb, var(--marca) 70%, var(--superficie)); stroke: var(--suave); }
-svg .no.foco rect.fundo { stroke: var(--destaque); stroke-width: 2; }
-svg .no.foco text { font-weight: 600; }
-svg .no.forte rect.fundo { stroke-width: 1.6; }
-svg .no.forte text { font-weight: 600; }
-svg .aresta { fill: none; stroke: var(--apagado); stroke-width: 1; }
-svg .aresta.futuro { opacity: 0; }
-svg .aresta.feito { opacity: .55; }
-svg .aresta.novo { stroke: var(--suave); opacity: .9; }
-svg .aresta.foco { stroke: var(--destaque); stroke-width: 1.8; opacity: 1; }
-svg .aresta.tracejada { stroke-dasharray: 4 3; }
 svg .clicavel { cursor: pointer; }
 svg .sel rect.fundo { stroke: var(--acento); stroke-width: 2.4; }
-svg .apagado-sel { opacity: .25; }
-svg .estrela { fill: var(--gold); font-size: 11px; }
-.estrela { color: var(--gold); }
 
 .explicacao { display: flex; flex-direction: column; gap: 10px; max-width: 76ch; }
 .explicacao h4 { font: 600 16px/1.35 var(--t-titulo); margin: 0; }
@@ -236,9 +219,12 @@ details pre { margin: 0; white-space: pre-wrap; font: 12px/1.5 var(--t-dado); }
 .numero .v { font: 600 28px/1.15 var(--t-texto); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .numero .nota, .nota { font-size: 12.5px; color: var(--suave); }
 .corpo > .nota { margin-top: 10px; }
-.ficha dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; margin: 0; font-size: 13px; }
-.ficha dt { color: var(--suave); }
-.ficha dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.ficha dl, .arquivo dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; margin: 0; font-size: 13px; }
+.ficha dt, .arquivo dt { color: var(--suave); }
+.ficha dd, .arquivo dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+/* os arquivos de uma camada, no painel "Detalhe" de "O caminho" */
+.arquivo h4 { font-size: 13px; font-weight: 600; margin: 0 0 6px; }
+.arquivo + .arquivo { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--borda); }
 .copiar { border: 1px solid var(--borda); background: var(--superficie); border-radius: 4px; font-size: 11.5px; padding: 0 6px; cursor: pointer; margin-left: 4px; }
 
 @media (max-width: 1100px) {
