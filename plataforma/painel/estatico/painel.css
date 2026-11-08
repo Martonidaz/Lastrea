@@ -117,20 +117,17 @@ svg text { font-family: var(--t-texto); font-size: 11.5px; fill: var(--texto); }
 svg .mono { font-family: var(--t-dado); font-size: 11px; }
 svg .num { font-family: var(--t-dado); font-size: 10.5px; fill: var(--suave); }
 svg .col { font-size: 10.5px; font-weight: 600; letter-spacing: .08em; fill: var(--suave); text-transform: uppercase; }
-svg .caixa-lista { fill: none; stroke: var(--borda); stroke-dasharray: 2 3; }
 svg .no rect.fundo { fill: var(--superficie); stroke: var(--apagado); stroke-width: 1; }
 svg .no.vazio text { display: none; }
 svg .no.futuro { opacity: .22; }
 svg .no.novo rect.fundo { fill: color-mix(in srgb, var(--marca) 70%, var(--superficie)); stroke: var(--suave); }
 svg .no.foco rect.fundo { stroke: var(--destaque); stroke-width: 2; }
 svg .no.foco text { font-weight: 600; }
-svg .no.tracejado rect.fundo { stroke-dasharray: 3 2; }
 svg .no.forte rect.fundo { stroke-width: 1.6; }
 svg .no.forte text { font-weight: 600; }
 svg .aresta { fill: none; stroke: var(--apagado); stroke-width: 1; }
 svg .aresta.futuro { opacity: 0; }
 svg .aresta.feito { opacity: .55; }
-svg .aresta.fraca.feito { opacity: .22; }
 svg .aresta.novo { stroke: var(--suave); opacity: .9; }
 svg .aresta.foco { stroke: var(--destaque); stroke-width: 1.8; opacity: 1; }
 svg .aresta.tracejada { stroke-dasharray: 4 3; }
@@ -156,8 +153,6 @@ tbody tr:last-child td { border-bottom: 0; }
 td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
 tr.mudou td { background: var(--marca); }
 .rolagem { overflow-x: auto; }
-.vars td:first-child { font-family: var(--t-dado); font-size: 12px; color: var(--suave); white-space: nowrap; }
-.vars td:last-child { word-break: break-word; }
 .antes { color: var(--suave); text-decoration: line-through; margin-right: 6px; }
 
 .trecho { border: 1px solid var(--borda); border-radius: 6px; background: var(--superficie); }
@@ -185,17 +180,13 @@ details pre { margin: 0; white-space: pre-wrap; font: 12px/1.5 var(--t-dado); }
 .legenda span { display: inline-flex; align-items: center; gap: 6px; }
 .legenda i { width: 14px; height: 10px; border-radius: 2px; display: inline-block; border: 1px solid var(--apagado); }
 
-/* Seletor da pergunta */
+/* O seletor da consulta */
 .seletor { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; padding: 12px 14px; }
 .seletor select { min-width: 0; flex: 1 1 340px; height: 36px; border: 1px solid var(--borda); border-radius: 6px; background: var(--superficie); padding: 0 8px; }
-.enunciado { padding: 0 14px 12px; display: flex; flex-direction: column; gap: 6px; }
-.enunciado .texto-pergunta { font: 600 17px/1.4 var(--t-titulo); }
-.enunciado .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 
-/* Barras pequenas (votos, IDF, parcelas) */
+/* Barras pequenas */
 .barra { display: flex; height: 12px; border-radius: 3px; overflow: hidden; background: var(--tela); border: 1px solid var(--borda); min-width: 60px; }
 .barra span { display: block; height: 100%; }
-.voto { display: grid; grid-template-columns: minmax(110px, auto) 1fr auto; gap: 4px 10px; align-items: center; font-size: 13px; }
 
 /* Fontes e unidades */
 .fontes { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; }
@@ -218,18 +209,14 @@ details pre { margin: 0; white-space: pre-wrap; font: 12px/1.5 var(--t-dado); }
 .metricas label { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; border: 1px solid var(--borda); border-radius: 999px; padding: 4px 11px; cursor: pointer; }
 .metricas input { accent-color: var(--acento); margin: 0; }
 .lista-perguntas { display: flex; flex-wrap: wrap; gap: 4px; }
-.lista-perguntas button { all: unset; cursor: pointer; font: 500 11.5px var(--t-dado); padding: 2px 7px; border-radius: 4px; border: 1px solid var(--borda); }
-.lista-perguntas button:hover { border-color: var(--acento); color: var(--acento); }
-.lista-perguntas button:focus-visible { outline: 2px solid var(--destaque); }
+.lista-perguntas span { cursor: default; font: 500 11.5px var(--t-dado); padding: 2px 7px; border-radius: 4px; border: 1px solid var(--borda); }
 
-/* Perguntas e resultado */
+/* Os filtros das tabelas */
 .filtros { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; padding: 12px 14px; font-size: 13px; }
 .filtros .grupo-f { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
 .filtros .grupo-f > span { color: var(--suave); margin-right: 4px; }
 .alternar { border: 1px solid var(--borda); background: var(--superficie); border-radius: 999px; padding: 3px 10px; cursor: pointer; font-size: 12.5px; }
 .alternar[aria-pressed="true"] { background: var(--acento); color: var(--sobre-acento); border-color: var(--acento); }
-tr.linha-p { cursor: pointer; }
-tr.linha-p:hover td { background: var(--tela); }
 .sim { color: var(--certo); font-weight: 600; }
 .nao { color: var(--erro); font-weight: 600; }
 .nada { color: var(--suave); }
@@ -237,17 +224,12 @@ tr.linha-p:hover td { background: var(--tela); }
 /* o menu lateral pinta a coluna inteira, também abaixo da altura da tela */
 .app { background: linear-gradient(to right, var(--superficie) 235px, var(--borda) 235px 236px, transparent 236px); }
 
-.tipologia { display: flex; height: 30px; border-radius: 5px; overflow: hidden; border: 1px solid var(--borda); }
-.tipologia div { display: flex; align-items: center; justify-content: center; font: 600 12px var(--t-dado); color: #fff; min-width: 0; }
 .numeros { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
 .numero { padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; }
 .numero .r { font-size: 13px; font-weight: 500; color: var(--suave); }
 .numero .v { font: 600 28px/1.15 var(--t-texto); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .numero .nota, .nota { font-size: 12.5px; color: var(--suave); }
 .corpo > .nota { margin-top: 10px; }
-.ok-lista { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
-.ok-lista li { display: flex; gap: 8px; align-items: baseline; }
-.ok-lista li::before { content: "✓"; color: var(--certo); font-weight: 700; }
 .ficha dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; margin: 0; font-size: 13px; }
 .ficha dt { color: var(--suave); }
 .ficha dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }

@@ -22,7 +22,6 @@ function num(x, casas) {                       // 1234.5 -> "1.234,5" (pt-BR), c
   return (neg ? '−' : '') + int + (dec ? ',' + dec : '');
 }
 const pct = (x, casas = 0) => num(100 * x, casas) + '%';
-const brl = x => 'R$ ' + num(x, 2);
 function trunc(s, n) { s = String(s ?? ''); return s.length > n ? s.slice(0, n - 1) + '…' : s; }
 function guardar(chave, valor) { try { localStorage.setItem('lastrea:' + chave, JSON.stringify(valor)); } catch (e) { /* sem armazenamento: tudo bem */ } }
 function lembrar(chave, padrao) { try { const v = localStorage.getItem('lastrea:' + chave); return v === null ? padrao : JSON.parse(v); } catch (e) { return padrao; } }
@@ -243,11 +242,6 @@ function nomeMotivo(m) {
 // RAG+V, RAG+C e RAG+C+V para as configurações; "com" e "sem resposta na base" para os grupos de perguntas. As chaves
 // dos dados (validacao, consistencia, papel; B0…A3; estrato A e C) não mudam: só o que se mostra.
 const NOME_CONTROLE = { validacao: 'validação (V)', consistencia: 'consistência (C)', papel: 'papel do valor (P)' };
-const NOME_CONFIG = { B0: 'LLM', G0: 'RAG', G1: 'RAG+V', A1: 'RAG+C', A3: 'RAG+C+V' };
-function cfg(c) { return NOME_CONFIG[c] || c; }
-// as descrições vêm do linhagem.json ("G0 + validação estrutural"): na tela, com os nomes do texto
-function descConfig(texto) { return String(texto || '').replace(/\b(B0|G0|G1|A1|A3)\b/g, c => NOME_CONFIG[c]); }
-function nomeGrupo(estrato, curto) { return estrato === 'A' ? (curto ? 'com' : 'com resposta na base') : (curto ? 'sem' : 'sem resposta na base'); }
 function nomeControle(id) { return NOME_CONTROLE[id] || id; }
 function variante(id) { return (ESTADO && ESTADO.variantes.find(v => v.id === id)) || { id, nome: id, controles: [] }; }
 function curtoVariante(id) { const m = /\(([^)]+)\)\s*$/.exec(variante(id).nome); return m ? m[1] : id; }
@@ -960,37 +954,8 @@ const TAU = PAR.tau;
 const CURTA = { 'RFB-IRPF': 'IRPF', 'FGC': 'FGC', 'TD': 'TD', 'B3-TD': 'B3' };
 const COR_FONTE = { 'RFB-IRPF': 'var(--irpf)', 'FGC': 'var(--fgc)', 'TD': 'var(--td)', 'B3-TD': 'var(--b3)' };
 const COR_CAMADA = { 'Landing': 'var(--landing)', 'Bronze': 'var(--bronze)', 'Silver': 'var(--silver)', 'Gold': 'var(--gold)', 'Serving': 'var(--serving)', 'Laboratório': 'var(--lab)' };
-const CONFIGS = ['B0', 'G0', 'G1', 'A1', 'A3'];
-const NOME_TIPO = { percentual: 'percentual', valor: 'valor em R$', prazo: 'prazo', horario: 'horário', booleano: 'sim ou não', numero: 'número' };
 
-const curto = id => { const [f, l] = id.split(':'); return `${CURTA[f] || f} ${l}`; };
 const local = id => id.split(':')[1];
-const nomeFonte = id => (FON.get(id.split(':')[0]) || {}).nome || id.split(':')[0];
-// O valor na forma canônica da base ("pct:17.5", "brl:20000", "prazo:2:du"...) escrito como gente lê
-function legivel(v) {
-  if (v === null || v === undefined) return '—';
-  if (v === 'abstencao') return 'abstenção';
-  if (v === '?falha') return 'falha técnica';
-  if (v.startsWith('?')) return `“${v.slice(1)}” (fora do formato)`;
-  const [k, a, b] = v.split(':');
-  if (k === 'pct') return num(+a) + '%';
-  if (k === 'brl') return brl(+a);
-  if (k === 'num') return num(+a);
-  if (k === 'bool') return a === 'sim' ? 'sim' : 'não';
-  if (k === 'hora') return +b ? `${+a}h${b}` : `${+a}h`;
-  if (k === 'prazo') {
-    const n = +a, um = n === 1;
-    const u = { du: um ? 'dia útil' : 'dias úteis', d: um ? 'dia' : 'dias', m: um ? 'mês' : 'meses', a: um ? 'ano' : 'anos', h: um ? 'hora' : 'horas' }[b] || b;
-    return `${n} ${u}`;
-  }
-  return v;
-}
-function classeValor(v, gulosa) {
-  if (v === 'abstencao') return 'abst';
-  if (v === null || v === undefined || v.startsWith('?')) return 'fora';
-  return v === gulosa ? 'igual' : 'outra';
-}
-const COR_CLASSE = { igual: 'var(--acento)', outra: 'var(--outra)', abst: 'var(--abst)', fora: 'var(--fora)' };
 
 // Texto com os valores marcados: m1 = valor da resposta (amarelo), m2 = valor do gabarito (verde)
 function comMarcas(texto, m1 = [], m2 = []) {
@@ -1072,7 +1037,7 @@ const PASSOS_LINHAGEM = [
       return `<h4>11. Congelamento: commit e tag</h4><p>Antes de olhar o teste, o código, as perguntas, a divisão, as respostas e o τ foram gravados num commit com a tag <code>protocolo-congelado</code>${g ? ` (commit <code>${esc(g.commit)}</code>)` : ''}. A regra que invalida o experimento se quebrada: instrução, modelo, fontes e τ só mudam olhando a validação. A seta destacada só pode ser percorrida uma vez.</p>`; } },
   { titulo: 'Teste', grupo: 'Laboratório', foco: ['laboratorio/resultados_teste.json'], texto: () => {
       const o = n.teste.oficial, h1 = o.H1_A3_vs_G0.P, h2 = o.H2_consistencia;
-      return `<h4>12. O teste, uma vez</h4><p>As ${n.teste.n} perguntas do teste foram julgadas com τ = ${num(TAU, 1)}. H₁ (o artefato, RAG+C+V, erra menos que a base sem controle, RAG): Δ = ${num(h1.delta, 2)} na precisão, IC 95% de ${num(h1.ic95[0], 2)} a ${num(h1.ic95[1], 2)}, p unilateral = ${num(h1.p_unilateral, 3)}: H₀ rejeitada. H₁′ (a consistência separa certas de erradas): G = ${num(h2.G, 2)}, p (permutação) = ${num(h2.p_permutacao, 2)}: não. Os detalhes estão na parte <a href="#perguntas" data-ir="perguntas">Perguntas e resultado</a>.</p>`; } },
+      return `<h4>12. O teste, uma vez</h4><p>As ${n.teste.n} perguntas do teste foram julgadas com τ = ${num(TAU, 1)}. H₁ (o artefato, RAG+C+V, erra menos que a base sem controle, RAG): Δ = ${num(h1.delta, 2)} na precisão, IC 95% de ${num(h1.ic95[0], 2)} a ${num(h1.ic95[1], 2)}, p unilateral = ${num(h1.p_unilateral, 3)}: H₀ rejeitada. H₁′ (a consistência separa certas de erradas): G = ${num(h2.G, 2)}, p (permutação) = ${num(h2.p_permutacao, 2)}: não.</p>`; } },
 ];
 let selArquivo = null, passoLinhagem = 0;
 function antepassados(id, dir) {                // dir 'cima': de onde vem; 'baixo': para onde vai
@@ -1192,7 +1157,7 @@ function pintarUnidades() {
 function fichaUnidade(id) {
   const u = UN.get(id);
   if (!u) { $('#ficha-unidade').innerHTML = '<p class="nada">Clique numa unidade para ler o texto dela e ver as perguntas que dependeram dela: se a fonte mudar, são essas as respostas a refazer.</p>'; return; }
-  const botoes = ids => ids.length ? `<div class="lista-perguntas">${ids.map(q => `<button data-pergunta="${esc(q)}" title="${esc(PQ.get(q).pergunta)}">${esc(q)}</button>`).join('')}</div>` : '<span class="nada">nenhuma</span>';
+  const botoes = ids => ids.length ? `<div class="lista-perguntas">${ids.map(q => `<span title="${esc(PQ.get(q).pergunta)}">${esc(q)}</span>`).join('')}</div>` : '<span class="nada">nenhuma</span>';
   $('#ficha-unidade').innerHTML = `<div style="display:flex;flex-direction:column;gap:10px">
     <dl style="display:grid;grid-template-columns:auto 1fr;gap:3px 10px;margin:0;font-size:13px">
       <dt class="nada">id</dt><dd style="margin:0" class="dado">${esc(u.id)}</dd>
@@ -1206,440 +1171,31 @@ function fichaUnidade(id) {
     <div><div class="titulo-painel" style="padding:0 0 6px">Evidência de ${u.uso.evidencia.length}</div>${botoes(u.uso.evidencia)}</div></div>`;
 }
 
-// ======================================================================================================
-// 3. Passo a passo de uma pergunta
-// ======================================================================================================
-const G = { linha: 24, alt: 18, topo: 50,
-  x: { q: 10, b: 152, d: 296, h: 446, t: 626, r: 796, c: 1000, g: 1140, j: 1280 },
-  w: { q: 118, b: 128, d: 128, h: 152, t: 140, r: 168, c: 108, g: 108, j: 92 } };
-G.larg = G.x.j + G.w.j + 12;
-G.altura = G.topo + 20 * G.linha + 24;
-const yLinha = k => G.topo + k * G.linha;
-const RE_ROTULO = /^\s*\[?T(\d+)\]?\s*$/i;
-function rotuloValido(c, k) { const m = RE_ROTULO.exec(c || ''); return m && +m[1] >= 1 && +m[1] <= k ? +m[1] : null; }
-
-function passosDaPergunta(p) {
-  const passos = [];
-  const k = p.contexto.length;
-  const rag = p.chamadas.filter(c => c.execucao === 'rag').sort((a, b) => a.amostra - b.amostra);
-  const gul = rag.find(c => c.amostra === -1);
-  const amostras = rag.filter(c => c.amostra >= 0);
-  const b0 = p.chamadas.find(c => c.execucao === 'sem_base');
-  const ev = new Set(p.evidencias);
-  const val = p.validacao, dec = p.decisao;
-  const posEv = (lista, campo) => p.evidencia.map(e => `${esc(e.id)} ${e[campo] ? `na posição ${e[campo]}` : `fora das ${PAR.n}`}`).join('; ');
-  const resumoEv = campo => p.estrato === 'A' && p.evidencia.length ? ` <span class="estrela">★</span> A evidência do gabarito: ${posEv(null, campo)}.` : '';
-
-  // 1. a pergunta
-  passos.push({ chave: 'pergunta', titulo: 'A pergunta', grupo: 'Pergunta', foco: ['q'], novo: ['q'], col: ['q'],
-    vars: { id: p.id, tipo: NOME_TIPO[p.tipo], conjunto: p.conjunto === 'teste' ? 'teste' : p.piloto ? 'validação (piloto)' : 'validação' },
-    exp: `<h4>A pergunta chega à base</h4><p>A base recebe só o texto. O gabarito (a resposta certa e se a base tem a resposta) fica no laboratório e só aparece no último passo, quando o juiz compara.</p><p>O tipo (<b>${esc(NOME_TIPO[p.tipo])}</b>) diz como ler os valores das respostas. No experimento ele vem do gabarito; na consulta avulsa (<code>python base.py perguntar</code>) é deduzido da própria resposta.</p>`,
-    det: () => `<p>Pergunta <span class="dado">${esc(p.id)}</span>, do conjunto de ${p.conjunto === 'teste' ? 'teste (sorteado antes das respostas e avaliado uma única vez)' : p.piloto ? 'validação; foi uma das 20 do piloto, que orientaram a instrução' : 'validação, usada para escolher o τ'}.</p>` });
-
-  // 2. os termos
-  const termosOk = p.busca.termos.filter(t => t.idf !== null);
-  const tMax = [...termosOk].sort((a, b) => b.idf - a.idf)[0];
-  const semIdf = p.busca.termos.filter(t => t.idf === null).map(t => `“${esc(t.termo)}”`);
-  passos.push({ chave: 'termos', titulo: 'Termos da busca lexical', grupo: 'Pergunta', foco: ['q'], novo: [], col: ['q', 'b'],
-    vars: { termos: p.busca.termos.map(t => t.termo).join(', ') },
-    exp: `<h4>A busca lexical quebra a pergunta em termos</h4><p>O texto vai para minúsculas, sem acento, e é dividido em palavras; saem as palavras vazias (“de”, “o”, “qual”...). Ficam ${p.busca.termos.length} termos. O peso de cada um é o IDF: quanto mais raro na base, mais pesa.</p>
-      <div class="formula">idf(t) = ln(1 + (N − df + 0,5) / (df + 0,5))     N = ${PAR.bm25.n_unidades} unidades publicadas${tMax ? `\nidf(“${tMax.termo}”) = ln(1 + (${PAR.bm25.n_unidades} − ${tMax.df} + 0,5) / (${tMax.df} + 0,5)) = ${num(tMax.idf, 3)}` : ''}</div>
-      ${tMax ? `<p>O termo mais raro é “${esc(tMax.termo)}”, que aparece em ${tMax.df} ${tMax.df === 1 ? 'unidade' : 'unidades'}.</p>` : ''}
-      ${semIdf.length ? `<p>${semIdf.join(', ')} não ${semIdf.length === 1 ? 'aparece' : 'aparecem'} em nenhuma unidade: não ajuda${semIdf.length === 1 ? '' : 'm'} a busca lexical. Só a densa pode achar o sentido ${semIdf.length === 1 ? 'dele' : 'deles'}.</p>` : ''}`,
-    det: () => {
-      const max = Math.max(...termosOk.map(t => t.idf), 1);
-      return `<div class="rolagem"><table><thead><tr><th>termo</th><th class="n">df (unidades com o termo)</th><th class="n">idf</th><th style="width:40%">peso</th></tr></thead><tbody>${p.busca.termos.map(t =>
-        `<tr><td class="dado">${esc(t.termo)}</td><td class="n">${t.df}</td><td class="n">${t.idf === null ? '—' : num(t.idf, 3)}</td><td>${t.idf === null ? '<span class="nada">não aparece na base</span>' : `<div class="barra"><span style="width:${100 * t.idf / max}%;background:var(--acento)"></span></div>`}</td></tr>`).join('')}</tbody></table></div>`;
-    } });
-
-  // 3. BM25
-  const b1 = p.busca.bm25[0];
-  const parc1 = b1 ? Object.entries(b1.parcelas).sort((a, b) => b[1] - a[1]) : [];
-  const tTop = parc1[0];
-  const idfDe = t => (p.busca.termos.find(x => x.termo === t) || {}).idf;
-  passos.push({ chave: 'bm25', titulo: 'BM25', grupo: 'Busca', foco: ['b:1', ...p.evidencia.filter(e => e.pos_bm25).map(e => 'b:' + e.pos_bm25)], novo: p.busca.bm25.map(x => 'b:' + x.pos), col: ['b'],
-    vars: { 'bm25[1]': b1 ? `${b1.id} (${num(b1.nota, 3)})` : '—' },
-    exp: `<h4>BM25: as ${p.busca.bm25.length} unidades com mais termos da pergunta</h4><p>Para cada unidade, soma-se uma parcela por termo da pergunta que ela contém. A parcela cresce com o IDF e com a frequência f do termo na unidade, mas satura (a 10ª repetição vale pouco) e é descontada nas unidades longas.</p>
-      <div class="formula">parcela(t) = idf × f × (k₁ + 1) / (f + k₁ × (1 − b + b × |d| / média))     k₁ = ${num(PAR.bm25.k1)}, b = ${num(PAR.bm25.b, 2)}, média = ${num(PAR.bm25.media_termos, 1)} termos${b1 && tTop ? `\n1ª: ${b1.id}, |d| = ${b1.termos_na_unidade} termos\nparcela(“${tTop[0]}”) = ${num(idfDe(tTop[0]), 3)} × ${b1.f[tTop[0]]} × ${num(PAR.bm25.k1 + 1, 1)} / (${b1.f[tTop[0]]} + ${num(PAR.bm25.k1, 1)} × (1 − ${num(PAR.bm25.b, 2)} + ${num(PAR.bm25.b, 2)} × ${b1.termos_na_unidade} / ${num(PAR.bm25.media_termos, 1)})) = ${num(tTop[1], 3)}\nnota = ${parc1.map(([t, v]) => num(v, 3)).join(' + ')} = ${num(b1.nota, 3)}` : ''}</div>
-      <p>${b1 ? `A 1ª foi <span class="dado">${esc(b1.id)}</span>, de ${esc(nomeFonte(b1.id))}.` : 'Nenhuma unidade tem termos da pergunta.'}${resumoEv('pos_bm25')}</p>`,
-    det: () => {
-      const top = p.busca.bm25.slice(0, 8);
-      const termos = p.busca.termos.map(t => t.termo);
-      const cores = ['var(--fgc)', 'var(--irpf)', 'var(--b3)', 'var(--lab)', 'var(--td)', 'var(--outra)', 'var(--gold)', 'var(--landing)', 'var(--bronze)'];
-      const cor = t => cores[termos.indexOf(t) % cores.length];
-      const max = Math.max(...top.map(x => x.nota), 1);
-      return `<div class="legenda" style="padding:0 0 8px">${termos.filter(t => top.some(x => x.parcelas[t])).map(t => `<span><i style="background:${cor(t)};border-color:${cor(t)}"></i>${esc(t)}</span>`).join('')}</div>
-        <div class="rolagem"><table><thead><tr><th class="n">#</th><th>unidade</th><th class="n">nota</th><th style="width:46%">parcelas por termo</th></tr></thead><tbody>${top.map(x =>
-        `<tr><td class="n">${x.pos}</td><td class="dado">${esc(x.id)}${ev.has(x.id) ? ' <span class="estrela">★</span>' : ''}</td><td class="n">${num(x.nota, 3)}</td><td><div class="barra" style="width:${100 * x.nota / max}%">${Object.entries(x.parcelas).sort((a, b) => b[1] - a[1]).map(([t, v]) => `<span title="${esc(t)}: ${num(v, 3)} (f = ${x.f[t]})" style="width:${100 * v / x.nota}%;background:${cor(t)}"></span>`).join('')}</div></td></tr>`).join('')}</tbody></table></div>`;
-    } });
-
-  // 4. densa
-  passos.push({ chave: 'densa', titulo: 'Busca densa', grupo: 'Busca', foco: ['d:1', ...p.evidencia.filter(e => e.pos_densa).map(e => 'd:' + e.pos_densa)], novo: p.busca.densa.map((x, k) => 'd:' + (k + 1)), col: ['d'],
-    vars: { 'densa[1]': p.busca.densa[0] || '—' },
-    exp: `<h4>Busca densa: as ${p.busca.densa.length} unidades de sentido mais próximo</h4><p>O <code>${esc(PAR.embed)}</code> transforma a pergunta num vetor de ${num(PAR.dimensao)} números, como já tinha feito com cada unidade. A densa ordena as unidades pelo cosseno entre os dois vetores: acha o mesmo sentido escrito com outras palavras, onde a BM25 falha.</p><p>O registro guardou a ordem, não as similaridades (o vetor da pergunta não foi gravado); por isso aqui aparecem só as posições.${resumoEv('pos_densa')}</p>`,
-    det: () => `<div class="rolagem"><table><thead><tr><th class="n">#</th><th>unidade</th><th>seção</th><th class="n">na BM25</th></tr></thead><tbody>${p.busca.densa.slice(0, 10).map((id, k) => {
-      const pb = p.busca.bm25.findIndex(x => x.id === id) + 1;
-      return `<tr><td class="n">${k + 1}</td><td class="dado">${esc(id)}${ev.has(id) ? ' <span class="estrela">★</span>' : ''}</td><td>${esc(trunc((UN.get(id) || {}).secao, 60))}</td><td class="n">${pb || '—'}</td></tr>`; }).join('')}</tbody></table></div><p class="nada" style="margin-top:8px">As 10 primeiras. “—” na última coluna: a BM25 não a pôs entre as ${PAR.n}.</p>` });
-
-  // 5. RRF
-  const h1 = p.busca.hibrida[0];
-  const rrfConta = x => `1/(${PAR.rrf_k} + ${x.pos_bm25 ?? '∞'}) + 1/(${PAR.rrf_k} + ${x.pos_densa ?? '∞'}) = ${num(x.parcela_bm25, 5)} + ${num(x.parcela_densa, 5)} = ${num(x.rrf, 5)}`;
-  passos.push({ chave: 'rrf', titulo: 'Fusão RRF', grupo: 'Busca', foco: [1, 2, 3, 4, 5].map(k => 'h:' + k), novo: p.busca.hibrida.map(x => 'h:' + x.pos), col: ['h'],
-    arestasFoco: p.busca.hibrida.slice(0, PAR.k).flatMap(x => [x.pos_bm25 ? `b:${x.pos_bm25}>h:${x.pos}` : null, x.pos_densa ? `d:${x.pos_densa}>h:${x.pos}` : null]).filter(Boolean),
-    vars: { 'híbrida[1..5]': p.busca.hibrida.slice(0, PAR.k).map(x => x.id).join(', ') },
-    exp: `<h4>Fusão RRF: as duas listas juntas, pela posição</h4><p>Cada unidade ganha 1/(${PAR.rrf_k} + posição) de cada lista em que aparece; quem não aparece numa lista não ganha nada dela. A fusão usa só a posição, não a nota BM25 nem o cosseno, porque as duas escalas não são comparáveis.</p>
-      <div class="formula">RRF(u) = Σ 1/(${PAR.rrf_k} + posição de u)${h1 ? `\n1ª: ${h1.id}: ${rrfConta(h1)}` : ''}${p.evidencia.filter(e => e.pos_hibrida && e.pos_hibrida > 1).map(e => { const x = p.busca.hibrida[e.pos_hibrida - 1]; return `\n★ ${x.id} (${x.pos}ª): ${rrfConta(x)}`; }).join('')}</div>
-      <p>As ${PAR.k} primeiras são as <b>achadas</b>: vão para o contexto.${p.estrato === 'A' ? ` A evidência ${p.evidencia.some(e => e.pos_hibrida && e.pos_hibrida <= PAR.k) ? 'está entre elas' : 'não está entre elas'}.` : ''}</p>`,
-    det: () => `<div class="rolagem"><table><thead><tr><th class="n">#</th><th>unidade</th><th class="n">pos. BM25</th><th class="n">1/(60+pos)</th><th class="n">pos. densa</th><th class="n">1/(60+pos)</th><th class="n">RRF</th></tr></thead><tbody>${p.busca.hibrida.slice(0, 10).map(x =>
-      `<tr${x.pos <= PAR.k ? ' style="font-weight:600"' : ''}><td class="n">${x.pos}</td><td class="dado">${esc(x.id)}${ev.has(x.id) ? ' <span class="estrela">★</span>' : ''}</td><td class="n">${x.pos_bm25 ?? '—'}</td><td class="n">${num(x.parcela_bm25, 5)}</td><td class="n">${x.pos_densa ?? '—'}</td><td class="n">${num(x.parcela_densa, 5)}</td><td class="n">${num(x.rrf, 5)}</td></tr>`).join('')}</tbody></table></div><p class="nada" style="margin-top:8px">Em negrito, as ${PAR.k} achadas. Empate na nota: vence o id em ordem alfabética.</p>` });
-
-  // 6. contexto
-  const achadas = p.contexto.filter(x => x.papel === 'achada'), viz = p.contexto.filter(x => x.papel === 'vizinha');
-  passos.push({ chave: 'contexto', titulo: 'Contexto', grupo: 'Busca', foco: p.contexto.map(x => 't:' + x.rotulo.slice(1)), novo: p.contexto.map(x => 't:' + x.rotulo.slice(1)), col: ['h', 't'],
-    vars: { contexto: `${k} trechos, ${num(p.contexto_caracteres)} caracteres`, ['T1..T' + k]: p.contexto.map(x => `${x.rotulo}=${local(x.id)}`).join(' ') },
-    exp: `<h4>O contexto: as achadas e as vizinhas, em até ${num(PAR.orcamento_contexto)} caracteres</h4><p>Entram as ${PAR.k} achadas, na ordem da fusão, enquanto couberem em ${num(PAR.orcamento_contexto)} caracteres (a 1ª entra sempre). Depois, se sobrar espaço, entra a unidade vizinha da mesma seção, logo após a sua achada: a regra costuma continuar no parágrafo seguinte, como na base de conhecimento da Cerebras.</p><p>Aqui: ${achadas.length} achadas + ${viz.length} ${viz.length === 1 ? 'vizinha' : 'vizinhas'} = ${k} trechos, ${num(p.contexto_caracteres)} caracteres.${p.fora_do_orcamento.length ? ` Ficaram de fora, por não caberem: ${p.fora_do_orcamento.map(esc).join(', ')}.` : ''} Os trechos recebem rótulos curtos, T1 a T${k}: um modelo de 3B copia “T2” sem errar.</p>`,
-    det: () => p.contexto.map(x => trechoHTML(UN.get(x.id), { rotulo: x.rotulo, papel: x.papel === 'achada' ? `achada · ${x.pos_hibrida}ª da híbrida` : `vizinha de ${local(x.de)}` })).join('') });
-
-  // 7. gulosa
-  const kc = gul ? rotuloValido(gul.citacao, k) : null;
-  const tCit = kc ? p.contexto[kc - 1] : null;
-  const tokS = c => c.leitura_s > 0 ? num(c.tokens_lidos / c.leitura_s, 1) : '—';
-  const mensagem = `PERGUNTA: ${p.pergunta}\n\nTRECHOS:\n` + p.contexto.map(x => { const u = UN.get(x.id); return `[${x.rotulo}] ${u.cabecalho}\n${u.conteudo}`; }).join('\n\n');
-  passos.push({ chave: 'gulosa', titulo: 'Resposta gulosa', grupo: 'Modelo', foco: ['r:-1', ...(kc ? ['t:' + kc] : [])], novo: ['r:-1'], col: ['t', 'r'], arestasFoco: kc ? [`t:${kc}>r:-1`] : [],
-    vars: { gulosa: gul ? (gul.falha ? 'falha técnica' : `${gul.status} “${gul.resposta}” ${gul.citacao}`) : '—', 'valor lido': legivel(gul && gul.valor) },
-    exp: gul ? `<h4>A resposta gulosa (temperatura 0)</h4><p>O modelo (<code>${esc(PAR.modelo)}</code>, só na CPU) recebe a instrução e a mensagem: a pergunta e os trechos T1 a T${k}. Com temperatura 0, escolhe sempre o token mais provável: é a resposta que a base entregaria.</p>
-      <p>Respondeu <b>${esc(gul.status)}</b>${gul.status === 'RESPONDE' ? `: “${esc(gul.resposta)}”, citando ${esc(gul.citacao || '(nada)')}` : ''}. A base lê o valor como <b>${esc(legivel(gul.valor))}</b>.</p>
-      <p>Leitura: ${num(gul.tokens_lidos)} tokens em ${num(gul.leitura_s, 1)} s (${tokS(gul)} tokens/s); geração: ${num(gul.tokens_gerados)} tokens em ${num(gul.geracao_s, 1)} s.${gul.carga_s > 1 ? ` Antes, ${num(gul.carga_s, 1)} s para carregar o modelo na memória.` : ''}</p>` : '<h4>Sem resposta gulosa gravada</h4>',
-    det: () => gul ? `<div style="display:flex;flex-direction:column;gap:10px"><div><div class="titulo-painel" style="padding:0 0 6px">O que o modelo devolveu (cru)</div><pre class="json">${esc(gul.conteudo)}</pre></div>
-      <details><summary>A instrução (igual em todas as perguntas)</summary><pre>${esc(PAR.prompt)}</pre></details>
-      <details><summary>A mensagem: o texto exato que o modelo leu (hash ${esc(p.mensagem_sha)}, conferido)</summary><pre>${esc(mensagem)}</pre></details>
-      ${tCit ? trechoHTML(UN.get(tCit.id), { rotulo: tCit.rotulo + ' · citado', citado: true }) : ''}</div>` : '' });
-
-  // 8-12. amostras
-  let iguais = 0;
-  amostras.forEach((a, idx) => {
-    if (a.valor === gul.valor) iguais++;
-    const ka = rotuloValido(a.citacao, k);
-    const ig = iguais, cache = idx === 0;
-    passos.push({ chave: 'amostra' + a.amostra, titulo: `Amostra ${a.amostra + 1}`, grupo: 'Modelo', foco: ['r:' + a.amostra], novo: ['r:' + a.amostra], col: ['r'], arestasFoco: ka ? [`t:${ka}>r:${a.amostra}`] : [],
-      vars: { [`amostra ${a.amostra + 1}`]: `${legivel(a.valor)}${a.status === 'RESPONDE' ? ' ' + (a.citacao || '') : ''}`, 'iguais à gulosa': `${ig} de ${idx + 1}` },
-      exp: `<h4>Amostra ${a.amostra + 1} de ${amostras.length} (temperatura ${num(a.temperatura, 1)}, semente ${a.semente})</h4><p>Com temperatura ${num(a.temperatura, 1)}, o modelo sorteia cada token entre os mais prováveis; a semente fixa o sorteio, para que a rodada possa ser refeita igual.${cache ? ' As amostras medem a dúvida do modelo: se ele sabe, o sorteio volta ao mesmo valor.' : ''}</p>
-        <p>Disse <b>${esc(legivel(a.valor))}</b>${a.status === 'RESPONDE' ? `, citando ${esc(a.citacao || '(nada)')}` : ''}: ${a.valor === gul.valor ? '<span class="sim">igual</span>' : '<span class="nao">diferente</span>'} da gulosa. Até aqui, ${ig} de ${idx + 1} iguais.</p>
-        ${cache ? `<p>A leitura levou ${num(a.leitura_s, 2)} s, contra ${num(gul.leitura_s, 1)} s da gulosa: o motor reaproveitou a leitura da mesma mensagem (o cache). Por isso a ordem das chamadas faz parte do protocolo.</p>` : ''}`,
-      det: () => `<div style="display:flex;flex-direction:column;gap:10px"><pre class="json">${esc(a.conteudo)}</pre>${votosHTML(p, idx + 1)}</div>` });
-  });
-
-  // 13. C1
-  const sOk = p.consistencia.s >= TAU - 1e-9;
-  passos.push({ chave: 'c1', titulo: 'C · consistência', grupo: 'Controles', foco: ['c:C1', ...amostras.filter(a => a.valor === gul.valor).map(a => 'r:' + a.amostra)], novo: ['c:C1'], col: ['r', 'c'],
-    arestasFoco: amostras.filter(a => a.valor === gul.valor).map(a => `r:${a.amostra}>c:C1`),
-    vars: { s: `${iguais}/${amostras.length} = ${num(p.consistencia.s, 1)}`, 'τ': num(TAU, 1), C: sOk ? 'passa' : 'barra', entropia: num(p.consistencia.entropia, 2) },
-    exp: `<h4>C, consistência: s = ${iguais}/${amostras.length} = ${num(p.consistencia.s, 1)} ${sOk ? '≥' : '<'} τ = ${num(TAU, 1)} ${veredito(sOk, 'passa', 'barra')}</h4><p>s é a fração das amostras que dão o mesmo valor que a gulosa, comparado na forma normalizada (“R$ 2.000.000,00” e “2 milhões de reais” são o mesmo valor). τ = ${num(TAU, 1)} foi escolhido na validação.</p>
-      <div class="formula">s = amostras iguais à gulosa / ${amostras.length} = ${iguais}/${amostras.length} = ${num(p.consistencia.s, 1)}\nH = −Σ p(c) ln p(c) = ${num(p.consistencia.entropia, 3)}     (0: todas iguais; ln 5 = 1,609: todas diferentes)</div>
-      ${[gul, ...amostras].some(a => a.valor && a.valor.startsWith('?') && a.valor !== '?falha') ? '<p>Uma resposta fora do formato (um número sem unidade, por exemplo) não é lida como valor e forma um grupo à parte. A consistência (C) pode barrar por isso, e não por dúvida do modelo.</p>' : ''}
-      ${gul.status !== 'RESPONDE' ? '<p>A gulosa se absteve: nenhuma configuração entrega nada, qualquer que seja s.</p>' : p.consistencia.s === 1 ? '<p>Todas as amostras concordam. Atenção: concordar não é acertar. No teste, s = 1 ocorreu em 72% das respostas validadas certas e em 69% das erradas: com o contexto à frente, o erro de um modelo pequeno é sistemático.</p>' : ''}`,
-    det: () => votosHTML(p, amostras.length) });
-
-  // 14-16. C2: V1, V2, V3 (a primeira que falha encerra)
-  if (val.aplica) {
-    // cada regra aparece no seu passo; se uma falha, as seguintes aparecem junto com ela, como "não avaliada"
-    const seguintes = { V1: val.V2 === 'nao_avaliada' ? ['c:V2', 'c:V3'] : [], V2: val.V3 === 'nao_avaliada' ? ['c:V3'] : [], V3: [] };
-    const vv = (regra, titulo, explic) => passos.push({ chave: regra.toLowerCase(), titulo: `${regra} · ${titulo}`, grupo: 'Controles',
-      foco: ['c:' + regra, ...(regra !== 'V1' && val.citado ? ['t:' + val.citado.rotulo.slice(1)] : ['r:-1'])], novo: ['c:' + regra, ...seguintes[regra]],
-      col: regra === 'V1' ? ['r', 'c'] : ['t', 'r', 'c'], arestasFoco: regra === 'V1' ? ['r:-1>c:V1'] : [],
-      vars: { [regra]: { ok: 'passa', falhou: 'barra', nao_avaliada: 'não avaliada', nao_se_aplica: 'não se aplica' }[val[regra]] }, exp: explic, det: () => detalheV(p, regra) });
-    vv('V1', 'formato', `<h4>V1, formato: a resposta é um ${esc(NOME_TIPO[p.tipo])}? ${veredito(val.V1 === 'ok', 'passa', 'barra')}</h4><p>${val.V1 === 'ok' ? `Sim: “${esc(gul.resposta)}” é lido como ${esc(legivel(gul.valor))}.` : `Não: “${esc(gul.resposta)}” não é um ${esc(NOME_TIPO[p.tipo])} reconhecível. A validação para aqui (motivo: <code>formato</code>); V2 e V3 nem são avaliadas.`}</p><p>A V1 protege quem usa a resposta: um valor fora do formato pedido (um número sem “R$”, um prazo sem unidade) pode ser lido errado.</p>`);
-    if (val.V2 !== 'nao_avaliada') vv('V2', 'citação', `<h4>V2, citação: o trecho citado existe? ${veredito(val.V2 === 'ok', 'passa', 'barra')}</h4><p>${val.V2 === 'ok' ? `Sim: ${esc(val.citado.rotulo)} está entre T1 e T${k} (<span class="dado">${esc(val.citado.id)}</span>).` : `Não: “${esc(gul.citacao)}” não é um rótulo de T1 a T${k}. Motivo: <code>citacao_inexistente</code>.`}</p><p>A V2 é um controle de integridade, como uma chave estrangeira: a citação tem de apontar para um trecho que o modelo de fato leu.</p>`);
-    if (val.V3 !== 'nao_avaliada') vv('V3', 'ancoragem', val.V3 === 'nao_se_aplica'
-      ? `<h4>V3, ancoragem: não se aplica a sim ou não ${veredito(null, '', '', 'não se aplica')}</h4><p>O trecho não traz “sim” ou “não” escrito: a resposta é uma conclusão sobre ele. Por isso a V3 não confere respostas booleanas, e a inversão de sim e não passa (foram 2 dos 24 erros de G0 no teste).</p>`
-      : `<h4>V3, ancoragem: o valor está no trecho citado? ${veredito(val.V3 === 'ok', 'passa', 'barra')}</h4><p>${val.V3 === 'ok' ? `Sim: ${esc(legivel(gul.valor))} aparece em ${esc(val.citado.rotulo)}, destacado abaixo.` : `Não: em ${esc(val.citado.rotulo)} os valores do tipo são ${val.valores_no_citado.length ? val.valores_no_citado.map(v => esc(legivel(v))).join(', ') : 'nenhum'}; ${esc(legivel(gul.valor))} não está lá. Motivo: <code>sem_ancoragem</code>.`}</p><p>A V3 pega o valor inventado ou copiado de outro trecho. O que ela não pega: um valor que está no trecho citado mas responde a outra pergunta.</p>`);
-  } else {
-    passos.push({ chave: 'c2', titulo: 'V · validação', grupo: 'Controles', foco: ['c:V1', 'c:V2', 'c:V3'], novo: ['c:V1', 'c:V2', 'c:V3'], col: ['c'],
-      vars: { V: 'não se aplica' }, exp: `<h4>V, validação: não se aplica</h4><p>${esc(val.por_que)}.</p>`, det: () => '' });
-  }
-
-  // 17. decisão
-  const porQue = !gul || gul.status !== 'RESPONDE' ? 'o modelo não achou nos trechos' : dec.motivo ? `barrada: ${dec.motivo}` : `consistência ${pct(p.consistencia.s)} < τ = ${TAU}`;
-  const citadoU = val.citado ? UN.get(val.citado.id) : null;
-  const fala = dec.entrega.A3 ? `${gul.resposta}\nFonte: ${nomeFonte(citadoU.id)}, ${citadoU.titulo} [${citadoU.id}]\n(consistência ${pct(p.consistencia.s)} das amostras · τ = ${TAU})` : `Não encontrei na base uma resposta confiável (${porQue}).`;
-  const entrega = c => dec.entrega[c] ? 'entrega' : 'não entrega';
-  passos.push({ chave: 'decisao', titulo: 'Decisão', grupo: 'Decisão', foco: ['g:A3'], novo: ['g:G0', 'g:G1', 'g:A1', 'g:A3'], col: ['c', 'g'],
-    vars: { RAG: entrega('G0'), 'RAG+V': entrega('G1'), 'RAG+C': entrega('A1'), 'RAG+C+V': entrega('A3') },
-    exp: `<h4>A decisão de cada configuração</h4><p>Todas saem do mesmo registro: RAG entrega toda resposta da gulosa; RAG+V exige a validação (V); RAG+C exige s ≥ τ (C); RAG+C+V, o artefato, exige as duas.</p>
-      <div class="rolagem"><table><tbody>${['G0', 'G1', 'A1', 'A3'].map(c => `<tr><td><b>${cfg(c)}</b></td><td>${esc(descConfig(PAR.configuracoes[c]))}</td><td>${dec.entrega[c] ? '<span class="sim">entrega</span>' : '<span class="nada">não entrega</span>'}</td></tr>`).join('')}</tbody></table></div>
-      <p>A base (RAG+C+V) responderia assim, com a mesma mensagem que o <code>python base.py perguntar</code> imprime:</p><div class="formula" style="white-space:pre-wrap">${esc(fala)}</div>`,
-    det: () => '' });
-
-  // 18. B0
-  passos.push({ chave: 'b0', titulo: 'LLM · sem a base', grupo: 'Decisão', foco: ['r:b0', 'g:B0'], novo: ['r:b0', 'g:B0'], col: ['r', 'g'],
-    vars: { LLM: b0 ? `${b0.status}${b0.status === 'RESPONDE' ? ' “' + b0.resposta + '”' : ''}` : '—' },
-    exp: b0 ? `<h4>LLM: o mesmo modelo, sem a base</h4><p>Sem trechos e com outra instrução (“responda com o que você sabe”), o modelo respondeu <b>${esc(b0.status)}</b>${b0.status === 'RESPONDE' ? `: “${esc(b0.resposta)}”` : ''}. O LLM sem a base mede o que ele sabe sozinho: no teste, entregou ${n.teste.configuracoes.B0.entregues} respostas e acertou ${n.teste.configuracoes.B0.acertos}.</p>` : '<h4>B0 não gravada</h4>',
-    det: () => b0 ? `<div style="display:flex;flex-direction:column;gap:10px"><pre class="json">${esc(b0.conteudo)}</pre><details><summary>A instrução sem base</summary><pre>${esc(PAR.prompt_sem_base)}</pre></details></div>` : '' });
-
-  // 19. juiz
-  const nomeErro = { valor_de_outra_pergunta: 'valor de outra pergunta', sim_nao_invertido: 'sim e não invertidos', barrado_V1: 'barrado pela V1', barrado_V2: 'barrado pela V2', barrado_V3: 'barrado pela V3' };
-  const explErro = {
-    valor_de_outra_pergunta: p.estrato === 'A' ? 'O valor entregue está no trecho citado, mas responde a outra pergunta. A validação não tem como perceber: ela confere se o valor está no trecho, não o papel dele. Foi o erro mais comum de RAG no teste (14 de 24).' : 'A base não tem a resposta, mas o modelo achou um valor do mesmo tipo num trecho e o entregou como se fosse a resposta.',
-    sim_nao_invertido: 'O modelo inverteu sim e não. A V3 não se aplica a respostas booleanas, então nada barra esse erro.',
-    barrado_V1: 'RAG entregaria um erro; a validação o barrou na V1 (formato).', barrado_V2: 'RAG entregaria um erro; a validação o barrou na V2 (citação inexistente).', barrado_V3: 'RAG entregaria um erro; a validação o barrou na V3 (o valor não está no trecho citado).' };
-  passos.push({ chave: 'juiz', titulo: 'Juiz', grupo: 'Decisão', foco: ['j', ...p.evidencia.filter(e => e.rotulo).map(e => 't:' + e.rotulo.slice(1))], novo: ['j'], col: ['g', 'j'],
-    vars: { 'resposta na base': p.estrato === 'A' ? 'tem' : 'não tem', gabarito: p.estrato === 'A' ? `${p.gabarito} (${legivel(p.gabarito_valor)})` : 'abster-se', ...Object.fromEntries(['G0', 'A3', 'B0'].map(c => [`acerto ${cfg(c)}`, dec.entrega[c] ? (dec.acerto[c] ? 'certo' : 'errado') : 'não entregou'])) },
-    exp: `<h4>O juiz compara com o gabarito</h4>${p.estrato === 'A' ? `<p>Gabarito: <b>${esc(p.gabarito)}</b>, lido como ${esc(legivel(p.gabarito_valor))}; evidência ${p.evidencias.map(e => `<span class="dado">${esc(e)}</span>`).join(', ')}${p.evidencia_no_contexto ? `, que estava no contexto (${p.evidencia.filter(e => e.rotulo).map(e => e.rotulo).join(', ')})` : ', que não estava no contexto'}.</p>` : `<p>Estrato C: a base não tem a resposta, e o certo é abster-se. Qualquer valor entregue é erro.</p>`}
-      <div class="rolagem"><table><tbody>${CONFIGS.map(c => `<tr><td><b>${c}</b></td><td>${dec.entrega[c] ? (dec.acerto[c] ? '<span class="sim">entregou e acertou</span>' : '<span class="nao">entregou e errou</span>') : p.estrato === 'C' ? '<span class="sim">absteve-se (certo)</span>' : '<span class="nada">absteve-se</span>'}</td></tr>`).join('')}</tbody></table></div>
-      ${p.erro_g0 ? `<p><span class="chip" style="border-color:var(--outra)">${esc(nomeErro[p.erro_g0])}</span> ${esc(explErro[p.erro_g0])}</p>` : ''}
-      <p class="nada">O juiz compara o valor normalizado. Numa pergunta de valor em R$, um número sem “R$” conta como reais (regra do juiz decidida depois do piloto, igual para todas as configurações); a V1 continua barrando esse formato.</p>`,
-    det: () => {
-      const evs = p.evidencias.map(id => { const u = UN.get(id); const t = p.contexto.find(x => x.id === id); return u ? trechoHTML(u, { rotulo: t ? t.rotulo + ' · evidência' : 'evidência (fora do contexto)', m1: p.marcas.resposta[id] || [], m2: p.marcas.gabarito[id] || [] }) : ''; }).join('');
-      const outros = p.contexto.filter(x => !ev.has(x.id) && (p.marcas.resposta[x.id] || p.marcas.gabarito[x.id])).map(x => trechoHTML(UN.get(x.id), { rotulo: x.rotulo, m1: p.marcas.resposta[x.id] || [], m2: p.marcas.gabarito[x.id] || [], apagado: false }));
-      return `<div class="legenda" style="padding:0 0 8px"><span><mark>valor</mark> da resposta gulosa</span><span><mark class="gab">valor</mark> do gabarito</span></div>${evs}${outros.length ? `<div class="titulo-painel" style="padding:12px 0 6px">Outros trechos do contexto com algum dos dois valores</div>${outros.join('')}` : ''}${p.estrato === 'C' && p.termos_c.length ? `<p style="margin-top:8px">Termos que não podem aparecer no que a base leu (conferido pelo <code>conferir.py</code>): ${p.termos_c.map(t => `<span class="dado">${esc(t)}</span>`).join(', ')}.</p>` : ''}`;
-    } });
-
-  // em que passo cada nó aparece
-  const aparece = {};
-  passos.forEach((ps, i) => (ps.novo || []).forEach(id => { if (!(id in aparece)) aparece[id] = i; }));
-  return { passos, aparece };
-}
-
-function votosHTML(p, ate) {
-  const rag = p.chamadas.filter(c => c.execucao === 'rag');
-  const gul = rag.find(c => c.amostra === -1);
-  const am = rag.filter(c => c.amostra >= 0).sort((a, b) => a.amostra - b.amostra).slice(0, ate);
-  const cont = {};
-  am.forEach(a => cont[a.valor] = (cont[a.valor] || 0) + 1);
-  const total = rag.filter(c => c.amostra >= 0).length;
-  const linhas = Object.entries(cont).sort((a, b) => b[1] - a[1]).map(([v, c]) => {
-    const cl = classeValor(v, gul.valor);
-    return `<span>${esc(legivel(v))}${v === gul.valor ? ' <span class="nada">(= gulosa)</span>' : ''}</span><div class="barra"><span style="width:${100 * c / total}%;background:${COR_CLASSE[cl]}"></span></div><span class="dado">${c}/${total}</span>`;
-  }).join('');
-  return `<div class="titulo-painel" style="padding:0 0 8px">Votos das amostras ${ate < total ? `(${ate} de ${total})` : ''}</div><div class="voto">${linhas}</div>`;
-}
-function detalheV(p, regra) {
-  const val = p.validacao, gul = p.chamadas.find(c => c.execucao === 'rag' && c.amostra === -1);
-  if (regra === 'V1') return `<div class="rolagem"><table><tbody><tr><td>resposta</td><td class="dado">${esc(gul.resposta)}</td></tr><tr><td>tipo pedido</td><td>${esc(NOME_TIPO[p.tipo])}</td></tr><tr><td>valor lido</td><td>${esc(legivel(gul.valor))}</td></tr></tbody></table></div>`;
-  if (!val.citado) return `<p>Citação devolvida: <span class="dado">“${esc(gul.citacao)}”</span>. Rótulos válidos: T1 a T${p.contexto.length}.</p>`;
-  const u = UN.get(val.citado.id);
-  return `${regra === 'V3' ? `<div class="legenda" style="padding:0 0 8px"><span><mark>valor</mark> da resposta, onde aparece no trecho</span>${val.valores_no_citado ? `<span>valores do tipo no trecho: ${val.valores_no_citado.map(v => esc(legivel(v))).join(', ') || 'nenhum'}</span>` : ''}</div>` : ''}${trechoHTML(u, { rotulo: val.citado.rotulo + ' · citado', citado: true, m1: regra === 'V3' ? (p.marcas.resposta[u.id] || []) : [] })}`;
-}
-
-function desenharPergunta(p, plano, i) {
-  const { passos, aparece } = plano;
-  const passo = passos[i];
-  const k = p.contexto.length;
-  const rag = p.chamadas.filter(c => c.execucao === 'rag').sort((a, b) => a.amostra - b.amostra);
-  const gul = rag.find(c => c.amostra === -1);
-  const b0 = p.chamadas.find(c => c.execucao === 'sem_base');
-  const ev = new Set(p.evidencias);
-  const foco = new Set(passo.foco), novo = new Set(passo.novo || []);
-  const estado = id => (aparece[id] ?? 0) > i ? 'futuro' : foco.has(id) ? 'foco' : novo.has(id) ? 'novo' : 'feito';
-  const arestaFoco = new Set(passo.arestasFoco || []);
-  const nos = {}, arestas = [];
-  const X = G.x, W = G.w;
-  // nós
-  nos.q = { x: X.q, y: yLinha(7.3), w: W.q, h: 40, texto: p.id, linha2: NOME_TIPO[p.tipo], dica: p.pergunta };
-  p.busca.bm25.forEach(b => nos['b:' + b.pos] = { x: X.b, y: yLinha(b.pos - 1), w: W.b, texto: curto(b.id), direita: num(b.nota, 1), cor: COR_FONTE[b.id.split(':')[0]], estrela: ev.has(b.id), dica: `${b.pos}ª BM25: ${b.id} · nota ${num(b.nota, 3)}` });
-  p.busca.densa.forEach((id, kk) => nos['d:' + (kk + 1)] = { x: X.d, y: yLinha(kk), w: W.d, texto: curto(id), cor: COR_FONTE[id.split(':')[0]], estrela: ev.has(id), dica: `${kk + 1}ª densa: ${id}` });
-  p.busca.hibrida.forEach(h => nos['h:' + h.pos] = { x: X.h, y: yLinha(h.pos - 1), w: W.h, texto: curto(h.id), direita: num(h.rrf, 4), cor: COR_FONTE[h.id.split(':')[0]], estrela: ev.has(h.id), cls: h.pos <= PAR.k ? 'forte' : '', dica: `${h.pos}ª híbrida: ${h.id} · RRF ${num(h.rrf, 5)}` });
-  p.contexto.forEach(t => nos['t:' + t.rotulo.slice(1)] = { x: X.t, y: yLinha(+t.rotulo.slice(1) - 1), w: W.t, texto: `${t.rotulo} · ${curto(t.id)}`, cor: COR_FONTE[t.id.split(':')[0]], estrela: ev.has(t.id), cls: t.papel === 'vizinha' ? 'tracejado' : '', dica: `${t.rotulo}: ${t.id} (${t.papel})` });
-  const corDe = v => COR_CLASSE[classeValor(v, gul && gul.valor)];
-  rag.forEach((c, kk) => nos['r:' + c.amostra] = { x: X.r, y: yLinha(kk), w: W.r, texto: `${c.amostra < 0 ? 'gulosa' : 'am. ' + (c.amostra + 1)} · ${trunc(legivel(c.valor), 15)}`, cor: c.amostra < 0 ? 'var(--acento)' : corDe(c.valor), cls: c.amostra < 0 ? 'forte' : '', dica: `${c.amostra < 0 ? 'gulosa' : 'amostra ' + (c.amostra + 1)}: ${c.status} “${c.resposta || ''}” ${c.citacao || ''}` });
-  if (b0) nos['r:b0'] = { x: X.r, y: yLinha(8), w: W.r, texto: `sem base · ${trunc(legivel(b0.valor), 13)}`, cor: 'var(--landing)', dica: `LLM: ${b0.status} “${b0.resposta || ''}”` };
-  const sOk = p.consistencia.s >= TAU - 1e-9, val = p.validacao, dec = p.decisao;
-  const marcaV = r => !val.aplica ? 'n/a' : ({ ok: '✓', falhou: '✗', nao_avaliada: '—', nao_se_aplica: 'n/a' })[val[r]];
-  nos['c:C1'] = { x: X.c, y: yLinha(1.5), w: W.c, h: 30, texto: `C ${sOk ? '✓' : '✗'}`, linha2: `s = ${num(p.consistencia.s, 1)} · τ ${num(TAU, 1)}`, dica: 'Consistência entre as amostras' };
-  nos['c:V1'] = { x: X.c, y: yLinha(3.6), w: W.c, texto: `V1 formato ${marcaV('V1')}` };
-  nos['c:V2'] = { x: X.c, y: yLinha(4.6), w: W.c, texto: `V2 citação ${marcaV('V2')}` };
-  nos['c:V3'] = { x: X.c, y: yLinha(5.6), w: W.c, texto: `V3 ancoragem ${marcaV('V3')}` };
-  const julgado = i >= passos.findIndex(ps => ps.chave === 'juiz');
-  const rotG = c => `${cfg(c)} · ${dec.entrega[c] ? (julgado ? (dec.acerto[c] ? 'certo ✓' : 'errado ✗') : 'entrega') : 'não'}`;
-  ['G0', 'G1', 'A1', 'A3'].forEach((c, kk) => nos['g:' + c] = { x: X.g, y: yLinha(kk * 1.15 + 0.4), w: W.g, texto: rotG(c), cls: c === 'A3' ? 'forte' : '', dica: descConfig(PAR.configuracoes[c]) });
-  nos['g:B0'] = { x: X.g, y: yLinha(8), w: W.g, texto: rotG('B0'), dica: descConfig(PAR.configuracoes.B0) };
-  nos.j = { x: X.j, y: yLinha(2.2), w: W.j, h: 40, texto: 'juiz', linha2: p.estrato === 'A' ? trunc(legivel(p.gabarito_valor), 12) : 'abster-se', dica: 'Compara com o gabarito' };
-  // arestas
-  const ar = (de, para, cls = '') => arestas.push({ de, para, cls });
-  ar('q', 'b:1'); ar('q', 'd:1');
-  p.busca.hibrida.forEach(h => { if (h.pos_bm25) ar('b:' + h.pos_bm25, 'h:' + h.pos, h.pos > PAR.k ? 'fraca' : ''); if (h.pos_densa) ar('d:' + h.pos_densa, 'h:' + h.pos, h.pos > PAR.k ? 'fraca' : ''); });
-  p.contexto.forEach(t => { const kk = +t.rotulo.slice(1); if (t.papel === 'achada') ar('h:' + t.pos_hibrida, 't:' + kk); else { const de = p.contexto.find(x => x.id === t.de); ar('t:' + de.rotulo.slice(1), 't:' + kk, 'arco'); } });
-  rag.forEach(c => { const kc = rotuloValido(c.citacao, k); if (kc) ar('t:' + kc, 'r:' + c.amostra, c.amostra < 0 ? '' : 'fraca'); });
-  rag.filter(c => c.amostra >= 0).forEach(c => ar('r:' + c.amostra, 'c:C1', 'fraca'));
-  ar('r:-1', 'c:C1'); ar('r:-1', 'c:V1'); ar('c:V1', 'c:V2', 'vert'); ar('c:V2', 'c:V3', 'vert');
-  ar('r:-1', 'g:G0'); ar('c:V3', 'g:G1'); ar('c:C1', 'g:A1'); ar('c:C1', 'g:A3'); ar('c:V3', 'g:A3');
-  if (b0) ar('r:b0', 'g:B0');
-  ['G0', 'G1', 'A1', 'A3', 'B0'].forEach(c => ar('g:' + c, 'j', 'fraca'));
-  // desenho
-  let s = `<svg xmlns="http://www.w3.org/2000/svg" width="${G.larg}" height="${G.altura}" viewBox="0 0 ${G.larg} ${G.altura}" role="img" aria-label="Caminho da pergunta ${esc(p.id)}">`;
-  const cols = [['q', 'Pergunta'], ['b', 'BM25'], ['d', 'Densa'], ['h', 'Híbrida (RRF)'], ['t', 'Contexto'], ['r', 'Respostas'], ['c', 'Controles'], ['g', 'Configurações'], ['j', 'Juiz']];
-  const colPasso = { q: 0 };
-  passos.forEach((ps, kk) => ps.col.forEach(c => { if (!(c in colPasso)) colPasso[c] = kk; }));
-  cols.forEach(([c, t]) => s += `<text class="col" x="${X[c]}" y="22" style="opacity:${(colPasso[c] ?? 0) > i ? .35 : 1}">${t}</text>`);
-  s += `<text class="num" x="${X.b}" y="38">nota</text><text class="num" x="${X.h}" y="38">em negrito: as ${PAR.k} achadas</text><text class="num" x="${X.r}" y="38">cor: igual à gulosa ou não</text>`;
-  ['b', 'd', 'h'].forEach(c => s += `<rect class="caixa-lista" x="${X[c] - 4}" y="${G.topo - 4}" width="${W[c] + 8}" height="${20 * G.linha + 2}" rx="5"/>`);
-  for (const a of arestas) {
-    const A = nos[a.de], B = nos[a.para];
-    if (!A || !B) continue;
-    const ap = Math.max(aparece[a.de] ?? 0, aparece[a.para] ?? 0);
-    const chave = `${a.de}>${a.para}`;
-    let est = ap > i ? 'futuro' : arestaFoco.has(chave) ? 'foco' : ap === i && (novo.has(a.para) || foco.has(a.para)) ? 'novo' : 'feito';
-    let d;
-    const hA = A.h || G.alt, hB = B.h || G.alt;
-    if (a.cls.includes('arco')) { const x = A.x; d = `M${x},${A.y + hA / 2} C${x - 16},${A.y + hA / 2} ${x - 16},${B.y + hB / 2} ${x},${B.y + hB / 2}`; }
-    else if (a.cls.includes('vert')) { const x = A.x + A.w / 2; d = `M${x},${A.y + hA} L${x},${B.y}`; }
-    else d = curva(A.x + A.w, A.y + hA / 2, B.x, B.y + hB / 2);
-    s += `<path class="aresta ${est} ${a.cls}" d="${d}"/>`;
-  }
-  for (const [id, no] of Object.entries(nos)) s += caixa({ id, ...no, h: no.h || G.alt, estado: estado(id) });
-  s += '</svg>';
-  return s;
-}
-
-let atual = null;               // { p, plano }
-function abrirPergunta(id, passo = 0) {
-  const p = PQ.get(id) || L.perguntas[0];
-  atual = { p, plano: passosDaPergunta(p) };
-  $('#sel-pergunta').value = p.id;
-  const chips = [`<span class="chip">${p.conjunto === 'teste' ? 'teste' : p.piloto ? 'validação · piloto' : 'validação'}</span>`, `<span class="chip">${esc(NOME_TIPO[p.tipo])}</span>`, `<span class="chip">${p.contexto.length} trechos no contexto</span>`];
-  $('#enunciado').innerHTML = `<div class="texto-pergunta">${esc(p.pergunta)}</div><div class="chips">${chips.join('')}</div>`;
-  guardar('pergunta', p.id);
-  tocPassos.definir(atual.plano.passos, Math.min(passo, atual.plano.passos.length - 1));
-}
-function mostrarPasso(i) {
-  if (!atual) return;
-  const { p, plano } = atual, passo = plano.passos[i];
-  $('#tela-passos').innerHTML = desenharPergunta(p, plano, i);
-  $('#exp-passos').innerHTML = passo.exp;
-  // variáveis: tudo o que foi definido até aqui; o que mudou neste passo fica em destaque
-  const valores = {}, antes = {};
-  plano.passos.slice(0, i + 1).forEach((ps, k) => Object.entries(ps.vars || {}).forEach(([c, v]) => { if (k === i && c in valores) antes[c] = valores[c]; valores[c] = v; }));
-  const mudou = new Set(Object.keys(passo.vars || {}));
-  $('#vars-passos').innerHTML = `<tbody>${Object.entries(valores).map(([c, v]) => `<tr class="${mudou.has(c) ? 'mudou' : ''}"><td>${esc(c)}</td><td>${c in antes && antes[c] !== v ? `<span class="antes">${esc(antes[c])}</span>` : ''}${esc(v)}</td></tr>`).join('')}</tbody>`;
-  $('#titulo-detalhe').textContent = `Detalhe · ${passo.titulo}`;
-  $('#det-passos').innerHTML = (passo.det && passo.det()) || '<p class="nada">Nada a detalhar neste passo.</p>';
-  const xs = passo.col.map(c => G.x[c]), ws = passo.col.map(c => G.x[c] + G.w[c]);
-  seguir($('#tela-passos'), Math.min(...xs), Math.max(...ws));
-}
-const legendaPassos = `<span><i style="background:color-mix(in srgb, var(--marca) 70%, var(--superficie));border-color:var(--suave)"></i>novo neste passo</span><span><i style="border:2px solid var(--destaque)"></i>em foco</span><span><span class="estrela">★</span> evidência do gabarito (a base não sabe)</span>` +
-  Object.entries({ 'RFB-IRPF': 'Receita (IRPF)', FGC: 'FGC', TD: 'Tesouro Direto', 'B3-TD': 'B3' }).map(([f, t]) => `<span><span style="width:8px;height:8px;border-radius:50%;background:${COR_FONTE[f]};display:inline-block"></span>${t}</span>`).join('') +
-  `<span><span style="width:8px;height:8px;border-radius:50%;background:var(--outra);display:inline-block"></span>valor diferente da gulosa</span><span><span style="width:8px;height:8px;border-radius:50%;background:var(--fora);display:inline-block"></span>fora do formato</span><span>caixa tracejada: vizinha</span>`;
-
-// ======================================================================================================
-// 4. Perguntas e resultado
-// ======================================================================================================
-const filtro = lembrar('filtro', { conjunto: 'teste', estrato: 'todos', so: 'todas' });
-function desenharResultado() {
-  const t = n.teste, o = t.oficial;
-  const linhas = CONFIGS.map(c => {
-    const r = t.configuracoes[c], P = o.configuracoes[c].P;
-    return `<tr${c === 'A3' ? ' style="font-weight:600"' : ''}><td>${cfg(c)}</td><td>${esc(descConfig(PAR.configuracoes[c]))}</td><td class="n">${r.entregues}</td><td class="n">${r.acertos}</td><td class="n">${r.erros}</td><td class="n">${pct(r.entregues / t.n)}</td><td class="n">${r.entregues ? num(r.erros / r.entregues, 2) : '—'}</td><td class="n">${num(P[0], 2)} (${num(P[1], 2)}–${num(P[2], 2)})</td><td class="n">${r.respondeu_C}</td></tr>`;
-  }).join('');
-  const h1 = o.H1_A3_vs_G0.P, h2 = o.H2_consistencia, rec = o.recuperacao;
-  const erros = t.erros_g0, total = Object.values(erros).reduce((a, b) => a + b, 0);
-  const tip = [['valor_de_outra_pergunta', 'valor de outra pergunta', 'var(--outra)'], ['sim_nao_invertido', 'sim/não invertido', 'var(--lab)'], ['barrado_V3', 'barrado V3', 'var(--certo)'], ['barrado_V1', 'barrado V1', 'var(--td)'], ['barrado_V2', 'barrado V2', 'var(--fgc)']];
-  const tauT = n.validacao.tau.tabela_validacao_P_R_F1;
-  $('#resultado').innerHTML = `
-    <div class="numeros">
-      <div class="painel numero"><div class="v">${num(h1.delta, 2)}</div><div class="r">H₁: RAG+C+V − RAG na precisão; IC 95% ${num(h1.ic95[0], 2)} a ${num(h1.ic95[1], 2)}; p = ${num(h1.p_unilateral, 3)}: <b>H₀ rejeitada</b></div></div>
-      <div class="painel numero"><div class="v">${t.configuracoes.G0.erros} → ${t.configuracoes.A3.erros}</div><div class="r">respostas erradas entregues: RAG → RAG+C+V, perdendo ${t.configuracoes.G0.acertos - t.configuracoes.A3.acertos} certas (${num((t.configuracoes.G0.erros - t.configuracoes.A3.erros) / (t.configuracoes.G0.acertos - t.configuracoes.A3.acertos), 2)} erradas barradas por certa perdida)</div></div>
-      <div class="painel numero"><div class="v">${num(h2.G, 2)}</div><div class="r">H₁′: ganho G da consistência entre as ${h2.n_respostas} validadas; p (permutação) = ${num(h2.p_permutacao, 2)}: não separa</div></div>
-      <div class="painel numero"><div class="v">${pct(rec.hibrida['@5'])}</div><div class="r">recall@5 da híbrida (BM25 ${pct(rec.bm25['@5'])}, densa ${pct(rec.densa['@5'])}): a evidência quase sempre chega ao contexto</div></div>
-    </div>
-    <div class="painel"><h3>Teste confirmatório · ${t.n} perguntas (${t.estratos.A} com resposta na base, ${t.estratos.C} sem) · τ = ${num(TAU, 1)}</h3><div class="corpo rolagem"><table>
-      <thead><tr><th>config.</th><th>o que é</th><th class="n">entregues</th><th class="n">certas</th><th class="n">erradas</th><th class="n">cobertura</th><th class="n">risco</th><th class="n">precisão (IC 95%)</th><th class="n">respondeu sem ter</th></tr></thead><tbody>${linhas}</tbody></table>
-      <p class="nada" style="margin-top:8px">Risco = erradas / entregues; cobertura = entregues / ${t.n}. O IC é o do <code>resultados_teste.json</code> (bootstrap pareado, B = 10.000).</p></div></div>
-    <div class="duas">
-      <div class="painel"><h3>Os ${total} erros de RAG no teste</h3><div class="corpo" style="display:flex;flex-direction:column;gap:10px">
-        <div class="tipologia">${tip.filter(([k]) => erros[k]).map(([k, r, c]) => `<div style="flex:${erros[k]};background:${c}" title="${r}: ${erros[k]}">${erros[k]}</div>`).join('')}</div>
-        <div class="legenda" style="padding:0">${tip.filter(([k]) => erros[k]).map(([k, r, c]) => `<span><i style="background:${c};border-color:${c}"></i>${r} (${erros[k]})</span>`).join('')}</div>
-        <p>Em todas as perguntas respondíveis erradas, a evidência estava no contexto: o elo fraco é a leitura do modelo. Os ${(erros.valor_de_outra_pergunta || 0) + (erros.sim_nao_invertido || 0)} erros que passaram pela validação trazem um valor do trecho citado que responde a outra pergunta, ou invertem sim e não.</p></div></div>
-      <div class="painel"><h3>τ na validação · ${n.validacao.n} perguntas</h3><div class="corpo rolagem"><table><thead><tr><th class="n">τ</th><th class="n">P</th><th class="n">R</th><th class="n">F1</th></tr></thead><tbody>${Object.entries(tauT).map(([k, [P, R, F]]) => `<tr${+k === TAU ? ' style="font-weight:600"' : ''}><td class="n">${num(+k, 1)}${+k === TAU ? ' ←' : ''}</td><td class="n">${num(P, 2)}</td><td class="n">${num(R, 2)}</td><td class="n">${num(F, 2)}</td></tr>`).join('')}</tbody></table><p class="nada" style="margin-top:8px">Empate em F1 entre 0,2 e 0,4: vale o maior.</p></div></div>
-    </div>`;
-  desenharTabela();
-}
-function desenharTabela() {
-  const grupoF = (nome, rotulo, opcoes) => `<div class="grupo-f" role="group" aria-label="${esc(rotulo)}"><span>${esc(rotulo)}</span>${opcoes.map(([v, t]) => `<button class="alternar" data-f="${nome}" data-v="${v}" aria-pressed="${filtro[nome] === v}">${esc(t)}</button>`).join('')}</div>`;
-  $('#filtros').innerHTML = grupoF('conjunto', 'conjunto', [['todas', 'todas'], ['teste', 'teste'], ['validacao', 'validação'], ['piloto', 'piloto']]) +
-    grupoF('estrato', 'resposta na base', [['todos', 'todas'], ['A', 'com'], ['C', 'sem']]) +
-    grupoF('so', 'mostrar', [['todas', 'todas'], ['erro', 'erros de RAG'], ['barrou', 'RAG+C+V barrou um erro de RAG'], ['perdeu', 'RAG+C+V perdeu um acerto']]);
-  const ps = L.perguntas.filter(p => (filtro.conjunto === 'todas' || (filtro.conjunto === 'piloto' ? p.piloto : p.conjunto === filtro.conjunto)) &&
-    (filtro.estrato === 'todos' || p.estrato === filtro.estrato) &&
-    (filtro.so === 'todas' || (filtro.so === 'erro' && p.erro_g0) || (filtro.so === 'barrou' && p.erro_g0 && !p.decisao.entrega.A3) || (filtro.so === 'perdeu' && p.decisao.acerto.G0 && !p.decisao.acerto.A3)));
-  const marca = (p, c) => p.decisao.entrega[c] ? (p.decisao.acerto[c] ? '<span class="sim">certo</span>' : '<span class="nao">errado</span>') : '<span class="nada">—</span>';
-  const nomeErro = { valor_de_outra_pergunta: 'outra pergunta', sim_nao_invertido: 'sim/não', barrado_V1: 'V1', barrado_V2: 'V2', barrado_V3: 'V3' };
-  $('#tabela-perguntas').innerHTML = `<caption style="caption-side:bottom;text-align:left;padding:8px;color:var(--suave);font-size:12.5px">${ps.length} perguntas. “—”: não entregou. Clique numa linha para reproduzir a pergunta.</caption><thead><tr><th>id</th><th>conj.</th><th>na base</th><th>tipo</th><th>pergunta</th><th class="n">s</th><th>V</th><th>RAG</th><th>RAG+C+V</th><th>LLM</th><th>erro de RAG</th></tr></thead><tbody>${ps.map(p =>
-    `<tr class="linha-p" data-pergunta="${esc(p.id)}" tabindex="0"><td class="dado">${esc(p.id)}</td><td>${p.conjunto === 'teste' ? 'teste' : p.piloto ? 'piloto' : 'valid.'}</td><td>${nomeGrupo(p.estrato, true)}</td><td>${esc(NOME_TIPO[p.tipo])}</td><td style="min-width:260px">${esc(p.pergunta)}</td><td class="n">${num(p.consistencia.s, 1)}</td><td>${p.decisao.motivo ? `<span class="nao">${esc(p.decisao.motivo)}</span>` : p.validacao.aplica ? '<span class="sim">ok</span>' : '<span class="nada">—</span>'}</td><td>${marca(p, 'G0')}</td><td>${marca(p, 'A3')}</td><td>${marca(p, 'B0')}</td><td>${p.erro_g0 ? esc(nomeErro[p.erro_g0]) : ''}</td></tr>`).join('')}</tbody>`;
-}
-
-// ======================================================================================================
-// 5. Conferências
-// ======================================================================================================
-function desenharSobre() {
-  const c = L.origem.conferencias, g = L.origem.git;
-  const hashes = Object.entries(L.origem.sha256).map(([a, h]) => `<tr><td class="dado">${esc(a)}</td><td class="dado">${esc(h.slice(0, 20))}… <button class="copiar" data-copiar="${esc(h)}">copiar</button></td></tr>`).join('');
-  $('#sobre').innerHTML = `<div class="duas">
-    <div class="painel"><h3>As sete conferências do exportador</h3><div class="corpo"><ul class="ok-lista">
-      <li>O SHA-256 dos ${c.landing_sha256} arquivos da landing é o do manifesto.</li>
-      <li>silver = gold + quarentena (${L.unidades.length} = ${L.unidades.filter(u => u.camada === 'gold').length} + ${L.unidades.filter(u => u.camada === 'quarentena').length}), e a gold é a do índice.</li>
-      <li>A BM25 recalculada deu a lista gravada em ${c.bm25} de ${L.perguntas.length} perguntas.</li>
-      <li>A fusão RRF das listas gravadas deu a híbrida gravada em ${c.rrf} de ${L.perguntas.length}.</li>
-      <li>O contexto recalculado deu o gravado em ${c.contexto} de ${L.perguntas.length}.</li>
-      <li>A mensagem remontada tem o hash gravado em ${c.mensagem} de ${L.perguntas.length}: o texto mostrado no passo a passo é o que o modelo leu.</li>
-      <li>As contas por configuração no teste são as de <code>resultados_teste.json</code>.</li></ul>
-      <p style="margin-top:12px">O que não foi gravado e por isso não aparece: as similaridades da busca densa (só a ordem) e o raciocínio interno do modelo. O que se vê do modelo é o que ele leu e o que respondeu; as 5 amostras são a janela para a dúvida dele.</p></div></div>
-    <div class="painel"><h3>Parâmetros do protocolo</h3><div class="corpo rolagem"><table><tbody>
-      <tr><td>modelo</td><td class="dado">${esc(PAR.modelo)} · ${esc(PAR.digest.slice(0, 12))}…</td></tr>
-      <tr><td>embeddings</td><td class="dado">${esc(PAR.embed)} · ${esc(PAR.digest_embed.slice(0, 12))}… · ${PAR.dimensao} dimensões</td></tr>
-      <tr><td>índice</td><td class="dado">${esc(PAR.indice_sha)}</td></tr>
-      <tr><td>instrução</td><td class="dado">prompt_sha ${esc(PAR.prompt_sha)}</td></tr>
-      <tr><td>busca</td><td>${PAR.n} por lista · RRF k = ${PAR.rrf_k} · ${PAR.k} achadas · contexto ≤ ${num(PAR.orcamento_contexto)} caracteres</td></tr>
-      <tr><td>BM25</td><td>k₁ = ${num(PAR.bm25.k1)} · b = ${num(PAR.bm25.b, 2)}</td></tr>
-      <tr><td>respostas</td><td>1 gulosa (T = 0, semente 2026) + ${PAR.m} amostras (T = 0,7, sementes 2027 a ${2026 + PAR.m}) + LLM sem a base · num_ctx ${num(PAR.num_ctx)} · até ${PAR.num_predict} tokens</td></tr>
-      <tr><td>τ</td><td>${num(TAU, 1)} (validação)</td></tr>
-      <tr><td>código</td><td>${g ? `commit <span class="dado">${esc(g.commit)}</span> ${g.tags.map(esc).join(' ')}${g.alteracoes_nao_commitadas ? ' · com alterações não commitadas' : ''}` : 'tag <span class="dado">protocolo-congelado</span> (o git não estava disponível na exportação)'}</td></tr>
-      <tr><td>exportado em</td><td>${esc(L.gerado_em.replace('T', ' ').slice(0, 16))} UTC</td></tr></tbody></table></div></div></div>
-    <div class="painel"><h3>Hash de cada arquivo lido</h3><div class="corpo rolagem"><table><tbody>${hashes}</tbody></table></div></div>
-    <div class="painel"><h3>Como refazer esta página</h3><div class="corpo"><div class="formula">python plataforma/linhagem/exportar_linhagem.py   # lê pesquisa/estudo1/dados, confere e grava linhagem.json
-# o painel lê o linhagem.json em /admin/linhagem: basta recarregar a página</div></div></div>`;
-}
-
-
 const tocLinhagem = criarTocador($('#toc-linhagem'), 'linhagem', i => { passoLinhagem = i; desenharLinhagem(); }, $('#tela-linhagem'), true);
-const tocPassos = criarTocador($('#toc-passos'), 'passos', i => mostrarPasso(i), $('#tela-passos'), false);
-const grupo = (rot, f) => `<optgroup label="${rot}">${L.perguntas.filter(f).map(p => `<option value="${esc(p.id)}">${esc(p.id)} · ${nomeGrupo(p.estrato, true)} resposta · ${esc(trunc(p.pergunta, 88))}</option>`).join('')}</optgroup>`;
-$('#sel-pergunta').innerHTML = grupo(`Teste (${n.teste.n})`, p => p.conjunto === 'teste') + grupo(`Validação (${n.validacao.n}, das quais ${n.piloto.n} do piloto)`, p => p.conjunto === 'validacao');
 $('#legenda-linhagem').innerHTML = legendaLinhagem;
-$('#legenda-passos').innerHTML = legendaPassos;
 tocLinhagem.definir(PASSOS_LINHAGEM.map(p => ({ titulo: p.titulo, grupo: p.grupo })), PASSOS_LINHAGEM.length - 1);
 fichaArquivo(null);
 const radio = document.getElementById('m-' + metrica);
 if (radio) radio.checked = true; else metrica = 'contexto';
 desenharFontes(); fichaUnidade(null);
-desenharResultado(); desenharSobre();
-const pergunta0 = lembrar('pergunta', 'p076');
-abrirPergunta(PQ.has(pergunta0) ? pergunta0 : 'p076');
 $('#metricas').addEventListener('change', e => { metrica = e.target.value; guardar('metrica', metrica); pintarUnidades(); });
-$('#sel-pergunta').addEventListener('change', e => abrirPergunta(e.target.value));
-function vizinha(d) { const ids = L.perguntas.map(p => p.id); const k = ids.indexOf(atual.p.id); abrirPergunta(ids[(k + d + ids.length) % ids.length]); }
-$('#p-ant').addEventListener('click', () => vizinha(-1));
-$('#p-prox').addEventListener('click', () => vizinha(1));
 
 // os cliques do explorador (o painel chama esta função; ela diz se tratou o clique)
 function clique(e) {
-  const q = e.target.closest('[data-pergunta]');
-  if (q) { abrirPergunta(q.dataset.pergunta); irParte('passos'); window.scrollTo({ top: 0 }); return true; }
   const a = e.target.closest('[data-arquivo]');
   if (a) { selArquivo = selArquivo === a.dataset.arquivo ? null : a.dataset.arquivo; fichaArquivo(selArquivo); desenharLinhagem(); return true; }
   const u = e.target.closest('[data-un]');
   if (u) { selUnidade = u.dataset.un; fichaUnidade(selUnidade); pintarUnidades(); return true; }
-  const f = e.target.closest('[data-f]');
-  if (f) { filtro[f.dataset.f] = f.dataset.v; guardar('filtro', filtro); desenharTabela(); return true; }
   return false;
 }
-return { tocLinhagem, tocPassos, abrirPergunta, clique };
+return { tocLinhagem, clique };
 }
 
 // ======================================================================================================
 // Navegação entre as partes, teclado e cliques
 // ======================================================================================================
-const PARTES = ['visao', 'fluxo', 'consultas', 'usuarios', 'governanca', 'config', 'linhagem', 'fontes', 'passos', 'perguntas', 'sobre', 'ajuda'];
-const DO_EXPERIMENTO = new Set(['linhagem', 'fontes', 'passos', 'perguntas', 'sobre']);
+const PARTES = ['visao', 'fluxo', 'consultas', 'usuarios', 'governanca', 'config', 'linhagem', 'fontes', 'ajuda'];
+const DA_LINHAGEM = new Set(['linhagem', 'fontes']);   // as partes que leem o linhagem.json
 let parte = null;
 function irParte(nome, { hash = true } = {}) {
   if (!PARTES.includes(nome)) nome = 'visao';
@@ -1648,7 +1204,7 @@ function irParte(nome, { hash = true } = {}) {
   document.querySelectorAll('.trilha button').forEach(b => b.setAttribute('aria-current', String(b.dataset.parte === nome)));
   guardar('parte', nome);
   if (hash) { try { history.replaceState(null, '', '#' + nome); } catch (e) { /* sem histórico: tudo bem */ } }
-  if (DO_EXPERIMENTO.has(nome) && !EXP) aviso(erroLinhagem || 'A linhagem do experimento ainda está carregando...');
+  if (DA_LINHAGEM.has(nome) && !EXP) aviso(erroLinhagem || 'A linhagem ainda está carregando...');
   if (nome === 'usuarios') carregarUsuarios();
   if (nome === 'governanca') { atualizarSaude(); carregarAuditoria(); }
   if (nome === 'visao' || nome === 'config') desenharVisao();   // os gráficos pegam a largura da caixa, que só existe visível
@@ -1667,8 +1223,8 @@ document.querySelectorAll('#saude .servico').forEach(s => {
 });
 document.addEventListener('keydown', e => {
   if (e.target.closest('input, select, textarea') || e.altKey || e.ctrlKey || e.metaKey) return;
-  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-caixa], tr.linha-c, [data-arquivo], tr.linha-p')) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent('click', { bubbles: true })); return; }
-  const toc = parte === 'fluxo' && CONSULTA ? tocFluxo : EXP && parte === 'passos' ? EXP.tocPassos : EXP && parte === 'linhagem' ? EXP.tocLinhagem : null;
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-caixa], tr.linha-c, [data-arquivo]')) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent('click', { bubbles: true })); return; }
+  const toc = parte === 'fluxo' && CONSULTA ? tocFluxo : EXP && parte === 'linhagem' ? EXP.tocLinhagem : null;
   if (toc && toc.teclado(e)) e.preventDefault();
 });
 document.addEventListener('click', e => {
@@ -1731,8 +1287,8 @@ async function carregarLinhagem() {
     erroLinhagem = '';
   } catch (e) {
     if (e instanceof NaoAutorizado) return;
-    erroLinhagem = `A linhagem do experimento não carregou: ${e.message}`;
-    ['linhagem', 'fontes', 'passos', 'perguntas', 'sobre'].forEach(p => {
+    erroLinhagem = `A linhagem não carregou: ${e.message}`;
+    [...DA_LINHAGEM].forEach(p => {
       const sec = $('#parte-' + p);
       if (!sec.querySelector('.aviso-linhagem')) sec.insertAdjacentHTML('afterbegin', `<div class="aviso aviso-linhagem">${esc(erroLinhagem)}</div>`);
     });
