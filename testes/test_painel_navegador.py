@@ -288,24 +288,18 @@ with sync_playwright() as pw:
     assert p.locator("#cartoes-fontes .fonte").count() == 4 and p.locator("#grade-unidades .un").count() == 112
     p.click("#grade-unidades [data-un='TD:s13.1']")
     assert "TD:s13.1" in p.inner_text("#ficha-unidade")
-    p.click("button[data-parte=passos]")
-    p.select_option("#sel-pergunta", "p076")
-    p.wait_for_selector("#tela-passos svg")
-    p.keyboard.press("End")
-    assert "juiz" in p.inner_text("#exp-passos").lower()
-    if TELAS:
-        p.screenshot(path=str(TELAS / "7_passos.png"), full_page=True)
-    p.click("button[data-parte=perguntas]")
-    assert p.locator("#tabela-perguntas tr.linha-p").count() == 74 and "0,08" in p.inner_text("#resultado")
+    assert p.locator("#ficha-unidade [data-pergunta]").count() == 0, "as perguntas da unidade não levam mais ao experimento"
     # os nomes do texto na tela (historico/raiz/CONTEXT.md; doc 21, A8): nenhuma chave dos dados à vista
-    visivel = p.inner_text("#parte-perguntas") + p.inner_text("#parte-passos") + p.inner_text("#parte-fontes")   # a linhagem mostra os nomes dos campos dos arquivos, de propósito
-    assert "RAG+C+V" in visivel and "H₀ rejeitada" in visivel, "a tela fala como o texto"
-    restos = re.findall(r"\b(?:B0|G0|G1|A1|A3|C1|C2|C3)\b|estrato", visivel)
+    restos = re.findall(r"\b(?:B0|G0|G1|A1|A3|C1|C2|C3)\b|estrato", p.inner_text("#parte-fontes"))
     assert not restos, f"chaves dos dados à vista: {sorted(set(restos))}"
-    p.click("button[data-parte=sobre]")
-    assert "sete conferências" in p.inner_text("#sobre").lower()
+    # 6b. o experimento saiu do painel (etapa 2 do doc 27): o passo a passo, as perguntas e resultado e as conferências
+    # continuam em pesquisa/ e no python plataforma/linhagem/explorar.py; o painel mostra a versão final do projeto
+    for saiu in ("passos", "perguntas", "sobre"):
+        assert p.locator(f"#parte-{saiu}").count() == 0 and p.locator(f"button[data-parte={saiu}]").count() == 0, saiu
+    assert "experimento" not in p.inner_text("nav").lower()
     p.click("button[data-parte=ajuda]")
     assert "operacao\\3_api\\subir_api.py" in p.inner_text("#parte-ajuda")
+    sem_referencia_ao_texto(p.inner_text("#parte-ajuda"), "a ajuda")
     p.click("#sair")
     p.wait_for_selector("#entrada:not([hidden])")
 
@@ -334,7 +328,7 @@ esperados = [x for x in problemas if "401" in x or "Unauthorized" in x]       # 
 outros = [x for x in problemas if x not in esperados]
 assert not outros, "\n".join(outros)
 print("navegador: a página, a entrada (conta e link de uso único), o cabeçalho (API, Modelo, Chat e Fila, com a dica no "
-      "mouse e no teclado), nenhuma citação do texto do TCC, as 12 partes, o passo a passo pelo teclado, a "
+      "mouse e no teclado), nenhuma citação do texto do TCC, as 9 partes (o experimento saiu), o fluxo pelo teclado, a "
       "senha provisória, os alertas, exportar e apagar os dados de uma pessoa (com confirmação), o celular no escuro "
       "sem rolar de lado; nenhum erro no console, nenhuma violação da CSP, nenhum XSS")
 print("tudo ok")

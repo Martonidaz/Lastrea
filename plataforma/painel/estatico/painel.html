@@ -63,10 +63,6 @@
     <div class="grupo">A base de conhecimento</div>
     <button data-parte="linhagem"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="6" height="5" rx="1"/><rect x="15" y="4" width="6" height="5" rx="1"/><rect x="9" y="15" width="6" height="5" rx="1"/><path d="M6 9v2.5a1.5 1.5 0 0 0 1.5 1.5h9a1.5 1.5 0 0 0 1.5-1.5V9M12 13v2"/></svg><span>Linhagem dos arquivos</span></button>
     <button data-parte="fontes"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg><span>Fontes e unidades</span></button>
-    <div class="grupo">O experimento do TCC</div>
-    <button data-parte="passos"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m10 8.5 5 3.5-5 3.5z"/></svg><span>Passo a passo</span></button>
-    <button data-parte="perguntas"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Perguntas e resultado</span></button>
-    <button data-parte="sobre"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg><span>Conferências</span></button>
     <div class="grupo">Ajuda</div>
     <button data-parte="ajuda"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></svg><span>Como usar</span></button>
   </nav>
@@ -235,55 +231,6 @@
       </div>
     </section>
 
-    <!-- 8. PASSO A PASSO (o experimento) ------------------------------------------------------------>
-    <section class="parte" id="parte-passos" hidden>
-      <div class="cabeca-parte">
-        <h2>Passo a passo de uma pergunta do experimento</h2>
-        <p>As 106 perguntas do gabarito, como o experimento congelado as respondeu, da busca ao juiz.</p>
-      </div>
-      <div class="painel">
-        <div class="seletor">
-          <label for="sel-pergunta" class="titulo-painel" style="padding:0">Pergunta</label>
-          <select id="sel-pergunta"></select>
-          <button class="b" id="p-ant" aria-label="Pergunta anterior" type="button"><svg viewBox="0 0 16 16"><path d="M10.5 2 4.5 8l6 6z"/></svg></button>
-          <button class="b" id="p-prox" aria-label="Próxima pergunta" type="button"><svg viewBox="0 0 16 16"><path d="m5.5 2 6 6-6 6z"/></svg></button>
-        </div>
-        <div class="enunciado" id="enunciado"></div>
-      </div>
-      <div class="painel">
-        <div class="tocador" id="toc-passos"></div>
-        <div class="tela" id="tela-passos"></div>
-        <div class="legenda" id="legenda-passos"></div>
-      </div>
-      <div class="duas">
-        <div class="painel"><h3>Explicação</h3><div class="corpo explicacao" id="exp-passos"></div></div>
-        <div class="painel"><h3>Variáveis</h3><div class="corpo"><div class="rolagem"><table class="vars" id="vars-passos"></table></div></div></div>
-      </div>
-      <div class="painel"><h3 id="titulo-detalhe">Detalhe</h3><div class="corpo" id="det-passos"></div></div>
-    </section>
-
-    <!-- 9. PERGUNTAS E RESULTADO ------------------------------------------------------------------>
-    <section class="parte" id="parte-perguntas" hidden>
-      <div class="cabeca-parte">
-        <h2>Perguntas e resultado</h2>
-        <p>O teste confirmatório recalculado pergunta a pergunta; bate com <code>resultados_teste.json</code>.</p>
-      </div>
-      <div id="resultado"></div>
-      <div class="painel">
-        <div class="filtros" id="filtros"></div>
-        <div class="rolagem"><table id="tabela-perguntas"></table></div>
-      </div>
-    </section>
-
-    <!-- 10. CONFERÊNCIAS --------------------------------------------------------------------------->
-    <section class="parte" id="parte-sobre" hidden>
-      <div class="cabeca-parte">
-        <h2>Conferências</h2>
-        <p>A base de conhecimento e o experimento vêm de <code>plataforma/linhagem/linhagem.json</code>, gerado pelo <code>exportar_linhagem.py</code> a partir da pasta <code>pesquisa/estudo1/dados</code> congelada, com as mesmas funções do experimento. O exportador só grava se as sete conferências abaixo passarem.</p>
-      </div>
-      <div id="sobre"></div>
-    </section>
-
     <!-- ? COMO USAR --------------------------------------------------------------------------------->
     <section class="parte" id="parte-ajuda" hidden>
       <div class="cabeca-parte">
@@ -294,7 +241,6 @@
         <div class="painel"><h3>As partes</h3><div class="corpo explicacao">
           <p><b>O sistema agora</b> mostra o que está acontecendo: o que pede atenção (os alertas, no alto da visão geral), quem está de pé (API, modelo, chat), as consultas que chegam, o caminho de cada uma pelo fluxo, as contas do chat, a governança dos dados e a configuração (camadas, parâmetros, variantes e algoritmos). Os números se atualizam sozinhos a cada 8 segundos; a hora da última atualização está na dica da API, no topo.</p>
           <p><b>A base de conhecimento</b> mostra de onde vem o que o modelo lê: as 4 fontes, as camadas do medalhão (landing, bronze, silver, gold) e as 112 unidades, com o SHA-256 de cada arquivo.</p>
-          <p><b>O experimento do TCC</b> é o explorador da linhagem: as 106 perguntas do gabarito, como o experimento congelado as respondeu, e os números do teste, que batem com o texto.</p>
           <p>Teclado: nas partes com tocador, ← e → andam um passo, espaço reproduz ou pausa, Home e End vão ao início e ao fim.</p>
         </div></div>
         <div class="painel"><h3>Os comandos</h3><div class="corpo explicacao">
