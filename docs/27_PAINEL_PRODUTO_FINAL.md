@@ -119,7 +119,7 @@ Visão geral, Consultas e Operação › Fila e recursos. **Esse desenho é o mo
 
 ### 6.1 A identidade
 
-- **Tema escuro por padrão.** Fundo `#0F141B`; superfícies `#131A23`, `#151C25` e `#1B2430`; linhas `#222B38` e
+- **Só o tema escuro** (decisão do Daniel em 08/11: o tema claro saiu do CSS, e não há botão de tema). Fundo `#0F141B`; superfícies `#131A23`, `#151C25` e `#1B2430`; linhas `#222B38` e
   `#253041`; texto `#E8EDF3`, `#C3CCD8` e, o mais suave, `#8E9BAD` (contraste de pelo menos 4,5:1 sobre as superfícies).
 - **O acento** é o azul `#7AA7FF` (botões principais, links e o símbolo). **Os estados:** certo `#5BC08A`, atenção
   `#E9B44C`, erro `#F07B6E`; sempre com um ícone ou uma palavra (✓, !, ✕, –), nunca só a cor.
@@ -175,12 +175,12 @@ As etapas de 1 a 3 continuam; a identidade visual vem para a 2c; entram as etapa
 |---|---|---|
 | 1. Cabeçalho e textos | feita (commit `22dbbe6`) | A |
 | 2. As abas e as sub-abas; o experimento sai; "O caminho" junta o fluxo e a linhagem | feita (commits `581e2fd`, `b8c3193`, `25f35b4` e `06c1499`); no servidor, só o `onde` de três alertas | A |
+| 2c. A identidade e o Início (antecipada em 08/11, antes da 2b) | feita (commits `9fe3ea0` e `186b1c2`): a seção 6.1 no painel inteiro, só no escuro; o cabeçalho da 6.2; a casa e os nomes das abas como no desenho; o Início com os dados de hoje. No servidor: as fontes na lista dos estáticos, `/admin/metricas?desde=`, o `onde` de três alertas e dois textos do catálogo | A |
 | 2b. A casa arrumada | o CSS e o JS divididos em arquivos por papel, sem mudar a tela | A |
-| 2c. A identidade | os *tokens* da seção 6.1, as fontes locais (OFL), o símbolo; o tema escuro | A |
 | 3. Endereço e ponto de leitura | cada aba e sub-aba com o seu endereço; a rolagem guardada | A |
 | 4. Os recursos de cada consulta | o registro guarda o processador e a memória do Ollama durante cada resposta (a fila responde uma por vez, então a medida é da consulta) e o tipo da pergunta; teste antes | B |
 | 5. Visão geral | o caminho dos dados, as perguntas por tipo, por dia, tempo e recursos, a fila; os gráficos que filtram | B |
-| 6. Início | a página de relatório da seção 6.2 | B |
+| 6. Início, o que falta | o botão de período; o texto de cada alerta em linguagem de quem lê (hoje vem o do servidor, com termos técnicos) | B |
 | 7. Consultas | a lista com os filtros, o gráfico de linhas, uma consulta na ordem da história, a exportação (CSV, XLSX, PDF) | B |
 | 8. Dados | as fontes e o frescor (Recapturar), as camadas e os portões | B |
 | 9. Operação › Fila e recursos | quem espera, a fila hora a hora, a espera e a resposta de cada consulta, o processador e a memória | B |

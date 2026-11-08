@@ -210,6 +210,38 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 08/11, 2h30 (chat do Claude): o painel, a identidade aprovada (só escuro) e o Início
+
+**O que o Daniel apontou nas telas da etapa 2**, com razão: faltava a casa do Início, e as telas misturavam as abas
+novas com a cara antiga, como se o trabalho do desenho tivesse se perdido. Não se perdeu: o desenho estava no Claude
+Design e na seção 6 do `docs/27`, mas eu tinha deixado a identidade para a "2c" e adiado a aba do Início junto com a
+página. Também tinha invertido os nomes das abas (o aprovado é só os ícones, com os nomes no Início). A etapa 2c veio
+antes da 2b, junto com o Início, e o Daniel decidiu: **só o tema escuro**.
+
+**A identidade, no painel inteiro.** As cores da seção 6.1 como variáveis do CSS (uma paleta só); Newsreader nos
+títulos e Public Sans no resto, servidas pela própria API (licença OFL, com a licença ao lado em
+`estatico/fontes-OFL.txt`); a medalha como símbolo; cartões com cantos de 16 px; o conteúdo centralizado. O cabeçalho
+do desenho: o símbolo leva ao Início, a cápsula de API, Modelo, Chat e Fila fica no centro e, à direita, só a inicial,
+que abre o cartão da conta (nome, e-mail, papel, Sair). Os títulos das partes viraram frases ("O que está de pé"), em
+vez de repetir o nome da sub-aba.
+
+**O Início** é a primeira tela depois da entrada: a data e a hora, o título que conta as consultas de hoje e as coisas
+para conferir, o resumo em prosa, "O que fazer, em ordem" (os alertas da origem para a entrega, com a ação e os
+"Detalhes técnicos"), a estante das fontes, os números do dia e os atalhos. **"Hoje" é o dia de quem olha**: o
+registro grava em UTC, e às 22h de Brasília já é o dia seguinte em UTC. Por isso o navegador manda à API a 0h00 do
+seu fuso (`/admin/metricas?desde=2026-11-08T00:00:00-03:00`), e a API compara instantes, não textos.
+
+**No servidor**, com o teste antes: as fontes na lista fechada dos estáticos; o `?desde=` (sem o fuso, 400); a
+mediana do tempo e o número de pessoas no resumo; os alertas do modelo, do chat e da integridade apontando para
+Operação › Serviços; e dois textos do catálogo de diagnóstico que falavam do experimento e da Governança.
+
+**Os testes novos**: o painel escuro com o sistema pedindo o claro; as duas fontes carregadas; o **contraste** de
+cada cor de texto com cada fundo pela fórmula da WCAG 2 (a luminância relativa de cada cor e a razão
+(L₁ + 0,05)/(L₂ + 0,05); o pior par ficou em 5,55:1, e o mínimo é 4,5:1); a cápsula no centro; o cartão da conta
+pelo teclado; a casa; os nomes das abas; o Início inteiro; o "hoje" no fuso de Brasília (a consulta de 9h00 em
+Brasília entra "desde 9h00" e sai "desde 9h00min01s"). `verificar.py`: tudo ok. **Fica para a etapa 6**: o botão de
+período e o texto de cada alerta na linguagem de quem lê (hoje ele vem do servidor, com termos técnicos).
+
 ## Andamento de 07/11, 22h40 (chat do Claude): o painel, etapa 2 (as abas, a saída do experimento e "O caminho")
 
 **As abas.** A barra lateral saiu. No alto, sob o cabeçalho, ficam seis abas, do geral ao detalhe: Visão geral,
