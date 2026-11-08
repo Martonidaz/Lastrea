@@ -177,7 +177,7 @@ def alertas(linhas: list[dict], componentes: dict, ficha: list[dict], verificaco
         if not v["ok"]:
             nome = v["nome"][:1].upper() + v["nome"][1:]
             alerta("crítico", f"verificação de dados falhou ({v['camada']})", f"{nome}: {v['detalhe'].rstrip('.')}.",
-                   "A base em uso pode não ser a que foi conferida.", "camadas")
+                   "A base em uso pode não ser a que foi conferida.", "portoes")
     for f in ficha:
         if f["situacao"] == "vencida":
             alerta("atenção", f"fonte vencida: {f['nome']}",
