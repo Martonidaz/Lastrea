@@ -150,13 +150,13 @@ def alertas(linhas: list[dict], componentes: dict, ficha: list[dict], verificaco
                   if isinstance(x, dict) and not x.get("ok")]
         alerta("crítico", "o código ou os modelos não são os congelados do experimento", "; ".join(partes) + ". As "
                "respostas podem não ser as que o TCC mediu: confira LASTREA_CODIGO no plataforma/.env e os modelos do "
-               "Ollama (passo 2).", "visao")
+               "Ollama (passo 2).", "servicos")
     if not modelo.get("ok", True):
         alerta("crítico", "o modelo não responde", "o Ollama está fechado ou falta um dos modelos: as perguntas vão "
-               "receber um aviso de erro. Abra o Ollama (passo 2: operacao\\2_ollama).", "visao")
+               "receber um aviso de erro. Abra o Ollama (passo 2: operacao\\2_ollama).", "servicos")
     if not chat.get("ok", True):
         alerta("atenção", "o chat não responde", "o Open WebUI não está de pé em 127.0.0.1:3000: os usuários não "
-               "conseguem perguntar (o passo 4 o sobe: operacao\\4_chat).", "visao")
+               "conseguem perguntar (o passo 4 o sobe: operacao\\4_chat).", "servicos")
     for v in verificacoes:
         if not v["ok"]:
             alerta("crítico", f"verificação de dados falhou ({v['camada']})", f"{v['nome']}: {v['detalhe']}", "camadas")

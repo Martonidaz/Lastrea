@@ -10,7 +10,8 @@ chave fica no .env do chat, e quem a lesse não deve agir como administrador sem
   POST /admin/sair                        encerra a sessão
   GET  /admin/estado                      o que a Lastrea está usando: parâmetros, variantes, algoritmos, camadas, fontes
   GET  /admin/componentes                 quem está de pé: a API, o modelo (Ollama), o chat e o registro
-  GET  /admin/metricas                    as contas do registro: o fluxo ao vivo, motivos, tempos, dias e usuários
+  GET  /admin/metricas?desde=             as contas do registro: o fluxo ao vivo, motivos, tempos, dias e usuários
+                                          (desde: só as de uma data e hora em diante, com o fuso; o "hoje" do Início)
   GET  /admin/consultas?n=&depois_de=     as últimas consultas, com o valor que um controle barrou
   GET  /admin/consultas/{id}              uma consulta passo a passo: a busca, o contexto, a gulosa e cada controle
   GET  /admin/usuarios                    as contas do chat (só leitura do banco do Open WebUI) e quanto cada uma perguntou
@@ -64,7 +65,9 @@ from plataforma.painel import leitura, metricas
 from plataforma.painel.sessoes import Sessoes
 
 ESTATICO = Path(__file__).with_name("estatico")
-ARQUIVOS = {"painel.css": "text/css; charset=utf-8", "painel.js": "text/javascript; charset=utf-8"}
+ARQUIVOS = {"painel.css": "text/css; charset=utf-8", "painel.js": "text/javascript; charset=utf-8",
+            # as fontes do painel (OFL), servidas daqui: a CSP só deixa carregar fonte da própria API (font-src 'self')
+            "newsreader.woff2": "font/woff2", "public-sans.woff2": "font/woff2", "fontes-OFL.txt": "text/plain; charset=utf-8"}
 CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; "
        "img-src 'self' data:; connect-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; "
        "frame-ancestors 'none'")
@@ -262,7 +265,7 @@ def registrar(app, estado, exigir_chave) -> None:
 
     @app.get("/admin/estatico/{nome}")
     def estatico(nome: str):
-        if nome not in ARQUIVOS:                                   # só os dois arquivos da página: nada de ../
+        if nome not in ARQUIVOS:                                   # só os arquivos da lista: nada de ../
             raise HTTPException(404, "arquivo desconhecido")
         return FileResponse(ESTATICO / nome, media_type=ARQUIVOS[nome],
                             headers={**SEGURANCA, "Cache-Control": "no-cache"})
@@ -369,9 +372,15 @@ def registrar(app, estado, exigir_chave) -> None:
                 "recaptura_fontes e, se algo mudou, as unidades vão para a quarentena"}
 
     @app.get("/admin/metricas")
-    def metricas_admin(resposta: Response, _: dict = Depends(exigir_admin)):
+    def metricas_admin(resposta: Response, desde: str | None = Query(None, max_length=40),
+                       _: dict = Depends(exigir_admin)):
         sem_cache(resposta)
         linhas = estado.registro.todas_com_etapas()
+        if desde:                                                  # o "hoje" do Início: a 0h00 no fuso de quem olha
+            try:
+                linhas = metricas.a_partir(linhas, desde)
+            except ValueError as e:
+                raise HTTPException(400, str(e)) from None
         return {**metricas.calcular(linhas, controles_por_variante, estado.cfg.m),
                 "etapas": observabilidade.tempos_por_etapa(linhas)}
 
