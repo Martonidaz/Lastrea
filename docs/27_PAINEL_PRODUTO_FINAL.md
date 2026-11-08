@@ -50,7 +50,7 @@ que lê sem esperar; a correção é um `expect(...)` do Playwright, que espera 
 | Grupo (barra lateral) | Sub-abas | De onde vem |
 |---|---|---|
 | Visão geral | nenhuma | `visao`, reescrita na etapa 4 |
-| Dados | Fontes e frescor · Camadas e portões | `fontes`; a ficha e as verificações da governança; o frescor (sem tela hoje) |
+| Dados | Fontes e frescor · Camadas · Portões (08/11) | `fontes`; a ficha e as verificações da governança; o frescor (sem tela hoje) |
 | Consultas | Todas · O caminho (a linhagem, da fonte à resposta) | `consultas`; `fluxo` e `linhagem` numa tela só |
 | Operação | Serviços · Fila · Configuração | os cartões dos componentes; a fila (sem tela hoje); `config` |
 | Governança | Usuários e acesso · Dados pessoais · Auditoria | `usuarios`; a LGPD e a retenção; a trilha e a política |
@@ -160,7 +160,7 @@ Visão geral, Consultas e Operação › Fila e recursos. **Esse desenho é o mo
 |---|---|---|
 | Início | nenhuma | 6 |
 | Visão geral | nenhuma | 5 |
-| Dados | Fontes e frescor · Camadas e portões | 2 (a estrutura) e 8 |
+| Dados | Fontes e frescor · Camadas · Portões (08/11) | 2 (a estrutura) e 8 |
 | Consultas | Todas · O caminho (a linhagem, da fonte à resposta; opção A: o fluxograma é a tela única, e clicar numa camada mostra os arquivos dela) | 2 e 7 |
 | Operação | Serviços · Fila e recursos · Configuração | 2 e 9 |
 | Governança | Usuários e acesso · Dados pessoais · Auditoria | 2 |
@@ -211,3 +211,11 @@ O título do alerta de lentidão virou "respostas lentas", com o aval do Daniel 
 confere a palavra mudou junto). **O console no painel** (pedido de 08/11): o painel não mostra comandos de terminal;
 o terminal vira um console de verdade no painel, como o do Databricks, na etapa 12 (que era só o console SQL), com
 uma ADR antes: só o administrador, uma lista fechada do que pode rodar e tudo na trilha de auditoria.
+
+**A reorganização de 08/11 (terceira rodada da 2d).** Dados: Fontes e frescor · Camadas · Portões. Consultas: Todas ·
+Fluxo da consulta · Linhagem dos dados. Operação: Serviços · Fila e recursos · Configuração. A Visão geral ficou só
+com os números, as consultas por dia e a avaliação dos usuários. **A etapa 2f é o fluxograma do Fluxo da consulta**,
+como o Daniel o descreveu: a pergunta (e as variantes), a recepção pela API, a fila, a recuperação (as duas buscas e
+a fusão), a base de conhecimento, a contextualização (com a base externa desligada nesta fase), a geração (a
+temperatura), as validações como portões em sequência, a consistência, e o destino: retida ou liberada, cada uma
+gravada na sua tabela (a etapa 2g).

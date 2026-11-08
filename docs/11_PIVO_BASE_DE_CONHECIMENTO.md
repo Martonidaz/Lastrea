@@ -210,6 +210,18 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 08/11, 20h30 (chat do Claude): a etapa 2d, terceira rodada (as abas reorganizadas)
+
+O Daniel pediu a Visão geral enxuta e cada cartão na sua aba. **A Visão geral** ficou com os números ("Consultas"
+sem nota, "Respostas entregues com a fonte"), as consultas por dia e a avaliação dos usuários. **Para onde foram os
+outros:** "Por que não foi entregue" para Consultas › Todas; o tempo por variante e por etapa para Operação › Fila e
+recursos (a sub-aba do desenho aprovado, com "A fila agora" tirada dos dados que o topo já usava); a consistência s
+e "Dentro da Serving" para Consultas › Fluxo da consulta, uma aba nova. **Dados** ficou com três sub-abas: Fontes e
+frescor (o "Por fonte" juntou-se aos cartões por fonte, que repetiam os mesmos dados, e recolhe como as camadas),
+Camadas (cada camada e a quarentena recolhem e expandem na ordem do fluxo, e a escolha fica guardada) e Portões. Os
+subtítulos pedidos saíram. No servidor, só o `onde` da verificação que falha (agora "portoes"), com o teste antes.
+**A próxima é a 2f**: o fluxograma do Fluxo da consulta, desenhado primeiro. `verificar.py`: tudo ok.
+
 ## Andamento de 08/11, 18h (chat do Claude): a etapa 2d, segunda rodada
 
 O Daniel aprovou trocar o título do alerta para "respostas lentas" (a linha do `test_sistema.py` que confere a
