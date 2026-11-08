@@ -107,11 +107,10 @@ with contextlib.closing(sqlite3.connect(TMP / "consultas.sqlite")) as con, con: 
                  "gulosa": {"status": "RESPONDE", "resposta": XSS, "citacao": "T9"}, "explicacao": XSS, "texto": XSS})))
 
 TELAS = Path(os.environ["LASTREA_TELAS"]) if os.environ.get("LASTREA_TELAS") else None
-# as abas e as sub-abas (etapa 2 do doc 27, seção 6.4); "Início" (etapa 6) e "Fila e recursos" (etapa 9) entram depois,
-# e a "Linhagem dos arquivos" sai quando "O caminho" juntar o fluxo e a linhagem
+# as abas e as sub-abas (etapa 2 do doc 27, seção 6.4); "Início" (etapa 6) e "Fila e recursos" (etapa 9) entram depois
 MAPA = {"visao": ("Visão geral", []),
         "dados": ("Dados", ["Fontes e frescor", "Camadas e portões"]),
-        "consultas": ("Consultas", ["Todas", "O caminho", "Linhagem dos arquivos"]),
+        "consultas": ("Consultas", ["Todas", "O caminho"]),
         "operacao": ("Operação", ["Serviços", "Configuração"]),
         "governanca": ("Governança", ["Usuários e acesso", "Dados pessoais", "Auditoria"]),
         "ajuda": ("Ajuda", [])}
@@ -271,6 +270,26 @@ with sync_playwright() as pw:
     assert p.locator("#tela-fluxo svg .cx").count() == 15
     p.click("#tela-fluxo .cx[data-caixa=validacao]")
     assert "V1, formato" in p.inner_text("#exp-fluxo") and "barradas pela V1" in p.inner_text("#det-fluxo")
+    # "O caminho" (opção A do doc 27): a linhagem é o próprio fluxograma. Clicar numa camada (ou Enter nela) mostra os
+    # arquivos dela, com o tamanho, o SHA-256 e a etapa que os gravou; os arquivos do laboratório não aparecem.
+    p.click("#tela-fluxo .cx[data-caixa=bronze]")
+    expect(p.locator("#titulo-det-fluxo")).to_have_text("Os arquivos · Bronze")
+    det = p.inner_text("#det-fluxo")
+    assert "manifesto.jsonl" in det and "paginas.jsonl" in det and "SHA-256" in det and "python base.py bronze" in det, det
+    p.locator("#tela-fluxo .cx[data-caixa=landing]").focus()
+    p.keyboard.press("Enter")
+    expect(p.locator("#det-fluxo")).to_contain_text("SHA-256 confere")
+    p.click("#tela-fluxo .cx[data-caixa=indice]")
+    expect(p.locator("#det-fluxo")).to_contain_text("embeddings.npy")
+    assert "indice.json" in p.inner_text("#det-fluxo")
+    p.click("button[data-fv=todas]")                          # trocar a variante não tira os arquivos da camada
+    expect(p.locator("#det-fluxo")).to_contain_text("embeddings.npy")
+    p.click("button[data-fv=base-com-controles]")
+    tela = p.inner_text("#parte-fluxo").lower()
+    assert "laboratório" not in tela and "laboratorio" not in tela and "experimento" not in tela
+    if TELAS:
+        p.screenshot(path=str(TELAS / "2b_caminho_camada.png"), full_page=True)
+    p.click("#tela-fluxo .cx[data-caixa=validacao]")
     sem_referencia_ao_texto(p.inner_text("#parte-fluxo"), "o fluxo")
     if TELAS:
         p.screenshot(path=str(TELAS / "2a_fluxo_numeros.png"), full_page=True)
@@ -380,10 +399,7 @@ with sync_playwright() as pw:
     sem_referencia_ao_texto(p.inner_text("#parte-fontes"), "as fontes")
     if TELAS:
         p.screenshot(path=str(TELAS / "6_fontes.png"), full_page=True)
-    ir(p, "consultas", "linhagem")
-    p.wait_for_selector("#tela-linhagem svg [data-arquivo]")
-    p.click("#tela-linhagem [data-arquivo='gold/unidades.jsonl']")
-    assert "unidades" in p.inner_text("#ficha-arquivo")
+    assert p.locator("#parte-linhagem").count() == 0, "a linhagem é o próprio fluxograma (O caminho)"
     # 6b. o experimento saiu do painel (etapa 2 do doc 27): o passo a passo, as perguntas e resultado e as conferências
     # continuam em pesquisa/ e no python plataforma/linhagem/explorar.py; o painel mostra a versão final do projeto
     for saiu in ("passos", "perguntas", "sobre"):

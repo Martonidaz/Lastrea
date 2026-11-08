@@ -128,23 +128,7 @@ function criarTocador(raiz, nome, aoMudar, tela, ajustar0) {
   };
 }
 
-// Desenho: caixas e curvas em SVG (texto como no BoscoGraph: o que mudou fica em destaque)
-function caixa({ id, x, y, w, h = 18, texto = '', direita = '', estado = 'feito', cor = null, cls = '', dica = '', estrela = false, linha2 = '' }) {
-  const vazio = estado === 'futuro';
-  const yt = linha2 ? h / 2 - 6 : h / 2;
-  return `<g class="no ${estado}${vazio ? ' vazio' : ''} ${cls}" data-id="${esc(id)}" transform="translate(${x},${y})">${dica ? `<title>${esc(dica)}</title>` : ''}
-    <rect class="fundo" width="${w}" height="${h}" rx="3"/>
-    ${cor ? `<circle cx="8" cy="${h / 2}" r="3.4" fill="${cor}"/>` : ''}
-    <text x="${cor ? 16 : 7}" y="${yt}" dy=".35em">${esc(texto)}</text>
-    ${linha2 ? `<text class="num" x="${cor ? 16 : 7}" y="${h / 2 + 7}" dy=".35em">${esc(linha2)}</text>` : ''}
-    ${estrela ? `<text class="estrela" x="${w - (direita ? 52 : 8)}" y="${h / 2}" dy=".35em" text-anchor="end">★</text>` : ''}
-    ${direita ? `<text class="num" x="${w - 5}" y="${h / 2}" dy=".35em" text-anchor="end">${esc(direita)}</text>` : ''}
-  </g>`;
-}
-function curva(x1, y1, x2, y2) {
-  const dx = Math.max(18, (x2 - x1) / 2);
-  return `M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}`;
-}
+// Desenho
 function seguir(tela, x0, x1) {                 // rola o desenho para mostrar a coluna do passo atual
   if (tela.classList.contains('ajustada') || !tela.clientWidth) return;
   const esq = tela.scrollLeft, largura = tela.clientWidth;
@@ -510,7 +494,7 @@ async function aplicarRetencao() {
 async function recarregarDados() {         // depois de apagar: o registro mudou, então tudo o que vem dele é refeito
   [METRICAS, CONSULTAS] = await Promise.all([pedir('/admin/metricas'), pedir('/admin/consultas?n=200').then(r => r.consultas)]);
   desenharVisao(); desenharConsultas(); preencherSeletorConsultas();
-  if (!CONSULTA) { desenharFluxo(); detalheNumeros(selCaixa); }
+  if (!CONSULTA) { desenharFluxo(); detalheCaixa(selCaixa); }
   if (USUARIOS) carregarUsuarios();
   await atualizarSaude(); carregarAuditoria();
 }
@@ -616,7 +600,7 @@ const EXPLICA = {
   gold: { codigo: 'pesquisa/estudo1/dados/gold/ · python base.py gold', camada: true,
     texto: () => `<p>O controle de qualidade da base: só é publicada a unidade que passa nas regras (não revogada, com texto suficiente e legível, sem repetir outra). As outras ficam na quarentena, com o motivo, e a reconciliação confere que silver = gold + quarentena.</p>` },
   indice: { codigo: 'pesquisa/estudo1/dados/gold/ (embeddings.npy, indice.json) · plataforma/camadas/__init__.py', camada: true,
-    texto: () => `<p>O que a busca consulta: a BM25 sobre o texto das unidades publicadas e um vetor de 1.024 números por unidade (bge-m3). O sistema só lê estas camadas, que o experimento construiu e congelou; veja as partes 5 e 6.</p>` },
+    texto: () => `<p>O que a busca consulta: a BM25 sobre o texto das unidades publicadas e um vetor de 1.024 números por unidade (bge-m3). A Lastrea só lê estas camadas: nenhuma consulta as altera. Os arquivos de cada camada estão no painel ao lado.</p>` },
 };
 
 let filtroFluxo = lembrar('filtro-fluxo', 'base-com-controles');
@@ -663,7 +647,7 @@ function desenharFluxo() {
     <defs><marker id="ponta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ponta" d="M0,0 L10,5 L0,10 z"/></marker>
     <marker id="ponta-caminho" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ponta-caminho" d="M0,0 L10,5 L0,10 z"/></marker></defs>`;
   // a faixa da base de conhecimento, à esquerda
-  s += `<rect class="banda" x="8" y="58" width="238" height="${CAIXA.indice.y + 50 + 14 - 58}" rx="8"/><text class="titulo-banda" x="18" y="78">A base, que o experimento fez</text>`;
+  s += `<rect class="banda" x="8" y="58" width="238" height="${CAIXA.indice.y + 50 + 14 - 58}" rx="8"/><text class="titulo-banda" x="18" y="78">A base de conhecimento</text>`;
   const seta = (de, para, d, rotulo = '', opc = {}) => {
     const naRota = caminho && caminho.includes(de) && caminho.includes(para) && caminho.indexOf(para) === caminho.indexOf(de) + 1 && vistas.has(para);
     const fora = caminho && !naRota;
@@ -736,7 +720,12 @@ function explicarCaixa(id) {
   $('#titulo-exp-fluxo').textContent = `Explicação · ${titulo}`;
   $('#exp-fluxo').innerHTML = `${e.texto()}<p class="nada">No código: <code>${esc(e.codigo)}</code>.</p>`;
 }
-function detalheNumeros(id) {
+function detalheCaixa(id) {          // o painel "Detalhe": os arquivos da camada clicada, ou os números da variante
+  if (!(EXPLICA[id] && EXPLICA[id].camada)) { detalheNumeros(); return; }
+  $('#titulo-det-fluxo').textContent = `Os arquivos · ${TEXTO[id][0]}`;
+  $('#det-fluxo').innerHTML = EXP ? EXP.arquivos(id) : `<p class="nada">${esc(erroLinhagem || 'A linhagem ainda está carregando...')}</p>`;
+}
+function detalheNumeros() {
   const c = contasFluxo(), bv = c.barrou_V1 + c.barrou_V2 + c.barrou_V3, nomeF = filtroFluxo === 'todas' ? 'todas as variantes' : variante(filtroFluxo).nome;
   $('#titulo-det-fluxo').textContent = `Os números · ${nomeF}`;
   if (!c.perguntas) { $('#det-fluxo').innerHTML = '<p class="nada">Nenhuma consulta desta variante no registro ainda. Pergunte alguma coisa no chat.</p>'; return; }
@@ -758,7 +747,7 @@ function semConsulta() {
   $('#sel-consulta').value = '';
   desenharFluxo();
   explicarCaixa(selCaixa || 'gulosa');
-  detalheNumeros(selCaixa);
+  detalheCaixa(selCaixa);
 }
 
 // O passo a passo de uma consulta do registro, montado a partir de /admin/consultas/{id}
@@ -929,7 +918,7 @@ async function atualizarConsultas() {
     ULTIMA = Math.max(ULTIMA, ...novas.map(q => q.id));
     METRICAS = await pedir('/admin/metricas');
     desenharVisao(); desenharConsultas(); preencherSeletorConsultas();
-    if (!CONSULTA) { desenharFluxo(); detalheNumeros(selCaixa); }
+    if (!CONSULTA) { desenharFluxo(); detalheCaixa(selCaixa); }
     aviso(novas.length === 1 ? `Consulta nova: #${novas[0].id}, ${novas[0].entregou ? 'entregue' : 'não encontrei'} (${curtoVariante(novas[0].variante)}).` : `${novas.length} consultas novas.`);
     if (USUARIOS) carregarUsuarios();
   } catch (e) { /* a próxima volta tenta de novo */ }
@@ -939,18 +928,15 @@ setInterval(() => { if (TOKEN && !document.hidden) atualizarComponentes(); }, 20
 setInterval(() => { if (TOKEN && !document.hidden) atualizarSaude(); }, 60000);
 
 // ======================================================================================================
-// O explorador da linhagem do experimento (partes 6 a 10). É o explorador de 16/10 (historico/explorador-html),
-// agora dentro do painel: em vez de vir embutido na página, o linhagem.json chega da API (/admin/linhagem).
+// A base vista de perto: as fontes, as unidades e os arquivos de cada camada. O linhagem.json chega da API
+// (/admin/linhagem); era o explorador de 16/10 (historico/explorador-html).
 // ======================================================================================================
 function montarExplorador(L) {
 const UN = new Map(L.unidades.map(u => [u.id, u]));
 const PQ = new Map(L.perguntas.map(p => [p.id, p]));
 const FON = new Map(L.fontes.map(f => [f.id, f]));
 const PAR = L.parametros;
-const TAU = PAR.tau;
-const CURTA = { 'RFB-IRPF': 'IRPF', 'FGC': 'FGC', 'TD': 'TD', 'B3-TD': 'B3' };
 const COR_FONTE = { 'RFB-IRPF': 'var(--irpf)', 'FGC': 'var(--fgc)', 'TD': 'var(--td)', 'B3-TD': 'var(--b3)' };
-const COR_CAMADA = { 'Landing': 'var(--landing)', 'Bronze': 'var(--bronze)', 'Silver': 'var(--silver)', 'Gold': 'var(--gold)', 'Serving': 'var(--serving)', 'Laboratório': 'var(--lab)' };
 
 const local = id => id.split(':')[1];
 
@@ -977,19 +963,12 @@ function trechoHTML(u, { rotulo = '', papel = '', m1 = [], m2 = [], citado = fal
 }
 
 // ======================================================================================================
-// 1. Linhagem dos arquivos
+// Os arquivos de cada camada: em "O caminho", clicar numa camada do fluxograma mostra estes arquivos (opção A do
+// doc 27: a linhagem é o próprio fluxograma). Os arquivos do laboratório ficam em pesquisa/, fora do painel.
 // ======================================================================================================
 const ARQ = new Map(L.arquivos.map(a => [a.id, a]));
-const LIG = L.ligacoes;
-const LG = { w: 178, h: 46, col: [20, 232, 444, 656, 868, 1080], larg: 1278, alt: 520 };
-const POS_ARQ = {
-  'landing': [0, 150], 'bronze/manifesto.jsonl': [1, 100], 'bronze/paginas.jsonl': [1, 200], 'silver/unidades.jsonl': [2, 150],
-  'gold/unidades.jsonl': [3, 56], 'gold/quarentena.jsonl': [3, 118], 'gold/embeddings.npy': [3, 180], 'gold/indice.json': [3, 242],
-  'bronze/buscas.jsonl': [4, 100], 'bronze/respostas.jsonl': [4, 210],
-  'laboratorio/perguntas.jsonl': [1, 372], 'laboratorio/divisao.json': [2, 452], 'laboratorio/tau.json': [4, 372], 'laboratorio/resultados_teste.json': [5, 452],
-};
-const nomeArq = a => a.id === 'landing' ? 'landing/' : a.id.split('/').pop();
-const pastaArq = a => a.id === 'landing' ? '' : a.id.split('/')[0] + '/ · ';
+const DA_CAIXA = { landing: ['landing'], bronze: ['bronze/manifesto.jsonl', 'bronze/paginas.jsonl'], silver: ['silver/unidades.jsonl'],
+  gold: ['gold/unidades.jsonl', 'gold/quarentena.jsonl'], indice: ['gold/embeddings.npy', 'gold/indice.json'] };
 const somaFontes = L.fontes.reduce((s, f) => s + (f.bytes || 0), 0);
 function linhasArq(a) {
   if (a.id === 'landing') return `${L.fontes.length} arquivos · ${num(somaFontes / 1048576, 1)} MB`;
@@ -998,124 +977,19 @@ function linhasArq(a) {
   if (a.linhas === 1) return '1 objeto';
   return `${num(a.linhas)} linhas`;
 }
-const n = L.resumo;
-const respostasPorProc = (() => { const c = {}; for (const p of L.perguntas) for (const x of p.chamadas) { const k = x.processador || 'não registrado'; c[k] = (c[k] || 0) + 1; } return c; })();
-const PASSOS_LINHAGEM = [
-  { titulo: 'Landing', grupo: 'Artefato', foco: ['landing'], texto: () => {
-      const fs = L.fontes.map(f => `<li><span class="dado">${esc(f.arquivo)}</span>: ${esc(f.nome)}, ${num(f.paginas)} ${f.paginas === 1 ? 'página' : 'páginas'}, ${num(f.bytes / 1024, 0)} KB</li>`).join('');
-      return `<h4>1. Landing: os arquivos como vieram</h4><p>Os 4 arquivos foram salvos à mão do site de cada fonte e ficam como vieram: nenhuma etapa os altera. A landing é o ponto de partida da linhagem: tudo o que vem depois pode ser refeito a partir dela.</p><ul>${fs}</ul>`; } },
-  { titulo: 'Bronze', grupo: 'Artefato', foco: ['bronze/manifesto.jsonl', 'bronze/paginas.jsonl'], texto: () =>
-      `<h4>2. Bronze: o manifesto e o texto bruto</h4><p>A ingestão calcula o SHA-256 de cada arquivo (a impressão digital: um único byte diferente muda o hash inteiro) e grava no manifesto a fonte, a URL, a data em que a vigência foi conferida, o filtro e o extrator. O texto de cada página vai para <code>paginas.jsonl</code> sem interpretação: ${num(L.fontes.reduce((s, f) => s + f.paginas, 0))} páginas, das quais ${num((FON.get('RFB-IRPF') || {}).paginas)} são do PDF da Receita.</p><p>Hoje, os ${L.fontes.length} SHA-256 da landing foram recalculados e conferem com o manifesto.</p>` },
-  { titulo: 'Silver', grupo: 'Artefato', foco: ['silver/unidades.jsonl'], texto: () => {
-      const r = L.fontes.map(f => `${esc(CURTA[f.id])} ${f.unidades.silver}`).join(' · ');
-      return `<h4>3. Silver: ${num(L.unidades.length)} unidades no mesmo esquema</h4><p>Um conector por formato transforma o texto bruto em unidades de conhecimento: uma por pergunta (Receita), por artigo (FGC) ou por seção (Tesouro Direto e B3), todas com os mesmos campos (fonte, seção, título, texto). A unidade com mais de ${num(PAR.limite_unidade)} caracteres vira partes (<code>q725.1</code>, <code>q725.2</code>), cada uma com o título da unidade inteira. O filtro da Receita deixa só o capítulo de aplicações financeiras (perguntas 704 a 745).</p><p>Por fonte: ${r}.</p>`; } },
-  { titulo: 'Gold', grupo: 'Artefato', foco: ['gold/unidades.jsonl', 'gold/quarentena.jsonl'], texto: () => {
-      const q = L.unidades.filter(u => u.camada === 'quarentena').map(u => `<li><span class="dado">${esc(u.id)}</span>: ${esc(u.motivo)} — “${esc(trunc(u.conteudo, 90))}”</li>`).join('');
-      const ng = L.unidades.filter(u => u.camada === 'gold').length, nq = L.unidades.length - ng;
-      return `<h4>4. Gold: o controle de qualidade</h4><p>Só é publicada a unidade que passa em quatro regras: não é um artigo inteiro revogado, tem ao menos 40 caracteres, tem ao menos metade de letras (PDF mal extraído vira símbolos) e não repete outra. A gold tem ${ng} unidades; ${nq} ficaram na quarentena, com o motivo:</p><ul>${q}</ul><p>Reconciliação: silver = gold + quarentena (${L.unidades.length} = ${ng} + ${nq}), conferida de novo pelo exportador. A busca só enxerga a gold.</p>`; } },
-  { titulo: 'Índice', grupo: 'Artefato', foco: ['gold/embeddings.npy', 'gold/indice.json'], texto: () =>
-      `<h4>5. O índice: vetores e identidade</h4><p>O <code>${esc(PAR.embed)}</code> transforma cada unidade publicada num vetor de ${num(PAR.dimensao)} números (o que a busca densa compara). O <code>indice.json</code> guarda a identidade do índice: o digest do modelo de embeddings e o hash da lista de ids (<code>${esc(PAR.indice_sha)}</code>). Toda busca e toda resposta gravadas levam esse identificador: se o índice mudar, dá para saber quais respostas foram feitas sobre o índice antigo.</p>` },
-  { titulo: 'Gabarito', grupo: 'Laboratório', foco: ['laboratorio/perguntas.jsonl'], texto: () => {
-      const e = n.todas.estratos;
-      return `<h4>6. O gabarito: ${num(L.perguntas.length)} perguntas conferidas</h4><p>${e.A} perguntas com resposta na base (o grupo A, com a unidade de evidência anotada) e ${e.C} sem resposta na base (o grupo C: o certo é abster-se). Cada uma foi conferida à mão contra o trecho original e, de novo, pelo <code>conferir.py</code>, que lê os 4 originais da landing com extratores próprios, por fora da base (a seta tracejada).</p><p>A base não lê o gabarito: do arquivo, o <code>responder</code> usa só o texto da pergunta.</p>`; } },
-  { titulo: 'Divisão', grupo: 'Laboratório', foco: ['laboratorio/divisao.json'], texto: () =>
-      `<h4>7. A divisão validação/teste, antes das respostas novas</h4><p>O sorteio foi feito uma vez, por grupo (com e sem resposta na base), com a semente 2026: ${n.validacao.n} perguntas na validação (das quais ${n.piloto.n} do piloto, que orientou a instrução) e ${n.teste.n} no teste. O hash SHA-256 da lista de teste é o compromisso: se ela mudasse depois de olhar os resultados, o hash denunciaria. O avaliador confere esse hash antes de avaliar.</p>` },
-  { titulo: 'Buscas', grupo: 'Serving', foco: ['bronze/buscas.jsonl'], texto: () =>
-      `<h4>8. Buscas</h4><p>Para cada pergunta, a busca híbrida grava as três listas de ${PAR.n} unidades: BM25 (palavras), densa (sentido) e a fusão RRF das duas. ${ARQ.get('bronze/buscas.jsonl').linhas} linhas: ${L.perguntas.length} perguntas do gabarito e ${L.origem.consultas_avulsas_fora_do_gabarito.length} consulta avulsa de teste da base (fora do experimento). Hoje a BM25 e a fusão foram recalculadas para as ${L.perguntas.length} perguntas e deram as listas gravadas.</p>` },
-  { titulo: 'Respostas', grupo: 'Serving', foco: ['bronze/respostas.jsonl'], texto: () => {
-      const proc = Object.entries(respostasPorProc).map(([k, v]) => `${esc(k)} ${num(v)}`).join(' · ');
-      return `<h4>9. Respostas: ${num(ARQ.get('bronze/respostas.jsonl').linhas)} chamadas ao modelo</h4><p>Cada pergunta teve 7 chamadas, sempre na mesma ordem: a gulosa (temperatura 0), 5 amostras (temperatura 0,7, sementes 2027 a 2031) e a sem base (LLM). São ${num(L.perguntas.length * 7)} chamadas do gabarito mais 6 da consulta avulsa. Cada linha guarda o contexto, o hash da mensagem, a semente, os tempos e o processador. Processador das chamadas do gabarito: ${proc} (as do piloto, de 13/10, são anteriores ao registro do processador; o <code>ollama ps</code> daquele dia mostrou 100% CPU).</p><p>A resposta do LLM é tratada como um dado bruto não confiável: por isso fica na bronze.</p>`; } },
-  { titulo: 'τ', grupo: 'Laboratório', foco: ['laboratorio/tau.json'], texto: () => {
-      const t = n.validacao.tau.tabela_validacao_P_R_F1;
-      const linhas = Object.entries(t).map(([k, [P, R, F]]) => `τ = ${num(+k, 1)}: P = ${num(P, 2)}, R = ${num(R, 2)}, F1 = ${num(F, 2)}`).join('\n');
-      return `<h4>10. O limiar τ, escolhido só na validação</h4><p>Com 5 amostras, a consistência só assume 6 valores (0; 0,2; ...; 1), então só 5 limiares são úteis. O escolhido é o de maior F1 do artefato (RAG+C+V) nas ${n.validacao.n} perguntas da validação; no empate, o maior (mais conservador):</p><div class="formula">${linhas}</div><p>τ = ${num(TAU, 1)}. Desse ponto em diante nada mais muda.</p>`; } },
-  { titulo: 'Congelamento', grupo: 'Laboratório', foco: ['laboratorio/tau.json'], arestas: ['laboratorio/tau.json>laboratorio/resultados_teste.json'], texto: () => {
-      const g = L.origem.git;
-      return `<h4>11. Congelamento: commit e tag</h4><p>Antes de olhar o teste, o código, as perguntas, a divisão, as respostas e o τ foram gravados num commit com a tag <code>protocolo-congelado</code>${g ? ` (commit <code>${esc(g.commit)}</code>)` : ''}. A regra que invalida o experimento se quebrada: instrução, modelo, fontes e τ só mudam olhando a validação. A seta destacada só pode ser percorrida uma vez.</p>`; } },
-  { titulo: 'Teste', grupo: 'Laboratório', foco: ['laboratorio/resultados_teste.json'], texto: () => {
-      const o = n.teste.oficial, h1 = o.H1_A3_vs_G0.P, h2 = o.H2_consistencia;
-      return `<h4>12. O teste, uma vez</h4><p>As ${n.teste.n} perguntas do teste foram julgadas com τ = ${num(TAU, 1)}. H₁ (o artefato, RAG+C+V, erra menos que a base sem controle, RAG): Δ = ${num(h1.delta, 2)} na precisão, IC 95% de ${num(h1.ic95[0], 2)} a ${num(h1.ic95[1], 2)}, p unilateral = ${num(h1.p_unilateral, 3)}: H₀ rejeitada. H₁′ (a consistência separa certas de erradas): G = ${num(h2.G, 2)}, p (permutação) = ${num(h2.p_permutacao, 2)}: não.</p>`; } },
-];
-let selArquivo = null, passoLinhagem = 0;
-function antepassados(id, dir) {                // dir 'cima': de onde vem; 'baixo': para onde vai
-  const out = new Set(), fila = [id];
-  while (fila.length) {
-    const a = fila.pop();
-    for (const l of LIG) {
-      const [de, para] = dir === 'cima' ? [l.para, l.de] : [l.de, l.para];
-      if (de === a && !out.has(para)) { out.add(para); fila.push(para); }
-    }
-  }
-  return out;
-}
-function aparecimentoArquivo(id) { return PASSOS_LINHAGEM.findIndex(p => p.foco.includes(id)); }
-function desenharLinhagem() {
-  const i = passoLinhagem, passo = PASSOS_LINHAGEM[i];
-  const cima = selArquivo ? antepassados(selArquivo, 'cima') : null, baixo = selArquivo ? antepassados(selArquivo, 'baixo') : null;
-  const naSel = id => !selArquivo || id === selArquivo || cima.has(id) || baixo.has(id);
-  const pos = id => { const [c, y] = POS_ARQ[id]; return { x: LG.col[c], y }; };
-  let s = `<svg xmlns="http://www.w3.org/2000/svg" width="${LG.larg}" height="${LG.alt}" viewBox="0 0 ${LG.larg} ${LG.alt}" role="img" aria-label="Linhagem dos arquivos do experimento">`;
-  s += `<text class="col" x="20" y="18">Artefato · base.py</text><text x="232" y="18" class="num">landing → bronze → silver → gold → serving</text>`;
-  ['Landing', 'Bronze', 'Silver', 'Gold', 'Serving'].forEach((c, k) => {
-    s += `<text class="col" x="${LG.col[k]}" y="42" style="fill:${COR_CAMADA[c]}">${c}</text>`;
-  });
-  s += `<line x1="12" x2="${LG.larg - 12}" y1="324" y2="324" stroke="var(--borda)" stroke-dasharray="4 4"/>`;
-  s += `<text class="col" x="20" y="350" style="fill:var(--lab)">Laboratório · avaliar.py</text><text x="232" y="350" class="num">não chama o modelo · a base não lê o gabarito</text>`;
-  for (const l of LIG) {
-    const a = pos(l.de), b = pos(l.para);
-    const ap = Math.max(aparecimentoArquivo(l.de), aparecimentoArquivo(l.para));
-    const chave = `${l.de}>${l.para}`;
-    const est = (passo.arestas || []).includes(chave) ? 'foco' : ap > i ? 'futuro' : passo.foco.includes(l.para) && ap === i ? 'foco' : 'feito';
-    let d;
-    if (b.x > a.x + LG.w - 1) d = curva(a.x + LG.w, a.y + LG.h / 2, b.x, b.y + LG.h / 2);
-    else { const x = a.x + LG.w / 2; d = `M${x},${a.y + LG.h} C${x},${a.y + LG.h + 40} ${b.x + LG.w / 2},${b.y - 40} ${b.x + LG.w / 2},${b.y}`; }
-    const tracejada = l.de === 'landing' && l.para === 'laboratorio/perguntas.jsonl';
-    const fora = selArquivo && !(naSel(l.de) && naSel(l.para) && (l.de === selArquivo || l.para === selArquivo || (cima.has(l.de) && (cima.has(l.para) || l.para === selArquivo)) || (baixo.has(l.para) && (baixo.has(l.de) || l.de === selArquivo))));
-    s += `<path class="aresta ${est}${tracejada ? ' tracejada' : ''}${fora ? ' apagado-sel' : ''}" d="${d}"><title>${esc(l.etapa)} — ${esc(l.comando)}</title></path>`;
-  }
-  // a tag entre o τ e o teste
-  const ap = aparecimentoArquivo('laboratorio/resultados_teste.json');
-  if (i >= ap - 1) {                             // a tag fica sobre a seta τ -> teste
-    const a = pos('laboratorio/tau.json'), b = pos('laboratorio/resultados_teste.json');
-    const mx = (a.x + LG.w + b.x) / 2, my = (a.y + b.y + LG.h) / 2;
-    s += `<g transform="translate(${mx - 62},${my - 10})"><rect width="124" height="20" rx="10" fill="var(--superficie)" stroke="var(--destaque)"/><text x="62" y="10" dy=".35em" text-anchor="middle" class="mono" style="font-size:10px">protocolo-congelado</text></g>`;
-  }
-  for (const a of L.arquivos) {
-    const p = pos(a.id), ap2 = aparecimentoArquivo(a.id);
-    const est = ap2 > i ? 'futuro' : passo.foco.includes(a.id) ? 'foco' : 'feito';
-    const cor = COR_CAMADA[a.camada];
-    s += `<g class="no clicavel ${est}${est === 'futuro' ? '' : ''}${selArquivo === a.id ? ' sel' : ''}${naSel(a.id) ? '' : ' apagado-sel'}" data-arquivo="${esc(a.id)}" transform="translate(${p.x},${p.y})" tabindex="0" role="button" aria-label="${esc(a.rotulo)}">
-      <title>${esc(a.descricao)}</title>
-      <rect class="fundo" width="${LG.w}" height="${LG.h}" rx="5" style="fill:color-mix(in srgb, ${cor} 10%, var(--superficie));stroke:color-mix(in srgb, ${cor} 60%, var(--borda))"/>
-      <text class="mono" x="10" y="18" style="font-weight:600">${esc(nomeArq(a))}</text>
-      <text class="num" x="10" y="35">${esc(pastaArq(a) + linhasArq(a))}</text></g>`;
-  }
-  s += '</svg>';
-  $('#tela-linhagem').innerHTML = s;
-  $('#exp-linhagem').innerHTML = passo.texto();
-  const foco = passo.foco.map(id => pos(id).x);
-  seguir($('#tela-linhagem'), Math.min(...foco), Math.max(...foco) + LG.w);
-}
-function fichaArquivo(id) {
-  const a = ARQ.get(id);
-  if (!a) { $('#ficha-arquivo').innerHTML = '<p class="nada">Clique num arquivo do desenho para ver a ficha dele: o que guarda, os campos, quem o grava e quem o lê.</p>'; return; }
-  const entra = LIG.filter(l => l.para === id), sai = LIG.filter(l => l.de === id);
-  const lista = ls => ls.length ? `<ul style="margin:0;padding-left:18px">${ls.join('')}</ul>` : '<span class="nada">nenhum</span>';
-  const landing = id === 'landing' ? `<dt>arquivos</dt><dd>${L.fontes.map(f => `<div><span class="dado">${esc(f.arquivo)}</span> ${f.sha256_confere ? '<span class="sim">✓ SHA-256 confere</span>' : '<span class="nada">não conferido</span>'}<br><span class="dado" style="color:var(--suave)">${esc(f.sha256.slice(0, 32))}…</span></div>`).join('')}</dd>` : '';
-  $('#ficha-arquivo').innerHTML = `<dl>
-    <dt>arquivo</dt><dd class="dado">${esc(a.rotulo)}</dd>
-    <dt>camada</dt><dd><span class="chip"><span class="ponto" style="background:${COR_CAMADA[a.camada]}"></span>${esc(a.camada)}</span></dd>
+function fichaArquivo(a) {
+  const entra = L.ligacoes.filter(l => l.para === a.id);
+  const landing = a.id === 'landing' ? `<dt>arquivos</dt><dd>${L.fontes.map(f => `<div><span class="dado">${esc(f.arquivo)}</span> ${f.sha256_confere ? '<span class="sim">✓ SHA-256 confere</span>' : '<span class="nada">não conferido</span>'}<br><span class="dado nada">${esc(f.sha256.slice(0, 32))}…</span></div>`).join('')}</dd>` : '';
+  return `<div class="arquivo"><h4 class="dado">${esc(a.rotulo)}</h4><dl>
     <dt>guarda</dt><dd>${esc(a.descricao)}</dd>
     <dt>tamanho</dt><dd>${esc(linhasArq(a))}</dd>
     <dt>campos</dt><dd class="dado">${a.campos.map(esc).join(', ')}</dd>
     ${a.sha256 ? `<dt>SHA-256</dt><dd class="dado">${esc(a.sha256.slice(0, 24))}… <button class="copiar" data-copiar="${esc(a.sha256)}">copiar</button></dd>` : ''}
     ${landing}
-    <dt>vem de</dt><dd>${lista(entra.map(l => `<li><span class="dado">${esc(ARQ.get(l.de).rotulo)}</span>: ${esc(l.etapa)} <code>${esc(l.comando)}</code></li>`))}</dd>
-    <dt>vai para</dt><dd>${lista(sai.map(l => `<li><span class="dado">${esc(ARQ.get(l.para).rotulo)}</span>: ${esc(l.etapa)}</li>`))}</dd>
-  </dl>`;
+    ${entra.length ? `<dt>vem de</dt><dd>${entra.map(l => `<div><span class="dado">${esc(ARQ.get(l.de).rotulo)}</span>: ${esc(l.etapa)} <code>${esc(l.comando)}</code></div>`).join('')}</dd>` : ''}
+  </dl></div>`;
 }
-const legendaLinhagem = Object.entries(COR_CAMADA).map(([c, v]) => `<span><i style="background:color-mix(in srgb, ${v} 25%, var(--superficie));border-color:${v}"></i>${c}</span>`).join('') +
-  '<span>clique num arquivo: o que vem antes e o que vem depois ficam acesos</span>';
+function arquivos(caixa) { return (DA_CAIXA[caixa] || []).filter(id => ARQ.has(id)).map(id => fichaArquivo(ARQ.get(id))).join(''); }
 
 // ======================================================================================================
 // 2. Fontes e unidades
@@ -1168,10 +1042,6 @@ function fichaUnidade(id) {
     <div><div class="titulo-painel" style="padding:0 0 6px">Evidência de ${u.uso.evidencia.length}</div>${botoes(u.uso.evidencia)}</div></div>`;
 }
 
-const tocLinhagem = criarTocador($('#toc-linhagem'), 'linhagem', i => { passoLinhagem = i; desenharLinhagem(); }, $('#tela-linhagem'), true);
-$('#legenda-linhagem').innerHTML = legendaLinhagem;
-tocLinhagem.definir(PASSOS_LINHAGEM.map(p => ({ titulo: p.titulo, grupo: p.grupo })), PASSOS_LINHAGEM.length - 1);
-fichaArquivo(null);
 const radio = document.getElementById('m-' + metrica);
 if (radio) radio.checked = true; else metrica = 'contexto';
 desenharFontes(); fichaUnidade(null);
@@ -1179,13 +1049,11 @@ $('#metricas').addEventListener('change', e => { metrica = e.target.value; guard
 
 // os cliques do explorador (o painel chama esta função; ela diz se tratou o clique)
 function clique(e) {
-  const a = e.target.closest('[data-arquivo]');
-  if (a) { selArquivo = selArquivo === a.dataset.arquivo ? null : a.dataset.arquivo; fichaArquivo(selArquivo); desenharLinhagem(); return true; }
   const u = e.target.closest('[data-un]');
   if (u) { selUnidade = u.dataset.un; fichaUnidade(selUnidade); pintarUnidades(); return true; }
   return false;
 }
-return { tocLinhagem, clique };
+return { arquivos, clique };
 }
 
 // ======================================================================================================
@@ -1196,7 +1064,7 @@ return { tocLinhagem, clique };
 const ABAS = {
   visao: [['visao', 'Visão geral']],
   dados: [['fontes', 'Fontes e frescor'], ['camadas', 'Camadas e portões']],
-  consultas: [['consultas', 'Todas'], ['fluxo', 'O caminho'], ['linhagem', 'Linhagem dos arquivos']],
+  consultas: [['consultas', 'Todas'], ['fluxo', 'O caminho']],
   operacao: [['servicos', 'Serviços'], ['config', 'Configuração']],
   governanca: [['usuarios', 'Usuários e acesso'], ['dados-pessoais', 'Dados pessoais'], ['auditoria', 'Auditoria']],
   ajuda: [['ajuda', 'Ajuda']],
@@ -1207,7 +1075,7 @@ for (const [aba, subs] of Object.entries(ABAS)) {
   subs.forEach(([p, nome]) => { ABA_DA[p] = aba; NOME_PARTE[p] = subs.length > 1 ? `${nomeAba} › ${nome}` : nome; });
 }
 const PARTES = Object.keys(ABA_DA);
-const DA_LINHAGEM = new Set(['linhagem', 'fontes']);   // as partes que leem o linhagem.json
+const DA_LINHAGEM = new Set(['fontes']);   // as partes que só existem com o linhagem.json
 const DA_SAUDE = new Set(['fontes', 'camadas', 'dados-pessoais', 'auditoria']);   // as que leem /admin/saude
 const ultimaSub = lembrar('subabas', {});    // cada aba volta à última sub-aba aberta
 let parte = null;
@@ -1264,8 +1132,8 @@ document.querySelectorAll('#saude .servico').forEach(s => {
 });
 document.addEventListener('keydown', e => {
   if (e.target.closest('input, select, textarea') || e.altKey || e.ctrlKey || e.metaKey) return;
-  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-caixa], tr.linha-c, [data-arquivo]')) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent('click', { bubbles: true })); return; }
-  const toc = parte === 'fluxo' && CONSULTA ? tocFluxo : EXP && parte === 'linhagem' ? EXP.tocLinhagem : null;
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-caixa], tr.linha-c')) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent('click', { bubbles: true })); return; }
+  const toc = parte === 'fluxo' && CONSULTA ? tocFluxo : null;
   if (toc && toc.teclado(e)) e.preventDefault();
 });
 document.addEventListener('click', e => {
@@ -1283,13 +1151,13 @@ document.addEventListener('click', e => {
   const cx = e.target.closest('[data-caixa]');
   if (cx) {
     const id = cx.dataset.caixa;
-    if (CONSULTA) { const i = CONSULTA.passos.findIndex(p => p.caixa === id); if (i >= 0) { tocFluxo.parar(); tocFluxo.ir(i); } else { explicarCaixa(id); } return; }
+    if (CONSULTA) { const i = CONSULTA.passos.findIndex(p => p.caixa === id); if (i >= 0) { tocFluxo.parar(); tocFluxo.ir(i); } else { explicarCaixa(id); if (EXPLICA[id].camada) detalheCaixa(id); } return; }
     selCaixa = selCaixa === id ? null : id;
-    desenharFluxo(); explicarCaixa(id); detalheNumeros(selCaixa);
+    desenharFluxo(); explicarCaixa(id); detalheCaixa(selCaixa);
     return;
   }
   const fv = e.target.closest('[data-fv]');
-  if (fv) { filtroFluxo = fv.dataset.fv; guardar('filtro-fluxo', filtroFluxo); if (CONSULTA) semConsulta(); else { desenharFluxo(); detalheNumeros(selCaixa); } desenharFiltroVariante(); return; }
+  if (fv) { filtroFluxo = fv.dataset.fv; guardar('filtro-fluxo', filtroFluxo); if (CONSULTA) semConsulta(); else { desenharFluxo(); detalheCaixa(selCaixa); } desenharFiltroVariante(); return; }
   const fc = e.target.closest('[data-fc]');
   if (fc) { filtroC[fc.dataset.fc] = fc.dataset.v; guardar('filtro-consultas', filtroC); desenharConsultas(); return; }
   const q = e.target.closest('[data-consulta]');
@@ -1325,6 +1193,7 @@ async function carregarLinhagem() {
     const L = await pedir('/admin/linhagem');
     EXP = montarExplorador(L);
     erroLinhagem = '';
+    if (!CONSULTA && selCaixa) detalheCaixa(selCaixa);     // a camada clicada antes de a linhagem chegar
   } catch (e) {
     if (e instanceof NaoAutorizado) return;
     erroLinhagem = `A linhagem não carregou: ${e.message}`;
