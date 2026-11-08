@@ -60,7 +60,7 @@
   "falha_tecnica": {
    "onde": "entrega (o modelo)",
    "causa": "a saída do modelo veio cortada ou fora do formato JSON",
-   "sugestao": "conferir se o modelo está de pé e o tamanho do contexto",
+   "sugestao": "conferir se o modelo está em execução e o tamanho do contexto",
    "evidencia": "o conteúdo cru da chamada"
   }
  },
@@ -157,13 +157,13 @@
   {
    "comeca": "o modelo não responde",
    "causa": "o Ollama está fechado ou falta um modelo",
-   "sugestao": "rodar o passo 2 (operacao/2_ollama)",
+   "sugestao": "iniciar o Ollama e conferir os dois modelos: python operacao\\2_ollama\\conferir_ollama.py",
    "evidencia": "o ollama.log"
   },
   {
    "comeca": "o chat não responde",
-   "causa": "o Open WebUI não está de pé",
-   "sugestao": "rodar o passo 4 (operacao/4_chat)",
+   "causa": "o Open WebUI não está em execução",
+   "sugestao": "iniciar o chat: python operacao\\4_chat\\subir_chat.py",
    "evidencia": "o chat.log"
   },
   {
@@ -171,6 +171,24 @@
    "causa": "a base servida não é a conferida",
    "sugestao": "ver a sugestão da verificação que falhou, em Dados › Camadas e portões",
    "evidencia": "a tabela das verificações"
+  },
+  {
+   "comeca": "o código ou os modelos diferem",
+   "causa": "o código ou um modelo do Ollama mudou depois da última conferência",
+   "sugestao": "conferir LASTREA_CODIGO no plataforma/.env e os modelos instalados no Ollama (ollama list)",
+   "evidencia": "o SHA-256 do código e o digest de cada modelo, no cartão da API"
+  },
+  {
+   "comeca": "técnica",
+   "causa": "o modelo devolveu uma resposta cortada ou fora do formato (pouca memória, contexto longo demais ou o Ollama reiniciado no meio)",
+   "sugestao": "ler o plataforma/dados/ollama.log e repetir a pergunta; se persistir, conferir a memória livre",
+   "evidencia": "o ollama.log e o motivo de cada consulta"
+  },
+  {
+   "comeca": "avaliações são negativas",
+   "causa": "as respostas não atenderam quem perguntou: valor errado, fonte errada ou um \"não encontrei\" indevido",
+   "sugestao": "ler os comentários das avaliações 👎 e conferir cada resposta na fonte",
+   "evidencia": "as avaliações na visão geral e as consultas avaliadas"
   }
  ]
 }

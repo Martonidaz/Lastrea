@@ -9,7 +9,7 @@ chave fica no .env do chat, e quem a lesse não deve agir como administrador sem
                                           leitura do link público (leitura.py: uma sessão só de leitura, sem e-mails)
   POST /admin/sair                        encerra a sessão
   GET  /admin/estado                      o que a Lastrea está usando: parâmetros, variantes, algoritmos, camadas, fontes
-  GET  /admin/componentes                 quem está de pé: a API, o modelo (Ollama), o chat e o registro
+  GET  /admin/componentes                 o que está em execução: a API, o modelo (Ollama), o chat e o registro
   GET  /admin/metricas?desde=             as contas do registro: o fluxo ao vivo, motivos, tempos, dias e usuários
                                           (desde: só as de uma data e hora em diante, com o fuso; o "hoje" do Início)
   GET  /admin/consultas?n=&depois_de=     as últimas consultas, com o valor que um controle barrou
@@ -94,7 +94,8 @@ def estado_do_sistema(estado) -> dict:
         "controles": {nome: c.descricao for nome, c in estado.controles.items()},
         "camadas": {"fontes": len(estado.fontes), "unidades": publicadas + len(quarentena),
                     "publicadas": publicadas, "quarentena": len(quarentena)},
-        "quarentena": [{"id": u.get("id"), "motivo": u.get("motivo")} for u in quarentena],
+        # a quarentena com o que o painel precisa para uma frase legível ("Regulamento do FGC, Art. 11: revogado")
+        "quarentena": [{k: u.get(k) for k in ("id", "motivo", "nome_fonte", "titulo", "texto")} for u in quarentena],
         "fontes": estado.fontes,
     }
 

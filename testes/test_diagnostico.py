@@ -43,8 +43,9 @@ for v in verificacoes:
 
 # 3. os alertas que a observabilidade emite têm sugestão
 for titulo in ("fonte vencida: Regulamento do FGC", "fonte a revisar: Regras do Tesouro Direto",
-               "'Não encontrei' em 75% das últimas consultas", "artefato lento: p90 de 300 s",
-               "o modelo não responde", "o chat não responde", "verificação de dados falhou (Gold)"):
+               "'Não encontrei' em 75% das últimas consultas",
+               "o modelo não responde", "o chat não responde", "verificação de dados falhou (Gold)",
+               "artefato lento: p90 de 300 s", "o código ou os modelos diferem da versão congelada"):
     assert diagnostico.sugerir_alerta({"titulo": titulo, "onde": "x"}), f"sem sugestão para o alerta: {titulo}"
 
 # 4. cada alerta diz em que parte do painel olhar, e a parte existe (etapa 2 do doc 27: a antiga governança se dividiu
@@ -65,9 +66,35 @@ assert {a["onde"] for a in al} <= PARTES_DO_PAINEL, [a["onde"] for a in al]
 
 # 5. o Início mostra a causa, a sugestão e a evidência de cada alerta: falam do produto (sem o experimento) e
 # apontam para onde a coisa está hoje (as verificações saíram da Governança na etapa 2)
+# "artefato" fica de fora: o título "artefato lento" é conferido pelo test_sistema.py (protegido), e trocá-lo
+# depende do Daniel (08/11)
+INFORMAL = re.compile(r"de pé|\bpasso \d|\bTCC\b|experimento", re.IGNORECASE)
 for e in cat["alertas"]:
     texto = " ".join(e[k] for k in ("causa", "sugestao", "evidencia"))
-    assert "experimento" not in texto and "Governança" not in texto, e
+    assert "Governança" not in texto and not INFORMAL.search(texto), e
+
+# 6. cada alerta em formato profissional (08/11): o que aconteceu (detalhe), o impacto e, quando um comando resolve,
+# o comando de terminal exato (o painel mostra com o botão Copiar). Todos os alertas de uma vez: a integridade, o
+# modelo e o chat fora, a verificação que falhou, as duas fontes, as falhas técnicas, o "não encontrei", a lentidão
+# e as avaliações negativas.
+pol = gov.politica()
+lim = pol["alertas"]
+lentas = [{"variante": "base-com-controles", "entregou": False, "motivo": "falha_tecnica",
+           "segundos": lim["p90_artefato_s"] + 100.0}] * lim["ultimas_consultas"]
+todos = observabilidade.alertas(
+    lentas, {"modelo": {"ok": False}, "chat": {"ok": False, "endereco": "http://127.0.0.1:3000"},
+             "integridade": {"ok": False, "codigo": {"ok": False, "erro": "SHA-256 diferente"}}},
+    ficha, [{**verificacoes[0], "ok": False}], [{"nota": -1}] * lim["ultimas_consultas"], pol)
+assert len(todos) == 10, [a["titulo"] for a in todos]
+for a in todos:
+    texto = " ".join((a["titulo"], a["detalhe"], a["impacto"]))
+    assert a["detalhe"][0].isupper() and a["detalhe"].endswith(".") and a["impacto"].endswith("."), a
+    assert not INFORMAL.search(texto), a
+    assert diagnostico.sugerir_alerta(a), f"sem sugestão no catálogo: {a['titulo']}"
+comando = {a["titulo"]: a.get("comando") for a in todos}
+assert comando["o chat não responde"] == r"python operacao\4_chat\subir_chat.py"
+assert comando["o modelo não responde"] == r"python operacao\2_ollama\conferir_ollama.py"
+assert "http://127.0.0.1:3000" in next(a["detalhe"] for a in todos if a["titulo"] == "o chat não responde")
 
 print(f"diagnóstico: {len(cat['motivos'])} motivos da entrega, {len(verificacoes)} verificações das camadas e "
       f"{len(cat['alertas'])} alertas com causa, sugestão e evidência")

@@ -1,7 +1,7 @@
 """A API da base, no padrão da OpenAI: o Open WebUI conversa com ela como se fosse um provedor de modelos, e
 cada variante (com controles, só validação, sem controle) aparece como um "modelo" no seletor do chat.
 
-  GET  /saude                 aberto: a API está de pé? quantas unidades? o Ollama responde?
+  GET  /saude                 aberto: a API está em execução? quantas unidades? o Ollama responde?
   GET  /v1/models             as variantes
   POST /v1/chat/completions   a última pergunta do usuário -> a resposta com a citação, ou "não encontrei"
   POST /perguntar             o mesmo em JSON simples, com os detalhes dos controles (testes, administrador)

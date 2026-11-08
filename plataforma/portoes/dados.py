@@ -6,6 +6,7 @@ sendo servidos, como os "testes unitários de dados" de Schelter et al. (2018).
 
 Até 05/11/2026 estas funções moravam em sistema/governanca.py; a governança continua a reexportá-las
 (`governanca.verificacoes`), para o painel, os alertas e os testes não mudarem. Só leem: nada aqui grava."""
+from collections import Counter
 import hashlib
 from pathlib import Path
 
@@ -99,7 +100,10 @@ def verificacoes(armazenamento, registro=None) -> list[dict]:
     if quarentena is not None:
         sem_motivo = [u.get("id") for u in quarentena if not u.get("motivo")]
         conferir("Gold", "toda unidade retida tem o motivo", not sem_motivo,
-                 "; ".join(f"{u['id']}: {u.get('motivo')}" for u in quarentena) if not sem_motivo else f"sem motivo: {sem_motivo}")
+                 # o resumo legível (as unidades, uma a uma, estão em Dados › Camadas): "2 retidas, todas com o motivo: 1 curta, 1 revogada"
+                 (f"{len(quarentena)} retidas, todas com o motivo: "
+                  + ", ".join(f"{n} {m.replace('_', ' ')}" for m, n in sorted(Counter(u["motivo"] for u in quarentena).items())))
+                 if not sem_motivo else f"sem motivo: {sem_motivo}")
     vetores = tentar("Gold", "um vetor de norma 1 por unidade publicada", lambda: np.load(dados / "gold" / "embeddings.npy"))
     if vetores is not None and info is not None:
         normas = np.linalg.norm(vetores, axis=1) if vetores.ndim == 2 and len(vetores) else np.array([0.0])
