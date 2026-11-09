@@ -263,6 +263,11 @@ with sync_playwright() as pw:
     expect(p.locator("#dica-fila")).to_be_visible()
     expect(p.locator("#dica-fila")).to_contain_text("ninguém esperando")
     assert "não usado neste modo" in p.text_content("#dica-modelo").lower() and "demonstração" in p.text_content("#dica-modelo")
+    # 08/11, 20h47: o próprio estado do Modelo diz que está no modo demonstração (e não só a dica); o oposto se chama
+    # "execução" (e não "ao vivo")
+    expect(servico["modelo"].locator(".modo")).to_be_visible()
+    expect(servico["modelo"].locator(".modo")).to_have_text("demonstração")
+    assert "ao vivo" not in p.text_content("#saude")
     topo = p.inner_text(".topo")
     assert p.locator("#ao-vivo").count() == 0 and "ao vivo" not in topo and "Administração" not in topo
     assert "consultas" not in topo, "o número de consultas sai do cabeçalho: está na visão geral"
@@ -390,7 +395,7 @@ with sync_playwright() as pw:
     expect(linhas.first).to_have_text(re.compile(r"Consultas, de 1 pessoa\s*5"))
     partes = [int(re.search(r"(\d+)$", linhas.nth(i).inner_text().strip()).group(1)) for i in (1, 2, 3)]
     assert sum(partes) == 5, f"entregues + barradas + sem base = {partes}"
-    expect(linhas.nth(4)).to_have_text(re.compile(r"Tempo por consulta, a mediana\s*[\d,]+ (s|min)"))
+    expect(linhas.nth(4)).to_have_text(re.compile(r"^Tempo por consulta\s*[\d,]+ (s|min)"))
     expect(p.locator("#inicio-continuar a[href='http://127.0.0.1:3000']")).to_have_attribute("rel", "noopener")
     sem_referencia_ao_texto(p.inner_text("#parte-inicio"), "o Início")
     assert "experimento" not in p.inner_text("#parte-inicio").lower()
@@ -414,10 +419,22 @@ with sync_playwright() as pw:
     entregues = p.locator("#numeros-visao .numero", has_text="Respostas entregues com a fonte").inner_text()
     assert f"{tudo['entregues']} de {tudo['total']} consultas" in entregues, entregues
     assert sum(int(x) for x in re.findall(r"(\d+)%", entregues)) == 100, f"as partes não somam 100%: {entregues}"
-    chamadas = p.locator("#numeros-visao .numero", has_text="Chamadas ao modelo").inner_text()
-    assert "por consulta" in chamadas and "evitadas" in chamadas, chamadas
-    assert re.search(r"média de \d+ por consulta", chamadas) and not re.search(r"média de \d+,\d", chamadas), chamadas
-    expect(p.locator("#numeros-visao .numero", has_text="Tempo por consulta")).to_have_count(1)
+    # 08/11, 20h47: as notas enxutas, só o necessário. As chamadas com a média por consulta (inteira); a diferença
+    # entre consulta e chamada e as evitadas ficam na dica do cartão e no Fluxo da consulta. O tempo sem "a mediana",
+    # com a nota só do modo: "modo demonstração" ou "modo execução"
+    chamadas = p.locator("#numeros-visao .numero", has_text="Chamadas ao modelo")
+    assert re.fullmatch(r"média de \d+ por consulta", chamadas.locator(".nota").inner_text().strip()), chamadas.inner_text()
+    assert "Uma consulta é uma pergunta" in chamadas.get_attribute("title") and "evitadas" in chamadas.get_attribute("title")
+    tempo = p.locator("#numeros-visao .numero", has_text="Tempo por consulta")
+    expect(tempo).to_have_count(1)
+    assert tempo.locator(".r").inner_text().strip() == "Tempo por consulta"
+    assert tempo.locator(".nota").inner_text().strip() == "modo demonstração"
+    # o título encostado no alerta (uma linha de espaço a menos) e o cartão "Consultas" do tamanho do que mostra
+    h2 = p.locator("#parte-visao h2").bounding_box()
+    alerta = p.locator("#alertas").bounding_box()
+    assert alerta["y"] - (h2["y"] + h2["height"]) <= 12, f"espaço entre o título e o alerta: {alerta['y'] - h2['y'] - h2['height']:.0f} px"
+    cartoes = p.locator("#numeros-visao .numero")
+    assert cartoes.nth(0).bounding_box()["width"] <= 0.6 * cartoes.nth(1).bounding_box()["width"], "o cartão Consultas largo demais"
     # as barras de cada dia lado a lado, para comparar (08/11): todas partem da mesma linha, e nenhuma "entregues" fica
     # embaixo de uma "não entregues"
     barras = p.locator("#grafico-dias svg path.s1, #grafico-dias svg path.s2").evaluate_all(
@@ -431,9 +448,10 @@ with sync_playwright() as pw:
     consultas_ = p.locator("#numeros-visao .numero").first
     assert consultas_.locator(".r").inner_text() == "Consultas" and consultas_.locator(".nota").count() == 0
     assert p.locator("#parte-visao .painel > h3").all_inner_texts() == ["Consultas por dia", "Avaliação dos usuários"]
-    for cartao, parte in (("#motivos", "consultas"), ("#tempos", "fila"), ("#etapas", "fila"), ("#grafico-s", "fluxo-consulta"),
-                          ("#serving-etapas", "fluxo-consulta"), ("#verificacoes", "portoes"), ("#cartoes-fontes", "fontes")):
+    for cartao, parte in (("#motivos", "consultas"), ("#tempos", "fila"), ("#etapas", "fila"), ("#fc-etapas", "fluxo-consulta"),
+                          ("#verificacoes", "portoes"), ("#cartoes-fontes", "fontes")):
         assert p.locator(f"#parte-{parte} {cartao}").count() == 1, f"{cartao} devia estar em {parte}"
+    assert p.locator("#grafico-s, #serving-etapas").count() == 0, "o gráfico da consistência e a lista viraram o fluxograma"
     assert not re.search("[\U0001F44D\U0001F44E]", p.inner_text("#parte-visao")), "emojis na visão geral"
     sem_referencia_ao_texto(p.inner_text("#parte-visao"), "a visão geral")
     expect(p.locator("#alertas .alerta")).to_have_count(1)                      # o chat está fora: um alerta de atenção
@@ -454,30 +472,106 @@ with sync_playwright() as pw:
     motivos = p.inner_text("#motivos")
     assert "C · consistência entre amostras" not in motivos and "Barrada na consistência" in motivos, motivos
     assert "Barrada na validação (V3)" in motivos and "Sem base" in motivos, motivos
+    colunas = [c.strip() for c in p.locator("#tabela-consultas thead th").all_inner_texts()]
+    assert "resposta" in colunas and "valor" not in colunas, colunas                      # 08/11, 20h47
 
     # 2a3. Operação › Fila e recursos: a fila agora, o tempo e as chamadas por variante e onde o tempo vai
     ir(p, "operacao", "fila")
     expect(p.locator("#fila-agora")).to_contain_text("na fila")
     assert p.locator("#tempos tbody tr").count() == 3
-    assert p.locator("#etapas tbody tr").count() == 3 and "os tempos não valem" in p.inner_text("#etapas")  # demonstração
+    # 08/11, 20h47: sem o "máximo", e o p90 explicado no próprio cabeçalho (e a mediana também)
+    cabecalho = p.inner_text("#tempos thead")
+    assert "máximo" not in cabecalho and "9 em cada 10" in cabecalho and "metade" in cabecalho, cabecalho
+    # "Onde o tempo vai", refeito: uma barra por variante, com as etapas nomeadas como no Fluxo da consulta e na
+    # ordem em que acontecem; no modo demonstração, o aviso de que os tempos só valem no modo execução
+    expect(p.locator("#etapas .tempo-variante")).to_have_count(3)
+    legenda = p.inner_text("#etapas .legenda")
+    posicoes = [legenda.find(n) for n in ("Recuperação", "Geração", "Validações", "Consistência")]
+    assert -1 not in posicoes and posicoes == sorted(posicoes), legenda
+    # no modo demonstração, a barra fica vazia (os tempos não são do modelo) e cada variante lista as etapas por que
+    # passa: a RAG+C+V, as quatro
+    assert p.locator("#etapas .tempo-variante").first.locator(".partes-tempo li").count() == 4
+    assert not re.search(r"\d+%", p.inner_text("#etapas")), "no modo demonstração, nenhuma porcentagem de tempo"
+    expect(p.locator("#etapas")).to_contain_text("modo demonstração")
+    expect(p.locator("#etapas")).to_contain_text("modo execução")
     sem_referencia_ao_texto(p.inner_text("#parte-fila"), "a fila e os recursos")
 
-    # 2a4. Consultas › Fluxo da consulta: as etapas de uma pergunta dentro da serving, cada uma com o que faz e para quê,
-    # com os dois destinos (entregue ou retida) antes do registro; a consistência s, junto (o fluxograma vem na 2f)
+    # 2a4. Consultas › Fluxo da consulta (08/11, 20h47): o fluxograma pedido. Da pergunta ao destino, nesta ordem; a
+    # base de conhecimento ao lado da recuperação; o que não existe nesta fase, tracejado e "desligado nesta fase"; as
+    # três validações em sequência; o destino em dois, liberada ou retida, cada um com o seu registro
     ir(p, "consultas", "fluxo-consulta")
-    servindo = p.locator("#serving-etapas .etapa-serving")
-    assert servindo.evaluate_all("es => es.map(e => e.dataset.etapa)") == [
-        "pergunta", "api", "busca", "contexto", "resposta", "validacao", "consistencia", "entregue", "retida", "registro"]
-    for i in range(servindo.count()):
-        assert servindo.nth(i).locator(".faz").inner_text().strip() and servindo.nth(i).locator(".para").inner_text().strip(), i
-    expect(p.locator("#serving-etapas [data-etapa=retida]")).to_contain_text("motivo")
-    expect(p.locator("#grafico-s svg")).to_have_count(1)
+    nos = p.locator("#fc-etapas > li")
+    assert nos.evaluate_all("ls => ls.map(l => l.dataset.no)") == [
+        "pergunta", "recepcao", "fila", "recuperacao", "contextualizacao", "geracao", "validacoes", "consistencia", "destino"]
+    expect(p.locator("#fc-etapas [data-no=recuperacao] [data-no=base]")).to_have_count(1)
+    desligados = p.locator("#fc-etapas .desligado")
+    expect(desligados).to_have_count(2)                                  # várias máquinas na fila e a base externa
+    for i in range(2):
+        expect(desligados.nth(i)).to_contain_text("desligado nesta fase")
+    portoes = [t.strip()[:2] for t in p.locator("#fc-etapas [data-no=validacoes] .portao").all_inner_texts()]
+    assert portoes[:3] == ["V1", "V2", "V3"], portoes
+    for destino in ("liberada", "retida"):
+        expect(p.locator(f"#fc-etapas [data-no={destino}]")).to_contain_text("Registro")
+    retida = p.inner_text("#fc-etapas [data-no=retida]")
+    for motivo in ("Sem base", "Falha técnica", "V1", "V2", "V3", "Consistência"):
+        assert motivo in retida, (motivo, retida)
+    # o seletor de variante acende o caminho: o que a variante não usa fica apagado. As cinco do pedido; as que o chat
+    # não oferece (o modelo puro e a RAG+C) aparecem para comparar, sem números
+    def apagadas():
+        return set(p.locator("#fc-etapas .pulada[data-no]").evaluate_all("es => es.map(e => e.dataset.no)"))
+    caminho = {"llm": {"recuperacao", "base", "contextualizacao", "validacoes", "consistencia"},
+               "base-sem-controles": {"validacoes", "consistencia"}, "base-so-validacao": {"consistencia"},
+               "rag-c": {"validacoes"}, "base-com-controles": set()}
+    for v, esperado in caminho.items():
+        p.click(f"#fc-variantes button[data-fcv={v}]")
+        expect(p.locator(f"#fc-variantes button[data-fcv={v}]")).to_have_attribute("aria-pressed", "true")
+        assert apagadas() == esperado, (v, apagadas())
+    expect(p.locator("#fc-variantes button[data-fcv=llm]")).to_contain_text("Modelo puro (LLM)")
+    for fora in ("llm", "rag-c"):
+        expect(p.locator(f"#fc-variantes button[data-fcv={fora}]")).to_contain_text("fora do chat")
+    contas = tudo["fluxo"]["base-com-controles"]                         # RAG+C+V, a última escolhida
+    expect(p.locator("#fc-etapas [data-no=liberada] .n").first).to_have_text(str(contas["entregues"]))
+    expect(p.locator("#fc-etapas [data-no=retida] .n").first).to_have_text(str(contas["perguntas"] - contas["entregues"]))
+    # a explicação fica ao lado da etapa, e não lá embaixo: no computador, um painel à direita que acompanha a rolagem
+    p.click("#fc-etapas button[data-ver=recuperacao]")
+    expect(p.locator("#fc-lado")).to_contain_text("BM25")
+    expect(p.locator("#fc-lado")).to_contain_text("RRF")
+    no = p.locator("#fc-etapas button[data-ver=recuperacao]").bounding_box()
+    lado = p.locator("#fc-lado").bounding_box()
+    assert lado["x"] >= no["x"] + no["width"], f"a explicação não está ao lado: {lado} {no}"
+    p.click("#fc-etapas button[data-ver=liberada]")
+    lado = p.locator("#fc-lado").bounding_box()
+    assert 0 <= lado["y"] < 900, f"a explicação saiu da tela ao clicar no destino: {lado}"
+    expect(p.locator("#fc-lado")).to_contain_text("tabela")
+    p.click("#fc-etapas button[data-ver=consistencia]")
+    expect(p.locator("#fc-lado")).to_contain_text("de 5")              # a concordância em "k de 5", e não em s
+    if TELAS:
+        p.screenshot(path=str(TELAS / "1d_fluxo_da_consulta.png"), full_page=True)
+    # acompanhar uma consulta: a p074 (RAG+C+V) passou nas validações e parou na consistência (0 de 5 amostras
+    # repetiram); vai para retida, com o valor barrado, que só o administrador vê
+    expect(p.locator("#fc-exemplos button")).not_to_have_count(0)
+    id074 = p.evaluate("[...document.querySelectorAll('#fc-consulta option')].find(o => o.textContent.includes('Quantos dias úteis antes')).value")
+    p.select_option("#fc-consulta", id074)
+    expect(p.locator("#fc-etapas [data-no=consistencia]")).to_have_class(re.compile(r"\bparou\b"))
+    expect(p.locator("#fc-etapas [data-no=validacoes]")).to_have_class(re.compile(r"\bpassou\b"))
+    expect(p.locator("#fc-etapas [data-no=retida]")).to_have_class(re.compile(r"\bescolhido\b"))
+    expect(p.locator("#fc-etapas [data-no=liberada]")).to_have_class(re.compile(r"\bpulada\b"))
+    p.click("#fc-etapas button[data-ver=consistencia]")
+    expect(p.locator("#fc-lado")).to_contain_text("0 de 5")
+    p.click("#fc-etapas button[data-ver=retida]")
+    expect(p.locator("#fc-lado")).to_contain_text("2 dias úteis")
+    if TELAS:
+        p.screenshot(path=str(TELAS / "1e_fluxo_acompanhando.png"), full_page=True)
+    p.click("#fc-parar")
+    expect(p.locator("#fc-etapas .parou")).to_have_count(0)
     sem_referencia_ao_texto(p.inner_text("#parte-fluxo-consulta"), "o fluxo da consulta")
+    assert not re.search(r"de pé|\bnuma?\b|gulosa|gabarito|artefato", p.inner_text("#parte-fluxo-consulta")), "termos de dentro no fluxo"
 
     # 2b. Operação › Configuração: os parâmetros, as variantes e os algoritmos (as camadas foram para Dados)
     ir(p, "operacao", "config")
     expect(p.locator("#variantes tbody tr")).not_to_have_count(0)
     assert "qwen2.5:3b" in p.inner_text("#parametros") and "hibrida" in p.inner_text("#algoritmos")
+    assert "demonstração" in p.inner_text("#parametros") and "reprodução" not in p.inner_text("#parametros")
     assert p.locator("#parte-visao #parametros").count() == 0 and p.locator("#parte-config #camadas").count() == 0
     sem_referencia_ao_texto(p.inner_text("#parte-config"), "a configuração")
     if TELAS:
@@ -489,11 +583,18 @@ with sync_playwright() as pw:
     # número à vista), o engenheiro abre as que quiser, e "Expandir todas" abre todas. Sem o subtítulo.
     ir(p, "dados", "camadas")
     assert p.locator("#parte-camadas .cabeca-parte p").count() == 0, "o subtítulo das camadas saiu"
+    assert p.locator("#parte-camadas .painel h3").count() == 0, "o título do cartão saiu (08/11, 20h47)"
+    # 08/11, 20h47: a função de cada camada com os nomes pedidos, e os números com o que contam ("trechos", e não
+    # "unidades", "publicadas" ou "indexadas")
+    assert [t.strip() for t in p.locator("#camadas .etapa-camada .funcao").all_inner_texts()] == [
+        "Extração", "Conversão", "Padronização", "Validação", "Consolidação", "Disponibilização"]
+    assert [t.strip() for t in p.locator("#camadas .etapa-camada summary .v").all_inner_texts()] == [
+        "4 arquivos originais", "350 páginas convertidas em texto", "112 trechos padronizados", "2 trechos retidos",
+        "110 trechos aprovados", "110 trechos pesquisáveis"]
     etapas = p.locator("#camadas .etapa-camada")
     assert etapas.evaluate_all("es => es.map(e => e.dataset.camada)") == ["landing", "bronze", "silver", "quarentena", "gold", "serving"]
     expect(p.locator("#camadas .etapa-camada details[open]")).to_have_count(0)
     expect(p.locator("#camadas [data-camada=bronze] .faz")).to_be_hidden()
-    expect(p.locator("#camadas [data-camada=bronze] summary")).to_contain_text("350 páginas no total, somando os 4 arquivos")
     p.click("#camadas [data-camada=bronze] summary")
     expect(p.locator("#camadas [data-camada=bronze] .faz")).to_be_visible()
     expect(p.locator("#camadas [data-camada=silver] .faz")).to_be_hidden()      # só a que ele abriu
@@ -504,6 +605,7 @@ with sync_playwright() as pw:
         assert caixa.locator(".faz").inner_text().strip() and caixa.locator(".para").inner_text().strip(), camada
     camadas = p.inner_text("#camadas")
     assert "landing e bronze" not in camadas and "Na quarentena" not in camadas and "B3-TD:s04" not in camadas, camadas
+    assert "unidade" not in camadas and "publicadas" not in camadas and "indexadas" not in camadas, camadas
     expect(p.locator("#camadas [data-camada=quarentena]")).to_contain_text("Em quarentena")
     expect(p.locator("#camadas [data-camada=quarentena]")).to_contain_text("112 − 2 = 110")
     expect(p.locator("#camadas .retidas")).to_contain_text("Regulamento do FGC, Art. 11")
@@ -579,16 +681,14 @@ with sync_playwright() as pw:
     assert XSS in p.inner_text("#tabela-consultas") and p.locator("img[src=x]").count() == 0
     sem_referencia_ao_texto(p.inner_text("#parte-consultas"), "as consultas")
     p.click("#tabela-consultas tr.linha-c >> nth=0")                             # a mais nova: a do HTML
-    p.wait_for_selector("#parte-fluxo:not([hidden]) #toc-fluxo:not([hidden])")
-    expect(p.locator("#subabas button[data-parte=fluxo]")).to_have_attribute("aria-current", "true")
-    for _ in range(10):              # o passo a passo carrega depois do clique: as teclas valem quando ele chega
-        p.keyboard.press("End")
-        p.keyboard.press("ArrowLeft")
-        if XSS in p.inner_text("#exp-fluxo"):
-            break
-        p.wait_for_timeout(300)
-    assert XSS in p.inner_text("#exp-fluxo") and p.locator("img[src=x]").count() == 0
-    p.click("button[data-fc=decisao][data-v=entregou]") if p.is_visible("button[data-fc=decisao][data-v=entregou]") else None
+    # 08/11, 20h47: a linha abre o Fluxo da consulta acompanhando a consulta (barrada na V3: parou nas validações)
+    expect(p.locator("#parte-fluxo-consulta")).to_be_visible()
+    expect(p.locator("#subabas button[data-parte=fluxo-consulta]")).to_have_attribute("aria-current", "true")
+    expect(p.locator("#fc-etapas [data-no=validacoes]")).to_have_class(re.compile(r"\bparou\b"))
+    p.click("#fc-etapas button[data-ver=retida]")
+    expect(p.locator("#fc-lado")).to_contain_text(XSS)
+    assert p.locator("img[src=x]").count() == 0
+    p.click("#fc-parar")
 
     # 5. os usuários: o nome com HTML vira texto; a senha provisória pede confirmação e aparece uma vez
     ir(p, "governanca", "usuarios")
@@ -675,7 +775,7 @@ with sync_playwright() as pw:
     # recolhida (o nome e as unidades à vista), aberta no clique; sem a tabela repetida
     assert p.locator("#parte-fontes .cabeca-parte p").count() == 0, "o subtítulo das fontes saiu"
     assert "O prazo de cada fonte" not in p.inner_text("#parte-fontes")
-    expect(p.locator("#parte-fontes .painel > h3", has_text="Por fonte")).to_have_count(1)
+    assert p.locator("#parte-fontes .painel > h3").all_inner_texts() == ["Por fonte", "Por frescor"]   # 08/11, 20h47
     expect(p.locator("#cartoes-fontes .fonte details[open]")).to_have_count(0)
     p.locator("#cartoes-fontes .fonte summary").first.click()
     expect(p.locator("#cartoes-fontes .fonte details[open]")).to_have_count(1)
@@ -723,6 +823,15 @@ with sync_playwright() as pw:
     expect(p.locator("#parte-dados-pessoais")).to_be_visible()
     caixa = p.locator("#abas button[aria-current=true]").bounding_box()
     assert caixa and caixa["x"] >= 0 and caixa["x"] + caixa["width"] <= 390, f"a aba atual fora da tela: {caixa}"
+    ir(p, "consultas", "fluxo-consulta")                      # no celular, a explicação abre logo abaixo da etapa
+    p.click("#fc-etapas button[data-ver=geracao]")
+    expect(p.locator("#fc-etapas [data-no=geracao] #fc-lado")).to_have_count(1)
+    expect(p.locator("#fc-lado")).to_contain_text("Temperatura 0")
+    largura = p.evaluate("document.documentElement.scrollWidth")
+    assert largura <= 390, f"a página rola de lado no celular no fluxo da consulta ({largura} px)"
+    if TELAS:
+        p.screenshot(path=str(TELAS / "8c_celular_fluxo_da_consulta.png"), full_page=True)
+    ir(p, "governanca", "dados-pessoais")
     if TELAS:
         p.screenshot(path=str(TELAS / "8b_celular_subabas.png"))
         ir(p, "visao")

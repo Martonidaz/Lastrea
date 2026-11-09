@@ -265,6 +265,9 @@ function pilula(ok, texto, dica) {
 // O cabeçalho: um estado por serviço. A situação vira a classe (a cor do ponto), o ícone e a palavra que o leitor de
 // tela lê; a dica guarda o detalhe. Os botões estão no painel.html: aqui só se troca o conteúdo deles.
 const ICONE = { ok: '✓', erro: '✗', atencao: '!', neutro: '–' };   // neutro: não se aplica (gravado, desligada)
+// Os dois modos da API (08/11, 20h47): "demonstração" (as respostas vêm gravadas, sem chamar o modelo) e "execução"
+// (o modelo responde cada pergunta). A API chama a demonstração de "reprodução"; a tela usa só estes dois nomes.
+const nomeModo = modo => modo === 'reprodução' ? 'demonstração' : 'execução';
 let atualizadoAs = '';          // "atualizado às 16:45:10": vai na dica da API (marcarAtualizado)
 function marcarServico(id, situacao, palavra, linhas) {
   const b = $(`#saude [data-servico="${id}"]`);
@@ -274,7 +277,9 @@ function marcarServico(id, situacao, palavra, linhas) {
   $('#dica-' + id).innerHTML = linhas.filter(Boolean).map(l => `<span>${l}</span>`).join('');
 }
 function desenharSaude(erro) {
+  const modo = $('#saude [data-servico="modelo"] .modo');
   if (erro) {                   // a API não respondeu: dos outros três, não se sabe nada
+    modo.hidden = true;
     marcarServico('api', 'erro', 'fora do ar', ['<b>Fora do ar</b>', esc(erro)]);
     ['modelo', 'chat', 'fila'].forEach(id => marcarServico(id, 'neutro', 'sem notícia', ['Sem notícia: a API não respondeu.']));
     return;
@@ -284,11 +289,14 @@ function desenharSaude(erro) {
   const integra = !(c.integridade && c.integridade.ok === false);
   marcarServico('api', integra ? 'ok' : 'atencao', integra ? 'no ar' : 'no ar, com aviso', [
     `<b>No ar</b> desde ${esc(quando(c.api.desde))}`,
-    c.api.modo === 'reprodução' ? 'modo de demonstração: respostas gravadas, sem chamar o modelo' : 'modo ao vivo: o modelo responde cada pergunta',
+    c.api.modo === 'reprodução' ? 'modo demonstração: respostas gravadas, sem chamar o modelo' : 'modo execução: o modelo responde cada pergunta',
     integra ? '' : 'o código ou os modelos diferem dos avaliados: veja os alertas',
     `<span id="atualizado">${esc(atualizadoAs)}</span>`]);
   const m = c.modelo;
-  if (c.api.modo === 'reprodução') marcarServico('modelo', 'neutro', 'não usado', ['<b>Não usado neste modo</b>', 'no modo de demonstração, as respostas vêm gravadas']);
+  // no modo demonstração, o próprio estado diz o modo (e não só a dica): "Modelo · demonstração"
+  modo.hidden = c.api.modo !== 'reprodução';
+  modo.textContent = 'demonstração';
+  if (c.api.modo === 'reprodução') marcarServico('modelo', 'neutro', 'não usado: modo demonstração', ['<b>Não usado neste modo</b>', 'no modo demonstração, as respostas vêm gravadas']);
   else marcarServico('modelo', m.ok ? 'ok' : m.ollama ? 'atencao' : 'erro', m.ok ? 'no ar' : m.ollama ? 'falta um modelo' : 'fora do ar', [
     `<b>${m.ok ? 'No ar' : m.ollama ? 'Falta um modelo' : 'Fora do ar'}</b>`,
     `${esc(m.nomes[0])} ${m.modelo ? '✓' : '✗'} · ${esc(m.nomes[1])} ${m.embed ? '✓' : '✗'}`,
@@ -329,14 +337,14 @@ function desenharComponentes() {
   if (!c) return;
   const m = c.modelo, ch = c.chat, demo = c.api.modo === 'reprodução';
   const api = componente('A API', true, 'em execução', [
-    demo ? 'Modo: demonstração (as respostas vêm gravadas, sem chamar o modelo)' : 'Modo: ao vivo (o modelo responde cada pergunta)',
+    demo ? 'Modo: demonstração (as respostas vêm gravadas, sem chamar o modelo)' : 'Modo: execução (o modelo responde cada pergunta)',
     `Em execução desde ${esc(quando(c.api.desde))}`,
     c.api.ocupada_desde ? `Respondendo uma consulta desde ${esc(quando(c.api.ocupada_desde))}${c.api.na_fila ? ` · ${num(c.api.na_fila)} na fila` : ''}` : 'Livre: nenhuma consulta em andamento',
     c.integridade && c.integridade.ok === false ? '<span class="erro">O código ou os modelos diferem da versão congelada (veja os alertas)</span>' : 'Código e modelos conferidos ✓',
     endereco('http://127.0.0.1:8000')]);
   const modelo = demo
-    ? componente('O modelo', null, 'não usado neste modo', ['No modo de demonstração, as respostas vêm gravadas e o modelo não é chamado.',
-      'Para usar o modelo, inicie a API no modo ao vivo.'])
+    ? componente('O modelo', null, 'não usado neste modo', ['No modo demonstração, as respostas vêm gravadas e o modelo não é chamado.',
+      'Para usar o modelo, inicie a API no modo execução.'])
     : componente('O modelo', m.ok, m.ok ? 'em execução' : m.ollama ? 'falta um modelo' : 'sem resposta', [
       `${esc(m.nomes[0])} ${m.modelo ? '✓' : '✗'} · ${esc(m.nomes[1])} ${m.embed ? '✓' : '✗'}`, endereco(m.endereco),
       ...(m.ok ? [] : ['Diagnóstico: o Ollama está fechado ou falta um dos modelos; as perguntas recebem uma mensagem de erro.', 'Correção: iniciar o Ollama e conferir os dois modelos.'])]);
@@ -360,29 +368,10 @@ async function atualizarComponentes() {
 }
 
 // um indicador: o número grande, o rótulo curto e, se houver, uma nota menor (o detalhe que antes ia no rótulo)
-function numero(valor, rotulo, nota) { return `<div class="painel numero"><div class="r">${rotulo}</div><div class="v">${valor}</div>${nota ? `<div class="nota">${nota}</div>` : ''}</div>`; }
+function numero(valor, rotulo, nota, dica) { return `<div class="painel numero"${dica ? ` title="${esc(dica)}"` : ''}><div class="r">${rotulo}</div><div class="v">${valor}</div>${nota ? `<div class="nota">${nota}</div>` : ''}</div>`; }
 // Por que uma unidade fica em quarentena (pesquisa/estudo1/base.py, motivo_quarentena), em uma frase.
 const RETIDA = { revogada: 'revogado: o artigo existe, mas não vale mais', curta: 'curto demais para responder sozinho (um título ou uma linha de menu)',
-  texto_quebrado: 'texto ilegível: a extração do PDF virou símbolos', duplicada: 'duplicado: a mesma regra já está em outra unidade' };
-// Dentro da serving (08/11): o que acontece com uma pergunta, etapa por etapa, até um dos dois destinos (entregue com
-// a fonte ou retida com o motivo); as duas terminam no registro. A tela interativa vem na Linhagem dos dados (2f).
-function desenharServing(e) {
-  const p = e.parametros;
-  const ETAPAS_SERVING = [
-    ['pergunta', 'A pergunta', 'chat', 'O usuário escreve no chat (Open WebUI) e escolhe a variante no seletor.', 'É a porta de entrada: quem pergunta não precisa saber nada da base.'],
-    ['api', 'A API da Lastrea', 'entrada', 'Confere a chave do chat, identifica a variante e põe a pergunta na fila (uma por vez, porque o modelo roda na CPU).', 'Para que só o chat autorizado pergunte e para que as respostas não disputem o processador.'],
-    ['busca', 'A busca híbrida', 'recuperação', `Procura os trechos por palavras (BM25) e por significado (vetores) e funde as duas listas pela posição (RRF), ficando com os ${p.trechos} melhores.`, 'Uma busca sozinha erra: a de palavras perde sinônimos, e a de significado perde números e siglas.'],
-    ['contexto', 'O contexto', 'montagem', `Junta os ${p.trechos} trechos achados e, se couberem em 6.000 caracteres, o trecho seguinte de cada um, com um rótulo (T1, T2…).`, 'A regra costuma continuar no parágrafo seguinte; o rótulo permite citar sem erro.'],
-    ['resposta', 'A resposta do modelo', 'geração', `O modelo (${esc(p.modelo)}, temperatura 0) responde só com o valor e o rótulo do trecho citado, ou diz que não encontrou.`, 'Temperatura 0 dá sempre a mesma resposta para a mesma pergunta; o rótulo liga o valor à fonte.'],
-    ['validacao', 'A validação (V)', 'portão', 'Confere o formato do valor (V1), se o trecho citado existe (V2) e se o valor está dentro dele (V3).', 'Para barrar o valor inventado antes de chegar a quem perguntou.'],
-    ['consistencia', 'A consistência (C)', 'portão', `Pede ${p.amostras} respostas a mais (temperatura 0,7) e conta quantas repetem o valor: passa se a fração for pelo menos τ = ${num(p.tau)}.`, 'Um valor que muda a cada tentativa é um palpite; o que se repete é mais confiável (mas não prova que está certo).'],
-    ['entregue', 'Entregue com a fonte', 'destino', 'A resposta chega ao chat com o valor, o link da fonte e a frase do trecho.', 'É o caminho de sucesso: quem pergunta pode conferir na fonte.'],
-    ['retida', 'Retida com o motivo', 'destino', 'Quando um portão barra, ou o modelo não acha, o chat recebe "não encontrei", e o motivo e o valor barrado ficam guardados.', 'Para corrigir depois: o valor barrado e o motivo mostram o que faltou na base ou no modelo.'],
-    ['registro', 'O registro', 'armazenamento', 'Cada consulta, entregue ou retida, é gravada com a decisão, o motivo e o tempo de cada etapa.', 'Para auditar cada resposta e medir a Lastrea ao longo do tempo.'],
-  ];
-  $('#serving-etapas').innerHTML = `<ol class="etapas-serving">${ETAPAS_SERVING.map(([id, nome, papel, faz, para]) =>
-    `<li class="etapa-serving" data-etapa="${id}"><span class="funcao">${papel}</span><h4>${nome}</h4><p class="faz">${faz}</p><p class="para">${para}</p></li>`).join('')}</ol>`;
-}
+  texto_quebrado: 'texto ilegível: a extração do PDF virou símbolos', duplicada: 'duplicado: a mesma regra já está em outro trecho' };
 // As camadas abertas (08/11): começam recolhidas; o engenheiro abre as que quiser, e a escolha fica guardada.
 const CAMADAS_ABERTAS = new Set((() => { const x = lembrar('camadas-abertas', []); return Array.isArray(x) ? x : []; })());
 function pintarBotaoCamadas() {
@@ -412,9 +401,13 @@ function desenharVisao() {
     numero(num(m.total), 'Consultas') +
     numero(m.total ? `${pe}%` : '—', 'Respostas entregues com a fonte', m.total
       ? `${num(m.entregues)} de ${num(m.total)} consultas · barradas por um portão: ${pb}% · sem base na fonte: ${ps}%` : 'nenhuma consulta ainda') +
-    numero(num(m.chamadas), 'Chamadas ao modelo', `média de ${num(m.total ? Math.round(m.chamadas / m.total) : 0)} por consulta · ${num(m.chamadas_poupadas)} evitadas: as ${e.parametros.amostras} amostras da consistência só são pedidas quando a resposta passou na validação`) +
-    numero(duracao(m.segundos_mediana), 'Tempo por consulta, a mediana', e.modo === 'reprodução'
-      ? 'no modo de demonstração as respostas vêm gravadas: o tempo não representa o modelo' : 'metade das consultas levou até esse tempo');
+    // 08/11, 20h47: só o necessário à vista; a diferença entre consulta e chamada, as evitadas e o que é a mediana
+    // ficam na dica do cartão (e no Fluxo da consulta, na etapa da consistência)
+    numero(num(m.chamadas), 'Chamadas ao modelo', `média de ${num(m.total ? Math.round(m.chamadas / m.total) : 0)} por consulta`,
+      `Uma consulta é uma pergunta de um usuário; uma chamada é um pedido ao modelo. Cada consulta chama o modelo uma vez para responder e, nas variantes com a consistência, mais ${e.parametros.amostras} vezes para conferir. ${num(m.chamadas_poupadas)} ${m.chamadas_poupadas === 1 ? 'chamada foi evitada' : 'chamadas foram evitadas'}: as amostras só são pedidas quando a resposta passou nas validações.`) +
+    numero(duracao(m.segundos_mediana), 'Tempo por consulta', `modo ${nomeModo(e.modo)}`,
+      e.modo === 'reprodução' ? 'A mediana: metade das consultas levou até esse tempo. No modo demonstração, as respostas vêm gravadas: o tempo não representa o modelo.'
+        : 'A mediana: metade das consultas levou até esse tempo.');
   desenharDias(m.por_dia);
   const motivos = Object.entries(m.motivos);
   const maxM = Math.max(1, ...motivos.map(([, n]) => n));
@@ -422,10 +415,11 @@ function desenharVisao() {
     ? `<div class="barras-h">${motivos.map(([k, n]) => `<span>${esc(nomeMotivo(k))}</span><div class="trilho" title="${esc(nomeMotivo(k))}: ${n}"><span style="width:${100 * n / maxM}%"></span></div><span class="dado">${num(n)}</span>`).join('')}</div>`
     : '<p class="vazio">Todas as consultas foram entregues até agora.</p>';
   const vs = Object.entries(m.por_variante);
-  $('#tempos').innerHTML = vs.length ? `<table><thead><tr><th>variante</th><th class="n">consultas</th><th class="n">entregues</th><th class="n">mediana</th><th class="n">p90</th><th class="n">máximo</th><th class="n">chamadas</th></tr></thead><tbody>${vs.map(([v, x]) =>
-    `<tr><td>${esc(curtoVariante(v))}</td><td class="n">${num(x.n)}</td><td class="n">${pct(x.entregues / x.n)}</td><td class="n">${segundos(x.segundos_mediana)}</td><td class="n">${segundos(x.segundos_p90)}</td><td class="n">${segundos(x.segundos_max)}</td><td class="n">${num(x.chamadas)}</td></tr>`).join('')}</tbody></table>
-    <p class="nota">p90: 9 em cada 10 consultas levaram até esse tempo.</p>` : '<p class="vazio">Sem consultas ainda.</p>';
-  desenharS(m.consistencia);
+  // 08/11, 20h47: sem o máximo (uma consulta só não diz nada da variante); o que a mediana e o p90 querem dizer fica
+  // no próprio cabeçalho, e as chamadas viram a média por consulta (a mesma conta da visão geral)
+  $('#tempos').innerHTML = vs.length ? `<table><thead><tr><th>variante</th><th class="n">consultas</th><th class="n">entregues</th><th class="n">mediana<span class="sub">metade levou até</span></th><th class="n">p90<span class="sub">9 em cada 10 levaram até</span></th><th class="n">chamadas ao modelo<span class="sub">média por consulta</span></th></tr></thead><tbody>${vs.map(([v, x]) =>
+    `<tr><td>${esc(curtoVariante(v))}</td><td class="n">${num(x.n)}</td><td class="n">${pct(x.entregues / x.n)}</td><td class="n">${segundos(x.segundos_mediana)}</td><td class="n">${segundos(x.segundos_p90)}</td><td class="n">${num(Math.round(x.chamadas / x.n))}</td></tr>`).join('')}</tbody></table>`
+    : '<p class="vazio">Sem consultas ainda.</p>';
   desenharEtapas(m.etapas || {});
   const c = e.camadas;
   const paginas = LIN ? (LIN.arquivos.find(a => a.id === 'bronze/paginas.jsonl') || {}).linhas : null;
@@ -433,20 +427,23 @@ function desenharVisao() {
   const dimensao = LIN && LIN.parametros ? LIN.parametros.dimensao : null;
   const etapa = (id, nome, papel, valor, faz, para, extra = '') =>
     `<li class="etapa-camada" data-camada="${id}"><details${CAMADAS_ABERTAS.has(id) ? ' open' : ''}><summary><span class="funcao">${papel}</span><h4>${nome}</h4><span class="v">${valor}</span></summary><p class="faz">${faz}</p><p class="para">${para}</p>${extra}</details></li>`;
+  // 08/11, 20h47: a função de cada camada pelo que ela faz com o dado (Extração, Conversão, Padronização, Validação,
+  // Consolidação, Disponibilização) e cada número com o que ele conta: "trechos", a mesma palavra do Fluxo da consulta
+  const trechos = n => `${num(n)} ${n === 1 ? 'trecho' : 'trechos'}`;
   $('#camadas').innerHTML = `<ol class="fluxo-camadas">
-    ${etapa('landing', 'Landing', 'Captura', `${num(c.fontes)} arquivos`, 'Guarda cada arquivo exatamente como a fonte o publicou (PDF ou página HTML), sem nenhuma alteração.', 'Para provar o que foi lido: se a fonte mudar, a versão usada continua aqui.')}
-    ${etapa('bronze', 'Bronze', 'Extração', paginas ? `${num(paginas)} páginas no total, somando os ${num(c.fontes)} arquivos` : `${num(c.fontes)} textos`, 'Extrai o texto de cada arquivo, página por página, e registra a procedência: de onde veio, quando foi conferido e a impressão digital do arquivo (o SHA-256).', 'Para ligar cada resposta ao arquivo exato de onde ela saiu.', porArquivo ? `<p class="por-arquivo">${porArquivo}</p>` : '')}
-    ${etapa('silver', 'Silver', 'Padronização', `${num(c.unidades)} unidades`, 'Divide o texto em unidades (um artigo, uma pergunta e a resposta, uma seção), todas com os mesmos campos: fonte, título, texto e vigência.', 'Para que a busca compare trechos comparáveis.')}
-    ${etapa('quarentena', 'Em quarentena', 'Portão de publicação', `${num(c.quarentena)} ${c.quarentena === 1 ? 'retida' : 'retidas'}`, `Retém as unidades que não podem servir de resposta: ${num(c.unidades)} − ${num(c.quarentena)} = ${num(c.publicadas)} seguem para a gold.`, 'Para que a busca nunca encontre um trecho revogado, ilegível, duplicado ou curto demais.',
+    ${etapa('landing', 'Landing', 'Extração', `${num(c.fontes)} arquivos originais`, 'Guarda cada arquivo exatamente como a fonte o publicou (PDF ou página HTML), sem nenhuma alteração.', 'Para provar o que foi lido: se a fonte mudar, a versão usada continua aqui.')}
+    ${etapa('bronze', 'Bronze', 'Conversão', paginas ? `${num(paginas)} páginas convertidas em texto` : `${num(c.fontes)} arquivos convertidos em texto`, 'Converte cada arquivo em texto, página por página, e registra a procedência: de onde veio, quando foi conferido e a impressão digital do arquivo (o SHA-256).', 'Para ligar cada resposta ao arquivo exato de onde ela saiu.', porArquivo ? `<p class="por-arquivo">Páginas por arquivo: ${porArquivo}</p>` : '')}
+    ${etapa('silver', 'Silver', 'Padronização', `${trechos(c.unidades)} padronizados`, 'Divide o texto em trechos (um artigo, uma pergunta e a resposta, uma seção), todos com os mesmos campos: fonte, título, texto e vigência.', 'Para que a busca compare trechos comparáveis.')}
+    ${etapa('quarentena', 'Em quarentena', 'Validação', `${trechos(c.quarentena)} ${c.quarentena === 1 ? 'retido' : 'retidos'}`, `Retém os trechos que não podem servir de resposta: ${num(c.unidades)} − ${num(c.quarentena)} = ${num(c.publicadas)} seguem para a gold.`, 'Para que a busca nunca encontre um trecho revogado, ilegível, duplicado ou curto demais.',
       `<ul class="retidas">${e.quarentena.map(q => `<li><b>${esc(q.nome_fonte || q.id)}${q.titulo ? `, ${esc(q.titulo)}` : ''}</b>: ${esc(RETIDA[q.motivo] || q.motivo)}</li>`).join('')}</ul>`)}
-    ${etapa('gold', 'Gold', 'Publicação', `${num(c.publicadas)} publicadas`, 'As unidades aprovadas, cada uma com a vigência e a procedência.', 'É o que a Lastrea pode citar: a busca só enxerga estas.')}
-    ${etapa('serving', 'Serving', 'Consulta', `${num(c.publicadas)} indexadas`, `O índice de busca sobre as publicadas: por palavras (BM25) e por significado (vetores${dimensao ? ` de ${num(dimensao)} números` : ''}, do modelo ${esc(e.parametros.embeddings)}).`, 'Para achar, em milissegundos, os trechos que respondem a cada pergunta.')}
+    ${etapa('gold', 'Gold', 'Consolidação', `${trechos(c.publicadas)} ${c.publicadas === 1 ? 'aprovado' : 'aprovados'}`, 'Reúne os trechos aprovados, cada um com a vigência e a procedência.', 'É o que a Lastrea pode citar: a busca só enxerga estes.')}
+    ${etapa('serving', 'Serving', 'Disponibilização', `${trechos(c.publicadas)} ${c.publicadas === 1 ? 'pesquisável' : 'pesquisáveis'}`, `O índice de busca sobre os trechos aprovados: por palavras (BM25) e por significado (vetores${dimensao ? ` de ${num(dimensao)} números` : ''}, do modelo ${esc(e.parametros.embeddings)}).`, 'Para achar, em milissegundos, os trechos que respondem a cada pergunta.')}
   </ol>`;
   pintarBotaoCamadas();
-  desenharServing(e);
+  desenharFluxoConsulta();
   const p = e.parametros;
   $('#parametros').innerHTML = `<table><tbody>
-    <tr><td>modo</td><td>${esc(e.modo)}</td></tr><tr><td>modelo</td><td class="dado">${esc(p.modelo)}</td></tr>
+    <tr><td>modo</td><td>${esc(nomeModo(e.modo))}</td></tr><tr><td>modelo</td><td class="dado">${esc(p.modelo)}</td></tr>
     <tr><td>embeddings</td><td class="dado">${esc(p.embeddings)}</td></tr><tr><td>τ (limiar da consistência)</td><td>${num(p.tau)}</td></tr>
     <tr><td>amostras (M)</td><td>${p.amostras}</td></tr><tr><td>trechos achados (k)</td><td>${p.trechos}</td></tr><tr><td>só CPU</td><td>${p.so_cpu ? 'sim' : 'não'}</td></tr></tbody></table>`;
   $('#variantes').innerHTML = `<table><thead><tr><th>no seletor do chat</th><th>busca</th><th>controles</th></tr></thead><tbody>${e.variantes.map(v =>
@@ -539,7 +536,7 @@ function desenharInicio() {
     ['Entregues com a fonte', num(h.entregues)],
     [falhas ? 'Barradas ou com falha técnica' : 'Barradas antes de chegar', num(barradas)],
     ['Sem base na fonte', num(semBase)],
-    ['Tempo por consulta, a mediana', duracao(h.segundos_mediana)],
+    ['Tempo por consulta', duracao(h.segundos_mediana)],                 // a mediana (sem o nome, desde 08/11)
   ].map(([r, v]) => `<tr><td>${esc(r)}</td><td class="n">${esc(v)}</td></tr>`).join('');
   const chat = COMPONENTES && COMPONENTES.chat && COMPONENTES.chat.endereco;
   $('#abrir-chat').hidden = !chat;
@@ -561,22 +558,32 @@ function desenharAlertas() {
   if (!SAUDE) return;
   $('#alertas').innerHTML = htmlAlertas(SAUDE.alertas, 'visao');
 }
-const ETAPAS = [['busca', 'busca dos trechos'], ['gulosa', 'resposta gulosa'], ['amostras', 'amostras (C)'], ['controles', 'controles']];
+// Onde o tempo vai (08/11, 20h47, refeito): uma barra por variante, do começo ao fim da consulta, com as etapas nomeadas
+// como no Fluxo da consulta e na ordem em que acontecem. O registro mede o tempo em quatro partes (responder.py,
+// medir): "busca" (a recuperação e a contextualização), "gulosa" (a geração), "controles" (as validações e a conta da
+// consistência, que são só contas) e "amostras" (as respostas a mais que a consistência pede ao modelo).
+const ETAPAS = [['busca', 'Recuperação e contextualização'], ['gulosa', 'Geração'], ['controles', 'Validações'], ['amostras', 'Consistência (as amostras)']];
 function desenharEtapas(etapas) {
-  const vs = Object.keys(etapas);
+  const vs = Object.keys(etapas).sort((a, b) => ((METRICAS.por_variante[b] || {}).n || 0) - ((METRICAS.por_variante[a] || {}).n || 0));
   if (!vs.length) { $('#etapas').innerHTML = '<p class="vazio">As consultas gravadas a partir de 23/10/2026 trazem o tempo de cada etapa; ainda não há nenhuma.</p>'; return; }
-  const legenda = `<div class="legenda" style="padding:0 0 8px">${ETAPAS.map(([, rot], i) => `<span><i class="e${i + 1}"></i>${esc(rot)}</span>`).join('')}</div>`;
+  const demo = ESTADO && ESTADO.modo === 'reprodução';
+  const legenda = `<div class="legenda" style="padding:0 0 10px">${ETAPAS.map(([, rot], i) => `<span><i class="e${i + 1}"></i>${esc(rot)}</span>`).join('')}</div>`;
+  // a frase que resume (só no modo execução, em que os tempos valem): a etapa que mais pesa na variante mais usada
+  const v0 = etapas[vs[0]], maior = ETAPAS.filter(([k]) => v0[k]).sort(([a], [b]) => v0[b].fracao - v0[a].fracao)[0];
+  const resumo = demo
+    ? `<p class="aviso-modo">No modo demonstração, as respostas vêm gravadas, sem chamar o modelo: o tempo de cada etapa só é medido no modo execução. Abaixo, as etapas por que cada variante passa.</p>`
+    : maior ? `<p class="resumo-tempo">Em ${esc(curtoVariante(vs[0]))}, ${pct(v0[maior[0]].fracao)} do tempo vai para ${esc(minuscula(maior[1]))}. Quase todo o tempo é o modelo, que roda no processador; a busca e as validações levam milissegundos.</p>` : '';
   const linhas = vs.map(v => {
-    const x = etapas[v];
-    const pilha = ETAPAS.filter(([k]) => x[k] && x[k].fracao > 0).map(([k, rot]) => {
-      const i = ETAPAS.findIndex(e => e[0] === k) + 1;
-      return `<span class="e${i}" style="width:${100 * x[k].fracao}%" title="${esc(rot)}: ${pct(x[k].fracao)} do tempo"></span>`;
-    }).join('');
-    const celulas = ETAPAS.map(([k]) => x[k] ? `<td class="n">${segundos(x[k].mediana)}<br><span class="nada">${pct(x[k].fracao)}</span></td>` : '<td class="n nada">—</td>').join('');
-    return `<tr><td>${esc(curtoVariante(v))}</td><td style="min-width:140px"><div class="pilha-etapas">${pilha}</div></td>${celulas}</tr>`;
+    const x = etapas[v], total = (METRICAS.por_variante[v] || {}).segundos_mediana;
+    const partes = ETAPAS.map(([k, rot], i) => [k, rot, i + 1]).filter(([k]) => x[k]);
+    // no modo demonstração, os tempos não são do modelo: a barra fica vazia e a lista mostra só as etapas, sem números
+    const trilha = demo ? '<span class="vazia">medido no modo execução</span>' : partes.filter(([k]) => x[k].fracao > 0).map(([k, rot, i]) =>
+      `<span class="e${i}" style="flex-grow:${x[k].fracao}" title="${esc(rot)}: ${pct(x[k].fracao)} do tempo, ${segundos(x[k].mediana)} na mediana"></span>`).join('');
+    const lista = partes.map(([k, rot, i]) => `<li><i class="e${i}"></i>${esc(rot)}${demo ? '' : ` <b>${segundos(x[k].mediana)}</b> <span class="nada">${pct(x[k].fracao)}</span>`}</li>`).join('');
+    return `<div class="tempo-variante"><div class="cab"><b>${esc(curtoVariante(v))}</b><span class="nada">${demo || total === null || total === undefined ? '' : `mediana do total: ${segundos(total)}`}</span></div>
+      <div class="trilha-tempo" role="img" aria-label="${esc(curtoVariante(v))}: ${partes.map(([k, rot]) => `${rot} ${pct(x[k].fracao)}`).join(', ')}">${trilha}</div><ul class="partes-tempo">${lista}</ul></div>`;
   }).join('');
-  $('#etapas').innerHTML = legenda + `<table><thead><tr><th>variante</th><th>parte do tempo</th>${ETAPAS.map(([, r]) => `<th class="n">${esc(r)}</th>`).join('')}</tr></thead><tbody>${linhas}</tbody></table>
-    <p class="nada" style="margin-top:8px">Cada célula: a mediana da etapa e quanto do tempo total ela ocupa. Na CPU, quase todo o tempo é o modelo (a gulosa e as 5 amostras); a busca e os controles levam milissegundos.${ESTADO && ESTADO.modo === 'reprodução' ? ' No modo de demonstração, o modelo não é chamado: os tempos não valem.' : ''}</p>`;
+  $('#etapas').innerHTML = resumo + legenda + `<div class="tempos-variantes">${linhas}</div>`;
 }
 function desenharRetorno() {
   const r = RETORNO;
@@ -588,7 +595,7 @@ function desenharRetorno() {
       return `<span>${esc(curtoVariante(v))}</span><div class="trilho duplo" title="${x.positivas} positivas e ${x.negativas} negativas"><span class="s1" style="width:${100 * x.positivas / n}%"></span><span class="s2" style="width:${100 * x.negativas / n}%"></span></div><span class="dado">${x.positivas} positivas · ${x.negativas} negativas</span>`;
     }).join('')}</div>
     <div class="rolagem" style="margin-top:10px"><table><thead><tr><th>avaliação</th><th>quando</th><th>motivo e comentário</th><th>consulta</th></tr></thead><tbody>${r.ultimas.slice(0, 8).map(a =>
-      `<tr><td>${a.nota > 0 ? 'positiva' : 'negativa'}</td><td style="white-space:nowrap">${esc(quando(a.em))}</td><td>${esc([a.motivo, a.comentario].filter(Boolean).join(' · ') || '—')}</td><td>${a.consulta ? `<button type="button" class="link" data-consulta="${a.consulta}">#${a.consulta} na linhagem</button>${a.ambigua ? ' <span class="nada" title="Mais de uma consulta produziu este mesmo texto: esta é a mais provável (a de quem avaliou, a mais recente antes da avaliação).">provável</span>' : ''}` : '<span class="nada">não achada</span>'}</td></tr>`).join('')}</tbody></table></div>`;
+      `<tr><td>${a.nota > 0 ? 'positiva' : 'negativa'}</td><td style="white-space:nowrap">${esc(quando(a.em))}</td><td>${esc([a.motivo, a.comentario].filter(Boolean).join(' · ') || '—')}</td><td>${a.consulta ? `<button type="button" class="link" data-consulta="${a.consulta}">#${a.consulta} no fluxo</button>${a.ambigua ? ' <span class="nada" title="Mais de uma consulta produziu este mesmo texto: esta é a mais provável (a de quem avaliou, a mais recente antes da avaliação).">provável</span>' : ''}` : '<span class="nada">não achada</span>'}</td></tr>`).join('')}</tbody></table></div>`;
 }
 function desenharGovernanca() {
   const g = SAUDE;
@@ -712,26 +719,6 @@ function desenharDias(dias) {
     `<details style="margin-top:8px"><summary>ver em tabela</summary><div class="rolagem"><table><thead><tr><th>dia</th><th class="n">consultas</th><th class="n">entregues</th><th class="n">não entregues</th><th class="n">tempo total</th></tr></thead><tbody>${dias.map(d =>
       `<tr><td>${esc(d.dia.split('-').reverse().join('/'))}</td><td class="n">${d.n}</td><td class="n">${d.entregues}</td><td class="n">${d.n - d.entregues}</td><td class="n">${segundos(d.segundos)}</td></tr>`).join('')}</tbody></table></div></details>`;
 }
-function desenharS(linhas) {
-  const alvo = $('#grafico-s');
-  if (!linhas.length) { alvo.innerHTML = '<p class="vazio">Nenhuma consulta calculou a consistência ainda (só as variantes com a consistência, C, calculam).</p>'; return; }
-  const valores = [0, 0.2, 0.4, 0.6, 0.8, 1].map(s => linhas.find(l => Math.abs(l.s - s) < 1e-9) || { s, entregues: 0, barradas: 0 });
-  const W = Math.max(300, alvo.clientWidth || 420), H = 190, base = 160, topo = 18, max = Math.max(1, ...valores.map(v => Math.max(v.entregues, v.barradas)));
-  const passo = (W - 40) / valores.length, w = Math.min(22, passo * 0.3);
-  const tau = ESTADO ? ESTADO.parametros.tau : 0.4;
-  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Distribuição da consistência s"><line class="eixo" x1="30" x2="${W - 6}" y1="${base}" y2="${base}"/>`;
-  valores.forEach((v, i) => {
-    const x0 = 34 + i * passo + passo / 2 - w - 1, he = (base - topo) * v.entregues / max, hb = (base - topo) * v.barradas / max;
-    s += barraArredondada(x0, base - he, w, he, 's1', `s = ${num(v.s)}: ${v.entregues} entregues`);
-    s += barraArredondada(x0 + w + 2, base - hb, w, hb, 's2', `s = ${num(v.s)}: ${v.barradas} barradas`);
-    s += `<text x="${x0 + w + 1}" y="${base + 14}" text-anchor="middle">${num(v.s)}${Math.abs(v.s - tau) < 1e-9 ? ' = τ' : ''}</text>`;
-    if (v.entregues) s += `<text class="valor" x="${x0 + w / 2}" y="${base - he - 5}" text-anchor="middle">${v.entregues}</text>`;
-    if (v.barradas) s += `<text class="valor" x="${x0 + w + 2 + w / 2}" y="${base - hb - 5}" text-anchor="middle">${v.barradas}</text>`;
-  });
-  alvo.innerHTML = legendaDuas('entregues', 'barradas') + `<div class="grafico">${s}</svg></div>
-    <p class="nada" style="margin-top:6px">s = fração das 5 amostras que repetem o valor da gulosa; passa se s ≥ τ = ${num(tau)}. Concordar não é acertar: um erro que se repete nas 5 amostras também tem s = 1.</p>`;
-}
-
 // ======================================================================================================
 // O fluxo de uma pergunta: o fluxograma com os números do registro, e o passo a passo de uma consulta
 // ======================================================================================================
@@ -947,8 +934,11 @@ function trechoConsulta(t, { citado = false, frase = null } = {}) {
   return `<div class="trecho${citado ? ' citado' : ''}"><header><span class="rot">${esc(t.rotulo)}${citado ? ' · citado' : ''}</span><span class="dado">${esc(t.id)}</span>${papel ? `<span class="chip">${esc(papel)}</span>` : ''}<span class="cab">${esc(t.nome_fonte)} · ${esc(t.secao)}</span></header><div class="txt">${txt}</div></div>`;
 }
 function passosDaConsulta(d) {
+  const P = blocosDaConsulta(d);
+  return caminhoDaConsulta(d).map(cx => ({ caixa: cx, ...P[cx] }));
+}
+function blocosDaConsulta(d) {          // os blocos de cada etapa de uma consulta (a explicação e o detalhe)
   const v = variante(d.variante), lig = new Set(v.controles), ctrl = d.controles || {}, g = d.gulosa || {};
-  const caixas = caminhoDaConsulta(d);
   const P = {};
   P.chat = { titulo: 'A pergunta', resumo: quando(d.em).slice(0, 10),
     exp: `<h4>A pergunta chega pelo chat</h4><p>${d.usuario ? `Quem perguntou: <b>${esc(d.usuario)}</b>.` : 'Sem e-mail: a pergunta veio direto pela API (ou o chat não repassou quem era).'} Quando: ${esc(quando(d.em))}.</p>`,
@@ -992,7 +982,7 @@ function passosDaConsulta(d) {
   P.registro = { titulo: 'O registro', resumo: `#${d.id}`,
     exp: `<h4>Gravada no registro, linha ${d.id}</h4><p>${d.chamadas} ${d.chamadas === 1 ? 'chamada' : 'chamadas'} ao modelo em ${esc(segundos(d.segundos))}.${ehArtefato && d.chamadas < 6 ? ` O curto-circuito poupou ${6 - d.chamadas} chamadas: a consulta parou antes das amostras.` : ''}</p>`,
     det: () => `<div class="rolagem"><table><tbody>${[['id', d.id], ['quando', quando(d.em)], ['usuário', d.usuario || '—'], ['variante', d.variante], ['entregou', d.entregou ? 'sim' : 'não'], ['resposta', d.resposta || '—'], ['citação', d.citacao || '—'], ['motivo', d.motivo || '—'], ['s', d.s === null ? '—' : num(d.s, 1)], ['chamadas', d.chamadas], ['segundos', num(d.segundos, 1)]].map(([a, b]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join('')}</tbody></table></div>` };
-  return caixas.map(cx => ({ caixa: cx, ...P[cx] }));
+  return P;
 }
 function mostrarPassoFluxo() {
   if (!CONSULTA) return;
@@ -1013,6 +1003,7 @@ async function abrirConsulta(id, passo = 0) {
   } catch (e) { if (!(e instanceof NaoAutorizado)) aviso(e.message); }
 }
 function preencherSeletorConsultas() {
+  fcPreencher();
   const sel = $('#sel-consulta'), atual = CONSULTA ? String(CONSULTA.d.id) : '';
   const lista = CONSULTAS.slice(0, 100);
   const ids = new Set(lista.map(q => String(q.id)));
@@ -1031,6 +1022,298 @@ $('#limpar-consulta').addEventListener('click', () => { semConsulta(); desenharF
 $('#legenda-fluxo').innerHTML = '<span><i style="border:2px solid var(--destaque)"></i>o passo atual</span><span><i style="border:2px solid var(--acento)"></i>o caminho da consulta</span><span><i style="border:2px solid var(--certo)"></i>entregue</span><span><i style="border:2px solid var(--erro)"></i>barrada / não encontrei</span><span>caixa apagada: a variante não liga esse controle</span><span>seta tracejada: o atalho de uma variante sem um controle</span>';
 
 // ======================================================================================================
+// Consultas › Fluxo da consulta (08/11, 20h47): o fluxograma de uma pergunta, da chegada ao destino.
+//  - as etapas na ordem em que acontecem; a base de conhecimento fica ao lado da recuperação (é de onde ela lê) e o
+//    destino se divide em dois: liberada (com a fonte) ou retida (com o motivo), cada uma com o seu registro;
+//  - o que não existe nesta fase (várias máquinas na fila, a base externa) aparece tracejado, "desligado nesta fase";
+//  - a variante acende o caminho: o modelo puro (LLM) não busca nada; a RAG não confere; a RAG+V só valida; a RAG+C
+//    só pede as amostras; a RAG+C+V faz tudo. As que o chat não oferece aparecem para comparar, sem números;
+//  - "Acompanhar uma consulta": o caminho de uma consulta do registro, onde ela passou e onde parou;
+//  - a explicação de cada etapa fica ao lado (no celular, logo abaixo da etapa clicada), com os detalhes técnicos
+//    recolhidos.
+// ======================================================================================================
+const REGRA_V = { formato: 'V1', citacao_inexistente: 'V2', sem_ancoragem: 'V3', nao_conferida: 'V3' };
+const FC_ORDEM = ['pergunta', 'recepcao', 'fila', 'recuperacao', 'contextualizacao', 'geracao', 'validacoes', 'consistencia', 'destino'];
+let fcVariante = lembrar('fc-variante', 'base-com-controles');
+let fcNo = 'pergunta';        // a etapa aberta ao lado
+let fcConsulta = null;        // a consulta acompanhada: { d (o detalhe), P (os blocos do passo a passo), est (o percurso) }
+const fcEstreito = matchMedia('(max-width: 900px)');
+
+// As variantes, na ordem do pedido: o modelo puro, a RAG, a RAG+V, a RAG+C, a RAG+C+V e as outras que o chat oferecer.
+function fcCaminhos() {
+  const chave = c => [...c].sort().join('+'), ordem = ['', 'validacao', 'consistencia', 'consistencia+validacao'];
+  const pos = v => { const i = ordem.indexOf(chave(v.controles)); return i < 0 ? ordem.length : i; };
+  const lista = ESTADO ? ESTADO.variantes.map(v => ({ id: v.id, nome: curtoVariante(v.id), controles: v.controles, chat: true })) : [];
+  if (!lista.some(v => chave(v.controles) === 'consistencia')) lista.push({ id: 'rag-c', nome: 'RAG+C', controles: ['consistencia'], chat: false });
+  lista.sort((a, b) => pos(a) - pos(b));
+  return [{ id: 'todas', nome: 'todas', controles: ['validacao', 'papel', 'consistencia'], chat: true },
+    { id: 'llm', nome: 'Modelo puro (LLM)', controles: [], semBase: true, chat: false }, ...lista];
+}
+function fcCaminho(id) { return fcCaminhos().find(c => c.id === id) || fcCaminhos().find(c => c.id === 'base-com-controles') || fcCaminhos()[0]; }
+function fcUsa(cam) {                    // as etapas que a variante percorre
+  const u = new Set(['pergunta', 'recepcao', 'fila', 'geracao', 'destino', 'liberada', 'retida']);
+  if (!cam.semBase) ['recuperacao', 'base', 'contextualizacao'].forEach(n => u.add(n));
+  if (cam.controles.includes('validacao') || cam.controles.includes('papel')) u.add('validacoes');
+  if (cam.controles.includes('consistencia')) u.add('consistencia');
+  return u;
+}
+function fcContas(cam) { return cam.chat ? contasDe(cam.id) : null; }
+function contasDe(id) {
+  const f = METRICAS && METRICAS.fluxo;
+  return (f && f[id]) || { perguntas: 0, absteve: 0, falha: 0, respondeu: 0, validacao: 0, barrou_V1: 0, barrou_V2: 0, barrou_V3: 0, barrou_papel: 0, amostras: 0, barrou_consistencia: 0, entregues: 0 };
+}
+// O percurso de uma consulta: em cada etapa, "passou", "parou" (onde ela saiu do caminho) ou "pulada" (a variante não
+// usa a etapa, ou a consulta parou antes); no destino, qual dos dois ela tomou.
+function fcPercurso(d) {
+  const usa = fcUsa(fcCaminho(d.variante)), motivo = d.motivo || '';
+  const parada = d.entregou ? null : motivo.startsWith('validacao') || motivo.startsWith('papel') ? 'validacoes'
+    : motivo.startsWith('consistencia') ? 'consistencia' : 'geracao';      // não consta e falha técnica: na geração
+  const est = {};
+  let parou = false;
+  ['pergunta', 'recepcao', 'fila', 'recuperacao', 'base', 'contextualizacao', 'geracao', 'validacoes', 'consistencia'].forEach(no => {
+    if (!usa.has(no) || parou) est[no] = 'pulada';
+    else if (no === parada) { est[no] = 'parou'; parou = true; }
+    else est[no] = 'passou';
+  });
+  est.destino = 'passou';
+  est.liberada = d.entregou ? 'escolhido' : 'pulada';
+  est.retida = d.entregou ? 'pulada' : 'escolhido';
+  return est;
+}
+
+// O que cada etapa mostra no fluxograma: o número, o nome, uma linha do que faz e o que se conta nela.
+function fcPar() { const p = ESTADO ? ESTADO.parametros : {}; return { k: p.trechos || 5, m: p.amostras || 5, tau: p.tau ?? 0.4, modelo: p.modelo || 'qwen2.5:3b', emb: p.embeddings || 'bge-m3' }; }
+const fcPrecisa = () => { const { m, tau } = fcPar(); return Math.ceil(tau * m - 1e-9); };   // τ = 0,4 de 5: pelo menos 2
+function fcNos() {
+  const { k, m, modelo } = fcPar(), pub = ESTADO ? ESTADO.camadas.publicadas : 0;
+  return {
+    pergunta: [1, 'Pergunta do usuário', 'Escrita no chat, com a variante escolhida no seletor.'],
+    recepcao: [2, 'Recepção da pergunta', 'A API confere a chave do chat, lê a pergunta e identifica a variante.'],
+    fila: [3, 'Fila', 'Uma consulta por vez: o modelo roda no processador desta máquina.'],
+    recuperacao: [4, 'Recuperação', `Duas buscas, por palavras e por significado, fundidas: ficam os ${k} melhores trechos.`],
+    base: [null, 'Base de conhecimento', `${num(pub)} trechos aprovados, de onde a recuperação lê.`],
+    contextualizacao: [5, 'Contextualização', 'Monta o pedido ao modelo: a instrução, a pergunta e os trechos (T1, T2…).'],
+    geracao: [6, 'Geração', `${modelo}, temperatura 0: a resposta e o trecho citado, ou "não consta".`],
+    validacoes: [7, 'Validações', 'Três portões em sequência: a resposta passa em cada um para seguir.'],
+    consistencia: [8, 'Consistência', `O modelo responde mais ${m} vezes; passa se pelo menos ${fcPrecisa()} repetirem a resposta.`],
+    destino: [9, 'Destino', 'Liberada com a fonte ou retida com o motivo; as duas ficam no registro.'],
+    liberada: [null, 'Liberada', 'A resposta chega ao chat com a fonte.'],
+    retida: [null, 'Retida', 'O chat recebe "Não encontrei", com o porquê.'],
+  };
+}
+// a contagem de uma etapa: o número e o que ele conta; acompanhando uma consulta, o que aconteceu nela
+function fcConta(no, cam, c, usa) {
+  if (fcConsulta) {
+    const e = fcConsulta.est[no];
+    return e === 'parou' ? ['✗', 'parou aqui'] : e === 'pulada' ? ['–', 'não percorrida'] : e === 'escolhido' ? ['✓', 'o destino'] : ['✓', 'passou'];
+  }
+  if (!usa.has(no)) return ['–', 'não usada por esta variante'];
+  if (!c) return ['—', 'fora do chat: sem números'];
+  const n = { pergunta: c.perguntas, recepcao: c.perguntas, fila: c.perguntas, recuperacao: c.perguntas, contextualizacao: c.perguntas,
+    geracao: c.perguntas, validacoes: c.validacao, consistencia: c.amostras, destino: c.perguntas, liberada: c.entregues, retida: c.perguntas - c.entregues }[no];
+  return n === undefined ? ['', ''] : [num(n), no === 'validacoes' || no === 'consistencia' ? (n === 1 ? 'conferida' : 'conferidas') : no === 'liberada' || no === 'retida' ? '' : (n === 1 ? 'consulta' : 'consultas')];
+}
+
+function fcBotao(no, nos, cam, c, usa) {
+  const [n, titulo, faz] = nos[no], [valor, rot] = fcConta(no, cam, c, usa);
+  return `<button type="button" class="fc-no" data-ver="${no}" aria-pressed="${fcNo === no}">
+    <span class="fc-cab">${n ? `<span class="fc-num">${n}</span>` : ''}<span class="fc-titulo">${esc(titulo)}</span><span class="fc-conta"><span class="n">${esc(valor)}</span>${rot ? ` <span class="n-rot">${esc(rot)}</span>` : ''}</span></span>
+    <span class="fc-faz">${esc(faz)}</span></button>`;
+}
+function fcClasse(no, usa) {            // no caminho, apagada; acompanhando: passou, parou ou o destino
+  const e = fcConsulta ? fcConsulta.est[no] : usa.has(no) ? 'no-caminho' : 'pulada';
+  const cls = e === 'pulada' ? ['pulada'] : fcConsulta ? ['no-caminho', e] : ['no-caminho'];
+  if (fcNo === no) cls.push('aberta');
+  return cls.join(' ');
+}
+function desenharFluxoConsulta() {
+  if (!ESTADO || !$('#fc-etapas')) return;
+  const cam = fcCaminho(fcConsulta ? fcConsulta.d.variante : fcVariante), usa = fcUsa(cam), c = fcContas(cam), nos = fcNos();
+  const ehPapel = cam.controles.includes('papel');
+  // o seletor das variantes
+  $('#fc-variantes').innerHTML = `<span>variante</span>${fcCaminhos().map(v => `<button type="button" class="alternar${v.chat ? '' : ' fora'}" data-fcv="${esc(v.id)}" aria-pressed="${v.id === cam.id}">${esc(v.nome)}${v.chat ? '' : ' <span class="fora-chat">fora do chat</span>'}</button>`).join('')}`;
+  // o que já estava com o foco volta a ter o foco; a explicação sai de dentro da lista antes de ela ser refeita
+  const foco = document.activeElement && document.activeElement.closest ? (document.activeElement.closest('#fc-etapas [data-ver]') || {}).dataset : null;
+  $('.fc-corpo').appendChild($('#fc-lado'));
+  const li = (no, dentro) => `<li data-no="${no}" class="${fcClasse(no, usa)}">${no === 'recuperacao' ? '' : fcBotao(no, nos, cam, c, usa)}${dentro || ''}</li>`;
+  const desligado = (titulo, texto) => `<div class="desligado"><b>${esc(titulo)}</b><span>${esc(texto)}</span><span class="tag">desligado nesta fase</span></div>`;
+  const conta = n => `<span class="n">${num(n)}</span>`;
+  const somaVariante = !!c && !fcConsulta;                          // os números da variante (não ao acompanhar)
+  const chaveDoMotivo = m => !m ? '' : m === 'nao_consta' ? 'absteve' : m === 'falha_tecnica' ? 'falha' : m.startsWith('papel') ? 'barrou_papel'
+    : m.startsWith('consistencia') ? 'barrou_consistencia' : m.startsWith('validacao') ? 'barrou_' + (REGRA_V[m.split(':')[1]] || 'V1') : '';
+  const desta = fcConsulta && !fcConsulta.d.entregou ? chaveDoMotivo(fcConsulta.d.motivo) : '';
+  const fontes = LIN ? LIN.fontes.map(f => `<li><span>${esc(f.nome)}</span><span class="dado">${num(f.unidades.gold)}</span></li>`).join('') : '';
+  const { k, m, tau } = fcPar();
+  const barrou = n => ` <span class="barrou${n ? '' : ' zero'}">barrou ${num(n)}</span>`;
+  const portao = (id, nome, chave) => `<li class="portao${desta === chave ? ' esta' : ''}"><b>${id}</b> ${esc(nome)}${somaVariante && usa.has('validacoes') ? barrou(c[chave]) : ''}</li>`;
+  const motivos = [['Sem base: o modelo disse que não consta', 'absteve'], ['Falha técnica: a saída veio cortada', 'falha'], ['V1 · formato', 'barrou_V1'],
+    ['V2 · citação', 'barrou_V2'], ['V3 · ancoragem', 'barrou_V3'], ...(ehPapel ? [['P · papel do valor', 'barrou_papel']] : []), ['Consistência: as amostras discordaram', 'barrou_consistencia']];
+  $('#fc-etapas').innerHTML = [
+    li('pergunta', `<div class="fc-sub"><span class="chip">variante: ${esc(cam.id === 'todas' ? 'todas' : cam.nome)}</span></div>`),
+    li('recepcao'),
+    li('fila', desligado('Várias máquinas', 'cada uma atendendo uma consulta, com a fila distribuída entre elas')),
+    li('recuperacao', `<div class="fc-rec">${fcBotao('recuperacao', nos, cam, c, usa)}<div class="fc-sub fc-buscas"><span class="busca">BM25 · por palavras</span><span class="busca">Vetores · por significado</span><span class="fusao">Fusão RRF → ${k} trechos</span></div></div>
+      <div data-no="base" class="fc-base ${fcClasse('base', usa)}">${fcBotao('base', nos, cam, c, usa)}${fontes ? `<ul class="fc-fontes">${fontes}</ul>` : ''}</div>`),
+    li('contextualizacao', desligado('Base externa', 'buscar também em outra base de conhecimento')),
+    li('geracao', `<div class="fc-sub"><span class="ramo">"não consta" ou saída cortada → Retida</span></div>`),
+    li('validacoes', `<ol class="fc-sub portoes">${portao('V1', 'formato', 'barrou_V1')}${portao('V2', 'citação', 'barrou_V2')}${portao('V3', 'ancoragem', 'barrou_V3')}${ehPapel ? portao('P', 'papel do valor', 'barrou_papel') : ''}</ol>`),
+    li('consistencia', `<div class="fc-sub"><span class="chip">${m} amostras · temperatura ${num(0.7)}</span><span class="chip">passa com ${fcPrecisa()} de ${m} (τ = ${num(tau)})</span>${somaVariante && usa.has('consistencia') ? barrou(c.barrou_consistencia) : ''}</div>`),
+    li('destino', `<div class="fc-destinos">
+      <div data-no="liberada" class="fc-destino ${fcClasse('liberada', usa)}">${fcBotao('liberada', nos, cam, c, usa)}<p class="registro">Registro: tabela de consultas, como entregue</p></div>
+      <div data-no="retida" class="fc-destino ${fcClasse('retida', usa)}">${fcBotao('retida', nos, cam, c, usa)}
+        <ul class="motivos-retida">${motivos.filter(([, ch]) => ch !== 'barrou_consistencia' || usa.has('consistencia')).filter(([, ch]) => !/barrou_(V|papel)/.test(ch) || usa.has('validacoes')).map(([r, ch]) => `<li${desta === ch ? ' class="esta"' : ''}><span>${esc(r)}</span>${fcConsulta ? (desta === ch ? '<span class="n">esta consulta</span>' : '') : c ? conta(c[ch]) : '<span class="n">—</span>'}</li>`).join('')}</ul>
+        <p class="registro">Registro: tabela de consultas, com o motivo</p></div></div>`),
+  ].join('');
+  $('#fc-legenda').innerHTML = '<span><i class="lg-caminho"></i>o caminho da variante</span><span><i class="lg-pulada"></i>apagada: a variante não usa</span><span><i class="lg-desligado"></i>tracejada: desligado nesta fase</span>' +
+    (fcConsulta ? '<span>✓ passou · ✗ parou aqui</span>' : '');
+  $('#fc-parar').hidden = !fcConsulta;
+  fcMostrarLado();
+  if (foco && foco.ver) { const b = $(`#fc-etapas [data-ver="${foco.ver}"]`); if (b) b.focus({ preventScroll: true }); }
+}
+
+// A explicação ao lado: o que a etapa faz, para quê, os números da variante, a consulta acompanhada (se houver) e,
+// recolhidos, os detalhes técnicos (onde fica no código).
+function fcExplica(no, cam, c) {
+  const { k, m, tau, modelo, emb } = fcPar(), e = ESTADO, pub = e ? e.camadas.publicadas : 0;
+  const dim = LIN && LIN.parametros ? LIN.parametros.dimensao : 1024;
+  const fila = COMPONENTES && COMPONENTES.api.fila;
+  const variantes = fcCaminhos().filter(v => v.id !== 'todas').map(v => {
+    const u = fcUsa(v), faz = [!u.has('recuperacao') ? 'responde só com o que o modelo sabe, sem a base' : 'busca na base',
+      u.has('validacoes') ? (v.controles.includes('papel') ? 'validações com o papel do valor' : 'validações') : '', u.has('consistencia') ? 'consistência' : ''].filter(Boolean).join(', ');
+    return `<li><b>${esc(v.nome)}</b>: ${esc(faz)}${v.chat ? '' : ' <span class="nada">(fora do chat nesta fase)</span>'}</li>`;
+  }).join('');
+  const X = {
+    pergunta: { faz: `<p>O usuário escreve a pergunta no chat (Open WebUI) e escolhe a variante no seletor de modelos. A variante decide o caminho, isto é, por quais etapas a pergunta passa:</p><ul>${variantes}</ul>`,
+      para: 'É a porta de entrada: quem pergunta não precisa saber nada da base.', codigo: 'plataforma/chat/ (a configuração do Open WebUI)' },
+    recepcao: { faz: '<p>A API recebe o pedido do chat no formato da OpenAI (POST /v1/chat/completions). Confere a chave do chat (a API guarda só o hash SHA-256 dela), lê só a última mensagem do usuário, anota o e-mail de quem perguntou e identifica a variante pelo campo <span class="dado">model</span>.</p><p>As tarefas de fundo do chat (o título da conversa, as sugestões) são respondidas sem chamar o modelo.</p>',
+      para: 'Para que só o chat autorizado pergunte e cada consulta fique ligada a quem perguntou.', codigo: 'plataforma/api/app.py, consultar()' },
+    fila: { faz: `<p>A pergunta espera a vez. A fila atende uma consulta por vez, porque o modelo roda no processador desta máquina, e duas consultas ao mesmo tempo atrasariam as duas.${fila ? ` Com ${num(fila.limite)} na fila, a próxima é recusada na hora, com um aviso.` : ''}</p><p class="desligado-texto"><b>Desligado nesta fase:</b> várias máquinas, cada uma atendendo uma consulta. Com mais máquinas (ou uma placa de vídeo), a fila se distribuiria e a espera cairia.</p>`,
+      para: 'Para que as respostas não disputem o processador.', codigo: 'plataforma/servico/fila.py', ir: ['fila', 'ver a fila agora em Operação › Fila e recursos'] },
+    recuperacao: { faz: `<p>Duas buscas sobre os ${num(pub)} trechos aprovados:</p><ul><li><b>BM25, por palavras:</b> acha os trechos com as palavras da pergunta e dá mais peso às raras.</li><li><b>Vetores, por significado:</b> transforma a pergunta em uma lista de ${num(dim)} números (o modelo ${esc(emb)}) e acha os trechos de sentido parecido, mesmo escritos com outras palavras.</li></ul><p>A <b>fusão RRF</b> junta as duas listas pela posição de cada trecho, porque as notas das duas buscas não estão na mesma escala:</p><div class="formula">RRF(trecho) = Σ 1 / (60 + posição do trecho em cada lista)</div><p>Ficam os ${k} trechos mais bem colocados.</p>`,
+      para: 'Uma busca sozinha erra: a de palavras perde os sinônimos, e a de significado perde números e siglas.', codigo: 'plataforma/servico/busca/hibrida_rrf.py (com bm25.py e densa.py)' },
+    base: { faz: `<p>Os trechos que a recuperação pode encontrar: os aprovados da camada Gold, cada um com a fonte, a vigência e a procedência. O índice de busca (por palavras e por vetores) é montado sobre eles.</p>${LIN ? `<table><tbody>${LIN.fontes.map(f => `<tr><td>${esc(f.nome)}</td><td class="n">${num(f.unidades.gold)} trechos</td></tr>`).join('')}</tbody></table>` : ''}`,
+      para: 'A busca só enxerga estes trechos: os revogados, ilegíveis, duplicados ou curtos demais ficaram na quarentena.', codigo: 'gold/unidades.jsonl, gold/embeddings.npy e gold/indice.json, lidos por plataforma/camadas/', ir: ['camadas', 'ver as camadas em Dados › Camadas'] },
+    contextualizacao: { faz: `<p>Monta o pedido ao modelo: a instrução (responder só com o que está nos trechos e dizer qual trecho usou), a pergunta e os ${k} trechos achados. Se couber em 6.000 caracteres, entra também o trecho seguinte de cada um, porque a regra costuma continuar no parágrafo seguinte.</p><p>Cada trecho recebe um rótulo curto (T1, T2…), que o modelo usa para citar.</p><p class="desligado-texto"><b>Desligado nesta fase:</b> a base externa, isto é, buscar também em outra base de conhecimento e juntar os trechos dela ao pedido.</p>`,
+      para: 'O rótulo permite citar sem erro: um modelo pequeno copia "T2" com segurança.', codigo: 'plataforma/servico/resposta/responder.py → base.mensagem' },
+    geracao: { faz: `<p>O modelo (${esc(modelo)}, no processador) lê o pedido e responde em um formato fixo (JSON), que o próprio Ollama obriga: o estado (RESPONDE ou NAO_CONSTA), a resposta (até 60 caracteres) e o rótulo do trecho citado.</p><p><b>Temperatura 0:</b> a cada palavra, o modelo escolhe sempre a mais provável. A mesma pergunta dá sempre a mesma resposta (a semente também é fixa).</p><p>Se o modelo diz que a resposta não consta nos trechos, a consulta vai direto para <b>Retida</b> (sem base), sem passar pelas validações; se a saída vem cortada ou fora do formato, também (falha técnica).</p>${cam.semBase ? '<p>No modelo puro, o pedido leva só a pergunta: o modelo responde com o que sabe sozinho, sem trechos para citar.</p>' : ''}`,
+      para: 'É a resposta que o usuário recebe, se passar pelas conferências.', codigo: 'plataforma/servico/resposta/responder.py (passo 3) → base.montar_chamada' },
+    validacoes: { faz: `<p>Três portões em sequência. A resposta precisa passar em cada um para seguir; o primeiro que reprova a barra:</p><ol><li><b>V1, formato:</b> a resposta é do tipo que a pergunta pede (percentual, valor em reais, prazo, horário, número ou sim/não)?</li><li><b>V2, citação:</b> o rótulo citado está entre os trechos que o modelo leu (T1 a T${k} e os vizinhos)?</li><li><b>V3, ancoragem:</b> a resposta aparece no trecho citado? (Não se aplica a sim ou não.)</li>${cam.controles.includes('papel') ? '<li><b>P, papel do valor:</b> o valor responde ao que a pergunta pede (o mínimo, o máximo, o prazo certo)?</li>' : ''}</ol>`,
+      para: 'Para barrar a resposta inventada antes de chegar a quem perguntou. O que elas não pegam: um valor que está no trecho, mas responde a outra pergunta.', codigo: `plataforma/portoes/entrega/validacao.py${cam.controles.includes('papel') ? ' e papel.py' : ''}` },
+    consistencia: { faz: `<p>Mesmo aprovada nas validações, a resposta só é liberada se o modelo a repetir. Ele responde de novo ${m} vezes, com temperatura ${num(0.7)} (um pouco de variação a cada vez), e conta quantas das ${m} repetem a resposta. Passa se pelo menos <b>${fcPrecisa()} de ${m}</b> repetirem (a fração s = repetiram ÷ ${m} precisa ser pelo menos τ = ${num(tau)}).</p>${fcTabelaS()}${METRICAS ? `<p>As ${m} amostras só são pedidas quando a resposta passou nas validações: ${num(METRICAS.chamadas_poupadas)} ${METRICAS.chamadas_poupadas === 1 ? 'chamada ao modelo foi evitada' : 'chamadas ao modelo foram evitadas'} até agora.</p>` : ''}`,
+      para: `Uma resposta que muda a cada tentativa é um palpite. Repetir não prova que está certa: um erro que se repete nas ${m} tentativas também passa.`, codigo: 'plataforma/portoes/entrega/consistencia.py' },
+    destino: { faz: '<p>A consulta termina em um de dois destinos, e os dois ficam gravados no registro:</p><ul><li><b>Liberada:</b> a resposta chega ao chat com a fonte.</li><li><b>Retida:</b> o chat recebe "Não encontrei", com o porquê; a resposta barrada fica guardada, e só este painel a mostra.</li></ul>',
+      para: 'Em uma corretora, uma resposta errada com fonte é pior que dizer que não encontrou: a pessoa volta à fonte.', codigo: 'plataforma/api/formato.py e plataforma/linhagem/registro.py' },
+    liberada: { faz: '<p>A resposta chega ao chat com a fonte: o valor, o link oficial e a frase do trecho em que o valor aparece, para quem perguntou poder conferir.</p><p><b>Registro:</b> gravada no banco do registro (SQLite), na tabela de consultas, como entregue: a resposta, o trecho citado, as chamadas ao modelo e o tempo de cada etapa.</p><p class="nada">Hoje as liberadas e as retidas ficam na mesma tabela, separadas pela coluna <span class="dado">entregou</span>; a separação em duas tabelas está planejada.</p>',
+      para: 'É o caminho de sucesso: quem pergunta pode conferir na fonte.', codigo: 'plataforma/api/formato.py e plataforma/linhagem/registro.py' },
+    retida: { faz: `<p>O chat recebe "Não encontrei", com o porquê em português simples e onde conferir na fonte, <b>sem</b> a resposta barrada, que poderia ser tomada como resposta.</p><p><b>Registro:</b> gravada no banco do registro (SQLite), na tabela de consultas, como não entregue: o motivo e a resposta barrada, que só este painel mostra.</p><p class="nada">Hoje as liberadas e as retidas ficam na mesma tabela, separadas pela coluna <span class="dado">entregou</span>; a separação em duas tabelas está planejada.</p>`,
+      para: 'Para corrigir depois: o motivo e a resposta barrada mostram o que faltou na base ou no modelo.', codigo: 'plataforma/api/formato.py e plataforma/linhagem/registro.py', ir: ['consultas', 'ver as retidas em Consultas › Todas'] },
+  };
+  return X[no];
+}
+// A consistência nas consultas do registro, de um jeito que se lê: "k de 5 repetiram a resposta" em vez de s
+function fcTabelaS() {
+  const linhas = (METRICAS && METRICAS.consistencia) || [];
+  if (!linhas.length) return '<p class="nada">Nenhuma consulta chegou à consistência ainda.</p>';
+  const { m } = fcPar(), precisa = fcPrecisa();
+  return `<table class="tabela-s"><thead><tr><th>repetiram a resposta</th><th class="n">liberadas</th><th class="n">retidas</th></tr></thead><tbody>${linhas.slice().sort((a, b) => b.s - a.s).map(l => {
+    const k = Math.round(l.s * m);
+    return `<tr${k >= precisa ? '' : ' class="abaixo"'}><td>${k} de ${m}${k >= precisa ? '' : ' <span class="nada">(abaixo do mínimo)</span>'}</td><td class="n">${num(l.entregues)}</td><td class="n">${num(l.barradas)}</td></tr>`;
+  }).join('')}</tbody></table>`;
+}
+// Nesta consulta: o que aconteceu com a consulta acompanhada naquela etapa (do detalhe do registro)
+function fcNesta(no) {
+  const { d, P, est } = fcConsulta, g = d.gulosa || {}, ctrl = d.controles || {}, { m } = fcPar();
+  if (est[no] === 'pulada' && no !== 'liberada' && no !== 'retida') return `<p class="nada">${fcUsa(fcCaminho(d.variante)).has(no) ? 'A consulta parou antes desta etapa.' : 'A variante desta consulta não usa esta etapa.'}</p>`;
+  switch (no) {
+    case 'pergunta': return `<p>${d.usuario ? `<b>${esc(d.usuario)}</b>` : 'Sem e-mail (veio direto pela API)'}, em ${esc(quando(d.em))}, na variante <b>${esc(curtoVariante(d.variante))}</b>:</p><div class="formula" style="white-space:pre-wrap">${esc(d.pergunta)}</div>`;
+    case 'recepcao': return `<p>${esc(variante(d.variante).nome)}.</p>`;
+    case 'fila': return `<p>Do pedido à resposta: ${esc(segundos(d.segundos))}, com ${d.chamadas} ${d.chamadas === 1 ? 'chamada' : 'chamadas'} ao modelo.</p>`;
+    case 'recuperacao': return P.busca.det();
+    case 'base': return `<p>Os trechos lidos vieram de: ${esc([...new Set(d.contexto.map(t => t.nome_fonte))].join('; ') || '—')}.</p>`;
+    case 'contextualizacao': return `<p>${d.contexto.length} trechos, T1 a T${d.contexto.length}: exatamente o que o modelo leu.</p>${P.contexto.det()}`;
+    case 'geracao': return g.status === 'RESPONDE'
+      ? `<p>Resposta: <b>${esc(g.resposta)}</b>, citando <b>${esc(g.citacao || '(nada)')}</b>.</p>${d.citado ? trechoConsulta(d.citado, { citado: true, frase: d.citado.frase }) : ''}`
+      : `<p>${d.motivo === 'falha_tecnica' ? 'A saída do modelo veio cortada ou fora do formato.' : 'O modelo disse que a resposta não consta nos trechos.'} A consulta foi para Retida.</p>`;
+    case 'validacoes': {
+      const val = ctrl.validacao, pap = ctrl.papel;
+      if (!val && !pap) return '<p class="nada">O registro desta consulta não traz as validações.</p>';
+      const regra = val && !val.aprovou ? ({ formato: 'V1', citacao_inexistente: 'V2', sem_ancoragem: 'V3', nao_conferida: 'V3' })[val.motivo] || val.motivo : '';
+      return `${val ? `<p>${val.aprovou ? 'Passou em V1, V2 e V3.' : `Barrada na ${esc(regra)}.`} ${esc(maiuscula(val.explicacao || ''))}${val.explicacao ? '.' : ''}</p>` : ''}${pap ? `<p>Papel do valor: ${pap.aprovou ? 'passou' : 'barrou'}. ${esc(maiuscula(pap.explicacao || ''))}</p>` : ''}`;
+    }
+    case 'consistencia': {
+      const cs = ctrl.consistencia;
+      if (!cs) return '<p class="nada">O registro desta consulta não traz a consistência.</p>';
+      return `<p><b>${cs.iguais} de ${cs.m || m}</b> amostras repetiram a resposta; o mínimo é ${fcPrecisa()}. ${cs.aprovou ? 'Passou.' : 'Barrada.'}</p>`;
+    }
+    case 'destino': case 'liberada': case 'retida':
+      return d.entregou
+        ? `<p><b>Liberada.</b> O usuário recebeu <b>${esc(d.resposta || '')}</b>, com a fonte.</p><p class="nada">Gravada no registro, linha ${d.id}.</p>`
+        : `<p><b>Retida:</b> ${esc(nomeMotivo(d.motivo))}.</p>${d.barrado ? `<p>Resposta barrada (o usuário não a viu): <b>${esc(d.barrado)}</b>.</p>` : ''}${d.explicacao ? `<p>${esc(maiuscula(d.explicacao))}.</p>` : ''}${d.diagnostico ? `<p class="sugestao"><b>Diagnóstico:</b> causa provável: ${esc(d.diagnostico.causa)}. Sugestão: ${esc(d.diagnostico.sugestao)}.</p>` : ''}<p class="nada">Gravada no registro, linha ${d.id}.</p>`;
+    default: return '';
+  }
+}
+function fcNumeros(no, cam, c) {         // os números da variante naquela etapa, em uma tabela curta
+  if (!c || fcConsulta) return '';
+  const linhas = {
+    geracao: [['respondeu', c.respondeu], ['sem base (não consta)', c.absteve], ['falha técnica', c.falha]],
+    validacoes: [['conferidas', c.validacao], ['barradas na V1', c.barrou_V1], ['barradas na V2', c.barrou_V2], ['barradas na V3', c.barrou_V3], ...(cam.controles.includes('papel') ? [['barradas no papel do valor', c.barrou_papel]] : [])],
+    consistencia: [['conferidas', c.amostras], ['barradas', c.barrou_consistencia]],
+    destino: [['liberadas', c.entregues], ['retidas', c.perguntas - c.entregues]],
+    liberada: [['liberadas', c.entregues]], retida: [['sem base', c.absteve], ['falha técnica', c.falha], ['barradas nas validações', c.barrou_V1 + c.barrou_V2 + c.barrou_V3 + c.barrou_papel], ['barradas na consistência', c.barrou_consistencia]],
+  }[no];
+  return linhas ? `<table class="fc-numeros"><tbody>${linhas.map(([r, n]) => `<tr><td>${esc(r)}</td><td class="n">${num(n)}</td></tr>`).join('')}</tbody></table>` : '';
+}
+function fcMostrarLado() {
+  const lado = $('#fc-lado'), cam = fcCaminho(fcConsulta ? fcConsulta.d.variante : fcVariante), c = fcContas(cam), usa = fcUsa(cam);
+  const [n, titulo] = fcNos()[fcNo], x = fcExplica(fcNo, cam, c);
+  const nome = cam.id === 'todas' ? 'todas as variantes' : cam.nome;
+  lado.innerHTML = `<h3>${n ? `${n}. ` : ''}${esc(titulo)}</h3>
+    ${!usa.has(fcNo) ? `<p class="aviso-modo">${esc(nome)} não usa esta etapa.</p>` : ''}
+    ${fcConsulta ? `<div class="nesta"><h4>Nesta consulta (#${fcConsulta.d.id})</h4>${fcNesta(fcNo)}</div>` : ''}
+    ${x.faz}<p class="para">${esc(x.para)}</p>
+    ${usa.has(fcNo) ? fcNumeros(fcNo, cam, c) : ''}
+    ${x.ir ? `<p><button type="button" class="link" data-ir="${x.ir[0]}">${esc(x.ir[1])}</button></p>` : ''}
+    <details class="tecnico"><summary>Detalhes técnicos</summary><p>No código: <code>${esc(x.codigo)}</code></p></details>`;
+  // no computador, ao lado (e acompanha a rolagem); no celular, logo abaixo da etapa clicada
+  const botao = $(`#fc-etapas [data-ver="${fcNo}"]`);
+  if (fcEstreito.matches && botao) botao.insertAdjacentElement('afterend', lado);
+  else $('.fc-corpo').appendChild(lado);
+}
+fcEstreito.addEventListener('change', () => fcMostrarLado());
+function fcPreencher() {                 // o seletor das consultas e os exemplos (um de cada destino que existir)
+  if (!$('#fc-consulta')) return;
+  const sel = $('#fc-consulta'), atual = fcConsulta ? String(fcConsulta.d.id) : '';
+  const lista = CONSULTAS.slice(0, 100), extra = fcConsulta && !lista.some(q => String(q.id) === atual) ? [fcConsulta.d] : [];
+  sel.innerHTML = `<option value="">— nenhuma: o caminho da variante —</option>` + [...extra, ...lista].map(q =>
+    `<option value="${q.id}">#${q.id} · ${esc(quando(q.em))} · ${esc(curtoVariante(q.variante))} · ${q.entregou ? 'liberada' : 'retida'} · ${esc(trunc(q.pergunta, 70))}</option>`).join('');
+  sel.value = atual;
+  const tipos = [['liberada', q => q.entregou], ['sem base', q => q.motivo === 'nao_consta'], ['barrada nas validações', q => /^(validacao|papel)/.test(q.motivo || '')],
+    ['barrada na consistência', q => /^consistencia/.test(q.motivo || '')], ['falha técnica', q => q.motivo === 'falha_tecnica']];
+  const ex = tipos.map(([r, f]) => [r, CONSULTAS.find(f)]).filter(([, q]) => q);
+  $('#fc-exemplos').innerHTML = ex.length ? `<span>exemplos</span>${ex.map(([r, q]) => `<button type="button" class="alternar" data-exemplo="${q.id}" title="#${q.id}: ${esc(trunc(q.pergunta, 90))}">${esc(r)}</button>`).join('')}` : '';
+}
+async function fcAcompanhar(id) {
+  try {
+    const d = await pedir(`/admin/consultas/${encodeURIComponent(id)}`);
+    fcConsulta = { d, P: blocosDaConsulta(d), est: fcPercurso(d) };
+    // abre na etapa em que a consulta saiu do caminho (ou no destino, se foi liberada)
+    fcNo = Object.keys(fcConsulta.est).find(no => fcConsulta.est[no] === 'parou') || 'liberada';
+    fcPreencher(); desenharFluxoConsulta();
+  } catch (e) { if (!(e instanceof NaoAutorizado)) aviso(e.message); }
+}
+function fcParar() { fcConsulta = null; fcPreencher(); desenharFluxoConsulta(); }
+$('#fc-consulta').addEventListener('change', e => { if (e.target.value) fcAcompanhar(e.target.value); else fcParar(); });
+$('#fc-parar').addEventListener('click', fcParar);
+$('#parte-fluxo-consulta').addEventListener('click', e => {
+  const v = e.target.closest('[data-fcv]');
+  if (v) { fcVariante = v.dataset.fcv; guardar('fc-variante', fcVariante); if (fcConsulta) { fcConsulta = null; fcPreencher(); } desenharFluxoConsulta(); return; }
+  const no = e.target.closest('#fc-etapas [data-ver]');
+  if (no) { fcNo = no.dataset.ver; desenharFluxoConsulta(); return; }
+  const ex = e.target.closest('[data-exemplo]');
+  if (ex) fcAcompanhar(ex.dataset.exemplo);
+});
+
+// ======================================================================================================
 // As consultas
 // ======================================================================================================
 const filtroC = lembrar('filtro-consultas', { variante: 'todas', decisao: 'todas', usuario: '' });
@@ -1045,7 +1328,7 @@ function desenharConsultas() {
   const qs = CONSULTAS.filter(q => (filtroC.variante === 'todas' || q.variante === filtroC.variante) && (filtroC.decisao === 'todas' || (filtroC.decisao === 'entregou') === !!q.entregou) && (!filtroC.usuario || (q.usuario || '(sem e-mail)') === filtroC.usuario));
   if (!CONSULTAS.length) { $('#tabela-consultas').innerHTML = '<caption class="vazio" style="caption-side:top;text-align:left;padding:12px 14px">Nenhuma consulta no registro ainda. Pergunte alguma coisa no chat (http://127.0.0.1:3000): ela aparece aqui sozinha.</caption>'; return; }
   $('#tabela-consultas').innerHTML = `<caption style="caption-side:bottom;text-align:left;padding:8px;color:var(--suave);font-size:12.5px">${qs.length} de ${CONSULTAS.length} consultas carregadas. Clique em uma linha para acompanhá-la no fluxo.</caption>
-    <thead><tr><th class="n">#</th><th>quando</th><th>usuário</th><th>variante</th><th>pergunta</th><th>decisão</th><th>valor</th><th>motivo</th><th class="n">s</th><th class="n">chamadas</th><th class="n">tempo</th></tr></thead><tbody>${qs.map(q =>
+    <thead><tr><th class="n">#</th><th>quando</th><th>usuário</th><th>variante</th><th>pergunta</th><th>decisão</th><th>resposta</th><th>motivo</th><th class="n">s</th><th class="n">chamadas</th><th class="n">tempo</th></tr></thead><tbody>${qs.map(q =>
     `<tr class="linha-c${novasIds.has(q.id) ? ' nova' : ''}" data-consulta="${q.id}" tabindex="0"><td class="n">${q.id}</td><td style="white-space:nowrap">${esc(quando(q.em))}</td><td>${esc(q.usuario || '—')}</td><td>${esc(curtoVariante(q.variante))}</td><td style="min-width:260px">${esc(q.pergunta)}</td><td>${q.entregou ? '<span class="sim">entregou</span>' : '<span class="nao">não encontrei</span>'}</td><td>${q.entregou ? esc(q.resposta || '') : q.barrado ? `<span class="nada">barrado:</span> ${esc(q.barrado)}` : ''}</td><td>${esc(nomeMotivo(q.motivo))}</td><td class="n">${q.s === null ? '—' : num(q.s, 1)}</td><td class="n">${q.chamadas}</td><td class="n">${esc(segundos(q.segundos))}</td></tr>`).join('')}</tbody>`;
   novasIds = new Set();
 }
@@ -1241,15 +1524,17 @@ $('#subabas').addEventListener('click', e => { const b = e.target.closest('butto
 // Os nomes das abas (doc 27, seção 6.2): no Início, sempre à vista; nas outras partes, só os ícones (o nome fica no
 // aria-label e no title), e o botão ao lado os mostra. A escolha fica guardada (chave nova: a de 07/11 nascia "mostrar").
 let comNomes = lembrar('abas-com-nomes', false) === true;
+function medirAlto() { document.documentElement.style.setProperty('--alto', `${$('.alto').offsetHeight}px`); }
 function pintarNomes() {
   const noInicio = parte === 'inicio';
   $('#abas').classList.toggle('recolhidas', !(noInicio || comNomes));
   $('#nomes-abas').hidden = $('#abas .divisor').hidden = noInicio;
   $('#nomes-abas').setAttribute('aria-pressed', String(comNomes));
+  medirAlto();
 }
 $('#nomes-abas').addEventListener('click', () => { comNomes = !comNomes; guardar('abas-com-nomes', comNomes); pintarNomes(); });
 let redimensionar = null;
-window.addEventListener('resize', () => { clearTimeout(redimensionar); redimensionar = setTimeout(() => { if (parte === 'visao') desenharVisao(); }, 200); });
+window.addEventListener('resize', () => { clearTimeout(redimensionar); redimensionar = setTimeout(() => { medirAlto(); if (parte === 'visao') desenharVisao(); }, 200); });
 // A dica do topo fecha com o Esc, sem tirar o mouse nem o foco (WCAG 1.4.13), e volta quando o mouse ou o foco saem.
 // O cartão da conta também: o Esc o fecha e devolve o foco à inicial.
 document.addEventListener('keydown', e => {
@@ -1309,7 +1594,7 @@ document.addEventListener('click', e => {
   const fc = e.target.closest('[data-fc]');
   if (fc) { filtroC[fc.dataset.fc] = fc.dataset.v; guardar('filtro-consultas', filtroC); desenharConsultas(); return; }
   const q = e.target.closest('[data-consulta]');
-  if (q) { irParte('fluxo'); abrirConsulta(q.dataset.consulta); window.scrollTo({ top: 0 }); return; }
+  if (q) { irParte('fluxo-consulta'); fcAcompanhar(q.dataset.consulta); window.scrollTo({ top: 0 }); return; }
   const s = e.target.closest('[data-senha]');
   if (s) { confirmando = s.dataset.senha; desenharUsuarios(); return; }
   const sim = e.target.closest('[data-senha-sim]');
