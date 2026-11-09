@@ -529,6 +529,12 @@ with sync_playwright() as pw:
     expect(p.locator("#fc-variantes button[data-fcv=llm]")).to_contain_text("Modelo puro (LLM)")
     for fora in ("llm", "rag-c"):
         expect(p.locator(f"#fc-variantes button[data-fcv={fora}]")).to_contain_text("fora do chat")
+    # a que o chat não oferece: um aviso só, acima do fluxograma (e não "sem números" repetido em cada etapa)
+    p.click("#fc-variantes button[data-fcv=llm]")
+    expect(p.locator("#fc-aviso")).to_contain_text("não é oferecida no chat")
+    assert "sem números" not in p.inner_text("#fc-etapas")
+    p.click("#fc-variantes button[data-fcv=base-com-controles]")
+    expect(p.locator("#fc-aviso")).to_be_hidden()
     contas = tudo["fluxo"]["base-com-controles"]                         # RAG+C+V, a última escolhida
     expect(p.locator("#fc-etapas [data-no=liberada] .n").first).to_have_text(str(contas["entregues"]))
     expect(p.locator("#fc-etapas [data-no=retida] .n").first).to_have_text(str(contas["perguntas"] - contas["entregues"]))
