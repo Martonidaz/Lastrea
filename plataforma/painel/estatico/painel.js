@@ -1107,8 +1107,8 @@ function fcConta(no, cam, c, usa) {
     const e = fcConsulta.est[no];
     return e === 'parou' ? ['✗', 'parou aqui'] : e === 'pulada' ? ['–', 'não percorrida'] : e === 'escolhido' ? ['✓', 'o destino'] : ['✓', 'passou'];
   }
-  if (!usa.has(no)) return ['–', 'não usada por esta variante'];
-  if (!c) return ['—', 'fora do chat: sem números'];
+  if (!usa.has(no)) return ['–', 'não usada'];
+  if (!c) return ['', ''];                       // fora do chat: o aviso acima do fluxograma diz isso uma vez só
   const n = { pergunta: c.perguntas, recepcao: c.perguntas, fila: c.perguntas, recuperacao: c.perguntas, contextualizacao: c.perguntas,
     geracao: c.perguntas, validacoes: c.validacao, consistencia: c.amostras, destino: c.perguntas, liberada: c.entregues, retida: c.perguntas - c.entregues }[no];
   return n === undefined ? ['', ''] : [num(n), no === 'validacoes' || no === 'consistencia' ? (n === 1 ? 'conferida' : 'conferidas') : no === 'liberada' || no === 'retida' ? '' : (n === 1 ? 'consulta' : 'consultas')];
@@ -1148,6 +1148,9 @@ function desenharFluxoConsulta() {
   const portao = (id, nome, chave) => `<li class="portao${desta === chave ? ' esta' : ''}"><b>${id}</b> ${esc(nome)}${somaVariante && usa.has('validacoes') ? barrou(c[chave]) : ''}</li>`;
   const motivos = [['Sem base: o modelo disse que não consta', 'absteve'], ['Falha técnica: a saída veio cortada', 'falha'], ['V1 · formato', 'barrou_V1'],
     ['V2 · citação', 'barrou_V2'], ['V3 · ancoragem', 'barrou_V3'], ...(ehPapel ? [['P · papel do valor', 'barrou_papel']] : []), ['Consistência: as amostras discordaram', 'barrou_consistencia']];
+  // a variante que o chat não oferece: o caminho aparece para comparar, e o aviso diz uma vez que não há números
+  $('#fc-aviso').hidden = cam.chat;
+  $('#fc-aviso').textContent = cam.chat ? '' : `${cam.nome} não é oferecida no chat nesta fase: o caminho aparece para comparar, sem números do registro.`;
   $('#fc-etapas').innerHTML = [
     li('pergunta', `<div class="fc-sub"><span class="chip">variante: ${esc(cam.id === 'todas' ? 'todas' : cam.nome)}</span></div>`),
     li('recepcao'),
