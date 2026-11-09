@@ -176,9 +176,9 @@ As etapas de 1 a 3 continuam; a identidade visual vem para a 2c; entram as etapa
 | 1. Cabeçalho e textos | feita (commit `22dbbe6`) | A |
 | 2. As abas e as sub-abas; o experimento sai; "O caminho" junta o fluxo e a linhagem | feita (commits `581e2fd`, `b8c3193`, `25f35b4` e `06c1499`); no servidor, só o `onde` de três alertas | A |
 | 2c. A identidade e o Início (antecipada em 08/11, antes da 2b) | feita (commits `9fe3ea0` e `186b1c2`): a seção 6.1 no painel inteiro, só no escuro; o cabeçalho da 6.2; a casa e os nomes das abas como no desenho; o Início com os dados de hoje. No servidor: as fontes na lista dos estáticos, `/admin/metricas?desde=`, o `onde` de três alertas e dois textos do catálogo | A |
-| 2d. Textos e cartões (pedidos de 08/11) | feita (commits `e66bd97` e `aa64989`): a entrada sem dicas; os alertas com o que aconteceu, o impacto e como resolver (verificar de novo e o comando para copiar); a Visão geral assertiva; Serviços; o fluxo das camadas com a quarentena; "O caminho" vira "Linhagem dos dados" | A |
+| 2d. Textos e cartões (pedidos de 08/11) | feita em quatro rodadas (a última nos commits `ad4f4ba` e `63bd76c`): a entrada sem dicas; os alertas com o que aconteceu, o impacto e como resolver; a Visão geral enxuta; Serviços; as camadas recolhíveis, com as funções novas e os números em trechos; as abas reorganizadas; o modo "demonstração" ou "execução"; **o fluxograma do Fluxo da consulta** (a parte da 2f que era dele) | A |
 | 2e. Ergonomia do Início e das Fontes | seções recolhíveis e títulos presos ao rolar; a estante com cores de estado (com ícone e palavra), filtrar e agrupar por domínio, o formato de cada fonte; a ficha das fontes em cartões no celular; datas com hora; sem "gabarito" e "resposta gulosa" sem explicação | A |
-| 2f. A Linhagem dos dados redesenhada | o desenho no Claude Design primeiro: as camadas em fluxo (Landing à Gold recolhidas por padrão), a Serving aberta como árvore de decomposição, os dois destinos (entregue e quarentena), a explicação ao lado da etapa, consultas de exemplo por tipo | A |
+| 2f. A Linhagem dos dados redesenhada | o fluxograma da consulta já está no Fluxo da consulta (2d); falta a Linhagem dos dados só com a linhagem: as camadas em fluxo e, ao clicar numa camada, os arquivos dela; o passo a passo antigo da consulta e os termos de dentro saem | A |
 | 2g. O registro em duas tabelas (decisão de 08/11) | as consultas entregues e as barradas em tabelas separadas, com a migração dos dados gravados; quem lê o registro (o painel, as métricas, a LGPD, a retenção) lê as duas; o teste antes | B |
 | 2b. A casa arrumada | o CSS e o JS divididos em arquivos por papel, sem mudar a tela | A |
 | 3. Endereço e ponto de leitura | cada aba e sub-aba com o seu endereço; a rolagem guardada | A |
@@ -219,3 +219,10 @@ como o Daniel o descreveu: a pergunta (e as variantes), a recepção pela API, a
 a fusão), a base de conhecimento, a contextualização (com a base externa desligada nesta fase), a geração (a
 temperatura), as validações como portões em sequência, a consistência, e o destino: retida ou liberada, cada uma
 gravada na sua tabela (a etapa 2g).
+
+**A quarta rodada da 2d e o plano até 17/11 (08/11, 22h40).** O fluxograma do Fluxo da consulta foi feito (o
+`docs/11` descreve) e o Daniel o aceitou para a apresentação de 17/11, mesmo não estando ainda do jeito que ele queria.
+A continuação vai para outra conversa, com o prompt do `docs/28_PROMPT_CONTINUACAO_DO_PAINEL.md`, que propõe esta ordem
+até 17/11: as correções pequenas ("Consultas por dia" no fuso de quem olha, o nome da variante experimental conforme a
+decisão do Daniel, a mensagem do chat no modo demonstração se ele autorizar mexer no `test_sistema.py`), a Linhagem dos
+dados reduzida (2f), a 2e e o ensaio da apresentação (o `docs/16`), com as funcionalidades congeladas a partir de 15/11.
