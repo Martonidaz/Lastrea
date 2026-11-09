@@ -210,6 +210,26 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 08/11, 21h (chat do Claude): a etapa 2d, quarta rodada (o fluxograma da consulta)
+
+O Daniel apontou que o Fluxo da consulta não tinha o fluxograma pedido. **Agora tem**: pergunta do usuário,
+recepção, fila (com "várias máquinas" tracejado, desligado nesta fase), recuperação (BM25 e vetores fundidos pela
+RRF, com a base de conhecimento ao lado e os trechos por fonte), contextualização (com a base externa tracejada),
+geração (temperatura 0; "não consta" vai direto para retida), as validações V1 → V2 → V3 em sequência, a
+consistência ("passa com 2 de 5") e o destino em dois: **liberada** ou **retida**, cada uma com o seu registro e a
+retida com os motivos. O seletor acende o caminho de cada variante (modelo puro, RAG, RAG+V, RAG+C, RAG+C+V; as duas
+que o chat não oferece aparecem sem números). A explicação fica ao lado, parada sob o topo enquanto a página rola (no
+celular, logo abaixo da etapa), com os detalhes técnicos recolhidos. "Acompanhar uma consulta" e os exemplos mostram
+onde uma consulta passou e onde parou; clicar numa linha de Consultas › Todas abre aqui. O gráfico da consistência
+virou uma tabela dentro da etapa ("k de 5 repetiram"). **Os outros ajustes:** título mais perto do alerta, cartão
+Consultas estreito, notas enxutas ("média de 3 por consulta", "modo demonstração"), o modo se chama demonstração ou
+execução e aparece no Modelo do topo, "Por fonte" antes de "Por frescor", as camadas com as funções novas (Extração,
+Conversão, Padronização, Validação, Consolidação, Disponibilização) e os números em trechos, a coluna "resposta", o
+p90 explicado no cabeçalho, sem o máximo, e "Onde o tempo vai" refeito com as etapas do fluxograma. **Ficou para
+decidir:** o "experimental" → "modelo puro" (a variante experimental é a RAG+C+V com o papel do valor, e não o modelo
+puro). Achado de passagem: "Consultas por dia" agrupa pelo dia em UTC (depois das 21h de Brasília, a consulta cai no
+dia seguinte). `verificar.py`: tudo ok.
+
 ## Andamento de 08/11, 20h30 (chat do Claude): a etapa 2d, terceira rodada (as abas reorganizadas)
 
 O Daniel pediu a Visão geral enxuta e cada cartão na sua aba. **A Visão geral** ficou com os números ("Consultas"
