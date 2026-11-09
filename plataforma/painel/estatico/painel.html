@@ -41,7 +41,7 @@
          fixos: o painel.js (desenharSaude) só troca o conteúdo, para que o foco de quem está em um deles não se perca. -->
     <div class="saude" id="saude" role="group" aria-label="Serviços">
       <span class="servico"><button type="button" class="estado neutro" data-servico="api" data-ir="servicos" aria-describedby="dica-api"><span class="ponto" aria-hidden="true"></span><span class="icone" aria-hidden="true">–</span><span class="nome">API</span><span class="sr">sem notícia</span></button><span class="dica" role="tooltip" id="dica-api">Carregando…</span></span>
-      <span class="servico"><button type="button" class="estado neutro" data-servico="modelo" data-ir="servicos" aria-describedby="dica-modelo"><span class="ponto" aria-hidden="true"></span><span class="icone" aria-hidden="true">–</span><span class="nome">Modelo</span><span class="sr">sem notícia</span></button><span class="dica" role="tooltip" id="dica-modelo">Carregando…</span></span>
+      <span class="servico"><button type="button" class="estado neutro" data-servico="modelo" data-ir="servicos" aria-describedby="dica-modelo"><span class="ponto" aria-hidden="true"></span><span class="icone" aria-hidden="true">–</span><span class="nome">Modelo</span><span class="modo" hidden></span><span class="sr">sem notícia</span></button><span class="dica" role="tooltip" id="dica-modelo">Carregando…</span></span>
       <span class="servico"><button type="button" class="estado neutro" data-servico="chat" data-ir="servicos" aria-describedby="dica-chat"><span class="ponto" aria-hidden="true"></span><span class="icone" aria-hidden="true">–</span><span class="nome">Chat</span><span class="sr">sem notícia</span></button><span class="dica" role="tooltip" id="dica-chat">Carregando…</span></span>
       <span class="servico"><button type="button" class="estado neutro" data-servico="fila" data-ir="servicos" aria-describedby="dica-fila"><span class="ponto" aria-hidden="true"></span><span class="icone" aria-hidden="true">–</span><span class="nome">Fila</span><span class="sr">sem notícia</span></button><span class="dica" role="tooltip" id="dica-fila">Carregando…</span></span>
     </div>
@@ -163,7 +163,7 @@
     <section class="parte" id="parte-camadas" hidden>
       <div class="cabeca-parte"><h2>As camadas dos dados</h2></div>
       <div class="painel">
-        <div class="titulo-com-acao"><h3>Da captura à consulta: o que cada camada faz</h3><button type="button" class="b pequeno" id="camadas-todas" aria-pressed="false">Expandir todas</button></div>
+        <div class="titulo-com-acao so-acao"><button type="button" class="b pequeno" id="camadas-todas" aria-pressed="false">Expandir todas</button></div>
         <div class="corpo" id="camadas"></div>
       </div>
     </section>
@@ -174,11 +174,26 @@
       <div class="painel"><h3>As verificações automáticas de cada camada</h3><div class="corpo rolagem" id="verificacoes"></div></div>
     </section>
 
-    <!-- CONSULTAS › FLUXO DA CONSULTA: o que acontece com uma pergunta dentro da serving (o fluxograma vem na 2f) -->
+    <!-- CONSULTAS › FLUXO DA CONSULTA (08/11, 20h47): o fluxograma de uma pergunta, da chegada ao destino. A variante
+         acende o caminho; uma consulta do registro pode ser acompanhada etapa por etapa; a explicação fica ao lado. -->
     <section class="parte" id="parte-fluxo-consulta" hidden>
       <div class="cabeca-parte"><h2>O fluxo de uma consulta</h2></div>
-      <div class="painel"><h3>Dentro da Serving: o que acontece com uma pergunta</h3><div class="corpo" id="serving-etapas"></div></div>
-      <div class="painel"><h3>A consistência s, entregues e barradas</h3><div class="corpo" id="grafico-s"></div></div>
+      <div class="painel">
+        <div class="fc-controles">
+          <div class="grupo-f" role="group" aria-label="Variante" id="fc-variantes"></div>
+          <div class="fc-acompanhar">
+            <label for="fc-consulta">Acompanhar uma consulta</label>
+            <select id="fc-consulta"></select>
+            <button type="button" class="b pequeno" id="fc-parar" hidden>Deixar de acompanhar</button>
+          </div>
+          <div class="fc-exemplos" id="fc-exemplos"></div>
+        </div>
+        <div class="fc-corpo">
+          <ol class="fc" id="fc-etapas"></ol>
+          <aside class="fc-lado" id="fc-lado" aria-live="polite"></aside>
+        </div>
+        <div class="legenda" id="fc-legenda"></div>
+      </div>
     </section>
 
     <!-- CONSULTAS › LINHAGEM DOS DADOS (refeita na etapa 2f) ----------------------------------------------------------------------->
@@ -279,8 +294,8 @@
       <div class="cabeca-parte">
         <h2>As fontes e a vigência de cada uma</h2>
       </div>
-      <div class="painel"><h3>A ficha das fontes</h3><div class="corpo rolagem" id="ficha-fontes"></div></div>
       <div class="painel"><h3>Por fonte</h3><div class="corpo"><div class="fontes" id="cartoes-fontes"></div></div></div>
+      <div class="painel"><h3>Por frescor</h3><div class="corpo rolagem" id="ficha-fontes"></div></div>
     </section>
 
     <!-- AJUDA ------------------------------------------------------------------------------------->
