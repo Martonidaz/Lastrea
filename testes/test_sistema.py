@@ -312,8 +312,10 @@ else:
     r = cliente.post("/v1/chat/completions", headers=H, json={"model": "base-sem-controles", "messages": [
         {"role": "user", "content": [{"type": "text", "text": texto_de["p076"]}, {"type": "image_url"}]}]})
     assert r.json()["choices"][0]["message"]["content"].startswith("**9h30**")
-    # uma pergunta sem gravação, no modo reprodução
-    assert chat("base-com-controles", "Qual a cor do logotipo do FGC?").startswith("Modo reprodução")
+    # uma pergunta sem gravação, no modo reprodução. 13/11 (P1, autorizado pelo Daniel): o chat fala como o painel,
+    # "modo demonstração" e "modo execução"; por dentro, a API continua chamando os modos de reprodução e ao vivo
+    t = chat("base-com-controles", "Qual a cor do logotipo do FGC?")
+    assert t.startswith("Modo demonstração:") and "modo execução" in t and "ao vivo" not in t and "reprodução" not in t, t
 
     # streaming: papel, texto, fim e [DONE]; com o modelo lento, linhas de sinal de vida no meio
     chamar = estado.chamar

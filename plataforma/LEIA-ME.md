@@ -91,7 +91,7 @@ tipo da própria resposta, a V1 ficaria quase vazia: o chat teria entregado 7 re
 delas inventadas para perguntas que a base não cobre.
 
 **As quatro variantes do chat** (`configuracao.py`): "Base com controles" (RAG+C+V, o artefato), "Base só com validação"
-(RAG+V), "Base sem controle" (RAG) e, desde 23/10, "Base com controles e papel do valor (experimental)", o artefato
+(RAG+V), "Base sem controle" (RAG) e, desde 23/10, "Base com controles e papel do valor (RAG+C+V+P)" (até 12/11, "(experimental)"), o artefato
 mais o controle P, do papel do valor, da conclusão do TCC (`controles/papel.py`), **fora do protocolo**: não muda nenhum número do texto e
 só se mede de verdade num conjunto novo de perguntas. Escolher duas no seletor do chat põe as respostas lado a lado
 (a p104 mostra a diferença: o artefato entrega um valor errado; a variante do papel o barra pela regra R2).

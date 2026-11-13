@@ -10,8 +10,9 @@ chave fica no .env do chat, e quem a lesse não deve agir como administrador sem
   POST /admin/sair                        encerra a sessão
   GET  /admin/estado                      o que a Lastrea está usando: parâmetros, variantes, algoritmos, camadas, fontes
   GET  /admin/componentes                 o que está em execução: a API, o modelo (Ollama), o chat e o registro
-  GET  /admin/metricas?desde=             as contas do registro: o fluxo ao vivo, motivos, tempos, dias e usuários
-                                          (desde: só as de uma data e hora em diante, com o fuso; o "hoje" do Início)
+  GET  /admin/metricas?desde=&fuso=       as contas do registro: o fluxo ao vivo, motivos, tempos, dias e usuários
+                                          (desde: só as de uma data e hora em diante, com o fuso; o "hoje" do Início;
+                                          fuso: "-03:00", o dia de quem olha em "por dia"; sem ele, o de UTC)
   GET  /admin/consultas?n=&depois_de=     as últimas consultas, com o valor que um controle barrou
   GET  /admin/consultas/{id}              uma consulta passo a passo: a busca, o contexto, a gulosa e cada controle
   GET  /admin/usuarios                    as contas do chat (só leitura do banco do Open WebUI) e quanto cada uma perguntou
@@ -46,6 +47,7 @@ import sys
 import threading
 import time
 import urllib.request
+from datetime import timezone
 from pathlib import Path
 
 from fastapi import Depends, Header, HTTPException, Query, Request, Response
@@ -374,15 +376,16 @@ def registrar(app, estado, exigir_chave) -> None:
 
     @app.get("/admin/metricas")
     def metricas_admin(resposta: Response, desde: str | None = Query(None, max_length=40),
-                       _: dict = Depends(exigir_admin)):
+                       fuso: str | None = Query(None, max_length=6), _: dict = Depends(exigir_admin)):
         sem_cache(resposta)
         linhas = estado.registro.todas_com_etapas()
-        if desde:                                                  # o "hoje" do Início: a 0h00 no fuso de quem olha
-            try:
+        try:
+            if desde:                                              # o "hoje" do Início: a 0h00 no fuso de quem olha
                 linhas = metricas.a_partir(linhas, desde)
-            except ValueError as e:
-                raise HTTPException(400, str(e)) from None
-        return {**metricas.calcular(linhas, controles_por_variante, estado.cfg.m),
+            tz = metricas.ler_fuso(fuso) if fuso else timezone.utc   # "por dia": o dia de quem olha (13/11)
+        except ValueError as e:
+            raise HTTPException(400, str(e)) from None
+        return {**metricas.calcular(linhas, controles_por_variante, estado.cfg.m, fuso=tz),
                 "etapas": observabilidade.tempos_por_etapa(linhas)}
 
     @app.get("/admin/consultas")

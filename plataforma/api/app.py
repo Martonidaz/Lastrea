@@ -341,9 +341,10 @@ def criar_app(estado: Estado) -> FastAPI:
                               "esta pergunta não está entre as 106 gravadas no experimento. Abra o Ollama e tente de "
                               "novo.")
         except ForaDaGravacao:
-            return None, ("Modo reprodução: esta pergunta não está entre as 106 do experimento (ou foi escrita de "
+            # o nome que o usuário vê é o do painel (13/11): "demonstração" e "execução"; por dentro, reprodução e ao vivo
+            return None, ("Modo demonstração: esta pergunta não está entre as 106 do experimento (ou foi escrita de "
                           "outro jeito), então não há resposta gravada. Use uma das sugestões do chat, ou suba a "
-                          "API no modo ao vivo.")
+                          "API no modo execução.")
         finally:
             estado.ocupada_desde = None
             estado.fila.sair()

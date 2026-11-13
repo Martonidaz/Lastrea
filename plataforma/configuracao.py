@@ -49,7 +49,8 @@ VARIANTES = (
     # Depois do TCC (23/10): o controle do papel do valor (C3), a continuidade que a conclusão propõe, ligado entre
     # a validação e a consistência (ele não precisa das amostras). Experimental: as regras foram escritas olhando as
     # 106 perguntas do TCC, e o efeito de verdade só se mede num conjunto novo (testes/test_papel.py, pesquisa/contas/06).
-    Variante("base-com-papel", "Base com controles e papel do valor (experimental)",
+    # 13/11: o nome diz o que ela é, RAG+C+V mais o controle P (antes, "experimental"); o id não muda.
+    Variante("base-com-papel", "Base com controles e papel do valor (RAG+C+V+P)",
              "O artefato mais o controle do papel do valor (C3): confere se o valor responde ao que a pergunta "
              "pede. Experimental.", controles=("validacao", "papel", "consistencia")),
 )

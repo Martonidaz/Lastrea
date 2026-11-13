@@ -460,11 +460,17 @@ function desenharVisao() {
 let HOJE = null;            // /admin/metricas?desde=<a 0h00 de hoje, com o fuso>
 const dois = n => String(n).padStart(2, '0');
 const DIAS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+function fusoLocal(quando = new Date()) {                 // o fuso do navegador, como no fim de uma data ISO: "-03:00"
+  const fuso = -quando.getTimezoneOffset(), a = Math.abs(fuso);                    // em minutos: Brasília = −180
+  return `${fuso >= 0 ? '+' : '-'}${dois(Math.floor(a / 60))}:${dois(a % 60)}`;
+}
 function inicioDoDia(agora = new Date()) {
   const meia = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate());   // a 0h00 de hoje, no fuso local
-  const fuso = -meia.getTimezoneOffset(), a = Math.abs(fuso);                      // em minutos: Brasília = −180
-  return `${meia.getFullYear()}-${dois(meia.getMonth() + 1)}-${dois(meia.getDate())}T00:00:00${fuso >= 0 ? '+' : '-'}${dois(Math.floor(a / 60))}:${dois(a % 60)}`;
+  return `${meia.getFullYear()}-${dois(meia.getMonth() + 1)}-${dois(meia.getDate())}T00:00:00${fusoLocal(meia)}`;
 }
+// o resumo da visão geral com "por dia" no dia de quem olha (13/11): o registro grava em UTC, e às 22h de Brasília
+// já é o dia seguinte em UTC; a API converte cada consulta para este fuso antes de tirar o dia
+const rotaMetricas = () => '/admin/metricas?fuso=' + encodeURIComponent(fusoLocal());
 const horaCurta = d => `${dois(d.getHours())}h${dois(d.getMinutes())}`;                     // 14h31
 const diaCurto = d => `${DIAS[d.getDay()]} ${dois(d.getDate())}/${dois(d.getMonth() + 1)}`;   // sáb 07/11
 function dataSo(iso) { const [a, m, d] = String(iso).split('-').map(Number); return new Date(a, m - 1, d); }   // "2026-11-25", no fuso local
@@ -683,7 +689,7 @@ async function aplicarRetencao() {
   } catch (e) { if (!(e instanceof NaoAutorizado)) aviso(e.message); }
 }
 async function recarregarDados() {         // depois de apagar: o registro mudou, então tudo o que vem dele é refeito
-  [METRICAS, CONSULTAS] = await Promise.all([pedir('/admin/metricas'), pedir('/admin/consultas?n=200').then(r => r.consultas)]);
+  [METRICAS, CONSULTAS] = await Promise.all([pedir(rotaMetricas()), pedir('/admin/consultas?n=200').then(r => r.consultas)]);
   desenharVisao(); desenharConsultas(); preencherSeletorConsultas();
   if (!CONSULTA) { desenharFluxo(); detalheCaixa(selCaixa); }
   if (USUARIOS) carregarUsuarios();
@@ -1390,7 +1396,7 @@ async function atualizarConsultas() {
     novas.forEach(q => novasIds.add(q.id));
     CONSULTAS = [...novas, ...CONSULTAS].slice(0, 500);
     ULTIMA = Math.max(ULTIMA, ...novas.map(q => q.id));
-    METRICAS = await pedir('/admin/metricas');
+    METRICAS = await pedir(rotaMetricas());
     atualizarHoje();
     desenharVisao(); desenharConsultas(); preencherSeletorConsultas();
     if (!CONSULTA) { desenharFluxo(); detalheCaixa(selCaixa); }
@@ -1655,7 +1661,7 @@ async function abrirPainel() {
   document.body.classList.toggle('so-leitura', soLeitura);
   $('#aviso-leitura').hidden = !soLeitura;
   $('#conta-papel').textContent = soLeitura ? 'só leitura (link público)' : 'administrador';
-  [METRICAS, CONSULTAS, HOJE] = await Promise.all([pedir('/admin/metricas'), pedir('/admin/consultas?n=200').then(r => r.consultas),
+  [METRICAS, CONSULTAS, HOJE] = await Promise.all([pedir(rotaMetricas()), pedir('/admin/consultas?n=200').then(r => r.consultas),
     pedir('/admin/metricas?desde=' + encodeURIComponent(inicioDoDia()))]);
   ULTIMA = Math.max(0, ...CONSULTAS.map(q => q.id));
   if (filtroFluxo !== 'todas' && !ESTADO.variantes.some(v => v.id === filtroFluxo)) filtroFluxo = 'todas';

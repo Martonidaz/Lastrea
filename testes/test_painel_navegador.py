@@ -30,6 +30,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[1]
@@ -163,6 +164,25 @@ for ruim in ("ontem", "2026-10-22T09:00:00"):                                 # 
         raise AssertionError(f"aceitou desde={ruim}")
     except urllib.error.HTTPError as e:
         assert e.code == 400, (ruim, e.code)
+# 13/11 (P1 do docs/28): "Consultas por dia" no fuso de quem olha (?fuso=, o mesmo "±HH:MM" do fim do ?desde=). Antes,
+# o dia era o do texto em UTC, e uma consulta depois das 21h de Brasília caía no dia seguinte. A consulta com HTML
+# (22/10, 12h00 em UTC) é de 22/10 em Brasília e de 23/10 num fuso de +12:00 (meia-noite em ponto).
+por_dia = lambda fuso: {d["dia"]: d["n"] for d in json.loads(baixar("/admin/metricas?fuso=" + urllib.parse.quote(fuso), TOKEN)[1])["por_dia"]}  # noqa: E731
+consultas_em = [c["em"] for c in json.loads(baixar("/admin/consultas?n=500", TOKEN)[1])["consultas"]]
+for fuso in ("-03:00", "+12:00"):
+    esperado = {}
+    for em in consultas_em:                                     # o dia de cada consulta, convertido aqui no teste
+        dia = datetime.fromisoformat(em).astimezone(timezone(timedelta(hours=int(fuso[:3])))).date().isoformat()
+        esperado[dia] = esperado.get(dia, 0) + 1
+    assert por_dia(fuso) == esperado, (fuso, por_dia(fuso), esperado)
+assert "2026-10-22" in por_dia("-03:00") and "2026-10-22" not in por_dia("+12:00") and "2026-10-23" in por_dia("+12:00")
+for ruim in ("-3", "ontem", "+15:00"):
+    try:
+        baixar("/admin/metricas?fuso=" + urllib.parse.quote(ruim), TOKEN)
+        raise AssertionError(f"aceitou fuso={ruim}")
+    except urllib.error.HTTPError as e:
+        assert e.code == 400, (ruim, e.code)
+HOJE_EM_BRASILIA = datetime.now(timezone(timedelta(hours=-3))).strftime("%d/%m/%Y")
 # a quarentena com o que o painel precisa para uma frase legível (08/11): a fonte, o título e o texto da unidade, e
 # não só o código ("FGC:art11") e o motivo ("revogada")
 retidas = {q["id"]: q for q in json.loads(baixar("/admin/estado", TOKEN)[1])["quarentena"]}
@@ -171,11 +191,15 @@ assert retidas["FGC:art11"] == {"id": "FGC:art11", "motivo": "revogada", "nome_f
 assert retidas["B3-TD:s04"]["motivo"] == "curta" and retidas["B3-TD:s04"]["nome_fonte"] == "Tarifas do Tesouro Direto (B3)"
 
 problemas = []
+pedidos = []                                                    # os endereços que o painel pediu à API
 with sync_playwright() as pw:
     navegador = pw.chromium.launch()
 
     def nova_pagina(**opcoes):
+        if TELAS:                                                 # as telas gravadas em boa resolução (13/11)
+            opcoes.setdefault("device_scale_factor", 2)
         pagina = navegador.new_context(**opcoes).new_page()
+        pagina.on("request", lambda r: pedidos.append(r.url))
         pagina.on("console", lambda m: problemas.append(f"console: {m.text}") if m.type in ("error", "warning") else None)
         pagina.on("pageerror", lambda e: problemas.append(f"erro: {e}"))
         pagina.on("dialog", lambda d: (problemas.append(f"diálogo: {d.message}"), d.dismiss()))
@@ -441,6 +465,12 @@ with sync_playwright() as pw:
         "ps => ps.map(e => { const b = e.getBBox(); return {c: e.getAttribute('class'), x0: b.x, x1: b.x + b.width, fundo: b.y + b.height}; })")
     assert len({round(b["fundo"]) for b in barras}) == 1, f"empilhadas: {barras}"
     assert all(a["x1"] <= b["x0"] or b["x1"] <= a["x0"] for a in barras for b in barras if a["c"] != b["c"]), barras
+    # 13/11 (P1): os dias no fuso de quem olha (aqui, Brasília). Todo pedido do resumo leva o fuso; na tabela, as 5
+    # consultas feitas agora ficam no dia de hoje em Brasília, mesmo depois das 21h (quando em UTC já é amanhã)
+    resumo = [u for u in pedidos if "/admin/metricas" in u and "desde=" not in u]
+    assert resumo and all("fuso=-03%3A00" in u for u in resumo), resumo
+    linhas_dia = p.locator("#grafico-dias tbody tr").evaluate_all("ts => ts.map(t => [...t.cells].slice(0, 2).map(c => c.textContent))")
+    assert ["22/10/2026", "1"] in linhas_dia and [HOJE_EM_BRASILIA, "5"] in linhas_dia, linhas_dia
     # 08/11, terceira rodada: a visão geral enxuta. Sem o subtítulo; o cartão "Consultas" sem a nota; "Respostas
     # entregues com a fonte"; ficam os números, as consultas por dia e a avaliação dos usuários; os cartões de detalhe
     # foram para as suas abas
@@ -527,6 +557,9 @@ with sync_playwright() as pw:
         expect(p.locator(f"#fc-variantes button[data-fcv={v}]")).to_have_attribute("aria-pressed", "true")
         assert apagadas() == esperado, (v, apagadas())
     expect(p.locator("#fc-variantes button[data-fcv=llm]")).to_contain_text("Modelo puro (LLM)")
+    # 13/11 (P1, decisão C do Daniel): a variante com o papel do valor se chama RAG+C+V+P, e não "experimental"
+    expect(p.locator("#fc-variantes button[data-fcv=base-com-papel]")).to_contain_text("RAG+C+V+P")
+    assert "experimental" not in p.inner_text("#fc-variantes").lower()
     for fora in ("llm", "rag-c"):
         expect(p.locator(f"#fc-variantes button[data-fcv={fora}]")).to_contain_text("fora do chat")
     # a que o chat não oferece: um aviso só, acima do fluxograma (e não "sem números" repetido em cada etapa)
@@ -576,6 +609,7 @@ with sync_playwright() as pw:
     # 2b. Operação › Configuração: os parâmetros, as variantes e os algoritmos (as camadas foram para Dados)
     ir(p, "operacao", "config")
     expect(p.locator("#variantes tbody tr")).not_to_have_count(0)
+    expect(p.locator("#variantes")).to_contain_text("Base com controles e papel do valor (RAG+C+V+P)")   # 13/11 (P1)
     assert "qwen2.5:3b" in p.inner_text("#parametros") and "hibrida" in p.inner_text("#algoritmos")
     assert "demonstração" in p.inner_text("#parametros") and "reprodução" not in p.inner_text("#parametros")
     assert p.locator("#parte-visao #parametros").count() == 0 and p.locator("#parte-config #camadas").count() == 0
