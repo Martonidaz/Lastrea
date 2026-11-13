@@ -51,8 +51,8 @@ VARIANTES = (
     # 106 perguntas do TCC, e o efeito de verdade só se mede num conjunto novo (testes/test_papel.py, pesquisa/contas/06).
     # 13/11: o nome diz o que ela é, RAG+C+V mais o controle P (antes, "experimental"); o id não muda.
     Variante("base-com-papel", "Base com controles e papel do valor (RAG+C+V+P)",
-             "O artefato mais o controle do papel do valor (C3): confere se o valor responde ao que a pergunta "
-             "pede. Experimental.", controles=("validacao", "papel", "consistencia")),
+             "A RAG+C+V mais o papel do valor (P): confere se o valor responde ao que a pergunta pede. Fora do "
+             "protocolo.", controles=("validacao", "papel", "consistencia")),
 )
 
 

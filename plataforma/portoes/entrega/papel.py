@@ -254,7 +254,7 @@ FORA = {"regra": None, "motivo": None, "explicacao": "papel do valor: nada a con
 
 class Papel:
     nome = "papel"
-    descricao = "C3 (experimental): o papel do valor na frase da fonte: extremo (R1), faixa (R2) e assunto (R3)"
+    descricao = "Papel do valor (P): o papel do valor na frase da fonte, extremo (R1), faixa (R2) e assunto (R3); fora do protocolo"
     precisa_amostras = False                 # olha só a resposta gulosa e o trecho citado
 
     def avaliar(self, gulosa, amostras, tipo, contexto, tau, pergunta=""):
