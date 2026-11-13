@@ -226,3 +226,11 @@ A continuação vai para outra conversa, com o prompt do `docs/28_PROMPT_CONTINU
 até 17/11: as correções pequenas ("Consultas por dia" no fuso de quem olha, o nome da variante experimental conforme a
 decisão do Daniel, a mensagem do chat no modo demonstração se ele autorizar mexer no `test_sistema.py`), a Linhagem dos
 dados reduzida (2f), a 2e e o ensaio da apresentação (o `docs/16`), com as funcionalidades congeladas a partir de 15/11.
+
+**O plano até 30/11 (12/11, 22h).** A apresentação passou de 17/11 para **30/11**. A ordem aprovada na etapa 0 do
+`docs/28`: **P1** em 13/11 (feita em 12/11: o fuso de "Consultas por dia", o nome RAG+C+V+P e a mensagem do chat);
+**P2**, a Linhagem dos dados (a 2f reduzida, com o desenho aprovado antes do código), de 14 a 17/11; **P3**, a 2e, de
+18 a 20/11; **P5**, o modelo puro (LLM) como variante do chat, para mostrar as cinco variantes ao vivo, de 21 a 24/11,
+só se as anteriores fecharem no prazo; **P4**, o roteiro da apresentação (`docs/16`), em 25/11; **funcionalidades
+congeladas em 26/11**; de 27 a 29/11, o ensaio na máquina do Daniel, com o Ollama; 30/11, a apresentação. Depois: a
+2g, a 2b, o https, o Prometheus + Grafana e as etapas 3 a 14.

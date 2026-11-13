@@ -210,6 +210,27 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 12/11, 22h (chat do Claude): a etapa 0 do docs/28 e a P1 (as correções pequenas)
+
+**A apresentação passou para 30/11** (antes, 17/11). A etapa 0 foi feita como o `docs/28` pede: o repositório lido, o
+`verificar.py` em "tudo ok" antes de qualquer mudança e o plano refeito até 30/11 (o `docs/27`, seção 6.5, no fim). O
+Daniel decidiu: a variante experimental vira **RAG+C+V+P** agora (só o nome), e o modelo puro entra no chat numa
+etapa própria (a P5, de 21 a 24/11, se as anteriores fecharem no prazo); a mensagem do chat no modo demonstração pode
+mudar, com a linha 316 do `test_sistema.py` junto.
+
+**A P1, com os testes antes do código.** (1) **"Consultas por dia" no fuso de quem olha:** o registro grava em UTC, e
+a conta pegava os 10 primeiros caracteres do texto; às 21h40 de 12/11 em Brasília, as consultas do teste apareciam em
+13/11. Agora o painel manda `?fuso=-03:00` (`fusoLocal()`, em `painel.js`) em todo pedido de `/admin/metricas`, e a
+API (`metricas.ler_fuso` e `calcular(..., fuso=)`) converte cada instante para esse fuso antes de tirar o dia. Sem o
+fuso, continua em UTC; um fuso mal escrito recebe 400. (2) **O nome da variante:** "Base com controles e papel do
+valor (RAG+C+V+P)"; o id `base-com-papel` não muda, e o que o sistema responde também não. (3) **A mensagem do chat:**
+"Modo demonstração: ... suba a API no modo execução". **Os testes:** `testes/test_metricas.py` (novo, no nível 4 do
+`verificar.py`); no `test_painel_navegador.py`, a rota com o fuso, os pedidos do painel com o fuso, a tabela dos dias
+no dia de Brasília e o nome RAG+C+V+P no seletor e na Configuração; as telas gravadas com o dobro de pixels.
+**Os três falharam antes do código**, cada um pelo motivo certo. `verificar.py`: tudo ok. **Fica para o Daniel:** a
+descrição da variante (a que aparece em Operação › Configuração) ainda diz "O artefato mais o controle do papel do
+valor (C3) ... Experimental."
+
 ## Andamento de 08/11, 21h (chat do Claude): a etapa 2d, quarta rodada (o fluxograma da consulta)
 
 O Daniel apontou que o Fluxo da consulta não tinha o fluxograma pedido. **Agora tem**: pergunta do usuário,
