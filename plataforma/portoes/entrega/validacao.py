@@ -54,7 +54,7 @@ def explicar(x: dict, tipo: str | None) -> str:
 
 class Validacao:
     nome = "validacao"
-    descricao = "C2: formato do valor (V1), a citação existe (V2) e o valor está no trecho citado (V3)"
+    descricao = "Validação (V): o formato do valor (V1), a citação existe (V2) e o valor está no trecho citado (V3)"
     precisa_amostras = False                 # olha só a resposta gulosa: decide antes de qualquer amostra
 
     def avaliar(self, gulosa, amostras, tipo, contexto, tau, pergunta=""):
