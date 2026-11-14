@@ -29,3 +29,6 @@ texto/fonte/eq/src/
 
 # TCC 20: os validadores do GET condicional da recaptura (ETag e Last-Modified de cada fonte)
 plataforma/camadas/recaptura/validadores.json
+
+# as telas do painel gravadas na véspera da apresentação (docs/16): só no computador
+/telas/
