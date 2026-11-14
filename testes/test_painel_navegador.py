@@ -927,6 +927,13 @@ with sync_playwright() as pw:
     p.click("#sair")
     p.wait_for_selector("#entrada:not([hidden])")
 
+    # 13/11 (P4): nenhum termo de dentro em parte alguma do painel (regra 10 do docs/28). Fica de fora só o texto bruto
+    # do /metrics, que é para o Prometheus ler, com os nomes internos das etapas como rótulos
+    for sec in p.locator("section.parte").all():
+        txt = sec.evaluate("s => { const c = s.cloneNode(true); c.querySelectorAll('pre').forEach(x => x.remove()); return c.textContent; }")
+        achados = re.findall(r"[^.\n]{0,50}\b(?:artefato|gulosa|gabarito)\b[^.\n]{0,30}", txt, re.I)
+        assert not achados, f"termo de dentro em #{sec.get_attribute('id')}: {achados}"
+
     # 7. o link de uso único (o do passo 3) entra sem formulário, uma vez só; e o celular, no escuro
     p = nova_pagina(viewport={"width": 390, "height": 860}, color_scheme="dark")
     p.goto(f"{BASE}/admin#entrada={LINK}")
