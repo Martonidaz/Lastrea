@@ -58,88 +58,6 @@ function veredito(ok, sim, nao, neutro) {
 // ======================================================================================================
 // O tocador: reproduz uma lista de passos, um de cada vez (como a janela do BoscoGraph)
 // ======================================================================================================
-function criarTocador(raiz, nome, aoMudar, tela, ajustar0) {
-  const st = { i: 0, n: 1, tocando: false, timer: null, passos: [] };
-  const vel0 = lembrar('vel', 1), ajustar = lembrar('ajustar-' + nome, ajustar0);
-  tela.classList.toggle('ajustada', ajustar);
-  raiz.innerHTML = `
-    <div class="botoes">
-      <button class="b" data-a="inicio" aria-label="Primeiro passo (Home)">${ICONES.inicio}</button>
-      <button class="b" data-a="ant" aria-label="Passo anterior (seta para a esquerda)">${ICONES.ant}</button>
-      <button class="b principal" data-a="play" aria-label="Reproduzir ou pausar (espaço)">${ICONES.play}<span>Reproduzir</span></button>
-      <button class="b" data-a="prox" aria-label="Próximo passo (seta para a direita)">${ICONES.prox}</button>
-      <button class="b" data-a="fim" aria-label="Último passo (End)">${ICONES.fim}</button>
-    </div>
-    <div class="contador" aria-live="polite"></div>
-    <label class="vel" for="vel-${nome}">velocidade <input type="range" id="vel-${nome}" min="0.5" max="3" step="0.5" value="${vel0}"></label>
-    <button class="alternar" data-a="ajustar" aria-pressed="${ajustar}" title="Encolhe o desenho para caber sem rolar de lado">ajustar à largura</button>
-    <div class="faixa" role="group" aria-label="Passos"></div>
-    <div class="grupos-faixa"></div>`;
-  const cont = $('.contador', raiz), faixa = $('.faixa', raiz), grupos = $('.grupos-faixa', raiz), vel = $('input', raiz);
-  const bPlay = $('[data-a="play"]', raiz);
-  function pintar() {
-    const p = st.passos[st.i] || {};
-    cont.innerHTML = `Passo <b>${st.i + 1}</b> de <b>${st.n}</b> · <span class="nome">${esc(p.titulo || '')}</span>`;
-    [...faixa.children].forEach((b, k) => { b.className = k < st.i ? 'feito' : k === st.i ? 'agora' : ''; b.setAttribute('aria-current', k === st.i ? 'step' : 'false'); });
-    $('[data-a="inicio"]', raiz).disabled = $('[data-a="ant"]', raiz).disabled = st.i === 0;
-    $('[data-a="fim"]', raiz).disabled = $('[data-a="prox"]', raiz).disabled = st.i >= st.n - 1;
-    bPlay.innerHTML = st.tocando ? `${ICONES.pausa}<span>Pausar</span>` : `${ICONES.play}<span>${st.i >= st.n - 1 ? 'Do início' : 'Reproduzir'}</span>`;
-  }
-  function ir(i, origem) {
-    st.i = Math.max(0, Math.min(st.n - 1, i));
-    if (st.i >= st.n - 1) parar();
-    pintar();
-    aoMudar(st.i, origem);
-  }
-  function parar() { st.tocando = false; clearTimeout(st.timer); }
-  function tique() {
-    if (!st.tocando) return;
-    if (st.i >= st.n - 1) { parar(); pintar(); return; }
-    ir(st.i + 1, 'play');
-    st.timer = setTimeout(tique, 1700 / +vel.value);
-  }
-  function alternar() {
-    if (st.tocando) { parar(); pintar(); return; }
-    if (st.i >= st.n - 1) ir(0);
-    st.tocando = true; pintar();
-    st.timer = setTimeout(tique, 900 / +vel.value);
-  }
-  raiz.addEventListener('click', e => {
-    const b = e.target.closest('[data-a]'); if (!b) return;
-    const a = b.dataset.a;
-    if (a === 'play') return alternar();
-    if (a === 'ajustar') {
-      const on = !tela.classList.contains('ajustada');
-      tela.classList.toggle('ajustada', on); b.setAttribute('aria-pressed', String(on)); guardar('ajustar-' + nome, on);
-      if (!on) aoMudar(st.i, 'ajustar');
-      return;
-    }
-    parar();
-    if (a === 'inicio') ir(0); else if (a === 'fim') ir(st.n - 1); else if (a === 'ant') ir(st.i - 1); else if (a === 'prox') ir(st.i + 1);
-  });
-  faixa.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { parar(); ir(+b.dataset.i); } });
-  vel.addEventListener('input', () => guardar('vel', +vel.value));
-  return {
-    definir(passos, i = 0) {
-      parar(); st.passos = passos; st.n = passos.length;
-      faixa.innerHTML = passos.map((p, k) => `<button data-i="${k}" title="${k + 1}. ${esc(p.titulo)}" aria-label="Passo ${k + 1}: ${esc(p.titulo)}"></button>`).join('');
-      const blocos = []; passos.forEach(p => { const g = p.grupo || ''; if (blocos.length && blocos[blocos.length - 1][0] === g) blocos[blocos.length - 1][1]++; else blocos.push([g, 1]); });
-      grupos.innerHTML = blocos.map(([g, n]) => `<span style="flex:${n}">${esc(g)}</span>`).join('');
-      ir(i, 'definir');
-    },
-    ir, alternar, parar,
-    teclado(e) {
-      if (e.key === 'ArrowRight') { parar(); ir(st.i + 1); }
-      else if (e.key === 'ArrowLeft') { parar(); ir(st.i - 1); }
-      else if (e.key === 'Home') { parar(); ir(0); }
-      else if (e.key === 'End') { parar(); ir(st.n - 1); }
-      else if (e.key === ' ') alternar();
-      else return false;
-      return true;
-    },
-    get i() { return st.i; },
-  };
-}
 
 // Desenho
 function seguir(tela, x0, x1) {                 // rola o desenho para mostrar a coluna do passo atual
@@ -690,8 +608,7 @@ async function aplicarRetencao() {
 }
 async function recarregarDados() {         // depois de apagar: o registro mudou, então tudo o que vem dele é refeito
   [METRICAS, CONSULTAS] = await Promise.all([pedir(rotaMetricas()), pedir('/admin/consultas?n=200').then(r => r.consultas)]);
-  desenharVisao(); desenharConsultas(); preencherSeletorConsultas();
-  if (!CONSULTA) { desenharFluxo(); detalheCaixa(selCaixa); }
+  desenharVisao(); desenharConsultas(); fcPreencher();
   if (USUARIOS) carregarUsuarios();
   await atualizarSaude(); carregarAuditoria(); atualizarHoje();
 }
@@ -725,223 +642,14 @@ function desenharDias(dias) {
     `<details style="margin-top:8px"><summary>ver em tabela</summary><div class="rolagem"><table><thead><tr><th>dia</th><th class="n">consultas</th><th class="n">entregues</th><th class="n">não entregues</th><th class="n">tempo total</th></tr></thead><tbody>${dias.map(d =>
       `<tr><td>${esc(d.dia.split('-').reverse().join('/'))}</td><td class="n">${d.n}</td><td class="n">${d.entregues}</td><td class="n">${d.n - d.entregues}</td><td class="n">${segundos(d.segundos)}</td></tr>`).join('')}</tbody></table></div></details>`;
 }
-// ======================================================================================================
-// O fluxo de uma pergunta: o fluxograma com os números do registro, e o passo a passo de uma consulta
-// ======================================================================================================
-const FL = { larg: 1010, alt: 846, x: 272, w: 392, h: 64, passo: 92 };
-const ORDEM = ['chat', 'api', 'busca', 'contexto', 'gulosa', 'validacao', 'consistencia', 'entrega', 'registro'];
-const CAIXA = {};
-ORDEM.forEach((id, i) => { CAIXA[id] = { x: FL.x, y: 16 + i * FL.passo, w: FL.w, h: FL.h }; });
-CAIXA.naoencontrei = { x: 744, y: CAIXA.gulosa.y, w: 252, h: CAIXA.consistencia.y + FL.h - CAIXA.gulosa.y };
-['landing', 'bronze', 'silver', 'gold', 'indice'].forEach((id, i) => { CAIXA[id] = { x: 18, y: 92 + i * 66, w: 218, h: 50 }; });
-const TEXTO = {
-  chat: ['1. A pergunta, no chat', 'o usuário comum, no Open WebUI (127.0.0.1:3000)'],
-  api: ['2. A API da Lastrea', 'confere a chave e usa a variante escolhida no seletor'],
-  busca: ['3. Busca híbrida', 'BM25 + densa (bge-m3), fundidas pela posição (RRF)'],
-  contexto: ['4. Contexto', '5 achadas + vizinhas da seção, até 6.000 caracteres'],
-  gulosa: ['5. Resposta gulosa', 'qwen2.5:3b, temperatura 0: o valor e o trecho citado'],
-  validacao: ['6. Validação (V)', 'V1 formato · V2 citação existe · V3 valor no trecho'],
-  consistencia: ['7. Consistência (C)', '5 amostras (T = 0,7); passa se s ≥ τ'],
-  entrega: ['8. Entrega, com a fonte', 'o valor, a fonte com o link e a frase do trecho'],
-  registro: ['9. Registro', 'cada consulta no SQLite, com o valor barrado'],
-  naoencontrei: ['Não encontrei', 'o motivo, sem o valor barrado'],
-  landing: ['Landing', '4 arquivos, como vieram'],
-  bronze: ['Bronze', 'manifesto (SHA-256) e texto'],
-  silver: ['Silver', '112 unidades, esquema único'],
-  gold: ['Gold', '110 publicadas · 2 na quarentena'],
-  indice: ['Serving: o índice', 'BM25 e vetores (1.024)'],
-};
-const EXPLICA = {
-  chat: { codigo: 'plataforma/chat/ (configuração) · plataforma/api/app.py (POST /v1/chat/completions)',
-    texto: () => `<p>O usuário comum pergunta no Open WebUI. Cada variante da base aparece como um "modelo" no seletor; escolher dois põe as respostas lado a lado. O chat manda a pergunta à API no padrão da OpenAI, com a chave da API e o e-mail de quem perguntou (é assim que o registro sabe quem foi).</p><p>A base responde só à última mensagem: cada pergunta é independente.</p>` },
-  api: { codigo: 'plataforma/api/app.py, consultar()',
-    texto: () => `<p>A API confere a chave (ela guarda só o hash SHA-256), pega a última mensagem do usuário, responde sem chamar o modelo às tarefas de fundo do Open WebUI (as perguntas que começam por "### Task") e passa a pergunta ao caminho de resposta da variante escolhida.</p><p>Uma consulta por vez: o Ollama na CPU atende uma chamada por vez, e duas consultas intercaladas atrasariam as duas.</p>` },
-  busca: { codigo: 'plataforma/servico/busca/hibrida_rrf.py → pesquisa/estudo1/base.py, Indice.buscar',
-    texto: () => `<p>Duas buscas, fundidas. A <b>BM25</b> (k₁ = 1,2; b = 0,75) acha os termos exatos da pergunta, pesados pela raridade. A <b>densa</b> transforma a pergunta em um vetor (bge-m3, 1.024 números) e acha as unidades de sentido parecido, mesmo com outras palavras. A <b>RRF</b> junta as duas listas pela posição, porque as notas das duas não têm a mesma escala:</p><div class="formula">RRF(u) = Σ 1/(60 + posição de u em cada lista)</div><p>Saem os 20 ids mais bem colocados.</p>` },
-  contexto: { codigo: 'plataforma/servico/resposta/responder.py (passo 2) → Indice.expandir',
-    texto: () => `<p>Entram as ${ESTADO ? ESTADO.parametros.trechos : 5} primeiras da busca (as <b>achadas</b>) e, se couber em 6.000 caracteres, a <b>vizinha</b> de cada uma, a unidade seguinte da mesma seção: a regra costuma continuar no parágrafo seguinte.</p><p>Os trechos recebem rótulos curtos, T1, T2…: o modelo cita o rótulo, e um modelo de 3 bilhões de parâmetros copia "T2" sem errar.</p>` },
-  gulosa: { codigo: 'plataforma/servico/resposta/responder.py (passo 3) → base.montar_chamada',
-    texto: () => `<p>O modelo (${esc(ESTADO ? ESTADO.parametros.modelo : 'qwen2.5:3b')}, só na CPU) lê a instrução, a pergunta e os trechos e devolve um JSON que o motor obriga: o estado (RESPONDE ou NAO_CONSTA), a resposta (até 60 caracteres) e o rótulo do trecho citado.</p><p>Temperatura 0 e semente 2026: ele escolhe sempre o token mais provável. É a resposta que o usuário recebe, se passar nos controles. Se ele se abstém, a decisão está tomada: "não encontrei".</p>` },
-  validacao: { codigo: 'plataforma/portoes/entrega/validacao.py → base.validar',
-    texto: () => `<p>V, a validação estrutural. Reprova pela primeira regra violada:</p><ul><li><b>V1, formato:</b> o valor é do tipo que a pergunta pede (percentual, valor em reais, prazo, horário, número ou sim/não)? "1.000.000,00" sem "R$" não vale como reais.</li><li><b>V2, integridade:</b> o rótulo citado está entre T1 e Tk? É como uma chave estrangeira: tem de apontar para um trecho que o modelo leu.</li><li><b>V3, ancoragem:</b> o valor aparece no trecho citado? Não se aplica a sim ou não.</li></ul><p>Olha só a gulosa: decide antes de qualquer amostra. O que ela não pega: um valor que está no trecho, mas responde a outra pergunta (o erro mais comum nas respostas avaliadas).</p>` },
-  consistencia: { codigo: 'plataforma/portoes/entrega/consistencia.py → base.consistencia',
-    texto: () => `<p>C, a consistência entre amostras. O modelo responde de novo ${ESTADO ? ESTADO.parametros.amostras : 5} vezes, com temperatura 0,7 (sementes 2027 a 2031), e conta quantas amostras repetem o valor da gulosa:</p><div class="formula">s = amostras iguais à gulosa / ${ESTADO ? ESTADO.parametros.amostras : 5}        passa se s ≥ τ = ${ESTADO ? num(ESTADO.parametros.tau) : '0,4'}</div><p>Só roda se a validação aprovou: é o curto-circuito, que poupa 5 chamadas (cerca de 1,5 min na CPU) nas que já pararam. A consistência mede estabilidade, não verdade: o erro que se repete em todas as amostras passa.</p>` },
-  entrega: { codigo: 'plataforma/api/formato.py',
-    texto: () => `<p>O usuário lê o valor em negrito, a fonte com o link oficial, a frase do trecho citado em que o valor aparece (a prova que ele pode conferir) e, em itálico, o que os controles conferiram.</p>` },
-  naoencontrei: { codigo: 'plataforma/api/formato.py',
-    texto: () => `<p>Quando o modelo se abstém, a resposta vem cortada ou um controle barra, o usuário lê "Não encontrei", o porquê em português simples, onde conferir na fonte (o trecho mais próximo que a busca achou) e o que a base cobre, <b>sem</b> o valor barrado, que ele poderia tomar como resposta. O valor barrado fica no registro, e só este painel o mostra.</p><p>Em uma corretora, a resposta errada com fonte é pior que a abstenção, que devolve a pessoa à fonte.</p>` },
-  registro: { codigo: 'plataforma/linhagem/registro.py → plataforma/dados/consultas.sqlite',
-    texto: () => `<p>Cada consulta vira uma linha no SQLite (fora do Git, porque tem e-mails e perguntas): quando, quem, a variante, a pergunta, a decisão, o valor entregue ou o barrado, a consistência, as chamadas e o tempo. É daqui que este painel tira os números.</p>` },
-  landing: { codigo: 'pesquisa/estudo1/dados/landing/', camada: true,
-    texto: () => `<p>Os 4 arquivos salvos dos sites (Receita, FGC, Tesouro Direto e B3), como vieram. Nenhuma etapa os altera: tudo o que vem depois pode ser refeito a partir deles.</p>` },
-  bronze: { codigo: 'pesquisa/estudo1/dados/bronze/ · python base.py bronze', camada: true,
-    texto: () => `<p>O manifesto de cada ingestão (a fonte, a URL, a data da vigência e o SHA-256 do arquivo, a impressão digital que prova qual versão foi lida) e o texto bruto, página por página.</p>` },
-  silver: { codigo: 'pesquisa/estudo1/dados/silver/ · python base.py silver', camada: true,
-    texto: () => `<p>Um conector por formato transforma o texto bruto em unidades de conhecimento, todas com os mesmos campos: uma por pergunta da Receita, por artigo do FGC e por seção do Tesouro e da B3.</p>` },
-  gold: { codigo: 'pesquisa/estudo1/dados/gold/ · python base.py gold', camada: true,
-    texto: () => `<p>O controle de qualidade da base: só é publicada a unidade que passa nas regras (não revogada, com texto suficiente e legível, sem repetir outra). As outras ficam na quarentena, com o motivo, e a reconciliação confere que silver = gold + quarentena.</p>` },
-  indice: { codigo: 'pesquisa/estudo1/dados/gold/ (embeddings.npy, indice.json) · plataforma/camadas/__init__.py', camada: true,
-    texto: () => `<p>O que a busca consulta: a BM25 sobre o texto das unidades publicadas e um vetor de 1.024 números por unidade (bge-m3). A Lastrea só lê estas camadas: nenhuma consulta as altera. Os arquivos de cada camada estão no painel ao lado.</p>` },
-};
-
-let filtroFluxo = lembrar('filtro-fluxo', 'base-com-controles');
-let selCaixa = null;          // a caixa clicada (sem consulta escolhida)
-let CONSULTA = null;          // a consulta escolhida: { d: detalhe, passos }
-let passoFluxo = 0;
-const tocFluxo = criarTocador($('#toc-fluxo'), 'fluxo', i => { passoFluxo = i; desenharFluxo(); mostrarPassoFluxo(); }, $('#tela-fluxo'), window.innerWidth > 900);
-
-function contasFluxo() {
-  const f = METRICAS && METRICAS.fluxo;
-  return (f && f[filtroFluxo]) || { perguntas: 0, absteve: 0, falha: 0, respondeu: 0, validacao: 0, barrou_V1: 0, barrou_V2: 0, barrou_V3: 0, barrou_papel: 0, amostras: 0, barrou_consistencia: 0, entregues: 0 };
-}
-function ligados() {
-  if (CONSULTA) return new Set(variante(CONSULTA.d.variante).controles);
-  if (filtroFluxo === 'todas') return new Set(['validacao', 'consistencia']);
-  return new Set(variante(filtroFluxo).controles);
-}
-function numerosDasCaixas() {
-  const c = contasFluxo(), bv = c.barrou_V1 + c.barrou_V2 + c.barrou_V3;
-  return {
-    chat: `${num(c.perguntas)}`, api: `${num(c.perguntas)}`, busca: `${num(c.perguntas)}`, contexto: `${num(c.perguntas)}`,
-    gulosa: `respondeu ${num(c.respondeu)}`, validacao: `barrou ${num(bv)} de ${num(c.validacao)}`,
-    consistencia: `barrou ${num(c.barrou_consistencia)} de ${num(c.amostras)}`, entrega: `${num(c.entregues)}`, registro: `${num(c.perguntas)}`,
-    naoencontrei: `${num(c.perguntas - c.entregues)}`,
-  };
-}
-function caminhoDaConsulta(d) {
-  const lig = new Set(variante(d.variante).controles), ctrl = d.controles || {};
-  const caixas = ['chat', 'api', 'busca', 'contexto', 'gulosa'];
-  if (d.motivo !== 'nao_consta' && d.motivo !== 'falha_tecnica') {
-    if (lig.has('validacao') && ctrl.validacao) caixas.push('validacao');
-    if (lig.has('consistencia') && ctrl.consistencia) caixas.push('consistencia');
-  }
-  caixas.push(d.entregou ? 'entrega' : 'naoencontrei', 'registro');
-  return caixas;
-}
-
-function desenharFluxo() {
-  const W = FL.larg, H = FL.alt, lig = ligados(), nums = numerosDasCaixas(), c = contasFluxo();
-  const caminho = CONSULTA ? CONSULTA.passos.map(p => p.caixa) : null;
-  const atualCx = caminho ? caminho[passoFluxo] : null;
-  const vistas = caminho ? new Set(caminho.slice(0, passoFluxo + 1)) : null;
-  let s = `<svg class="fluxo-svg" xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Fluxo de uma pergunta na Lastrea">
-    <defs><marker id="ponta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ponta" d="M0,0 L10,5 L0,10 z"/></marker>
-    <marker id="ponta-caminho" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ponta-caminho" d="M0,0 L10,5 L0,10 z"/></marker></defs>`;
-  // a faixa da base de conhecimento, à esquerda
-  s += `<rect class="banda" x="8" y="58" width="238" height="${CAIXA.indice.y + 50 + 14 - 58}" rx="8"/><text class="titulo-banda" x="18" y="78">A base de conhecimento</text>`;
-  const seta = (de, para, d, rotulo = '', opc = {}) => {
-    const naRota = caminho && caminho.includes(de) && caminho.includes(para) && caminho.indexOf(para) === caminho.indexOf(de) + 1 && vistas.has(para);
-    const fora = caminho && !naRota;
-    const cls = `seta${naRota ? ' caminho' : ''}${fora ? ' fora' : ''}${opc.desvio ? ' desvio' : ''}`;
-    let t = `<path class="${cls}" d="${d}" marker-end="url(#${naRota ? 'ponta-caminho' : 'ponta'})"/>`;
-    if (rotulo && !fora) t += `<text class="rot${opc.forte ? ' forte' : ''}" x="${opc.x}" y="${opc.y}"${opc.ancora ? ` text-anchor="${opc.ancora}"` : ''}>${esc(rotulo)}</text>`;
-    return t;
-  };
-  const cx = id => CAIXA[id], meio = id => cx(id).x + cx(id).w / 2;
-  const desce = (a, b) => `M${meio(a)},${cx(a).y + cx(a).h} L${meio(b)},${cx(b).y - 2}`;
-  const umaVariante = filtroFluxo !== 'todas' && !CONSULTA;
-  ['landing', 'bronze', 'silver', 'gold'].forEach((id, i, l) => { const prox = ['bronze', 'silver', 'gold', 'indice'][i]; s += seta(id, prox, desce(id, prox)); });
-  s += seta('indice', 'busca', `M${cx('indice').x + cx('indice').w},${cx('indice').y + 25} C${FL.x - 12},${cx('indice').y + 25} ${FL.x - 40},${cx('busca').y + 32} ${FL.x - 2},${cx('busca').y + 32}`);
-  s += seta('chat', 'api', desce('chat', 'api')) + seta('api', 'busca', desce('api', 'busca')) + seta('busca', 'contexto', desce('busca', 'contexto')) + seta('contexto', 'gulosa', desce('contexto', 'gulosa'));
-  const xr = meio('gulosa') + 8, bv = c.barrou_V1 + c.barrou_V2 + c.barrou_V3;
-  if (lig.has('validacao')) s += seta('gulosa', 'validacao', desce('gulosa', 'validacao'), umaVariante ? `respondeu ${c.respondeu}` : '', { x: xr, y: cx('validacao').y - 10 });
-  if (lig.has('consistencia')) s += seta(lig.has('validacao') ? 'validacao' : 'gulosa', 'consistencia', lig.has('validacao') ? desce('validacao', 'consistencia') : `M${FL.x},${cx('gulosa').y + 46} C${FL.x - 36},${cx('gulosa').y + 46} ${FL.x - 36},${cx('consistencia').y + 18} ${FL.x - 2},${cx('consistencia').y + 18}`, umaVariante ? `passou ${c.amostras}` : '', { x: xr, y: cx('consistencia').y - 10, desvio: !lig.has('validacao') });
-  // até a entrega: da última caixa ligada
-  const ultima = lig.has('consistencia') ? 'consistencia' : lig.has('validacao') ? 'validacao' : 'gulosa';
-  const dEntrega = ultima === 'consistencia' ? desce('consistencia', 'entrega') : `M${FL.x},${cx(ultima).y + 46} C${FL.x - 40},${cx(ultima).y + 46} ${FL.x - 40},${cx('entrega').y + 20} ${FL.x - 2},${cx('entrega').y + 20}`;
-  s += seta(ultima, 'entrega', dEntrega, umaVariante ? `entregou ${c.entregues}` : '', { x: ultima === 'consistencia' ? xr : FL.x - 46, y: ultima === 'consistencia' ? cx('entrega').y - 10 : cx('entrega').y - 6, ancora: ultima === 'consistencia' ? null : 'end', desvio: ultima !== 'consistencia' });
-  s += seta('entrega', 'registro', desce('entrega', 'registro'));
-  // para o "não encontrei"
-  const lado = (id, rot) => seta(id, 'naoencontrei', `M${cx(id).x + cx(id).w},${cx(id).y + 32} L${CAIXA.naoencontrei.x - 2},${cx(id).y + 32}`, rot, { x: (cx(id).x + cx(id).w + CAIXA.naoencontrei.x) / 2, y: cx(id).y + 25, ancora: 'middle' });
-  s += lado('gulosa', umaVariante ? `absteve ${c.absteve + c.falha}` : 'absteve');
-  if (lig.has('validacao')) s += lado('validacao', umaVariante ? `barrou ${bv}` : 'barrou');
-  if (lig.has('consistencia')) s += lado('consistencia', umaVariante ? `barrou ${c.barrou_consistencia}` : 'barrou');
-  const ne = CAIXA.naoencontrei;
-  s += seta('naoencontrei', 'registro', `M${ne.x + ne.w / 2},${ne.y + ne.h} L${ne.x + ne.w / 2},${cx('registro').y + 32} L${FL.x + FL.w + 2},${cx('registro').y + 32}`);
-  // as caixas
-  const estadoCx = id => {
-    if (!caminho) return (selCaixa === id ? 'sel' : '') + ((id === 'validacao' || id === 'consistencia') && !lig.has(id) ? ' desligada' : '');
-    if (!caminho.includes(id)) return 'fora';
-    if (!vistas.has(id)) return 'futuro fora';
-    if (id === atualCx) return (id === 'entrega' ? 'ok ' : id === 'naoencontrei' ? 'nao ' : '') + 'foco';
-    if (id === 'entrega') return 'ok';
-    if (id === 'naoencontrei') return 'nao';
-    const p = CONSULTA.passos.find(x => x.caixa === id);
-    return p && p.barrou ? 'nao' : 'feito';
-  };
-  const desenharCaixa = id => {
-    const b = CAIXA[id], [titulo, sub] = TEXTO[id], camada = !!(EXPLICA[id] && EXPLICA[id].camada);
-    let numero = camada ? '' : nums[id] || '';
-    if (CONSULTA) numero = id === 'naoencontrei' ? '' : (CONSULTA.passos.find(p => p.caixa === id) || {}).resumo || '';
-    if ((id === 'validacao' || id === 'consistencia') && !lig.has(id)) numero = 'não ligada';
-    let t = `<g class="cx${camada ? ' camada' : ''} ${estadoCx(id)}" data-caixa="${id}" transform="translate(${b.x},${b.y})" tabindex="0" role="button" aria-label="${esc(titulo)}">
-      <title>${esc(titulo + ': ' + sub)}</title><rect class="fundo" width="${b.w}" height="${b.h}" rx="7"/>
-      <text class="t" x="12" y="${camada ? 20 : 24}">${esc(titulo)}</text><text class="s" x="12" y="${camada ? 38 : 44}">${esc(sub)}</text>`;
-    if (numero) t += `<text class="n" x="${b.w - 12}" y="${camada ? 20 : 24}" text-anchor="end">${esc(numero)}</text>`;
-    if (id === 'naoencontrei' && !CONSULTA) {
-      const linhas = [['o modelo se absteve', c.absteve], ['falha técnica', c.falha], ['V1 · formato', c.barrou_V1], ['V2 · citação', c.barrou_V2], ['V3 · ancoragem', c.barrou_V3], ['P · papel do valor', c.barrou_papel], ['C · consistência', c.barrou_consistencia]];
-      linhas.filter(([, n], k) => n || k < 1 || (k >= 2 && k <= 4 && lig.has('validacao')) || (k === 6 && lig.has('consistencia'))).forEach(([r, n], k) => {
-        t += `<text class="s" x="14" y="${74 + k * 22}">${esc(r)}</text><text class="n" x="${b.w - 14}" y="${74 + k * 22}" text-anchor="end">${num(n)}</text>`;
-      });
-    }
-    if (id === 'naoencontrei' && CONSULTA && !CONSULTA.d.entregou) {
-      t += `<text class="s" x="14" y="76">motivo:</text><text class="t" x="14" y="98">${esc(trunc(nomeMotivo(CONSULTA.d.motivo), 34))}</text>`;
-      if (CONSULTA.d.barrado) t += `<text class="s" x="14" y="124">valor barrado (só aqui):</text><text class="t" x="14" y="146">${esc(trunc(CONSULTA.d.barrado, 30))}</text>`;
-    }
-    return t + '</g>';
-  };
-  [...ORDEM, 'naoencontrei', 'landing', 'bronze', 'silver', 'gold', 'indice'].forEach(id => { s += desenharCaixa(id); });
-  s += '</svg>';
-  $('#tela-fluxo').innerHTML = s;
-  if (caminho && atualCx) { const b = CAIXA[atualCx]; seguir($('#tela-fluxo'), b.x, b.x + b.w); }
-}
-
-function explicarCaixa(id) {
-  const e = EXPLICA[id], [titulo] = TEXTO[id];
-  $('#titulo-exp-fluxo').textContent = `Explicação · ${titulo}`;
-  $('#exp-fluxo').innerHTML = `${e.texto()}<p class="nada">No código: <code>${esc(e.codigo)}</code>.</p>`;
-}
-function detalheCaixa(id) {          // o painel "Detalhe": os arquivos da camada clicada, ou os números da variante
-  if (!(EXPLICA[id] && EXPLICA[id].camada)) { detalheNumeros(); return; }
-  $('#titulo-det-fluxo').textContent = `Os arquivos · ${TEXTO[id][0]}`;
-  $('#det-fluxo').innerHTML = EXP ? EXP.arquivos(id) : `<p class="nada">${esc(erroLinhagem || 'A linhagem ainda está carregando...')}</p>`;
-}
-function detalheNumeros() {
-  const c = contasFluxo(), bv = c.barrou_V1 + c.barrou_V2 + c.barrou_V3, nomeF = filtroFluxo === 'todas' ? 'todas as variantes' : variante(filtroFluxo).nome;
-  $('#titulo-det-fluxo').textContent = `Os números · ${nomeF}`;
-  if (!c.perguntas) { $('#det-fluxo').innerHTML = '<p class="nada">Nenhuma consulta desta variante no registro ainda. Pergunte alguma coisa no chat.</p>'; return; }
-  $('#det-fluxo').innerHTML = `<div class="rolagem"><table><tbody>
-    <tr><td>perguntas</td><td class="n">${num(c.perguntas)}</td></tr>
-    <tr><td>a gulosa respondeu</td><td class="n">${num(c.respondeu)}</td></tr>
-    <tr><td>o modelo se absteve ("não consta")</td><td class="n">${num(c.absteve)}</td></tr>
-    <tr><td>falha técnica</td><td class="n">${num(c.falha)}</td></tr>
-    <tr><td>conferidas pela validação</td><td class="n">${num(c.validacao)}</td></tr>
-    <tr><td>barradas pela V1 · V2 · V3</td><td class="n">${num(c.barrou_V1)} · ${num(c.barrou_V2)} · ${num(c.barrou_V3)} (${num(bv)})</td></tr>
-    <tr><td>chegaram às amostras</td><td class="n">${num(c.amostras)}</td></tr>
-    <tr><td>barradas pela consistência</td><td class="n">${num(c.barrou_consistencia)}</td></tr>
-    <tr><td><b>entregues com a fonte</b></td><td class="n"><b>${num(c.entregues)}</b> (${pct(c.entregues / c.perguntas)})</td></tr></tbody></table></div>
-    ${filtroFluxo === 'todas' ? '<p class="nada" style="margin-top:8px">Com todas as variantes juntas, cada caixa de controle conta só as consultas das variantes que a ligam.</p>' : ''}`;
-}
-function semConsulta() {
-  CONSULTA = null;
-  $('#toc-fluxo').hidden = true;
-  $('#sel-consulta').value = '';
-  desenharFluxo();
-  explicarCaixa(selCaixa || 'gulosa');
-  detalheCaixa(selCaixa);
-}
-
-// O passo a passo de uma consulta do registro, montado a partir de /admin/consultas/{id}
+// O passo a passo de uma consulta do registro, montado a partir de /admin/consultas/{id}: o Fluxo da consulta usa
+// estes blocos ao acompanhar uma consulta (fcAcompanhar).
 function trechoConsulta(t, { citado = false, frase = null } = {}) {
   if (t.ausente) return `<div class="trecho"><header><span class="rot">${esc(t.rotulo)}</span><span class="dado">${esc(t.id)}</span><span class="cab">não está mais na gold</span></header></div>`;
   let txt = esc(t.conteudo);
   if (frase) { const f = esc(frase.replace(/…$/, '')); const i = txt.indexOf(f); if (i >= 0) txt = txt.slice(0, i) + `<mark>${f}</mark>` + txt.slice(i + f.length); }
   const papel = t.papel === 'achada' ? `achada · ${t.pos_busca}ª da busca` : t.papel === 'vizinha' ? 'vizinha' : '';
   return `<div class="trecho${citado ? ' citado' : ''}"><header><span class="rot">${esc(t.rotulo)}${citado ? ' · citado' : ''}</span><span class="dado">${esc(t.id)}</span>${papel ? `<span class="chip">${esc(papel)}</span>` : ''}<span class="cab">${esc(t.nome_fonte)} · ${esc(t.secao)}</span></header><div class="txt">${txt}</div></div>`;
-}
-function passosDaConsulta(d) {
-  const P = blocosDaConsulta(d);
-  return caminhoDaConsulta(d).map(cx => ({ caixa: cx, ...P[cx] }));
 }
 function blocosDaConsulta(d) {          // os blocos de cada etapa de uma consulta (a explicação e o detalhe)
   const v = variante(d.variante), lig = new Set(v.controles), ctrl = d.controles || {}, g = d.gulosa || {};
@@ -990,43 +698,6 @@ function blocosDaConsulta(d) {          // os blocos de cada etapa de uma consul
     det: () => `<div class="rolagem"><table><tbody>${[['id', d.id], ['quando', quando(d.em)], ['usuário', d.usuario || '—'], ['variante', d.variante], ['entregou', d.entregou ? 'sim' : 'não'], ['resposta', d.resposta || '—'], ['citação', d.citacao || '—'], ['motivo', d.motivo || '—'], ['s', d.s === null ? '—' : num(d.s, 1)], ['chamadas', d.chamadas], ['segundos', num(d.segundos, 1)]].map(([a, b]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join('')}</tbody></table></div>` };
   return P;
 }
-function mostrarPassoFluxo() {
-  if (!CONSULTA) return;
-  const p = CONSULTA.passos[passoFluxo];
-  $('#titulo-exp-fluxo').textContent = `Passo ${passoFluxo + 1} · ${p.titulo}`;
-  $('#exp-fluxo').innerHTML = p.exp + `<p class="nada">No código: <code>${esc(EXPLICA[p.caixa].codigo)}</code>.</p>`;
-  $('#titulo-det-fluxo').textContent = `Detalhe · ${p.titulo}`;
-  $('#det-fluxo').innerHTML = p.det() || '';
-}
-async function abrirConsulta(id, passo = 0) {
-  try {
-    const d = await pedir(`/admin/consultas/${encodeURIComponent(id)}`);
-    CONSULTA = { d, passos: passosDaConsulta(d) };
-    $('#toc-fluxo').hidden = false;
-    preencherSeletorConsultas();
-    $('#sel-consulta').value = String(d.id);
-    tocFluxo.definir(CONSULTA.passos.map(p => ({ titulo: p.titulo, grupo: p.caixa === 'chat' || p.caixa === 'api' ? 'Chegada' : ['busca', 'contexto'].includes(p.caixa) ? 'Busca' : p.caixa === 'gulosa' ? 'Modelo' : ['validacao', 'consistencia'].includes(p.caixa) ? 'Controles' : 'Decisão' })), passo);
-  } catch (e) { if (!(e instanceof NaoAutorizado)) aviso(e.message); }
-}
-function preencherSeletorConsultas() {
-  fcPreencher();
-  const sel = $('#sel-consulta'), atual = CONSULTA ? String(CONSULTA.d.id) : '';
-  const lista = CONSULTAS.slice(0, 100);
-  const ids = new Set(lista.map(q => String(q.id)));
-  const extra = CONSULTA && !ids.has(atual) ? [CONSULTA.d] : [];
-  sel.innerHTML = `<option value="">— nenhuma: só os números do registro —</option>` + [...extra, ...lista].map(q =>
-    `<option value="${q.id}">#${q.id} · ${esc(quando(q.em))} · ${esc(curtoVariante(q.variante))} · ${q.entregou ? 'entregou' : 'não encontrei'} · ${esc(trunc(q.pergunta, 70))}</option>`).join('');
-  sel.value = atual;
-}
-function desenharFiltroVariante() {
-  const ops = [['todas', 'todas as variantes'], ...(ESTADO ? ESTADO.variantes.map(v => [v.id, v.nome]) : [])];
-  $('#filtro-variante').innerHTML = `<div class="grupo-f" role="group" aria-label="Variante"><span>variante</span>${ops.map(([v, t]) =>
-    `<button class="alternar" data-fv="${esc(v)}" aria-pressed="${filtroFluxo === v && !CONSULTA}">${esc(t)}</button>`).join('')}</div>`;
-}
-$('#sel-consulta').addEventListener('change', e => { if (e.target.value) abrirConsulta(e.target.value); else semConsulta(); });
-$('#limpar-consulta').addEventListener('click', () => { semConsulta(); desenharFiltroVariante(); });
-$('#legenda-fluxo').innerHTML = '<span><i style="border:2px solid var(--destaque)"></i>o passo atual</span><span><i style="border:2px solid var(--acento)"></i>o caminho da consulta</span><span><i style="border:2px solid var(--certo)"></i>entregue</span><span><i style="border:2px solid var(--erro)"></i>barrada / não encontrei</span><span>caixa apagada: a variante não liga esse controle</span><span>seta tracejada: o atalho de uma variante sem um controle</span>';
-
 // ======================================================================================================
 // Consultas › Fluxo da consulta (08/11, 20h47): o fluxograma de uma pergunta, da chegada ao destino.
 //  - as etapas na ordem em que acontecem; a base de conhecimento fica ao lado da recuperação (é de onde ela lê) e o
@@ -1398,8 +1069,7 @@ async function atualizarConsultas() {
     ULTIMA = Math.max(ULTIMA, ...novas.map(q => q.id));
     METRICAS = await pedir(rotaMetricas());
     atualizarHoje();
-    desenharVisao(); desenharConsultas(); preencherSeletorConsultas();
-    if (!CONSULTA) { desenharFluxo(); detalheCaixa(selCaixa); }
+    desenharVisao(); desenharConsultas(); fcPreencher();
     aviso(novas.length === 1 ? `Consulta nova: #${novas[0].id}, ${novas[0].entregou ? 'entregue' : 'não encontrei'} (${curtoVariante(novas[0].variante)}).` : `${novas.length} consultas novas.`);
     if (USUARIOS) carregarUsuarios();
   } catch (e) { /* a próxima volta tenta de novo */ }
@@ -1409,41 +1079,134 @@ setInterval(() => { if (TOKEN && !document.hidden) atualizarComponentes(); }, 20
 setInterval(() => { if (TOKEN && !document.hidden) { atualizarSaude(); atualizarHoje(); } }, 60000);   // o Início vira o dia sozinho
 
 // ======================================================================================================
+// Consultas › Linhagem dos dados (P2 do docs/28, 13/11; desenho aprovado pelo Daniel): de onde vem cada trecho que a
+// Lastrea pode citar. As camadas em fluxo, com a função de cada uma (os mesmos nomes de Dados › Camadas); ao clicar
+// numa camada, os arquivos dela: o tamanho, o SHA-256, quem o gravou e de onde veio. Tudo sai do linhagem.json
+// (/admin/linhagem): nenhum número é inventado, e o que não existe nesta cópia aparece tracejado. O passo a passo de
+// uma consulta não fica aqui: está no Fluxo da consulta, para onde a última caixa leva.
+// ======================================================================================================
+const linEstreito = matchMedia('(max-width: 900px)');       // no celular, os arquivos abrem logo abaixo da camada
+let linCamada = 'landing';                                  // a camada aberta: começa pela primeira, a fonte
+const diaHora = iso => { const d = new Date(iso); return `${diaCurto(d)}, ${dois(d.getHours())}h${dois(d.getMinutes())}`; };   // sex 16/10, 00h59
+const tamanhoBytes = b => b >= 1048576 ? `${num(b / 1048576, 1)} MB` : `${num(Math.max(1, Math.round(b / 1024)))} KB`;
+const contar = (n, um, varios) => `${num(n)} ${n === 1 ? um : varios}`;
+// as camadas, na ordem do dado; `passo` é o que acontece na seta que chega a ela (o texto de quem lê, sem comandos)
+const LIN_CAMADAS = [
+  { id: 'landing', nome: 'Landing', funcao: 'Extração', titulo: 'os arquivos originais', arquivos: [],
+    faz: 'Cada arquivo exatamente como a fonte o publicou. Se a fonte mudar, a versão usada continua aqui.' },
+  { id: 'bronze', nome: 'Bronze', funcao: 'Conversão', titulo: 'o texto e a procedência', arquivos: ['bronze/manifesto.jsonl', 'bronze/paginas.jsonl'],
+    passo: 'converte cada arquivo em texto, página por página', faz: 'O texto de cada página e o registro de onde cada arquivo veio.' },
+  { id: 'silver', nome: 'Silver', funcao: 'Padronização', titulo: 'os trechos padronizados', arquivos: ['silver/unidades.jsonl'],
+    passo: 'divide o texto em trechos, todos com os mesmos campos', faz: 'O texto dividido em trechos (um artigo, uma pergunta e a resposta, uma seção), todos com fonte, título, texto e vigência.' },
+  { id: 'gold', nome: 'Gold', funcao: 'Consolidação', titulo: 'os trechos aprovados', arquivos: ['gold/unidades.jsonl'],
+    passo: 'confere cada trecho: os aprovados seguem, os outros ficam retidos', faz: 'É o que a Lastrea pode citar: a busca só enxerga estes trechos.' },
+  { id: 'quarentena', nome: 'Quarentena', funcao: 'Validação', titulo: 'os trechos retidos', arquivos: ['gold/quarentena.jsonl'],
+    faz: 'O que não pode servir de resposta, cada trecho com o motivo.' },
+  { id: 'serving', nome: 'Serving', funcao: 'Disponibilização', titulo: 'o índice de busca', arquivos: ['gold/embeddings.npy', 'gold/indice.json'],
+    passo: 'indexa os trechos aprovados por palavras e por significado', faz: 'A busca por palavras (BM25) e por significado (um vetor de números para cada trecho).' },
+  { id: 'consultas', nome: 'Consultas', funcao: 'Uso', arquivos: [], passo: 'cada resposta liberada cita um trecho da gold' },
+];
+// quem gravou cada arquivo, em palavras (a etapa da camada; os comandos ficam no código, não na tela)
+const LIN_GRAVOU = {
+  'bronze/manifesto.jsonl': 'Conversão: lê cada arquivo, calcula o SHA-256 e registra de onde ele veio',
+  'bronze/paginas.jsonl': 'Conversão: extrai o texto de cada página',
+  'silver/unidades.jsonl': 'Padronização: um leitor para cada formato divide o texto em trechos',
+  'gold/unidades.jsonl': 'Consolidação: publica os trechos que passaram na validação',
+  'gold/quarentena.jsonl': 'Validação: guarda cada trecho retido com o motivo',
+  'gold/embeddings.npy': 'Disponibilização: o modelo de embeddings transforma cada trecho em um vetor (só no processador)',
+  'gold/indice.json': 'Disponibilização: registra com que modelo e versão o índice foi feito',
+};
+function linArquivos(L) {                  // os arquivos de cada camada, com o tamanho e a contagem de cada um
+  const ARQ = new Map(L.arquivos.map(a => [a.id, a])), PAR = L.parametros || {};
+  const camadaDe = id => (LIN_CAMADAS.find(c => c.arquivos.includes(id)) || {}).nome || '';
+  const nomeArq = id => id === 'landing' ? `os ${L.fontes.length} arquivos da Landing` : `${id.split('/').pop()} (${camadaDe(id)})`;
+  const tamanho = a => ({
+    'bronze/manifesto.jsonl': contar(a.linhas, 'registro, um por arquivo', 'registros, um por arquivo'),
+    'bronze/paginas.jsonl': contar(a.linhas, 'página', 'páginas'),
+    'gold/embeddings.npy': `${contar(a.linhas, 'vetor', 'vetores')} de ${num(PAR.dimensao)} números`,
+    'gold/indice.json': 'a identidade do índice: o modelo, a versão e quantos trechos',
+  })[a.id] || contar(a.linhas, 'trecho', 'trechos');
+  const sha = (a, fora) => a.sha256
+    ? `<span class="dado">${esc(a.sha256.slice(0, 16))}…</span> <button type="button" class="copiar" data-copiar="${esc(a.sha256)}">copiar</button>`
+    : `<span class="fora">${esc(fora)}</span>`;
+  const ficha = (nome, linhas) => `<div class="arquivo"><h4 class="dado">${esc(nome)}</h4><dl>${linhas.filter(Boolean).map(([dt, dd]) => `<dt>${dt}</dt><dd>${dd}</dd>`).join('')}</dl></div>`;
+  const retidas = L.unidades.filter(u => u.camada === 'quarentena');
+  const nomeFonte = id => (L.fontes.find(f => f.id === id) || {}).nome || id;
+  const porCamada = {
+    landing: L.fontes.map(f => ficha(f.arquivo, [
+      ['tamanho', esc(`${tamanhoBytes(f.bytes)} · ${contar(f.paginas, 'página', 'páginas')}`)],
+      ['SHA-256', `<span class="dado">${esc(f.sha256.slice(0, 16))}…</span> <button type="button" class="copiar" data-copiar="${esc(f.sha256)}">copiar</button> ${f.sha256_confere ? '<span class="sim">✓ confere com o original</span>' : '<span class="fora">não conferido</span>'}`],
+      ['gravado por', esc(`Extração: salvo do site da fonte em ${diaHora(f.capturado_em)}`)],
+      ['fonte', esc(f.nome)]])),
+  };
+  LIN_CAMADAS.filter(c => c.arquivos.length).forEach(c => {
+    porCamada[c.id] = c.arquivos.filter(id => ARQ.has(id)).map(id => {
+      const a = ARQ.get(id);
+      const fora = id === 'bronze/paginas.jsonl' ? 'fica fora desta cópia dos dados' : 'sem SHA-256 registrado';
+      const vem = L.ligacoes.filter(l => l.para === id && (l.de === 'landing' || camadaDe(l.de))).map(l => nomeArq(l.de));
+      const motivos = id === 'gold/quarentena.jsonl' && retidas.length
+        ? ['retidos', `<ul class="retidas">${retidas.map(u => `<li><b>${esc(nomeFonte(u.fonte))}, ${esc(u.titulo)}</b>: ${esc(RETIDA[u.motivo] || u.motivo)}</li>`).join('')}</ul>`] : null;
+      return ficha(id.split('/').pop(), [['tamanho', esc(tamanho(a))], motivos, ['SHA-256', sha(a, fora)], ['gravado por', esc(LIN_GRAVOU[id] || '')],
+        vem.length ? ['vem de', esc([...new Set(vem)].join(' e '))] : null]);
+    }).join('');
+  });
+  const conta = {
+    landing: contar(L.fontes.length, 'arquivo original', 'arquivos originais'),
+    bronze: ARQ.has('bronze/paginas.jsonl') ? `${contar(ARQ.get('bronze/paginas.jsonl').linhas, 'página', 'páginas')} em texto` : '',
+    silver: ARQ.has('silver/unidades.jsonl') ? contar(ARQ.get('silver/unidades.jsonl').linhas, 'trecho', 'trechos') : '',
+    gold: ARQ.has('gold/unidades.jsonl') ? contar(ARQ.get('gold/unidades.jsonl').linhas, 'trecho aprovado', 'trechos aprovados') : '',
+    quarentena: ARQ.has('gold/quarentena.jsonl') ? contar(ARQ.get('gold/quarentena.jsonl').linhas, 'trecho retido', 'trechos retidos') : '',
+    serving: ARQ.has('gold/embeddings.npy') ? contar(ARQ.get('gold/embeddings.npy').linhas, 'trecho pesquisável', 'trechos pesquisáveis') : '',
+    consultas: 'ver no Fluxo da consulta →',
+  };
+  return { porCamada, conta };
+}
+function desenharLinhagem() {
+  const alvo = $('#lin-camadas');
+  if (!alvo) return;
+  $('#lin-corpo').appendChild($('#lin-lado'));         // a explicação sai da lista antes de ela ser refeita (senão some junto)
+  if (!LIN) {
+    $('#lin-retrato').textContent = '';
+    alvo.innerHTML = `<li><p class="nada">${esc(erroLinhagem || 'A linhagem ainda está carregando...')}</p></li>`;
+    $('#lin-lado').innerHTML = '';
+    return;
+  }
+  const { conta } = linArquivos(LIN);
+  $('#lin-retrato').textContent = `Retrato da base: ${diaHora(LIN.gerado_em)}`;
+  const botao = c => `<button type="button" class="fc-no lin-no" data-camada="${c.id}"${c.id === 'consultas' ? ' data-ir="fluxo-consulta"'
+    : ` aria-pressed="${c.id === linCamada}"`}><span class="lin-funcao">${esc(c.funcao)}</span><span class="fc-cab"><span class="fc-titulo">${esc(c.nome)}</span><span class="fc-conta">${esc(conta[c.id] || '')}</span></span></button>`;
+  const passo = c => c.passo ? `<span class="lin-passo">${esc(c.passo)}</span>` : '';
+  const de = id => LIN_CAMADAS.find(c => c.id === id);
+  // a Silver se divide: a Gold segue o caminho, a Quarentena fica ao lado (os retidos)
+  alvo.innerHTML = ['landing', 'bronze', 'silver'].map(id => `<li data-li="${id}">${passo(de(id))}${botao(de(id))}</li>`).join('')
+    + `<li class="lin-divide" data-li="gold">${passo(de('gold'))}<div class="lin-par"><div>${botao(de('gold'))}</div><div class="lin-ramo">${botao(de('quarentena'))}</div></div></li>`
+    + ['serving', 'consultas'].map(id => `<li data-li="${id}"${id === 'consultas' ? ' class="lin-uso"' : ''}>${passo(de(id))}${botao(de(id))}</li>`).join('');
+  linMostrar();
+}
+function linMostrar() {                    // os arquivos da camada aberta: ao lado no computador, abaixo no celular
+  if (!LIN) return;
+  const c = LIN_CAMADAS.find(x => x.id === linCamada), lado = $('#lin-lado');
+  lado.innerHTML = `<h3>${esc(c.nome)} · ${esc(c.titulo)}</h3><p class="faz">${esc(c.faz)}</p>${linArquivos(LIN).porCamada[c.id] || ''}`;
+  const botao = $(`#lin-camadas [data-camada="${linCamada}"]`);
+  if (linEstreito.matches && botao) botao.insertAdjacentElement('afterend', lado);
+  else $('#lin-corpo').appendChild(lado);
+}
+linEstreito.addEventListener('change', () => linMostrar());
+$('#parte-fluxo').addEventListener('click', e => {
+  const b = e.target.closest('#lin-camadas [data-camada]');
+  if (!b || b.dataset.camada === 'consultas') return;       // a última leva ao Fluxo da consulta (data-ir, no clique geral)
+  linCamada = b.dataset.camada;
+  document.querySelectorAll('#lin-camadas [aria-pressed]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  linMostrar();
+});
+
+// ======================================================================================================
 // A base vista de perto: as fontes e os arquivos de cada camada. O linhagem.json chega da API
 // (/admin/linhagem); era o explorador de 16/10 (historico/explorador-html).
 // ======================================================================================================
 function montarExplorador(L) {
 const PAR = L.parametros;
 const COR_FONTE = { 'RFB-IRPF': 'var(--irpf)', 'FGC': 'var(--fgc)', 'TD': 'var(--td)', 'B3-TD': 'var(--b3)' };
-
-// ======================================================================================================
-// Os arquivos de cada camada: em "O caminho", clicar em uma camada do fluxograma mostra estes arquivos (opção A do
-// doc 27: a linhagem é o próprio fluxograma). Os arquivos do laboratório ficam em pesquisa/, fora do painel.
-// ======================================================================================================
-const ARQ = new Map(L.arquivos.map(a => [a.id, a]));
-const DA_CAIXA = { landing: ['landing'], bronze: ['bronze/manifesto.jsonl', 'bronze/paginas.jsonl'], silver: ['silver/unidades.jsonl'],
-  gold: ['gold/unidades.jsonl', 'gold/quarentena.jsonl'], indice: ['gold/embeddings.npy', 'gold/indice.json'] };
-const somaFontes = L.fontes.reduce((s, f) => s + (f.bytes || 0), 0);
-function linhasArq(a) {
-  if (a.id === 'landing') return `${L.fontes.length} arquivos · ${num(somaFontes / 1048576, 1)} MB`;
-  if (a.id === 'gold/embeddings.npy') return `${num(a.linhas)} × ${num(PAR.dimensao)} números`;
-  if (a.id === 'bronze/paginas.jsonl') return `${num(a.linhas)} páginas`;
-  if (a.linhas === 1) return '1 objeto';
-  return `${num(a.linhas)} linhas`;
-}
-function fichaArquivo(a) {
-  const entra = L.ligacoes.filter(l => l.para === a.id);
-  const landing = a.id === 'landing' ? `<dt>arquivos</dt><dd>${L.fontes.map(f => `<div><span class="dado">${esc(f.arquivo)}</span> ${f.sha256_confere ? '<span class="sim">✓ SHA-256 confere</span>' : '<span class="nada">não conferido</span>'}<br><span class="dado nada">${esc(f.sha256.slice(0, 32))}…</span></div>`).join('')}</dd>` : '';
-  return `<div class="arquivo"><h4 class="dado">${esc(a.rotulo)}</h4><dl>
-    <dt>guarda</dt><dd>${esc(a.descricao)}</dd>
-    <dt>tamanho</dt><dd>${esc(linhasArq(a))}</dd>
-    <dt>campos</dt><dd class="dado">${a.campos.map(esc).join(', ')}</dd>
-    ${a.sha256 ? `<dt>SHA-256</dt><dd class="dado">${esc(a.sha256.slice(0, 24))}… <button class="copiar" data-copiar="${esc(a.sha256)}">copiar</button></dd>` : ''}
-    ${landing}
-    ${entra.length ? `<dt>vem de</dt><dd>${entra.map(l => `<div><span class="dado">${esc(ARQ.get(l.de).rotulo)}</span>: ${esc(l.etapa)} <code>${esc(l.comando)}</code></div>`).join('')}</dd>` : ''}
-  </dl></div>`;
-}
-function arquivos(caixa) { return (DA_CAIXA[caixa] || []).filter(id => ARQ.has(id)).map(id => fichaArquivo(ARQ.get(id))).join(''); }
 
 // ======================================================================================================
 // 2. Fontes e unidades
@@ -1470,7 +1233,7 @@ desenharFontes();
 
 // os cliques do explorador (o painel chama esta função; ela diz se tratou o clique)
 function clique() { return false; }
-return { arquivos, clique };
+return { clique };
 }
 
 // ======================================================================================================
@@ -1568,9 +1331,7 @@ document.querySelectorAll('#saude .servico').forEach(s => {
 });
 document.addEventListener('keydown', e => {
   if (e.target.closest('input, select, textarea') || e.altKey || e.ctrlKey || e.metaKey) return;
-  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-caixa], tr.linha-c')) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent('click', { bubbles: true })); return; }
-  const toc = parte === 'fluxo' && CONSULTA ? tocFluxo : null;
-  if (toc && toc.teclado(e)) e.preventDefault();
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('tr.linha-c')) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent('click', { bubbles: true })); return; }
 });
 document.addEventListener('click', e => {
   const c = e.target.closest('[data-copiar]');
@@ -1590,16 +1351,6 @@ document.addEventListener('click', e => {
     e.preventDefault(); irParte(ir.dataset.ir);
     return;
   }
-  const cx = e.target.closest('[data-caixa]');
-  if (cx) {
-    const id = cx.dataset.caixa;
-    if (CONSULTA) { const i = CONSULTA.passos.findIndex(p => p.caixa === id); if (i >= 0) { tocFluxo.parar(); tocFluxo.ir(i); } else { explicarCaixa(id); if (EXPLICA[id].camada) detalheCaixa(id); } return; }
-    selCaixa = selCaixa === id ? null : id;
-    desenharFluxo(); explicarCaixa(id); detalheCaixa(selCaixa);
-    return;
-  }
-  const fv = e.target.closest('[data-fv]');
-  if (fv) { filtroFluxo = fv.dataset.fv; guardar('filtro-fluxo', filtroFluxo); if (CONSULTA) semConsulta(); else { desenharFluxo(); detalheCaixa(selCaixa); } desenharFiltroVariante(); return; }
   const fc = e.target.closest('[data-fc]');
   if (fc) { filtroC[fc.dataset.fc] = fc.dataset.v; guardar('filtro-consultas', filtroC); desenharConsultas(); return; }
   const q = e.target.closest('[data-consulta]');
@@ -1637,10 +1388,11 @@ async function carregarLinhagem() {
     EXP = montarExplorador(L);
     desenharVisao();
     erroLinhagem = '';
-    if (!CONSULTA && selCaixa) detalheCaixa(selCaixa);     // a camada clicada antes de a linhagem chegar
+    desenharLinhagem();
   } catch (e) {
     if (e instanceof NaoAutorizado) return;
     erroLinhagem = `A linhagem não carregou: ${e.message}`;
+    desenharLinhagem();
     [...DA_LINHAGEM].forEach(p => {
       const sec = $('#parte-' + p);
       if (!sec.querySelector('.aviso-linhagem')) sec.insertAdjacentHTML('afterbegin', `<div class="aviso aviso-linhagem">${esc(erroLinhagem)}</div>`);
@@ -1664,8 +1416,7 @@ async function abrirPainel() {
   [METRICAS, CONSULTAS, HOJE] = await Promise.all([pedir(rotaMetricas()), pedir('/admin/consultas?n=200').then(r => r.consultas),
     pedir('/admin/metricas?desde=' + encodeURIComponent(inicioDoDia()))]);
   ULTIMA = Math.max(0, ...CONSULTAS.map(q => q.id));
-  if (filtroFluxo !== 'todas' && !ESTADO.variantes.some(v => v.id === filtroFluxo)) filtroFluxo = 'todas';
-  desenharVisao(); desenharConsultas(); desenharFiltroVariante(); preencherSeletorConsultas(); semConsulta();
+  desenharVisao(); desenharConsultas(); fcPreencher(); desenharLinhagem();
   marcarAtualizado(); atualizarComponentes(); atualizarSaude();
   const h = (location.hash || '').slice(1);
   irParte(PARTES.includes(h) ? h : 'inicio', { hash: false });     // depois da entrada, o Início (doc 27, seção 6.2)

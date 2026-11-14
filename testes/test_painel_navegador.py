@@ -671,51 +671,59 @@ with sync_playwright() as pw:
     if TELAS:
         p.screenshot(path=str(TELAS / "1c_camadas.png"), full_page=True)
 
-    # 3. o fluxo: os números e uma consulta passo a passo, pelo teclado
+    # 3. Consultas › Linhagem dos dados (P2 do docs/28, 13/11, desenho aprovado pelo Daniel): só a linhagem dos dados.
+    # As camadas em fluxo, com a função de cada uma (os nomes de Dados › Camadas); ao clicar numa camada (ou Enter
+    # nela), os arquivos dela: o tamanho, o SHA-256, quem o gravou e de onde veio. O passo a passo de uma consulta saiu
+    # daqui (está no Fluxo da consulta), e com ele os termos de dentro e os comandos de terminal.
     ir(p, "consultas", "fluxo")
-    p.wait_for_selector("#tela-fluxo svg .cx[data-caixa=gulosa]")
-    assert p.locator("#tela-fluxo svg .cx").count() == 15
-    p.click("#tela-fluxo .cx[data-caixa=validacao]")
-    assert "V1, formato" in p.inner_text("#exp-fluxo") and "barradas pela V1" in p.inner_text("#det-fluxo")
-    # "O caminho" (opção A do doc 27): a linhagem é o próprio fluxograma. Clicar numa camada (ou Enter nela) mostra os
-    # arquivos dela, com o tamanho, o SHA-256 e a etapa que os gravou; os arquivos do laboratório não aparecem.
-    p.click("#tela-fluxo .cx[data-caixa=bronze]")
-    expect(p.locator("#titulo-det-fluxo")).to_have_text("Os arquivos · Bronze")
-    det = p.inner_text("#det-fluxo")
-    assert "manifesto.jsonl" in det and "paginas.jsonl" in det and "SHA-256" in det and "python base.py bronze" in det, det
-    p.locator("#tela-fluxo .cx[data-caixa=landing]").focus()
+    camadas = p.locator("#lin-camadas button[data-camada]")
+    expect(camadas).to_have_count(7)
+    assert camadas.evaluate_all("bs => bs.map(b => b.dataset.camada)") == [
+        "landing", "bronze", "silver", "gold", "quarentena", "serving", "consultas"]
+    for camada, funcao, conta in (("landing", "Extração", "4 arquivos originais"), ("bronze", "Conversão", "350 páginas em texto"),
+                                  ("silver", "Padronização", "112 trechos"), ("gold", "Consolidação", "110 trechos aprovados"),
+                                  ("quarentena", "Validação", "2 trechos retidos"), ("serving", "Disponibilização", "110 trechos pesquisáveis")):
+        expect(p.locator(f"#lin-camadas [data-camada={camada}]")).to_contain_text(funcao)
+        expect(p.locator(f"#lin-camadas [data-camada={camada}]")).to_contain_text(conta)
+    expect(p.locator("#lin-retrato")).to_contain_text("sex 16/10, 00h59")             # o retrato da base, no fuso de quem olha
+    # ao abrir, a primeira camada: os 4 originais, cada um conferido, com a data da captura no fuso de quem olha
+    expect(p.locator("#lin-camadas [data-camada=landing]")).to_have_attribute("aria-pressed", "true")
+    lado = p.locator("#lin-lado")
+    expect(lado.locator(".arquivo")).to_have_count(4)
+    expect(lado).to_contain_text("b3-tarifas-tesouro-direto.htm")
+    expect(lado.get_by_text("confere com o original")).to_have_count(4)
+    expect(lado).to_contain_text("dom 11/10, 22h24")
+    p.click("#lin-camadas [data-camada=bronze]")
+    expect(p.locator("#lin-camadas [data-camada=bronze]")).to_have_attribute("aria-pressed", "true")
+    expect(p.locator("#lin-camadas [data-camada=landing]")).to_have_attribute("aria-pressed", "false")
+    expect(lado.locator("h3")).to_contain_text("Bronze")
+    expect(lado.locator(".arquivo")).to_have_count(2)
+    for texto in ("manifesto.jsonl", "paginas.jsonl", "SHA-256", "gravado por", "Conversão", "vem de", "350 páginas"):
+        expect(lado).to_contain_text(texto)
+    expect(lado.locator(".fora")).to_contain_text("fora desta cópia")   # o que não existe aqui aparece tracejado
+    sha = lado.locator("button[data-copiar]").first.get_attribute("data-copiar")
+    assert re.fullmatch(r"[0-9a-f]{64}", sha or ""), sha                                   # o botão copia o SHA-256 inteiro
+    p.locator("#lin-camadas [data-camada=serving]").focus()                                # pelo teclado
     p.keyboard.press("Enter")
-    expect(p.locator("#det-fluxo")).to_contain_text("SHA-256 confere")
-    p.click("#tela-fluxo .cx[data-caixa=indice]")
-    expect(p.locator("#det-fluxo")).to_contain_text("embeddings.npy")
-    assert "indice.json" in p.inner_text("#det-fluxo")
-    p.click("button[data-fv=todas]")                          # trocar a variante não tira os arquivos da camada
-    expect(p.locator("#det-fluxo")).to_contain_text("embeddings.npy")
-    p.click("button[data-fv=base-com-controles]")
-    tela = p.inner_text("#parte-fluxo").lower()
-    assert "laboratório" not in tela and "laboratorio" not in tela and "experimento" not in tela
+    expect(lado).to_contain_text("embeddings.npy")
+    expect(lado).to_contain_text("110 vetores de 1.024 números")
+    expect(lado).to_contain_text("indice.json")
+    p.click("#lin-camadas [data-camada=quarentena]")
+    expect(lado).to_contain_text("quarentena.jsonl")
+    expect(lado).to_contain_text("revogado")                              # os 2 retidos, cada um com o motivo
+    expect(lado).to_contain_text("curto demais")
+    p.click("#lin-camadas [data-camada=gold]")
+    expect(lado).to_contain_text("110 trechos")
+    tela = p.inner_text("#parte-fluxo")
+    assert not re.search(r"python |\.py\b|base\.py|executar|operacao", tela), "comando de terminal na linhagem"
+    assert not re.search(r"de pé|\bnuma?\b|gulosa|gabarito|artefato|laborat|experimento|buscas\.jsonl|respostas\.jsonl", tela, re.I), tela
+    sem_referencia_ao_texto(tela, "a linhagem dos dados")
+    assert p.locator("#tela-fluxo, #sel-consulta, #toc-fluxo").count() == 0                # o fluxograma antigo saiu
     if TELAS:
-        p.screenshot(path=str(TELAS / "2b_caminho_camada.png"), full_page=True)
-    p.click("#tela-fluxo .cx[data-caixa=validacao]")
-    sem_referencia_ao_texto(p.inner_text("#parte-fluxo"), "o fluxo")
-    if TELAS:
-        p.screenshot(path=str(TELAS / "2a_fluxo_numeros.png"), full_page=True)
-    p.click("button[data-fv=base-sem-controles]")
-    assert "não ligada" in p.inner_text("#tela-fluxo")
-    id074 = p.evaluate("[...document.querySelectorAll('#sel-consulta option')].find(o => o.textContent.includes('Quantos dias úteis antes')).value")
-    p.select_option("#sel-consulta", id074)
-    p.wait_for_selector("#toc-fluxo:not([hidden])")
-    p.locator("#tela-fluxo").click(position={"x": 5, "y": 5})
-    for _ in range(6):
-        p.keyboard.press("ArrowRight")
-    assert "consistência" in p.inner_text("#exp-fluxo").lower() and "0 de 5" in p.inner_text("#exp-fluxo")
-    p.keyboard.press("End")
-    assert "Gravada no registro" in p.inner_text("#exp-fluxo")
-    p.keyboard.press("ArrowLeft")
-    assert "2 dias úteis" in p.inner_text("#exp-fluxo")                       # o valor barrado, só para o administrador
-    assert p.locator("#tela-fluxo .cx.nao[data-caixa=naoencontrei]").count() == 1
-    if TELAS:
-        p.screenshot(path=str(TELAS / "2_fluxo.png"), full_page=True)
+        p.screenshot(path=str(TELAS / "2_linhagem.png"), full_page=True)
+    p.click("#lin-camadas [data-camada=consultas]")                       # o fim da linhagem leva ao Fluxo da consulta
+    expect(p.locator("#parte-fluxo-consulta")).to_be_visible()
+    expect(p.locator("#subabas button[data-parte=fluxo-consulta]")).to_have_attribute("aria-current", "true")
 
     # 4. as consultas: a linha com HTML vira texto; clicar numa linha abre o fluxo
     ir(p, "consultas", "consultas")
@@ -874,14 +882,21 @@ with sync_playwright() as pw:
     assert largura <= 390, f"a página rola de lado no celular no fluxo da consulta ({largura} px)"
     if TELAS:
         p.screenshot(path=str(TELAS / "8c_celular_fluxo_da_consulta.png"), full_page=True)
+    ir(p, "consultas", "fluxo")                               # 13/11 (P2): a linhagem no celular, os arquivos abaixo da camada
+    p.click("#lin-camadas [data-camada=bronze]")
+    expect(p.locator("#lin-camadas [data-camada=bronze] + #lin-lado")).to_have_count(1)
+    expect(p.locator("#lin-lado")).to_contain_text("manifesto.jsonl")
+    p.click("#lin-camadas [data-camada=serving]")                  # e muda de lugar quando outra camada é escolhida
+    expect(p.locator("#lin-camadas [data-camada=serving] + #lin-lado")).to_have_count(1)
+    largura = p.evaluate("document.documentElement.scrollWidth")
+    assert largura <= 390, f"a página rola de lado no celular na linhagem ({largura} px)"
+    if TELAS:
+        p.screenshot(path=str(TELAS / "9_linhagem_celular.png"), full_page=True)
     ir(p, "governanca", "dados-pessoais")
     if TELAS:
         p.screenshot(path=str(TELAS / "8b_celular_subabas.png"))
         ir(p, "visao")
         p.screenshot(path=str(TELAS / "8_celular_escuro.png"), full_page=True)
-        ir(p, "consultas", "fluxo")
-        p.wait_for_selector("#tela-fluxo svg")
-        p.screenshot(path=str(TELAS / "9_fluxo_celular_escuro.png"), full_page=True)
     p2 = nova_pagina(viewport={"width": 1000, "height": 700})
     p2.goto(f"{BASE}/admin#entrada={LINK}")
     p2.wait_for_selector("#entrada:not([hidden])")
