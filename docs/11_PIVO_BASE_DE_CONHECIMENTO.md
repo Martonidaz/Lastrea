@@ -210,6 +210,28 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 13/11, 23h (chat do Claude): a P3, a 2e (a ergonomia do Início e das Fontes)
+
+**As decisões do Daniel:** o livro da estante inteiro na cor da situação (e não a faixa no pé, que era a
+recomendação); o domínio como campo novo, que agrupa e filtra. **Item por item:** (1) **seções recolhíveis e títulos
+presos ao rolar:** O que fazer, A estante e Os números do dia no Início, Por fonte e Por frescor nas Fontes; cada
+título é um `<summary>` preso logo abaixo do topo fixo (`--alto`), e a escolha fica guardada no navegador. (2a) **a
+estante na cor da situação:** verde (✓ em dia), âmbar (! revisar), vermelho (✕ vencida) e cinza (– sem prazo), com
+o ícone e a palavra no pé; as cores são *tokens* novos (`--livro-*`), e o teste confere que o texto tem pelo menos
+4,5:1 sobre elas. (2b) **o domínio:** o campo `dominio` entrou na política de dados (`dominio/corretora/
+politica_de_dados.json`: Imposto de renda, Garantia de depósitos e Tesouro Direto) e na ficha
+(`governanca.ficha_das_fontes`); a estante agrupa os livros por domínio, e os chips filtram a estante e as duas fichas
+das Fontes (o filtro fica guardado). (2c) **o formato** ("PDF" ou "página da web") em cada livro. (3) **a ficha das
+fontes em cartões no celular:** cada linha vira um cartão, com o rótulo de cada campo (`data-rotulo`), só com CSS.
+(4) **as datas por extenso:** "dom 11/10"; a captura com a hora ("dom 11/10, 22h24"); **o ano aparece quando não é o
+de agora**, o que corrigiu um erro: o IRPF dizia "em dia até seg 11/10", que parecia passado e era 11/10/2027. A
+vigência conferida é só um dia no registro, e a tela não inventa a hora. (5) "gabarito" e "gulosa" já não apareciam;
+o teste agora proíbe os dois no Início e nas Fontes. **O teste veio antes** (falhou na falta do `dominio`). Na
+captura, três defeitos corrigidos: as seções ganharam a moldura dos detalhes comuns, o título ficou apagado e, sob
+"Detalhes técnicos" (fechado), apareceu uma linha (a regra `details[open] summary` pegava os detalhes de dentro de
+uma seção aberta). Uma armadilha nova: o evento `toggle` de um `<details>` chega logo depois do clique; o teste espera
+a escolha aparecer no `localStorage` antes de recarregar. `verificar.py`: tudo ok.
+
 ## Andamento de 13/11, 22h (chat do Claude): a P2, a Linhagem dos dados (a 2f reduzida)
 
 **Antes, uma correção aprovada em 12/11, 22h13:** a descrição da variante RAG+C+V+P e as descrições dos três controles
