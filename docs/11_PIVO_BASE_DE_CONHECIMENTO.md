@@ -210,6 +210,29 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 13/11, 22h (chat do Claude): a P2, a Linhagem dos dados (a 2f reduzida)
+
+**Antes, uma correção aprovada em 12/11, 22h13:** a descrição da variante RAG+C+V+P e as descrições dos três controles
+em Operação › Configuração ainda diziam "artefato", "C3 (experimental)", "C1", "C2" e "resposta gulosa"; agora,
+Validação (V), Consistência (C) e Papel do valor (P), no texto de quem lê (o teste veio antes).
+
+**A P2, com o desenho aprovado pelo Daniel** (um protótipo clicável com os dados reais, em 12/11; aprovado em 13/11,
+com as duas recomendações: as respostas gravadas do modo demonstração ficam fora da Serving, e o nó final "Consultas"
+leva ao Fluxo da consulta). Consultas › Linhagem dos dados é agora só a linhagem dos dados: as camadas em fluxo, com
+a função de cada uma (os nomes de Dados › Camadas) e o que cada seta faz com o dado; a Silver se divide em Gold (o
+caminho) e Quarentena (os retidos, ao lado; no celular, antes da Gold e recuada). Ao clicar numa camada (ou Enter
+nela), os arquivos dela, ao lado (no celular, logo abaixo): o tamanho, o SHA-256 (com o botão de copiar), quem o
+gravou e de onde veio; os 4 originais com "✓ confere com o original" e a hora da captura no fuso de quem olha; o que
+não existe nesta cópia aparece tracejado ("fica fora desta cópia dos dados", "sem SHA-256 registrado"). No alto, o
+retrato da base ("sex 16/10, 00h59"). Tudo sai do `/admin/linhagem`; o servidor não mudou. **Saíram:** o fluxograma
+em SVG das etapas da consulta, o seletor de variante, o "Acompanhar uma consulta" e o tocador (estão no Fluxo da
+consulta), os termos de dentro e os comandos `python base.py ...`, que a tela antiga mostrava no detalhe de cada
+camada (contra a regra 9). O `painel.js` perdeu cerca de 370 linhas de código morto (o `blocosDaConsulta`, que o Fluxo
+da consulta usa, ficou). **O teste:** a seção 3 do `test_painel_navegador.py` reescrita como o contrato novo e a parte
+do celular (os arquivos abaixo da camada, a largura de 390 px); falhou antes do código (nenhuma camada na tela). Na
+primeira captura, dois defeitos de desenho, corrigidos: o rótulo "↳ retidos" espremido sob o texto da seta (saiu: a
+seta e o cartão já dizem) e, no celular, a seta para a Serving saindo da Quarentena. `verificar.py`: tudo ok.
+
 ## Andamento de 12/11, 22h (chat do Claude): a etapa 0 do docs/28 e a P1 (as correções pequenas)
 
 **A apresentação passou para 30/11** (antes, 17/11). A etapa 0 foi feita como o `docs/28` pede: o repositório lido, o
