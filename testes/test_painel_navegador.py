@@ -30,7 +30,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[1]
@@ -257,6 +257,12 @@ with sync_playwright() as pw:
         for fundo in ("fundo", "superficie", "tela", "elevado"):
             assert contraste(cor[texto], cor[fundo]) >= 4.5, f"{texto} sobre {fundo}: {contraste(cor[texto], cor[fundo]):.2f}:1"
     assert contraste(cor["sobre-acento"], cor["acento"]) >= 4.5, "o texto do botão principal"
+    # 13/11 (P3): os livros da estante na cor da situação; o texto deles (#F3F6F9) também com pelo menos 4,5:1
+    livro_cor = p.evaluate("""() => { const s = getComputedStyle(document.documentElement), o = {};
+        for (const n of ['em-dia', 'revisar', 'vencida', 'sem-regra']) o[n] = s.getPropertyValue('--livro-' + n).trim().toLowerCase();
+        return o; }""")
+    for n, c in livro_cor.items():
+        assert re.fullmatch(r"#[0-9a-f]{6}", c) and contraste("#f3f6f9", c) >= 4.5, f"o livro {n}: {c}"
     print(f"identidade: o pior contraste é {min(contraste(cor[t], cor[f]) for t in ('texto', 'texto-2', 'suave', 'acento', 'link', 'certo', 'atencao', 'erro') for f in ('fundo', 'superficie', 'tela', 'elevado')):.2f}:1")
 
     # 1b. o cabeçalho (etapa 1 do doc 27): só API, Modelo, Chat e Fila, cada um com o ponto de cor E um ícone (nunca
@@ -423,6 +429,64 @@ with sync_playwright() as pw:
     expect(p.locator("#inicio-continuar a[href='http://127.0.0.1:3000']")).to_have_attribute("rel", "noopener")
     sem_referencia_ao_texto(p.inner_text("#parte-inicio"), "o Início")
     assert "experimento" not in p.inner_text("#parte-inicio").lower()
+    assert not re.search(r"gabarito|gulosa", p.inner_text("#parte-inicio"), re.I), "termo de dentro no Início"   # 2e
+    # 13/11 (P3, a 2e). Decisões do Daniel: o livro inteiro na cor do estado; o domínio, um campo novo da política de
+    # dados, agrupa e filtra a estante. O domínio de cada fonte vem da ficha (/admin/saude)
+    assert {f["fonte"]: f["dominio"] for f in saude["ficha"]} == {
+        "B3-TD": "Tesouro Direto", "FGC": "Garantia de depósitos", "RFB-IRPF": "Imposto de renda", "TD": "Tesouro Direto"}, saude["ficha"]
+    grupos = p.locator("#estante .grupo-dominio")
+    assert grupos.locator(".nome-dominio").all_inner_texts() == ["Garantia de depósitos", "Imposto de renda", "Tesouro Direto"]
+    expect(grupos.filter(has_text="Tesouro Direto").locator(".livro")).to_have_count(2)
+    # a cor é a do estado, sempre com o ícone e a palavra: livros no mesmo estado têm a mesma cor, qualquer que seja a
+    # fonte, e estados diferentes têm cores diferentes
+    icone = {"em dia": "✓ em dia", "revisar em breve": "! revisar", "vencida": "✕ vencida", "sem regra": "– sem prazo"}
+    cores = {}
+    for f in saude["ficha"]:
+        livro = livros.filter(has_text=f["nome"])
+        expect(livro).to_have_attribute("data-situacao", f["situacao"])
+        expect(livro.locator(".rodape")).to_contain_text(icone[f["situacao"]])
+        cores.setdefault(f["situacao"], set()).add(livro.evaluate("b => getComputedStyle(b).backgroundColor"))
+        # o formato de cada fonte e o prazo com o ano quando ele não é o de agora (o IRPF vale até 11/10/2027: sem o
+        # ano, "seg 11/10" parecia uma data já passada)
+        expect(livro).to_contain_text("PDF" if f["formato"].startswith("pdf") else "página da web")
+        a, m, d = f["revisar_ate"].split("-")
+        expect(livro.locator(".rodape")).to_contain_text(f"{d}/{m}" + ("" if int(a) == date.today().year else f"/{a}"))
+    assert all(len(c) == 1 for c in cores.values()) and len({min(c) for c in cores.values()}) == len(cores), cores
+    # filtrar por domínio: os chips da estante; o filtro vale também em Dados › Fontes e fica guardado
+    p.locator("#filtro-dominio button", has_text="Tesouro Direto").click()
+    expect(p.locator("#filtro-dominio button", has_text="Tesouro Direto")).to_have_attribute("aria-pressed", "true")
+    expect(p.locator("#estante .livro:visible")).to_have_count(2)
+    ir(p, "dados", "fontes")
+    expect(p.locator("#filtro-dominio-fontes button", has_text="Tesouro Direto")).to_have_attribute("aria-pressed", "true")
+    expect(p.locator("#cartoes-fontes .fonte:visible")).to_have_count(2)
+    expect(p.locator("#ficha-fontes tbody tr:visible")).to_have_count(2)
+    p.locator("#filtro-dominio-fontes button", has_text="Todos").click()
+    expect(p.locator("#cartoes-fontes .fonte:visible")).to_have_count(4)
+    ir(p, "inicio")
+    expect(p.locator("#estante .livro:visible")).to_have_count(4)
+    # as seções recolhem pelo título (a escolha fica guardada) e o título fica preso abaixo do topo ao rolar
+    secoes = p.locator("#parte-inicio details.secao")
+    expect(secoes).to_have_count(3)
+    expect(p.locator("#parte-inicio details.secao[open]")).to_have_count(3)
+    estante = p.locator("#secao-estante")
+    estante.evaluate("d => window.scrollTo(0, d.getBoundingClientRect().top + window.scrollY + 80)")
+    alto = p.evaluate("parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--alto'))")
+    topo = estante.locator(":scope > summary").evaluate("s => s.getBoundingClientRect().top")
+    assert abs(topo - alto) <= 2, f"o título da estante não ficou preso abaixo do topo ({topo} px, o topo tem {alto} px)"
+    p.evaluate("window.scrollTo(0, 0)")
+    estante.locator(":scope > summary").click()
+    expect(estante).not_to_have_attribute("open", "")
+    for _ in range(50):          # o "toggle" chega logo depois do clique: espera a escolha ser guardada antes de recarregar
+        if "secao-estante" in (p.evaluate("localStorage.getItem('lastrea:secoes-fechadas')") or ""):
+            break
+        p.wait_for_timeout(50)
+    else:
+        raise AssertionError("a seção recolhida não foi guardada")
+    p.reload()
+    p.wait_for_selector("#app:not([hidden])")
+    expect(p.locator("#secao-estante")).not_to_have_attribute("open", "")         # guardada depois de recarregar
+    p.locator("#secao-estante > summary").click()
+    expect(p.locator("#secao-estante")).to_have_attribute("open", "")
     if TELAS:
         p.evaluate("window.scrollTo(0, 0)")
         p.screenshot(path=str(TELAS / "0c_inicio.png"), full_page=True)
@@ -826,7 +890,9 @@ with sync_playwright() as pw:
     # recolhida (o nome e as unidades à vista), aberta no clique; sem a tabela repetida
     assert p.locator("#parte-fontes .cabeca-parte p").count() == 0, "o subtítulo das fontes saiu"
     assert "O prazo de cada fonte" not in p.inner_text("#parte-fontes")
-    assert p.locator("#parte-fontes .painel > h3").all_inner_texts() == ["Por fonte", "Por frescor"]   # 08/11, 20h47
+    # 08/11, 20h47: "Por fonte" e "Por frescor"; 13/11 (P3): cada uma recolhe pelo título, preso abaixo do topo ao rolar
+    assert p.locator("#parte-fontes details.secao > summary h3").all_inner_texts() == ["Por fonte", "Por frescor"]
+    assert p.locator("#parte-fontes details.secao > summary").first.evaluate("s => getComputedStyle(s).position") == "sticky"
     expect(p.locator("#cartoes-fontes .fonte details[open]")).to_have_count(0)
     p.locator("#cartoes-fontes .fonte summary").first.click()
     expect(p.locator("#cartoes-fontes .fonte details[open]")).to_have_count(1)
@@ -839,6 +905,13 @@ with sync_playwright() as pw:
     restos = re.findall(r"\b(?:B0|G0|G1|A1|A3|C1|C2|C3)\b|estrato", p.inner_text("#parte-fontes"))
     assert not restos, f"chaves dos dados à vista: {sorted(set(restos))}"
     sem_referencia_ao_texto(p.inner_text("#parte-fontes"), "as fontes")
+    # 13/11 (P3, a 2e): as datas por extenso ("dom 11/10"), com a hora quando o dado a tem (a captura); nenhuma data no
+    # formato de máquina; nenhum termo de dentro
+    tela_f = p.inner_text("#parte-fontes")
+    assert not re.search(r"\b\d{4}-\d{2}-\d{2}\b", tela_f), "data no formato de máquina nas fontes"
+    assert not re.search(r"gabarito|gulosa", tela_f, re.I), "termo de dentro nas fontes"
+    expect(p.locator("#ficha-fontes")).to_contain_text("dom 11/10")                      # a vigência conferida (o dia)
+    expect(fgc.locator("details")).to_contain_text(re.compile(r"capturado em\s*\w{3} \d{2}/\d{2}(/\d{4})?, \d{2}h\d{2}"))
     if TELAS:
         p.screenshot(path=str(TELAS / "6_fontes.png"), full_page=True)
     assert p.locator("#parte-linhagem").count() == 0, "a linhagem é o próprio fluxograma (O caminho)"
@@ -892,6 +965,14 @@ with sync_playwright() as pw:
     assert largura <= 390, f"a página rola de lado no celular na linhagem ({largura} px)"
     if TELAS:
         p.screenshot(path=str(TELAS / "9_linhagem_celular.png"), full_page=True)
+    ir(p, "dados", "fontes")                                  # 13/11 (P3): no celular, a ficha das fontes em cartões
+    expect(p.locator("#ficha-fontes tbody tr").first).to_have_css("display", "block")
+    expect(p.locator("#ficha-fontes td[data-rotulo='revisar até']")).to_have_count(4)
+    assert p.evaluate("(e => e.scrollWidth <= e.clientWidth + 1)(document.querySelector('#ficha-fontes'))"), "a ficha rola de lado no celular"
+    largura = p.evaluate("document.documentElement.scrollWidth")
+    assert largura <= 390, f"a página rola de lado no celular nas fontes ({largura} px)"
+    if TELAS:
+        p.screenshot(path=str(TELAS / "8d_celular_fontes.png"), full_page=True)
     ir(p, "governanca", "dados-pessoais")
     if TELAS:
         p.screenshot(path=str(TELAS / "8b_celular_subabas.png"))

@@ -208,6 +208,7 @@ e que o Git versiona (quem mudou, quando, por quê). Mudar uma regra é mudar o 
 |---|---|---|
 | `curadoria` | quem decide que fontes entram e libera cada versão (o papel do *data steward*) | o painel |
 | `fontes.<id>.dono`, `classificacao`, `recorte` | de quem é a fonte, se é pública, que parte dela entrou | a ficha das fontes |
+| `fontes.<id>.dominio` (13/11) | o assunto da fonte: Imposto de renda, Garantia de depósitos ou Tesouro Direto | a estante do Início e as Fontes, que agrupam e filtram por ele |
 | `fontes.<id>.revisar_a_cada_dias`, `por_que` | de quanto em quanto tempo conferir se a regra mudou (365 dias para o IRPF, que sai uma vez por ano; 90 para FGC, Tesouro e B3, que mudam sem data marcada) | a ficha e os alertas |
 | `registro_de_consultas` | a finalidade, os dados pessoais guardados, onde, a **retenção (180 dias)** e os direitos do titular | a retenção e o painel |
 | `eventos`, `auditoria` | onde ficam o log estruturado e a trilha, e o que cada um pode guardar | o painel |

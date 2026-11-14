@@ -19,6 +19,7 @@
   --acento: #7AA7FF; --link: #9DBDFF; --sobre-acento: #0F141B; --acento-suave: #162033;
   --certo: #5BC08A; --atencao: #E9B44C; --erro: #F07B6E; --destaque: #F5C26B; --apagado: #4A5A70;
   --marca: #4A3B12; --marca-certa: #1D4A2B;
+  --livro-em-dia: #1D5236; --livro-revisar: #6A4E12; --livro-vencida: #74302A; --livro-sem-regra: #364253;   /* a estante (13/11) */
   --sombra: rgba(0, 0, 0, .3); --sombra-forte: rgba(0, 0, 0, .45);
   --landing: #9DACC2; --bronze: #D39A6A; --silver: #B8C2CC; --gold: #E0B84A; --serving: #8FB4FF; --lab: #C58AF0;
   --irpf: #5CCF7A; --fgc: #64A8FF; --td: #4DB6AC; --b3: #FFAB40;
@@ -447,17 +448,30 @@ th .sub { display: block; font-weight: 400; font-size: 11.5px; color: var(--suav
 .fazer dl { margin: 10px 0 0; display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 6px 14px; padding: 12px 14px; background: var(--tela); border-radius: 10px; }
 .fazer dd { margin: 0; color: var(--texto-2); overflow-wrap: anywhere; }
 .nada-a-fazer { margin-top: 22px; padding: 18px 0; border-top: 1px solid var(--borda); border-bottom: 1px solid var(--borda); color: var(--texto-2); }
-/* A estante: cada fonte é um livro na cor dela; a que pede atenção é mais alta e tem uma etiqueta em cima. No
-   celular, a estante rola de lado dentro da sua faixa. */
+/* A estante (13/11, a 2e): cada fonte é um livro na cor da situação (com o ícone e a palavra no pé); os livros ficam
+   agrupados por domínio, com o nome em cima; a que pede atenção é mais alta e tem uma etiqueta. No celular, a
+   estante rola de lado dentro da sua faixa. */
 .estante-rolagem { margin-top: 26px; overflow-x: auto; padding-top: 18px; }
-.estante { display: flex; gap: 22px; align-items: flex-end; min-width: 820px; padding: 0 4px; border-bottom: 4px solid var(--borda-forte); }
+.estante { display: flex; gap: 22px 44px; align-items: flex-end; width: max-content; min-width: 100%; padding: 0 4px; border-bottom: 4px solid var(--borda-forte); }
+.grupo-dominio { display: flex; flex-direction: column; gap: 10px; }
+.nome-dominio { font-size: 12.5px; font-weight: 600; color: var(--texto-2); letter-spacing: .02em; }
+.grupo-dominio .livros { display: flex; gap: 22px; align-items: flex-end; }
+.filtro-dominio { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; margin-top: 16px; }
+.filtro-dominio > span { color: var(--suave); font-size: 13px; margin-right: 4px; }
+.filtro-dominio:empty { display: none; }
 .lugar { flex: 0 0 180px; display: flex; flex-direction: column; }
 .etiqueta { align-self: flex-start; margin-bottom: 8px; padding: 3px 9px; border-radius: 6px; font-size: 12px; font-weight: 700; color: #1A1406; background: var(--atencao); }
 .etiqueta.vencida { color: #1F0D0B; background: var(--erro); }
 .etiqueta.sem-regra { color: var(--fundo); background: var(--suave); }
 .livro { all: unset; box-sizing: border-box; cursor: pointer; height: 236px; padding: 18px 16px; border-radius: 3px 10px 0 0; display: flex; flex-direction: column;
-  justify-content: space-between; gap: 10px; background: var(--cor-livro); color: #F3F6F9; box-shadow: inset 7px 0 0 rgba(0, 0, 0, .22); }
+  justify-content: space-between; gap: 10px; background: var(--livro-cor, var(--livro-sem-regra)); color: #F3F6F9; box-shadow: inset 7px 0 0 rgba(0, 0, 0, .22); }
 .livro.alto { height: 262px; }
+.livro.estado-em-dia { --livro-cor: var(--livro-em-dia); }
+.livro.estado-revisar { --livro-cor: var(--livro-revisar); }
+.livro.estado-vencida { --livro-cor: var(--livro-vencida); }
+.livro.estado-sem-regra { --livro-cor: var(--livro-sem-regra); }
+.livro .dono { display: flex; flex-direction: column; gap: 2px; }
+.livro .formato { font-size: 11.5px; color: rgba(255, 255, 255, .72); }
 .livro:hover { filter: brightness(1.12); }
 .livro:focus-visible { outline: 2px solid var(--acento); outline-offset: 3px; }
 .livro .dono, .livro .rodape { font-size: 12px; color: rgba(255, 255, 255, .84); }
@@ -645,6 +659,24 @@ th .sub { display: block; font-weight: 400; font-size: 11.5px; color: var(--suav
 .legenda .lg-pulada { background: var(--tela); border: 1px dashed var(--borda-forte); opacity: .5; }
 .legenda .lg-desligado { background: transparent; border: 1px dashed var(--borda-controle); }
 #fc-legenda { padding: 4px 20px 16px; }
+/* As seções que recolhem (13/11, a 2e): o título é o botão; ao rolar, ele fica preso logo abaixo do topo fixo
+   (--alto), com o fundo de onde está (a página no Início, o painel nas Fontes) para o conteúdo passar por baixo */
+details.secao { border: 0; border-radius: 0; background: none; }      /* sem a moldura dos detalhes comuns (linha 149) */
+details.secao > summary { color: var(--texto); font-size: inherit; border-bottom: 0; }
+/* "details[open] summary" (linha 152) pegava também os detalhes fechados de dentro de uma seção aberta */
+details.secao details:not([open]) > summary { border-bottom: 0; }
+.fim-inicio .continuar > h2 { padding-top: 8px; }                    /* na altura do título preso ao lado */
+details.secao > summary { position: sticky; top: var(--alto, 130px); z-index: 4; display: flex; align-items: baseline; gap: 10px;
+  list-style: none; cursor: pointer; background: var(--fundo-secao, var(--fundo)); padding: 8px 0; }
+details.secao > summary::-webkit-details-marker { display: none; }
+details.secao > summary::after { content: "▾"; color: var(--suave); font-size: 15px; transition: transform .15s; }
+details.secao:not([open]) > summary::after { transform: rotate(-90deg); }
+details.secao > summary:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+.painel > details.secao { --fundo-secao: var(--superficie); border-radius: var(--raio); }
+.painel > details.secao > summary { padding: 16px 22px 8px; border-radius: var(--raio) var(--raio) 0 0; }
+.painel > details.secao > summary h3 { font: 500 21px/1.3 var(--t-titulo); color: var(--texto); }
+#parte-fontes .filtro-dominio { margin: 0 0 14px; }
+
 /* Consultas › Linhagem dos dados (13/11, a P2): as camadas no mesmo desenho do Fluxo da consulta (.fc, .fc-no,
    .fc-lado); a seta entre duas camadas leva, ao lado, o que a etapa faz com o dado */
 .lin-retrato { margin: 0; padding: 16px 20px 0; font-size: 13px; color: var(--suave); }
@@ -672,6 +704,13 @@ th .sub { display: block; font-weight: 400; font-size: 11.5px; color: var(--suav
   /* no celular, os retidos vêm antes da gold, recuados (um desvio do caminho): a seta que sai para a Serving parte da
      gold, e não deles; e o texto de cada seta tem lugar para duas linhas */
   .lin-par { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  /* a ficha das fontes em cartões (13/11): cada linha vira um cartão; cada célula, o rótulo e o valor lado a lado */
+  #ficha-fontes thead { display: none; }
+  #ficha-fontes table, #ficha-fontes tbody, #ficha-fontes tr { display: block; width: auto; }
+  #ficha-fontes tr { border: 1px solid var(--borda-forte); border-radius: 12px; padding: 8px 12px; margin-bottom: 12px; }
+  #ficha-fontes td { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 10px; padding: 5px 0; border: 0; white-space: normal !important; }
+  #ficha-fontes td::before { content: attr(data-rotulo); color: var(--suave); font-family: var(--t-texto); font-size: 12.5px; }
+  #ficha-fontes td .v { min-width: 0; overflow-wrap: anywhere; }
   .lin-ramo { order: -1; margin-left: 28px; }
   .fc.lin { gap: 60px; }
   .fc.lin > li + li::before { top: -58px; height: 50px; }

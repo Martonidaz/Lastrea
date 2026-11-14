@@ -85,23 +85,25 @@
         <p class="quando" id="inicio-quando"></p>
         <h1 id="inicio-titulo">Carregando…</h1>
         <p class="resumo" id="inicio-resumo"></p>
-        <section class="bloco" aria-labelledby="t-fazer">
-          <h2 id="t-fazer">O que fazer, em ordem</h2>
+        <!-- 13/11 (P3, a 2e): cada seção recolhe pelo título, que fica preso abaixo do topo ao rolar -->
+        <details class="bloco secao" id="secao-fazer" open>
+          <summary><h2 id="t-fazer">O que fazer, em ordem</h2></summary>
           <p class="sub">Da origem para a entrega: resolver o primeiro pode resolver os seguintes.</p>
           <ol class="fazer" id="inicio-fazer"></ol>
           <p class="nada-a-fazer" id="inicio-nada" hidden>Nada pede atenção agora: os serviços, os dados, a vigência das fontes e as últimas consultas estão dentro dos limites da política.</p>
-        </section>
-        <section class="bloco" aria-labelledby="t-estante">
-          <h2 id="t-estante">A estante</h2>
-          <p class="sub">As fontes da base e a vigência de cada uma. A que pede atenção sobe e ganha uma etiqueta; clique em uma para ver a ficha.</p>
+        </details>
+        <details class="bloco secao" id="secao-estante" open>
+          <summary><h2 id="t-estante">A estante</h2></summary>
+          <p class="sub">As fontes da base, agrupadas por domínio, na cor da situação de cada uma. A que pede atenção sobe e ganha uma etiqueta; clique em uma para ver a ficha.</p>
+          <div class="grupo-f filtro-dominio" role="group" aria-label="Domínio" id="filtro-dominio"></div>
           <div class="estante-rolagem"><div class="estante" id="estante"></div></div>
-        </section>
+        </details>
         <div class="bloco fim-inicio">
-          <section class="numeros-dia" aria-labelledby="t-numeros">
-            <h2 id="t-numeros">Os números do dia</h2>
+          <details class="secao numeros-dia" id="secao-numeros" open>
+            <summary><h2 id="t-numeros">Os números do dia</h2></summary>
             <p class="sub" id="inicio-janela"></p>
             <table id="inicio-numeros"><tbody></tbody></table>
-          </section>
+          </details>
           <section class="continuar" id="inicio-continuar" aria-labelledby="t-continuar">
             <h2 id="t-continuar">Para continuar</h2>
             <button type="button" class="ir" data-ir="visao">Abrir a visão geral, com os gráficos</button>
@@ -287,8 +289,9 @@
       <div class="cabeca-parte">
         <h2>As fontes e a vigência de cada uma</h2>
       </div>
-      <div class="painel"><h3>Por fonte</h3><div class="corpo"><div class="fontes" id="cartoes-fontes"></div></div></div>
-      <div class="painel"><h3>Por frescor</h3><div class="corpo rolagem" id="ficha-fontes"></div></div>
+      <div class="grupo-f filtro-dominio" role="group" aria-label="Domínio" id="filtro-dominio-fontes"></div>
+      <div class="painel"><details class="secao" id="secao-por-fonte" open><summary><h3>Por fonte</h3></summary><div class="corpo"><div class="fontes" id="cartoes-fontes"></div></div></details></div>
+      <div class="painel"><details class="secao" id="secao-por-frescor" open><summary><h3>Por frescor</h3></summary><div class="corpo rolagem" id="ficha-fontes"></div></details></div>
     </section>
 
     <!-- AJUDA ------------------------------------------------------------------------------------->
