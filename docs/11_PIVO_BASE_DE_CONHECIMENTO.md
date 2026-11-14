@@ -210,6 +210,26 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 13/11, 23h50 (chat do Claude): a P4, o roteiro da apresentação (e o pull request #22)
+
+**O pull request #22** leva ao `main` tudo o que estava no `tcc18-plataforma` desde o #21: as etapas 0 a 2d do
+`docs/27` e a P1, a P2 e a P3 do `docs/28`. **A P4:** o `docs/16` refeito para o painel novo e para 30/11. O de 23/10
+citava a pasta antiga dos comandos (hoje `operacao\`), as partes numeradas do painel antigo, o "Passo a passo" do
+experimento (que saiu do painel) e "9 de 9" verificações (hoje são 10). **Nada foi copiado do roteiro antigo sem
+conferir:** as respostas de cada variante saíram da API no modo demonstração (uma sonda com as 106 perguntas na
+RAG+C+V deu um exemplo real de cada destino: liberada, a p016; sem base, a p015; barrada nas validações, a p076;
+barrada na consistência, a p074), e as 5 amostras da p074 foram lidas nas respostas gravadas (todas "2", sem "dias
+úteis"). Duas correções que a sonda trouxe: a sugestão "Cooperativas de crédito" (p007) não cai em "sem base", mas é
+barrada pela V1 (o formato); e o erro sistemático do roteiro é a p104 (a RAG+C+V entrega 17,5% "conferido"; o certo é
+20%). **O roteiro virou contrato:** `testes/test_roteiro.py` (novo, no nível 4 do `verificar.py`) lê o `docs/16` e
+confere as perguntas contra o gabarito, cada resposta prometida contra a API, as sugestões contra o chat, cada comando
+contra os arquivos e cada lugar do painel em negrito contra as abas; trocar de propósito uma resposta ou um comando faz
+o teste falhar. O roteiro tem a lista da véspera (o `verificar.py`, uma pergunta de cada destino, o ensaio
+cronometrado, as telas gravadas como plano C), os 12 passos com o que falar, o caminho curto (3 min) e o plano B.
+**De passagem, um termo de dentro:** Governança › Auditoria dizia "p90 do artefato"; agora "9 em cada 10 respostas
+da RAG+C+V". O teste do navegador ganhou uma varredura de **todas** as partes do painel atrás de "artefato", "gulosa"
+e "gabarito" (fica de fora só o texto bruto do `/metrics`, que é para o Prometheus). `verificar.py`: tudo ok.
+
 ## Andamento de 13/11, 23h (chat do Claude): a P3, a 2e (a ergonomia do Início e das Fontes)
 
 **As decisões do Daniel:** o livro da estante inteiro na cor da situação (e não a faixa no pé, que era a
