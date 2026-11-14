@@ -391,6 +391,9 @@ function inicioDoDia(agora = new Date()) {
 const rotaMetricas = () => '/admin/metricas?fuso=' + encodeURIComponent(fusoLocal());
 const horaCurta = d => `${dois(d.getHours())}h${dois(d.getMinutes())}`;                     // 14h31
 const diaCurto = d => `${DIAS[d.getDay()]} ${dois(d.getDate())}/${dois(d.getMonth() + 1)}`;   // sáb 07/11
+// 13/11 (P3): com o ano quando ele não é o de agora. Sem ele, o prazo do IRPF ("seg 11/10", de 2027) parecia passado
+const diaAno = d => diaCurto(d) + (d.getFullYear() === new Date().getFullYear() ? '' : `/${d.getFullYear()}`);   // sáb 09/01/2027
+const diaHora = iso => { const d = new Date(iso); return `${diaAno(d)}, ${horaCurta(d)}`; };   // sex 16/10, 00h59
 function dataSo(iso) { const [a, m, d] = String(iso).split('-').map(Number); return new Date(a, m - 1, d); }   // "2026-11-25", no fuso local
 function duracao(s) {                                       // 112 -> "1 min 52 s"; 8.4 -> "8,4 s"
   if (s === null || s === undefined) return '—';
@@ -401,7 +404,29 @@ function duracao(s) {                                       // 112 -> "1 min 52 
 const vezes = (n, um, varios) => n === 1 ? um : varios.replace('#', num(n));
 const ORDEM_ONDE = ['fontes', 'portoes', 'camadas', 'servicos', 'visao', 'consultas'];   // da origem para a entrega
 const posicao = onde => { const i = ORDEM_ONDE.indexOf(onde); return i < 0 ? ORDEM_ONDE.length : i; };
-const COR_LIVRO = { 'RFB-IRPF': '#2C5638', FGC: '#22477A', TD: '#145450', 'B3-TD': '#463772' };   // a lombada de cada fonte
+// 13/11 (P3, decisão do Daniel): o livro inteiro na cor da situação, sempre com o ícone e a palavra no pé
+const SITUACAO_LIVRO = { 'em dia': ['em-dia', '✓ em dia até'], 'revisar em breve': ['revisar', '! revisar até'],
+  vencida: ['vencida', '✕ vencida desde'], 'sem regra': ['sem-regra', '– sem prazo de revisão'] };
+// O domínio de cada fonte (13/11): um campo da política de dados (dominio/corretora/politica_de_dados.json) que a
+// ficha traz. O filtro vale na estante do Início e em Dados › Fontes, e fica guardado no navegador.
+let filtroDominio = lembrar('filtro-dominio', 'todos');
+const dominios = ficha => [...new Set(ficha.map(f => f.dominio || 'Sem domínio'))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+function desenharFiltrosDominio() {
+  if (!SAUDE) return;
+  const ds = dominios(SAUDE.ficha);
+  if (filtroDominio !== 'todos' && !ds.includes(filtroDominio)) filtroDominio = 'todos';
+  const chips = `<span>domínio</span>${[['todos', 'Todos'], ...ds.map(d => [d, d])].map(([v, r]) =>
+    `<button type="button" class="alternar" data-filtro-dominio="${esc(v)}" aria-pressed="${filtroDominio === v}">${esc(r)}</button>`).join('')}`;
+  ['#filtro-dominio', '#filtro-dominio-fontes'].forEach(s => { if ($(s)) $(s).innerHTML = chips; });
+  aplicarDominio();
+}
+function aplicarDominio() {              // esconde o que é de outro domínio: os grupos da estante e as fontes das duas fichas
+  const dominioDe = new Map((SAUDE ? SAUDE.ficha : []).map(f => [f.fonte, f.dominio || 'Sem domínio']));
+  const fora = d => filtroDominio !== 'todos' && d !== filtroDominio;
+  document.querySelectorAll('#estante .grupo-dominio').forEach(g => { g.hidden = fora(g.dataset.dominio); });
+  document.querySelectorAll('#cartoes-fontes .fonte[data-fonte], #ficha-fontes tr[data-fonte]').forEach(e => { e.hidden = fora(dominioDe.get(e.dataset.fonte)); });
+}
+const formatoFonte = f => String(f || '').startsWith('pdf') ? 'PDF' : f === 'html' ? 'página da web' : f || '';
 const DONO_CURTO = { 'RFB-IRPF': 'Receita Federal', FGC: 'FGC', TD: 'Tesouro Nacional', 'B3-TD': 'B3' };   // o nome inteiro fica na dica
 const maiuscula = s => String(s).charAt(0).toUpperCase() + String(s).slice(1);
 async function atualizarHoje() {
@@ -443,16 +468,17 @@ function desenharInicio() {
         <dt>Onde olhar</dt><dd>${esc(NOME_PARTE[a.onde] || a.onde || '—')}</dd><dt>Gravidade</dt><dd>${critico ? 'crítico: algo deixou de funcionar' : 'atenção: funciona, mas pede um olhar'}</dd>
       </dl></details></div></li>`;
   }).join('');
-  // a estante: cada fonte é um livro; a que pede atenção sobe e ganha uma etiqueta (sem contorno vermelho)
-  $('#estante').innerHTML = s.ficha.map(f => {
-    const ate = f.revisar_ate ? diaCurto(dataSo(f.revisar_ate)) : '';
-    const [etiqueta, classe, rodape] = {
-      'vencida': [`✗ vencida desde ${ate}`, 'vencida', 'conferir a vigência no site'],
-      'revisar em breve': [`! revisar até ${ate}`, 'revisar', vezes(f.faltam_dias, 'falta 1 dia', 'faltam # dias')],
-      'sem regra': ['– sem prazo de revisão', 'sem-regra', 'a política não diz quando revisar'],
-    }[f.situacao] || ['', '', `✓ em dia até ${ate}`];
-    return `<div class="lugar">${etiqueta ? `<span class="etiqueta ${classe}">${esc(etiqueta)}</span>` : ''}<button type="button" class="livro${etiqueta ? ' alto' : ''}" data-ir="fontes" style="--cor-livro:${COR_LIVRO[f.fonte] || '#2A3442'}" title="${esc(f.nome)}, de ${esc(f.dono || f.fonte)}: ${esc(f.situacao)}${f.revisar_ate ? ` (revisar até ${ate}, 23h59)` : ''}"><span class="dono">${esc(DONO_CURTO[f.fonte] || f.dono || f.fonte)}</span><span class="titulo-livro">${esc(f.nome)}</span><span class="rodape">${esc(rodape)}</span></button></div>`;
-  }).join('');
+  // a estante: cada fonte é um livro na cor da sua situação; a que pede atenção sobe e ganha uma etiqueta (o que
+  // fazer); os livros ficam agrupados por domínio (13/11), em ordem alfabética, e o filtro de domínio esconde os outros
+  const livro = f => {
+    const ate = f.revisar_ate ? diaAno(dataSo(f.revisar_ate)) : '';
+    const [classe, rotulo] = SITUACAO_LIVRO[f.situacao] || SITUACAO_LIVRO['sem regra'];
+    const etiqueta = { 'vencida': 'conferir a vigência no site', 'revisar em breve': vezes(f.faltam_dias, 'falta 1 dia', 'faltam # dias'),
+      'sem regra': 'a política não diz quando revisar' }[f.situacao] || '';
+    return `<div class="lugar">${etiqueta ? `<span class="etiqueta ${classe}">${esc(etiqueta)}</span>` : ''}<button type="button" class="livro estado-${classe}${etiqueta ? ' alto' : ''}" data-ir="fontes" data-situacao="${esc(f.situacao)}" title="${esc(f.nome)}, de ${esc(f.dono || f.fonte)}: ${esc(f.situacao)}${ate ? ` (revisar até ${ate}, 23h59)` : ''}"><span class="dono">${esc(DONO_CURTO[f.fonte] || f.dono || f.fonte)}<span class="formato">${esc(formatoFonte(f.formato))}</span></span><span class="titulo-livro">${esc(f.nome)}</span><span class="rodape">${esc(rotulo)}${ate && f.situacao !== 'sem regra' ? ` ${esc(ate)}` : ''}</span></button></div>`;
+  };
+  $('#estante').innerHTML = dominios(s.ficha).map(d => `<div class="grupo-dominio" data-dominio="${esc(d)}"><span class="nome-dominio">${esc(d)}</span><div class="livros">${s.ficha.filter(f => (f.dominio || 'Sem domínio') === d).map(livro).join('')}</div></div>`).join('');
+  desenharFiltrosDominio();
   // os números do dia (a janela: da 0h00 até agora, com a data)
   $('#inicio-janela').textContent = `${diaCurto(agora)}, das 00h00 às ${horaCurta(agora)}`;
   $('#inicio-numeros tbody').innerHTML = [
@@ -525,8 +551,13 @@ function desenharGovernanca() {
   const g = SAUDE;
   if (!g) return;
   const SIT = { 'em dia': true, 'revisar em breve': null, vencida: false };
+  // 13/11 (P3): as datas por extenso (a vigência conferida é um dia; o registro não guarda a hora); cada linha diz de
+  // que fonte é (o filtro de domínio) e cada célula, o rótulo dela, que vira o título do campo nos cartões do celular
+  const dia = iso => iso ? diaAno(dataSo(iso)) : '—';
+  const cel = (rotulo, html, extra = '') => `<td data-rotulo="${rotulo}"${extra}><span class="v">${html}</span></td>`;
   $('#ficha-fontes').innerHTML = `<table><thead><tr><th>fonte</th><th>dono</th><th>classificação</th><th>recorte</th><th>vigência conferida</th><th>revisar até</th><th>situação</th><th>SHA-256</th></tr></thead><tbody>${g.ficha.map(f =>
-    `<tr><td><span class="dado">${esc(f.fonte)}</span><br><span class="nada">${esc(f.nome)}</span></td><td>${esc(f.dono)}</td><td>${esc(f.classificacao)}</td><td>${esc(f.recorte)}</td><td style="white-space:nowrap">${esc(f.conferida_em || '—')}</td><td style="white-space:nowrap">${esc(f.revisar_ate || '—')}<br><span class="nada">a cada ${num(f.revisar_a_cada_dias)} dias</span></td><td>${pilula(SIT[f.situacao], f.situacao, f.por_que)}</td><td class="dado" title="${esc(f.sha256)}">${esc((f.sha256 || '').slice(0, 12))}…</td></tr>`).join('')}</tbody></table>`;
+    `<tr data-fonte="${esc(f.fonte)}">${cel('fonte', `<span class="dado">${esc(f.fonte)}</span><br><span class="nada">${esc(f.nome)}</span>`)}${cel('dono', esc(f.dono))}${cel('classificação', esc(f.classificacao))}${cel('recorte', esc(f.recorte))}${cel('vigência conferida', esc(dia(f.conferida_em)), ' style="white-space:nowrap"')}${cel('revisar até', `${esc(dia(f.revisar_ate))}<br><span class="nada">a cada ${num(f.revisar_a_cada_dias)} dias</span>`, ' style="white-space:nowrap"')}${cel('situação', pilula(SIT[f.situacao], f.situacao, f.por_que))}${cel('SHA-256', `${esc((f.sha256 || '').slice(0, 12))}…`, ` class="dado" title="${esc(f.sha256)}"`)}</tr>`).join('')}</tbody></table>`;
+  desenharFiltrosDominio();
   const ok = g.verificacoes.filter(v => v.ok).length;
   const nv = g.verificacoes.length;
   $('#verificacoes').innerHTML = `<p class="contexto">Os portões são testes automáticos que conferem cada camada inteira antes de ela ser servida: por exemplo, se o SHA-256 de cada arquivo é o registrado e se as publicadas somadas às retidas dão a silver. São diferentes da quarentena: a quarentena retém unidades uma a uma; os portões aprovam ou reprovam a camada toda.</p>
@@ -1087,7 +1118,6 @@ setInterval(() => { if (TOKEN && !document.hidden) { atualizarSaude(); atualizar
 // ======================================================================================================
 const linEstreito = matchMedia('(max-width: 900px)');       // no celular, os arquivos abrem logo abaixo da camada
 let linCamada = 'landing';                                  // a camada aberta: começa pela primeira, a fonte
-const diaHora = iso => { const d = new Date(iso); return `${diaCurto(d)}, ${dois(d.getHours())}h${dois(d.getMinutes())}`; };   // sex 16/10, 00h59
 const tamanhoBytes = b => b >= 1048576 ? `${num(b / 1048576, 1)} MB` : `${num(Math.max(1, Math.round(b / 1024)))} KB`;
 const contar = (n, um, varios) => `${num(n)} ${n === 1 ? um : varios}`;
 // as camadas, na ordem do dado; `passo` é o que acontece na seta que chega a ela (o texto de quem lê, sem comandos)
@@ -1216,18 +1246,20 @@ function desenharFontes() {
   // arquivo, a origem, o tamanho, a vigência, o extrator, o SHA-256 e o motivo de cada unidade retida.
   $('#cartoes-fontes').innerHTML = L.fontes.map(f => {
     const q = L.unidades.filter(u => u.fonte === f.id && u.camada === 'quarentena');
-    return `<div class="fonte"><details><summary>
+    return `<div class="fonte" data-fonte="${esc(f.id)}"><details><summary>
       <span class="nome-fonte"><span class="ponto" style="width:10px;height:10px;border-radius:50%;background:${COR_FONTE[f.id]};display:inline-block"></span>${esc(f.nome)}</span>
       <span class="fluxo"><span class="chip" style="border-color:var(--silver)">silver ${f.unidades.silver}</span>→<span class="chip" style="border-color:var(--gold)">gold ${f.unidades.gold}</span>${f.unidades.quarentena ? `<span class="chip" style="border-color:var(--atencao);color:var(--atencao)">${f.unidades.quarentena} em quarentena</span>` : ''}</span></summary>
       <dl><dt>arquivo</dt><dd class="dado">${esc(f.arquivo)}</dd>
         <dt>origem</dt><dd><a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.url.replace(/^https?:\/\//, '').slice(0, 42))}…</a></dd>
         <dt>tamanho</dt><dd>${num(f.paginas)} ${f.paginas === 1 ? 'página' : 'páginas'} · ${num(f.bytes / 1024, 0)} KB</dd>
-        <dt>vigência</dt><dd>conferida em ${esc(f.vigencia_conferida_em.split('-').reverse().join('/'))}</dd>
+        <dt>capturado em</dt><dd>${esc(diaHora(f.capturado_em))}</dd>
+        <dt>vigência</dt><dd>conferida no dia ${esc(diaAno(dataSo(f.vigencia_conferida_em)))}</dd>
         <dt>extrator</dt><dd class="dado">${esc(f.extrator)}${f.filtro ? `<br>filtro ${esc(f.filtro)}` : ''}</dd>
         <dt>SHA-256</dt><dd class="dado">${esc(f.sha256.slice(0, 16))}… ${f.sha256_confere ? '<span class="sim">✓ confere</span>' : ''}</dd>
         ${q.length ? `<dt>em quarentena</dt><dd>${q.map(u => `<b>${esc(u.titulo || u.id)}</b> (${esc(u.secao)}): ${esc(RETIDA[u.motivo] || u.motivo)}`).join('<br>')}</dd>` : ''}</dl>
     </details></div>`;
   }).join('');
+  aplicarDominio();                                         // o filtro de domínio escolhido antes de a linhagem chegar
 }
 desenharFontes();
 
@@ -1296,6 +1328,13 @@ $('#subabas').addEventListener('click', e => { const b = e.target.closest('butto
 // Os nomes das abas (doc 27, seção 6.2): no Início, sempre à vista; nas outras partes, só os ícones (o nome fica no
 // aria-label e no title), e o botão ao lado os mostra. A escolha fica guardada (chave nova: a de 07/11 nascia "mostrar").
 let comNomes = lembrar('abas-com-nomes', false) === true;
+// 13/11 (P3): as seções que recolhem (o Início e as Fontes). O título fica preso abaixo do topo (CSS); a escolha de
+// cada uma fica guardada no navegador, como a das camadas
+const SECOES_FECHADAS = new Set((() => { const x = lembrar('secoes-fechadas', []); return Array.isArray(x) ? x : []; })());
+document.querySelectorAll('details.secao[id]').forEach(d => {
+  if (SECOES_FECHADAS.has(d.id)) d.open = false;
+  d.addEventListener('toggle', () => { if (d.open) SECOES_FECHADAS.delete(d.id); else SECOES_FECHADAS.add(d.id); guardar('secoes-fechadas', [...SECOES_FECHADAS]); });
+});
 function medirAlto() { document.documentElement.style.setProperty('--alto', `${$('.alto').offsetHeight}px`); }
 function pintarNomes() {
   const noInicio = parte === 'inicio';
@@ -1351,6 +1390,8 @@ document.addEventListener('click', e => {
     e.preventDefault(); irParte(ir.dataset.ir);
     return;
   }
+  const dm = e.target.closest('[data-filtro-dominio]');
+  if (dm) { filtroDominio = dm.dataset.filtroDominio; guardar('filtro-dominio', filtroDominio); desenharFiltrosDominio(); return; }
   const fc = e.target.closest('[data-fc]');
   if (fc) { filtroC[fc.dataset.fc] = fc.dataset.v; guardar('filtro-consultas', filtroC); desenharConsultas(); return; }
   const q = e.target.closest('[data-consulta]');

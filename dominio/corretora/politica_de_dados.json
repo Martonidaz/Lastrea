@@ -1,6 +1,6 @@
 {
   "versao": 1,
-  "atualizada_em": "2026-10-23",
+  "atualizada_em": "2026-11-13",
   "como_ler": "A política de dados da Lastrea, como dado: o painel, o python -m plataforma.governanca e os alertas leem este arquivo. Mudar uma regra é mudar este arquivo (e o Git guarda quem mudou e quando). Explicação de cada campo: plataforma/LEIA-ME.md, seção 7.",
   "organizacao": "a corretora fictícia do TCC (nenhum dado de empresa)",
   "curadoria": {
@@ -10,6 +10,7 @@
   "fontes": {
     "RFB-IRPF": {
       "dono": "Receita Federal do Brasil",
+      "dominio": "Imposto de renda",
       "classificacao": "pública",
       "recorte": "perguntas 704 a 745 (aplicações financeiras e renda variável)",
       "revisar_a_cada_dias": 365,
@@ -17,6 +18,7 @@
     },
     "FGC": {
       "dono": "Fundo Garantidor de Créditos",
+      "dominio": "Garantia de depósitos",
       "classificacao": "pública",
       "recorte": "o regulamento inteiro; os artigos revogados vão para a quarentena",
       "revisar_a_cada_dias": 90,
@@ -24,6 +26,7 @@
     },
     "TD": {
       "dono": "Tesouro Nacional",
+      "dominio": "Tesouro Direto",
       "classificacao": "pública",
       "recorte": "a página de regras do Tesouro Direto",
       "revisar_a_cada_dias": 90,
@@ -31,6 +34,7 @@
     },
     "B3-TD": {
       "dono": "B3 S.A. – Brasil, Bolsa, Balcão",
+      "dominio": "Tesouro Direto",
       "classificacao": "pública",
       "recorte": "a página de tarifas do Tesouro Direto",
       "revisar_a_cada_dias": 90,
