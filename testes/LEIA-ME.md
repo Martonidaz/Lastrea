@@ -37,6 +37,7 @@ A ordem vai do mais básico ao mais completo: se o nível 0 falha, não adianta 
 | 4 | `testes/test_compartilhar.py` | o compartilhamento pela internet (operacao/6_compartilhar e o passo 4 com --publico): o código de leitura só como hash e com prazo; a sessão de leitura sem e-mails e com 403 nas ações; a vitrine que só deixa ler (recusa a senha e a chave); o túnel com um dublê do cloudflared; o CORS do chat público; no navegador, o link #leitura= | um link público que deixasse apagar dados ou mostrasse e-mails seria um incidente de segurança e de LGPD |
 | 4 | `testes/test_texto.py` | o texto do TCC: toda citação tem referência e vice-versa, as seções 1 a 5, as figuras existem e têm até 16 cm, a numeração de figuras e tabelas, o glossário igual ao gerado e os dados da Figura 3 iguais à linhagem | um número ou uma figura fora do lugar no texto entregue |
 | 4 | `testes/test_metricas.py` | "Consultas por dia" no fuso de quem olha: duas consultas da mesma noite em Brasília (20h30 e 22h30) ficam no mesmo dia, sem fuso o dia é o de UTC, e um fuso mal escrito é recusado | o registro grava em UTC: sem o fuso, uma consulta feita depois das 21h de Brasília apareceria no dia seguinte |
+| 4 | `testes/test_roteiro.py` | o roteiro da apresentação (`docs/16`) é um contrato: as perguntas escritas como no gabarito, as respostas de cada variante iguais às da API no modo demonstração, as sugestões do chat, os comandos e os lugares do painel | um roteiro desatualizado trava a apresentação na frente da banca (o de 23/10 ainda citava a pasta antiga dos comandos) |
 | 4 | `testes/test_painel_navegador.py` | o painel num Chromium de verdade: as 12 partes, nenhum erro no console, nenhuma violação da CSP, nenhum XSS, o celular no escuro | só um navegador mostra o que o usuário vê e o que a política de segurança barra |
 
 **Palavras que aparecem aqui:**
@@ -72,6 +73,7 @@ A ordem vai do mais básico ao mais completo: se o nível 0 falha, não adianta 
 | `test_compartilhar.py` | o painel só de leitura e o chat pela internet | o `verificar` | pode |
 | `test_texto.py` | o texto do TCC (sem gerar o `.docx`) | o `verificar` | pode |
 | `test_metricas.py` | as contas do painel por dia, no fuso de quem olha | o `verificar` | pode |
+| `test_roteiro.py` | o roteiro da apresentação contra a API, o chat e o painel | o `verificar` | pode |
 | `test_painel_navegador.py` | o painel no navegador; com `LASTREA_TELAS=<pasta>`, grava as telas (só o escuro, computador e celular, com o dobro de pixels) | o `verificar` | pode |
 
 Todos rodam **na raiz do repositório** e terminam em "tudo ok". O `pesquisa/estudo1/test_base.py` (nível 1) mora na pasta do
