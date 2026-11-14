@@ -84,9 +84,6 @@ main { min-width: 0; padding-block: 28px 72px; padding-left: max(28px, env(safe-
 .duas { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 20px; }
 .lado { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 20px; align-items: start; }
 
-/* O tocador: os mesmos atalhos do BoscoGraph (← → espaço Home End) */
-.tocador { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px; }
-.tocador .botoes { display: flex; gap: 4px; }
 .b { border: 1px solid var(--borda-controle); background: var(--tela); color: var(--texto); border-radius: 8px; height: 36px; min-width: 36px; padding: 0 12px;
   display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; font-size: 14px; }
 .b:hover { border-color: #34425A; background: var(--elevado); }
@@ -319,34 +316,6 @@ details pre { margin: 0; white-space: pre-wrap; font: 12px/1.5 var(--t-dado); }
 .barras-h .trilho { height: 12px; background: var(--tela); border-radius: 0 4px 4px 0; overflow: hidden; }
 .barras-h .trilho span { display: block; height: 100%; background: var(--serie-1); border-radius: 0 4px 4px 0; }
 .vazio { color: var(--suave); font-size: 13.5px; padding: 6px 0; }
-
-/* o fluxo de uma pergunta (desenho em SVG feito pelo painel.js) */
-.fluxo-svg text { font-family: var(--t-texto); }
-.fluxo-svg .cx { cursor: pointer; }
-.fluxo-svg .cx rect.fundo { fill: var(--superficie); stroke: var(--apagado); stroke-width: 1.2; }
-.fluxo-svg .cx .t { font-size: 13.5px; font-weight: 600; fill: var(--texto); }
-.fluxo-svg .cx .s { font-size: 11.5px; fill: var(--suave); }
-.fluxo-svg .cx .n { font-family: var(--t-dado); font-size: 12px; font-weight: 600; fill: var(--acento); }
-.fluxo-svg .cx.camada .t { font-size: 12.5px; }
-.fluxo-svg .cx.desligada { opacity: .38; }
-.fluxo-svg .cx.fora { opacity: .28; }
-.fluxo-svg .cx.feito rect.fundo { stroke: var(--suave); stroke-width: 1.6; }
-.fluxo-svg .cx.foco rect.fundo { stroke: var(--destaque); stroke-width: 2.6; }
-.fluxo-svg .cx.sel rect.fundo { stroke: var(--acento); stroke-width: 2.6; }
-.fluxo-svg .cx.ok rect.fundo { stroke: var(--certo); stroke-width: 2.4; fill: color-mix(in srgb, var(--certo) 9%, var(--superficie)); }
-.fluxo-svg .cx.nao rect.fundo { stroke: var(--erro); stroke-width: 2.4; fill: color-mix(in srgb, var(--erro) 8%, var(--superficie)); }
-.fluxo-svg .cx:focus { outline: none; }
-.fluxo-svg .cx:focus-visible rect.fundo { stroke: var(--destaque); stroke-width: 2.6; }
-.fluxo-svg .seta { fill: none; stroke: var(--apagado); stroke-width: 1.4; }
-.fluxo-svg .seta.caminho { stroke: var(--acento); stroke-width: 2.4; }
-.fluxo-svg .seta.fora { opacity: .22; }
-.fluxo-svg .seta.desvio { stroke-dasharray: 5 4; }
-.fluxo-svg .ponta { fill: var(--apagado); }
-.fluxo-svg .ponta-caminho { fill: var(--acento); }
-.fluxo-svg .rot { font-size: 11.5px; fill: var(--suave); }
-.fluxo-svg .rot.forte { fill: var(--texto); font-weight: 600; }
-.fluxo-svg .titulo-banda { font: 500 14px var(--t-titulo); fill: var(--texto-2); }
-.fluxo-svg .banda { fill: var(--tela); stroke: var(--borda); stroke-dasharray: 3 4; }
 
 /* consultas */
 tr.linha-c { cursor: pointer; }
@@ -676,6 +645,19 @@ th .sub { display: block; font-weight: 400; font-size: 11.5px; color: var(--suav
 .legenda .lg-pulada { background: var(--tela); border: 1px dashed var(--borda-forte); opacity: .5; }
 .legenda .lg-desligado { background: transparent; border: 1px dashed var(--borda-controle); }
 #fc-legenda { padding: 4px 20px 16px; }
+/* Consultas › Linhagem dos dados (13/11, a P2): as camadas no mesmo desenho do Fluxo da consulta (.fc, .fc-no,
+   .fc-lado); a seta entre duas camadas leva, ao lado, o que a etapa faz com o dado */
+.lin-retrato { margin: 0; padding: 16px 20px 0; font-size: 13px; color: var(--suave); }
+.lin-retrato:empty { display: none; }
+.fc.lin { gap: 46px; }
+.fc.lin > li + li::before { top: -44px; height: 36px; }
+.lin-passo { position: absolute; left: 44px; top: -33px; font-size: 12.5px; color: var(--texto-2); line-height: 1.2; }
+.lin-funcao { font-size: 12px; color: var(--suave); }
+.lin-no[aria-pressed="true"] .lin-funcao { color: var(--acento); }
+.lin-par { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px 24px; align-items: start; }
+.lin-ramo .fc-no, .lin-uso .fc-no { border-style: dashed; }
+.lin-lado .faz { color: var(--texto-2); }
+.lin-lado .fora { color: var(--suave); border: 1px dashed var(--borda-controle); border-radius: 6px; padding: 0 6px; font-size: 12px; }
 @media (max-width: 900px) {
   .fc-corpo { grid-template-columns: minmax(0, 1fr); padding: 16px 12px 8px; }
   .fc-controles { padding: 14px 12px 0; }
@@ -686,4 +668,12 @@ th .sub { display: block; font-weight: 400; font-size: 11.5px; color: var(--suav
   .fc-base::before { content: "↑"; left: 4px; top: -18px; }
   .fc-destinos { grid-template-columns: minmax(0, 1fr); }
   #fc-legenda { padding: 4px 12px 14px; }
+  .lin-retrato { padding: 14px 12px 0; }
+  /* no celular, os retidos vêm antes da gold, recuados (um desvio do caminho): a seta que sai para a Serving parte da
+     gold, e não deles; e o texto de cada seta tem lugar para duas linhas */
+  .lin-par { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .lin-ramo { order: -1; margin-left: 28px; }
+  .fc.lin { gap: 60px; }
+  .fc.lin > li + li::before { top: -58px; height: 50px; }
+  .lin-passo { top: -50px; left: 40px; right: 0; }
 }

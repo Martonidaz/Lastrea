@@ -197,26 +197,18 @@
       </div>
     </section>
 
-    <!-- CONSULTAS › LINHAGEM DOS DADOS (refeita na etapa 2f) ----------------------------------------------------------------------->
+    <!-- CONSULTAS › LINHAGEM DOS DADOS (13/11, a P2) ----------------------------------------------------------------------------->
     <section class="parte" id="parte-fluxo" hidden>
       <div class="cabeca-parte">
         <h2>A linhagem dos dados</h2>
-        <p>As camadas da base, à esquerda, e as etapas de uma consulta, da pergunta no chat ao registro. Clique em uma camada para ver os arquivos dela, em uma etapa para ver o que ela faz, ou escolha uma consulta para acompanhá-la etapa por etapa.</p>
+        <p>De onde vem cada trecho que a Lastrea pode citar: as camadas da base, do arquivo original ao índice de busca. Clique em uma camada para ver os arquivos dela, com o tamanho, a impressão digital (SHA-256) e quem os gravou.</p>
       </div>
       <div class="painel">
-        <div class="filtros" id="filtro-variante"></div>
-        <div class="seletor">
-          <label for="sel-consulta" class="titulo-painel" style="padding:0">Acompanhar uma consulta</label>
-          <select id="sel-consulta"></select>
-          <button class="b" id="limpar-consulta" type="button">Só os números</button>
+        <p class="lin-retrato" id="lin-retrato"></p>
+        <div class="fc-corpo" id="lin-corpo">
+          <ol class="fc lin" id="lin-camadas"></ol>
+          <aside class="fc-lado lin-lado" id="lin-lado" aria-live="polite"></aside>
         </div>
-        <div class="tocador" id="toc-fluxo" hidden></div>
-        <div class="tela" id="tela-fluxo"></div>
-        <div class="legenda" id="legenda-fluxo"></div>
-      </div>
-      <div class="duas">
-        <div class="painel"><h3 id="titulo-exp-fluxo">Explicação</h3><div class="corpo explicacao" id="exp-fluxo"></div></div>
-        <div class="painel"><h3 id="titulo-det-fluxo">Detalhe</h3><div class="corpo" id="det-fluxo"></div></div>
       </div>
     </section>
 
