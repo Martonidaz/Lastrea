@@ -177,7 +177,7 @@ As etapas de 1 a 3 continuam; a identidade visual vem para a 2c; entram as etapa
 | 2. As abas e as sub-abas; o experimento sai; "O caminho" junta o fluxo e a linhagem | feita (commits `581e2fd`, `b8c3193`, `25f35b4` e `06c1499`); no servidor, só o `onde` de três alertas | A |
 | 2c. A identidade e o Início (antecipada em 08/11, antes da 2b) | feita (commits `9fe3ea0` e `186b1c2`): a seção 6.1 no painel inteiro, só no escuro; o cabeçalho da 6.2; a casa e os nomes das abas como no desenho; o Início com os dados de hoje. No servidor: as fontes na lista dos estáticos, `/admin/metricas?desde=`, o `onde` de três alertas e dois textos do catálogo | A |
 | 2d. Textos e cartões (pedidos de 08/11) | feita em quatro rodadas (a última nos commits `ad4f4ba` e `63bd76c`): a entrada sem dicas; os alertas com o que aconteceu, o impacto e como resolver; a Visão geral enxuta; Serviços; as camadas recolhíveis, com as funções novas e os números em trechos; as abas reorganizadas; o modo "demonstração" ou "execução"; **o fluxograma do Fluxo da consulta** (a parte da 2f que era dele) | A |
-| 2e. Ergonomia do Início e das Fontes | seções recolhíveis e títulos presos ao rolar; a estante com cores de estado (com ícone e palavra), filtrar e agrupar por domínio, o formato de cada fonte; a ficha das fontes em cartões no celular; datas com hora; sem "gabarito" e "resposta gulosa" sem explicação | A |
+| 2e. Ergonomia do Início e das Fontes | feita em 13/11 (a P3 do `docs/28`): seções recolhíveis com o título preso ao rolar; a estante na cor da situação (com ícone e palavra), agrupada e filtrada por domínio (campo novo da política de dados), com o formato de cada fonte; a ficha das fontes em cartões no celular; as datas por extenso, com a hora quando o dado a tem e o ano quando não é o de agora; sem "gabarito" e "gulosa" | A |
 | 2f. A Linhagem dos dados redesenhada | feita em 13/11 (a P2 do `docs/28`): só a linhagem, as camadas em fluxo e, ao clicar numa camada, os arquivos dela (tamanho, SHA-256, quem gravou, de onde veio); o passo a passo antigo da consulta, os termos de dentro e os comandos de terminal saíram | A |
 | 2g. O registro em duas tabelas (decisão de 08/11) | as consultas entregues e as barradas em tabelas separadas, com a migração dos dados gravados; quem lê o registro (o painel, as métricas, a LGPD, a retenção) lê as duas; o teste antes | B |
 | 2b. A casa arrumada | o CSS e o JS divididos em arquivos por papel, sem mudar a tela | A |
@@ -237,3 +237,6 @@ congeladas em 26/11**; de 27 a 29/11, o ensaio na máquina do Daniel, com o Olla
 
 **13/11: a P2 feita** (a Linhagem dos dados, a 2f reduzida: as camadas em fluxo e os arquivos de cada uma; o passo a
 passo de uma consulta ficou só no Fluxo da consulta). Próxima: a P3, a 2e.
+
+**13/11: a P3 feita** (a 2e). Com a P1, a P2 e a P3 prontas antes do previsto, o que falta até 30/11 é a P5 (o modelo
+puro no chat, se o Daniel quiser), a P4 (o roteiro da apresentação) e o ensaio.
