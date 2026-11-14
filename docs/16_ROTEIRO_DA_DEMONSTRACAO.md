@@ -62,7 +62,8 @@ Conferido pelo `test_roteiro.py` no modo demonstração.
 
 ## A véspera (domingo, 29/11)
 
-1. `git pull` em `C:\Lastrea` e `python testes\verificar.py`: tem de terminar em **"tudo ok"**.
+1. Na pasta da Lastrea, com o ambiente do TCC ativo (os dois primeiros comandos da seção abaixo), `git pull` e
+   `python testes\verificar.py`: tem de terminar em **"tudo ok"**.
 2. Suba tudo como no dia (a seção abaixo) e faça **uma pergunta de cada destino** na **Base com controles (RAG+C+V)**:
    - a p016, **liberada** com a fonte;
    - a p015, **sem base**;
@@ -72,7 +73,7 @@ Conferido pelo `test_roteiro.py` no modo demonstração.
    Em **Consultas › Todas**, as quatro aparecem com a decisão.
 3. Ensaie o roteiro inteiro uma vez, cronometrado.
 4. Grave as telas do painel como plano C. No PowerShell, com o ambiente ativo:
-   `$env:LASTREA_TELAS = "C:\Lastrea\telas"; python testes\test_painel_navegador.py`.
+   `$env:LASTREA_TELAS = "$PWD\telas"; python testes\test_painel_navegador.py` (as telas ficam na pasta `telas\`).
    Isso exige o Playwright (`pip install playwright` e `playwright install chromium`).
 5. Se quiser começar a apresentação com o registro vazio, apague as consultas do ensaio em
    **Governança › Dados pessoais**, com o seu e-mail.
@@ -80,8 +81,8 @@ Conferido pelo `test_roteiro.py` no modo demonstração.
 ## No dia: 15 min antes de entrar na sala
 
 ```powershell
-cd C:\Lastrea
-venv\Scripts\Activate.ps1
+cd C:\Users\zakin\OneDrive\Documentos\GitHub\Lastrea     # a pasta da Lastrea (confira na véspera)
+C:\venvs\tcc\Scripts\Activate.ps1                         # o ambiente do TCC
 python testes\verificar.py                            # tem de terminar em "tudo ok"
 python operacao\1_preparar\preparar.py                # 1. as bibliotecas e as chaves
 python operacao\3_api\subir_api.py --reproducao       # 3. a API, sem o Ollama (terminal 2; fica aberto)
@@ -122,7 +123,7 @@ python operacao\5_abrir\abrir_navegador.py            # 5. o chat e o painel no 
 | O painel pede a entrada | A conta de administrador do chat. Sem o chat, a chave da API (`OPENAI_API_KEY` em `plataforma\chat\.env`), no botão "Entrar com a chave da API". |
 | A API não sobe ("a porta 8000 já está ocupada") | Ela já está aberta em outro terminal: use aquela, ou feche-a com Ctrl+C e suba de novo (`operacao\LEIA-ME.md`, "Quando algo dá errado"). |
 | A banca quer uma pergunta nova | Diga que, no modo execução, ela leva cerca de 2 min na RAG+C+V. Se der tempo, feche a API (Ctrl+C) e suba-a com o Ollama: `python operacao\2_ollama\conferir_ollama.py` e `python operacao\3_api\subir_api.py`, sem `--reproducao`. |
-| Nada funciona | As telas gravadas na véspera (`C:\Lastrea\telas`) e os slides contam a mesma história. |
+| Nada funciona | As telas gravadas na véspera (a pasta `telas\` da Lastrea) e os slides contam a mesma história. |
 
 ## Depois da apresentação
 
