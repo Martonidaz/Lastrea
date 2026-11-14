@@ -240,3 +240,6 @@ passo de uma consulta ficou só no Fluxo da consulta). Próxima: a P3, a 2e.
 
 **13/11: a P3 feita** (a 2e). Com a P1, a P2 e a P3 prontas antes do previsto, o que falta até 30/11 é a P5 (o modelo
 puro no chat, se o Daniel quiser), a P4 (o roteiro da apresentação) e o ensaio.
+
+**13/11: a P4 feita** (o roteiro da apresentação, `docs/16`, conferido pelo `testes/test_roteiro.py`). Falta, até
+30/11: a P5 (o modelo puro no chat), se o Daniel quiser, e o ensaio na máquina dele.
