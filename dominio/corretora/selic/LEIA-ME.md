@@ -1,9 +1,9 @@
-# operacao/ferramentas/selic: o R2, uma fonte estruturada consultada sem LLM
+# dominio/corretora/selic: o R2, uma fonte estruturada consultada sem LLM
 
 **A ideia.** "Qual a Selic hoje?" não é caso de RAG. A meta Selic é um número do dia, publicado pelo Banco Central
 como dado estruturado. A resposta certa vem de uma consulta SQL a uma tabela Delta, citando a linha (a série e a
 data de referência), sem um modelo lendo número em texto: onde dá para não depender do LLM, não se depende
-(docs/18, seção 8.7). É a mesma tese do TCC, a confiança vem do dado conferido, levada ao limite.
+(academico/docs/18, seção 8.7). É a mesma tese do TCC, a confiança vem do dado conferido, levada ao limite.
 
 | O quê | Como |
 |---|---|

@@ -164,7 +164,7 @@ for ruim in ("ontem", "2026-10-22T09:00:00"):                                 # 
         raise AssertionError(f"aceitou desde={ruim}")
     except urllib.error.HTTPError as e:
         assert e.code == 400, (ruim, e.code)
-# 13/11 (P1 do docs/28): "Consultas por dia" no fuso de quem olha (?fuso=, o mesmo "±HH:MM" do fim do ?desde=). Antes,
+# 13/11 (P1 do academico/docs/28): "Consultas por dia" no fuso de quem olha (?fuso=, o mesmo "±HH:MM" do fim do ?desde=). Antes,
 # o dia era o do texto em UTC, e uma consulta depois das 21h de Brasília caía no dia seguinte. A consulta com HTML
 # (22/10, 12h00 em UTC) é de 22/10 em Brasília e de 23/10 num fuso de +12:00 (meia-noite em ponto).
 por_dia = lambda fuso: {d["dia"]: d["n"] for d in json.loads(baixar("/admin/metricas?fuso=" + urllib.parse.quote(fuso), TOKEN)[1])["por_dia"]}  # noqa: E731
@@ -735,7 +735,7 @@ with sync_playwright() as pw:
     if TELAS:
         p.screenshot(path=str(TELAS / "1c_camadas.png"), full_page=True)
 
-    # 3. Consultas › Linhagem dos dados (P2 do docs/28, 13/11, desenho aprovado pelo Daniel): só a linhagem dos dados.
+    # 3. Consultas › Linhagem dos dados (P2 do academico/docs/28, 13/11, desenho aprovado pelo Daniel): só a linhagem dos dados.
     # As camadas em fluxo, com a função de cada uma (os nomes de Dados › Camadas); ao clicar numa camada (ou Enter
     # nela), os arquivos dela: o tamanho, o SHA-256, quem o gravou e de onde veio. O passo a passo de uma consulta saiu
     # daqui (está no Fluxo da consulta), e com ele os termos de dentro e os comandos de terminal.
@@ -901,7 +901,7 @@ with sync_playwright() as pw:
     fgc.locator("summary").click()                                     # a retida pelo artigo, e não pelo capítulo
     expect(fgc.locator("details")).to_contain_text("Art. 11 (CAPÍTULO IV")
     assert p.locator("#grade-unidades, #ficha-unidade, #metricas").count() == 0, "o mapa das unidades saiu (08/11)"
-    # os nomes do texto na tela (historico/raiz/CONTEXT.md; doc 21, A8): nenhuma chave dos dados à vista
+    # os nomes do texto na tela (academico/historico/raiz/CONTEXT.md; doc 21, A8): nenhuma chave dos dados à vista
     restos = re.findall(r"\b(?:B0|G0|G1|A1|A3|C1|C2|C3)\b|estrato", p.inner_text("#parte-fontes"))
     assert not restos, f"chaves dos dados à vista: {sorted(set(restos))}"
     sem_referencia_ao_texto(p.inner_text("#parte-fontes"), "as fontes")
@@ -927,7 +927,7 @@ with sync_playwright() as pw:
     p.click("#sair")
     p.wait_for_selector("#entrada:not([hidden])")
 
-    # 13/11 (P4): nenhum termo de dentro em parte alguma do painel (regra 10 do docs/28). Fica de fora só o texto bruto
+    # 13/11 (P4): nenhum termo de dentro em parte alguma do painel (regra 10 do academico/docs/28). Fica de fora só o texto bruto
     # do /metrics, que é para o Prometheus ler, com os nomes internos das etapas como rótulos
     for sec in p.locator("section.parte").all():
         txt = sec.evaluate("s => { const c = s.cloneNode(true); c.querySelectorAll('pre').forEach(x => x.remove()); return c.textContent; }")

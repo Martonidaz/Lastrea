@@ -15,7 +15,7 @@ FGC, Tesouro Direto e B3); nenhum dado de empresa entra aqui.
 
 | O quê | Situação |
 |---|---|
-| O texto e a documentação | **entregues** à banca em 06/11/2026, às 23h55 (o TCC 24): `texto/TCC_24.pdf` (30 páginas, sem glossário) |
+| O texto e a documentação | **entregues** à banca em 06/11/2026, às 23h55 (o TCC 24): `academico/texto/TCC_24.pdf` (30 páginas, sem glossário) |
 | O foco agora | entender o TCC para a defesa, organizar o repositório e melhorar o painel do administrador |
 | O estudo 2 (o portão do papel do valor em perguntas novas) | **trabalho futuro** (decisão de 06/11): o protocolo está aprovado e as perguntas geradas, mas a rodada não acontece antes da defesa |
 | Os ramos | `main`: o que foi entregue; `tcc18-plataforma`: o ramo de trabalho, que chega ao `main` por *pull request*; `tcc16-objetividade`: guardado, é onde o estudo 2 rodaria |
@@ -24,21 +24,24 @@ FGC, Tesouro Direto e B3); nenhum dado de empresa entra aqui.
 
 | Quero... | Vá para |
 |---|---|
-| ler o TCC | `texto/TCC_24.pdf`; as versões anteriores (15 a 23) estão em `texto/`, e o guia do texto, em `texto/LEIA-ME.md` |
-| estudar para a defesa | o **Guia de estudo do TCC 24** (no Claude Docs: cada seção explicada, as contas à mão e as perguntas da banca) e as contas em `pesquisa/contas/EQUACOES.md` |
+| ler o TCC | `academico/texto/TCC_24.pdf`; as versões anteriores (15 a 23) estão em `academico/texto/`, e o guia do texto, em `academico/texto/LEIA-ME.md` |
+| estudar para a defesa | o **Guia de estudo do TCC 24** (no Claude Docs: cada seção explicada, as contas à mão e as perguntas da banca) e as contas em `academico/pesquisa/contas/EQUACOES.md` |
 | instalar tudo num computador novo | a seção 4 deste arquivo |
 | pôr a Lastrea de pé (o chat, a API e o painel) | `operacao/LEIA-ME.md` (os cinco passos) |
 | ver o sistema por dentro | o painel, em `http://127.0.0.1:8000/admin` (o passo 5 o abre) |
 | achar no código o que o texto diz | a seção 3 deste arquivo |
-| saber o que está pronto e o que falta | `docs/13_ONDE_ESTAMOS.md` |
-| saber por que cada decisão foi tomada | o diário, `docs/11_PIVO_BASE_DE_CONHECIMENTO.md`, e as decisões de arquitetura, `docs/adr/` |
-| ver como o trabalho evoluiu | `historico/` (as versões antigas do texto, do código e dos guias) |
+| saber o que está pronto e o que falta | `academico/docs/13_ONDE_ESTAMOS.md` |
+| saber por que cada decisão foi tomada | o diário, `academico/docs/11_PIVO_BASE_DE_CONHECIMENTO.md`, e as decisões de arquitetura, `academico/docs/adr/` |
+| ver como o trabalho evoluiu | `academico/historico/` (as versões antigas do texto, do código e dos guias) |
 
-## 1. As pastas, pelo conceito de cada uma
+## 1. As pastas: na raiz, o que a plataforma precisa para funcionar; em `academico/`, o resto
 
-A raiz mostra a pesquisa em quatro partes: a **plataforma** (independente do domínio), o **domínio** (a corretora), a
-**pesquisa** (o que o TCC prova) e o **texto**. A **operação** sobe a plataforma, os **testes** conferem tudo, e o
-**histórico** guarda o que veio antes.
+**Desde 18/11/2026** (pedido do Daniel), a raiz guarda só o que a Lastrea precisa para rodar e ser conferida: a
+plataforma, o código e os dados congelados que ela chama, a política do domínio, os passos que a sobem e os testes
+(o `verificar.py` é a regra de cada commit, e a API lê o `testes/congelamento.json` na subida). O texto do TCC, os
+documentos, os cadernos das contas, o estudo 2, as ferramentas avulsas e o histórico foram para `academico/`, com as
+mesmas subpastas e os mesmos arquivos (`git mv`: o Git guarda a história de cada um). A tabela dos nomes antigos e
+novos está na seção 8.
 
 ```
 Lastrea/
@@ -55,31 +58,33 @@ Lastrea/
 │   ├── servico/               a Serving: a busca híbrida, o modelo, o caminho de uma resposta e a fila
 │   ├── api/ · chat/ · painel/ as interfaces: para outros sistemas, para quem pergunta e para o engenheiro de dados
 │   └── configuracao.py · congelado.py · contratos.py
+├── pesquisa/estudo1/          O EXPERIMENTO, CONGELADO (nunca muda): o código que a plataforma importa e os dados
 ├── dominio/corretora/         o que muda ao trocar de domínio: a política de dados e a Selic
-├── pesquisa/
-│   ├── estudo1/               O EXPERIMENTO, CONGELADO (nunca muda)
-│   ├── estudo2/               o estudo 2, pré-registrado (trabalho futuro)
-│   └── contas/                as equações à mão (EQUACOES.md) e os cadernos que refazem cada número
-├── texto/                     O TEXTO: o TCC 24 (e os anteriores), em .pdf e .docx, e a fonte que os gera
-├── operacao/                  SUBIR A LASTREA: os cinco passos (1_preparar a 5_abrir), o 6_compartilhar e
-│                              ferramentas/ avulsas: a fila, a GPU, o Neo4j e o fluxograma
+├── operacao/                  SUBIR A LASTREA: os cinco passos (1_preparar a 5_abrir) e o 6_compartilhar
 ├── testes/                    todas as conferências: python testes/verificar.py
-├── docs/                      o diário, as propostas, as decisões (adr/) e onde estamos
-└── historico/                 o que não se usa mais; nada foi apagado (historico/LEIA-ME.md)
+└── academico/                 O QUE NÃO É PRECISO PARA A PLATAFORMA FUNCIONAR (academico/LEIA-ME.md)
+    ├── texto/                 o TCC 24 (e os anteriores), em .pdf e .docx, e a fonte que os gera
+    ├── docs/                  o diário, as propostas, as decisões (adr/) e onde estamos
+    ├── pesquisa/
+    │   ├── contas/            as equações à mão (EQUACOES.md) e os cadernos que refazem cada número
+    │   └── estudo2/           o estudo 2, pré-registrado (trabalho futuro)
+    ├── ferramentas/           avulsas: a simulação da fila, a GPU, o Neo4j e o fluxograma
+    └── historico/             o que não se usa mais; nada foi apagado
 ```
 
 | Pasta | O que é | Você roda alguma coisa aqui? | Explicação de cada arquivo |
 |---|---|---|---|
 | `plataforma/` | a plataforma: camadas, portões, linhagem, observabilidade, diagnóstico, governança, Serving e as interfaces | nada direto: quem sobe são os passos de `operacao/` | `plataforma/LEIA-ME.md` |
+| `pesquisa/estudo1/` | o código e os dados que produziram os resultados do TCC; a plataforma importa as funções dele e lê a Gold e a gravação | não: só se lê (o `verificar` roda o autoteste dele) | a seção 6 deste arquivo |
 | `dominio/corretora/` | a política de dados (donos, recortes, vigências, retenção, limites dos alertas) e a Selic pela API do Banco Central | `python dominio/corretora/selic/selic.py atualizar` | `dominio/corretora/LEIA-ME.md` |
-| `pesquisa/estudo1/` | o código e os dados que produziram os resultados do TCC | não: só se lê (o `verificar` roda o autoteste dele) | a seção 6 deste arquivo |
-| `pesquisa/estudo2/` | o protocolo pré-registrado, as perguntas novas geradas e o script da rodada | não, por enquanto (trabalho futuro) | `pesquisa/estudo2/LEIA-ME.md` |
-| `pesquisa/contas/` | 7 cadernos (`.ipynb`) e o `EQUACOES.md` | os cadernos, no VS Code | `pesquisa/contas/LEIA-ME.md` |
-| `texto/` | o documento entregue e a fonte dele | `python build.py`, na `texto/fonte` | `texto/LEIA-ME.md` |
 | `operacao/` | os cinco passos que sobem a Lastrea, cada um com um LEIA-ME | os cinco, em ordem | `operacao/LEIA-ME.md` |
 | `testes/` | as conferências, do congelamento ao painel | `python testes/verificar.py` | `testes/LEIA-ME.md` |
-| `docs/` | o diário (doc 11), as notas do texto (12), onde estamos (13), as propostas (22 e 24), a fila e o frescor (25), as decisões (`adr/`) | não | `docs/LEIA-ME.md` |
-| `historico/` | as versões anteriores do texto, do código e dos guias da raiz | não | `historico/LEIA-ME.md` |
+| `academico/texto/` | o documento entregue e a fonte dele | `python build.py`, na `academico/texto/fonte` | `academico/texto/LEIA-ME.md` |
+| `academico/docs/` | o diário (doc 11), as notas do texto (12), onde estamos (13), as propostas (22 e 24), a fila e o frescor (25), o Fluxo 3D (31 a 33), as decisões (`adr/`) | não | `academico/docs/LEIA-ME.md` |
+| `academico/pesquisa/contas/` | 7 cadernos (`.ipynb`) e o `EQUACOES.md` | os cadernos, no VS Code | `academico/pesquisa/contas/LEIA-ME.md` |
+| `academico/pesquisa/estudo2/` | o protocolo pré-registrado, as perguntas novas geradas e o script da rodada | não, por enquanto (trabalho futuro) | `academico/pesquisa/estudo2/LEIA-ME.md` |
+| `academico/ferramentas/` | a simulação da fila, a medição da GPU, o grafo no Neo4j e o fluxograma | cada uma diz como | `academico/ferramentas/LEIA-ME.md` |
+| `academico/historico/` | as versões anteriores do texto, do código e dos guias da raiz | não | `academico/historico/LEIA-ME.md` |
 
 Ficam **fora do Git**, e por isso não aparecem no GitHub: os segredos (`plataforma/.env` e `plataforma/chat/.env`), o
 registro das consultas (`plataforma/dados/`, com e-mails e perguntas), os pacotes baixados (`pacotes/`), o ambiente
@@ -100,12 +105,12 @@ O dado anda num sentido só, de cima para baixo. Cada parte lê a de cima e nunc
         │                                   │                                    │
         │ os números do teste               │ a Gold (só leitura)                │ tudo (só leitura)
         ▼                                   ▼                                    ▼
- texto/  O TEXTO                     plataforma/  A LASTREA EM USO              plataforma/linhagem/
+ academico/texto/  O TEXTO           plataforma/  A LASTREA EM USO              plataforma/linhagem/
    conteudo.txt → build.py →         chat (Open WebUI, porta 3000)            exportar_linhagem.py → linhagem.json
    TCC_24.docx e .pdf                  → API (porta 8000) → fila                  │
-   os números vêm de                   → busca → modelo → portões                 ├──► pesquisa/contas/ (os cadernos)
+   os números vêm de                   → busca → modelo → portões                 ├──► academico/pesquisa/contas/ (os cadernos)
    resultados_teste.json             painel do administrador (/admin) ◄───────────┼──► o painel: a base e o experimento
-                                       grava só em plataforma/dados/              └──► operacao/ferramentas/neo4j (o grafo)
+                                       grava só em plataforma/dados/              └──► academico/ferramentas/neo4j (o grafo)
 
  testes/  confere tudo isso, do congelamento ao painel: python testes/verificar.py → "tudo ok"
 ```
@@ -121,23 +126,23 @@ mostra.
 
 | Seção do TCC 24 | O que ela diz | No código | Nos dados | Para estudar |
 |---|---|---|---|---|
-| Resumo, 1 e 1.1 | o problema, a pergunta, os objetivos e as hipóteses H1 e H2 | — | — | `pesquisa/contas/01` |
-| 2.1 Qualidade de Dados | dimensões, restrições declarativas, quarentena, reconciliação | `plataforma/portoes/dados.py` | `pesquisa/estudo1/dados/gold/` (a quarentena) | `pesquisa/contas/04` |
-| 2.2 Arquitetura de Dados e DataOps (Figura 2) | o medalhão, o lakehouse, o ciclo de DataOps | `plataforma/camadas/` | `landing/`, `bronze/`, `silver/`, `gold/` | `pesquisa/contas/04` |
+| Resumo, 1 e 1.1 | o problema, a pergunta, os objetivos e as hipóteses H1 e H2 | — | — | `academico/pesquisa/contas/01` |
+| 2.1 Qualidade de Dados | dimensões, restrições declarativas, quarentena, reconciliação | `plataforma/portoes/dados.py` | `pesquisa/estudo1/dados/gold/` (a quarentena) | `academico/pesquisa/contas/04` |
+| 2.2 Arquitetura de Dados e DataOps (Figura 2) | o medalhão, o lakehouse, o ciclo de DataOps | `plataforma/camadas/` | `landing/`, `bronze/`, `silver/`, `gold/` | `academico/pesquisa/contas/04` |
 | 2.3 Linhagem, Observabilidade e Governança | o PROV (entidade, atividade, agente) | `plataforma/linhagem/`, `observabilidade/`, `governanca/` | `plataforma/linhagem/linhagem.json` | — |
-| 2.4 O LLM como Fonte de Dados Não Confiável (Figura 3, Quadro 1, Equação 1) | gulosa e temperatura, alucinação, RAG, BM25, busca densa, RRF | `plataforma/servico/busca/` (`bm25.py`, `densa.py`, `hibrida_rrf.py`) | `bronze/buscas.jsonl` | `pesquisa/contas/02`; `EQUACOES.md` §1 |
-| 2.5 Consistência e Entropia Semântica (Quadro 2, Equações 2 a 4) | a entropia de Shannon, a semântica e o escore *s* | `plataforma/portoes/entrega/consistencia.py` | `bronze/respostas.jsonl` | `pesquisa/contas/03`; `EQUACOES.md` §2 |
-| 2.6 Métricas de Avaliação (Quadros 3 e 4, Equações 5 a 7) | P, R, F1, risco, AURC, *G*, custo, *bootstrap*, IC e *p* | `pesquisa/estudo1/avaliar.py` e `selecao.py` | `laboratorio/resultados_teste.json` | `pesquisa/contas/05`; `EQUACOES.md` §3 a §5 |
-| 2.7 Trabalhos Relacionados (Quadro 5) | plataformas de dados, barreiras de LLM e a Lastrea | — | — | `docs/17_REFERENCIAS_DE_MERCADO.md` |
-| 3.1 Delineamento e Requisitos | a DSR e os requisitos | — | — | `docs/24_PROPOSTA_TCC18.md` |
+| 2.4 O LLM como Fonte de Dados Não Confiável (Figura 3, Quadro 1, Equação 1) | gulosa e temperatura, alucinação, RAG, BM25, busca densa, RRF | `plataforma/servico/busca/` (`bm25.py`, `densa.py`, `hibrida_rrf.py`) | `bronze/buscas.jsonl` | `academico/pesquisa/contas/02`; `EQUACOES.md` §1 |
+| 2.5 Consistência e Entropia Semântica (Quadro 2, Equações 2 a 4) | a entropia de Shannon, a semântica e o escore *s* | `plataforma/portoes/entrega/consistencia.py` | `bronze/respostas.jsonl` | `academico/pesquisa/contas/03`; `EQUACOES.md` §2 |
+| 2.6 Métricas de Avaliação (Quadros 3 e 4, Equações 5 a 7) | P, R, F1, risco, AURC, *G*, custo, *bootstrap*, IC e *p* | `pesquisa/estudo1/avaliar.py` e `selecao.py` | `laboratorio/resultados_teste.json` | `academico/pesquisa/contas/05`; `EQUACOES.md` §3 a §5 |
+| 2.7 Trabalhos Relacionados (Quadro 5) | plataformas de dados, barreiras de LLM e a Lastrea | — | — | `academico/docs/17_REFERENCIAS_DE_MERCADO.md` |
+| 3.1 Delineamento e Requisitos | a DSR e os requisitos | — | — | `academico/docs/24_PROPOSTA_TCC18.md` |
 | 3.2 A Plataforma Lastrea (Quadros 6 e 7, Figura 4) | os registros, os portões, a linhagem de uma resposta barrada | `plataforma/` inteira; a fila em `plataforma/servico/fila.py` | `plataforma/dados/` (o registro, fora do Git) | `plataforma/LEIA-ME.md` |
-| 3.3 A Instanciação no Domínio | as 4 fontes, as 112 unidades, as 106 perguntas | `dominio/corretora/`; `pesquisa/estudo1/base.py` | `laboratorio/perguntas.jsonl`, `divisao.json` | `pesquisa/contas/01` e `04` |
-| 3.4 Ambiente de Execução e Reprodutibilidade | só CPU, o modelo quantizado, a semente e a ordem fixa | `pesquisa/estudo1/tempos.py`; `operacao/ferramentas/gpu/` | os tempos em `bronze/respostas.jsonl` | `EQUACOES.md` §6 |
-| 3.5 Desenho das Avaliações (Quadro 8, Equação 8) | as 5 configurações, o τ, H1 e H2, o tamanho da amostra | `avaliar.py` (`calibrar`, `avaliar`) | `laboratorio/tau.json` | `pesquisa/contas/05` e `06` |
+| 3.3 A Instanciação no Domínio | as 4 fontes, as 112 unidades, as 106 perguntas | `dominio/corretora/`; `pesquisa/estudo1/base.py` | `laboratorio/perguntas.jsonl`, `divisao.json` | `academico/pesquisa/contas/01` e `04` |
+| 3.4 Ambiente de Execução e Reprodutibilidade | só CPU, o modelo quantizado, a semente e a ordem fixa | `pesquisa/estudo1/tempos.py`; `academico/ferramentas/gpu/` | os tempos em `bronze/respostas.jsonl` | `EQUACOES.md` §6 |
+| 3.5 Desenho das Avaliações (Quadro 8, Equação 8) | as 5 configurações, o τ, H1 e H2, o tamanho da amostra | `avaliar.py` (`calibrar`, `avaliar`) | `laboratorio/tau.json` | `academico/pesquisa/contas/05` e `06` |
 | 4.1 Rastreabilidade (Figura 5) | a cadeia completa e a origem dos 24 erros | `plataforma/linhagem/rastreabilidade.py` | `plataforma/linhagem/rastreabilidade.json` | `python plataforma/linhagem/explorar.py pergunta p076` |
-| 4.2 Portões da Entrega (Tabelas 1 e 2, Figura 6) | risco 0,453 → 0,375; H1 sustentada; *G* = 0,05 | `avaliar.py`, `selecao.py`; `texto/fonte/fig/figura3.py` | `laboratorio/resultados_teste.json`; o piloto, no doc 12 | `EQUACOES.md` §4 e §5 |
-| 4.3 Discussão | o custo, o erro sistemático, o portão do papel do valor | `plataforma/portoes/entrega/papel.py` (o protótipo) | `plataforma/linhagem/linhagem.json` | `pesquisa/contas/07` |
-| 4.4 Limitações (Quadro 9) | as ameaças à validade | — | — | `pesquisa/contas/06` |
+| 4.2 Portões da Entrega (Tabelas 1 e 2, Figura 6) | risco 0,453 → 0,375; H1 sustentada; *G* = 0,05 | `avaliar.py`, `selecao.py`; `academico/texto/fonte/fig/figura3.py` | `laboratorio/resultados_teste.json`; o piloto, no doc 12 | `EQUACOES.md` §4 e §5 |
+| 4.3 Discussão | o custo, o erro sistemático, o portão do papel do valor | `plataforma/portoes/entrega/papel.py` (o protótipo) | `plataforma/linhagem/linhagem.json` | `academico/pesquisa/contas/07` |
+| 4.4 Limitações (Quadro 9) | as ameaças à validade | — | — | `academico/pesquisa/contas/06` |
 | 5 Considerações Finais | as contribuições e a continuidade | `plataforma/` (a Lastrea em uso) | — | — |
 
 **Os números do piloto têm três registros, e o texto usa um só.** O texto usa o doc 12, nota 4: o piloto julgado com
@@ -172,7 +177,7 @@ python testes\verificar.py                        # 3 a 5 min, sem o Ollama: tem
   `plataforma/dados/` (o registro das consultas). O passo 1 cria os `.env` na primeira vez.
 
 **Depois, para subir:** os cinco passos de `operacao/LEIA-ME.md`. O guia completo de antes (a rede local, a internet,
-o estudo 2, os problemas comuns) ficou em `historico/raiz/COMO_EXECUTAR.md`.
+o estudo 2, os problemas comuns) ficou em `academico/historico/raiz/COMO_EXECUTAR.md`.
 
 ```powershell
 python operacao\1_preparar\preparar.py            # 1. as bibliotecas e as chaves
@@ -189,10 +194,10 @@ python -m plataforma.governanca.acesso.senha      # "esqueci a senha" do chat
    nenhum arquivo é acrescentado ali, e o experimento não roda de novo (`base.py responder`, `avaliar.py avaliar`). O
    nível 0 do `testes/verificar.py` confere o SHA-256 de cada arquivo contra o `testes/congelamento.json`.
 2. **Os números do texto** vêm de `pesquisa/estudo1/dados/laboratorio/resultados_teste.json` (o teste) e do doc 12 (o
-   piloto). Os cadernos de `pesquisa/contas/` refazem as contas e param (`assert`) se algum número divergir.
+   piloto). Os cadernos de `academico/pesquisa/contas/` refazem as contas e param (`assert`) se algum número divergir.
 3. **O sistema decide igual ao experimento:** o `testes/test_sistema.py` confere, nas 106 perguntas. Mudar a
    `plataforma/` pede um teste antes, e esse não pode quebrar.
-4. **O texto tem uma fonte só:** o `texto/fonte/conteudo.txt`. O `.docx` e o `.pdf` são gerados (`texto/LEIA-ME.md`) e
+4. **O texto tem uma fonte só:** o `academico/texto/fonte/conteudo.txt`. O `.docx` e o `.pdf` são gerados (`academico/texto/LEIA-ME.md`) e
    nunca editados à mão. No máximo 30 páginas, do título às referências, sem glossário.
 5. **Um sentido só.** Cada parte lê a de cima e nunca escreve nela. Dentro do experimento, a base (`base.py`) não lê o
    gabarito, e o laboratório (`avaliar.py`) não chama o modelo; o único valor que passa de um para o outro é o τ.
@@ -253,8 +258,28 @@ SHA-256 de cada original, e um fim de linha trocado mudaria o hash.
 
 ## 8. O que saiu da raiz em 07/11/2026
 
-Os guias e os scripts que ficavam na raiz foram para `historico/raiz/`, sem mudar uma linha: o `CLAUDE.md` (as
+Os guias e os scripts que ficavam na raiz foram para `academico/historico/raiz/`, sem mudar uma linha: o `CLAUDE.md` (as
 instruções do Claude Code), o `COMECE_AQUI.md` (o mapa de uma página), o `COMO_EXECUTAR.md` (o passo a passo
 completo), o `CONTEXT.md` (os nomes e os números, com a fonte de cada um) e os dez `_rodar_estudo2*` (os scripts e os
 logs da preparação do estudo 2, de 26/10). O que ainda vale de cada um está neste README. Os documentos numerados de
-`docs/` guardam os caminhos de quando foram escritos: são o registro.
+`academico/docs/` guardam os caminhos de quando foram escritos: são o registro.
+
+## 9. A reorganização de 18/11/2026: os nomes antigos e os novos
+
+O que não é preciso para a plataforma funcionar saiu da raiz e foi para `academico/`, com `git mv` (o Git guarda a
+história de cada arquivo; nenhum byte mudou). O `pesquisa/estudo1/` ficou no lugar: é código e dados que a plataforma
+usa, e o nível 0 do `verificar` confere o SHA-256 de cada arquivo.
+
+| Antes | Agora |
+|---|---|
+| `docs/` | `academico/docs/` |
+| `texto/` | `academico/texto/` |
+| `historico/` | `academico/historico/` |
+| `pesquisa/contas/` | `academico/pesquisa/contas/` |
+| `pesquisa/estudo2/` | `academico/pesquisa/estudo2/` |
+| `operacao/ferramentas/` | `academico/ferramentas/` |
+
+**O TCC 24 entregue cita dois caminhos de antes:** `pesquisa/contas/EQUACOES.md` (hoje
+`academico/pesquisa/contas/EQUACOES.md`) e `operacao/ferramentas/fila/simulacao.json` (hoje
+`academico/ferramentas/fila/simulacao.json`). O texto entregue não muda; esta tabela é a ponte. Os documentos
+numerados de `academico/docs/` e o `academico/historico/` também guardam os caminhos de quando foram escritos.

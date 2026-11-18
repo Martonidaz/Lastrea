@@ -24,7 +24,7 @@ O que os clássicos ensinam, e o que se faz aqui:
 
 A fila governa a mesma trava (`estado.trava`) que a API já usava: quem está na cabeça da fila tenta a trava; os
 demais esperam a vez. O testes/test_fila.py confere a ordem, o envelhecimento, a recusa e a desistência, sem Ollama.
-A simulação com os tempos medidos no experimento está em operacao/ferramentas/fila/simular.py."""
+A simulação com os tempos medidos no experimento está em academico/ferramentas/fila/simular.py."""
 import heapq
 import itertools
 import threading
@@ -36,7 +36,7 @@ from dataclasses import dataclass, field
 # cinco amostras, 46,0 s, mas só correm se a validação aprovar a gulosa (55% das perguntas).
 CUSTO = {"fixo": 26.14, "por_caractere": 0.01187, "amostras": 46.0, "passa_validacao": 0.547}
 ALFA = 0.1              # o envelhecimento: 10 s de espera valem 1 s a menos de custo. Escolhido na simulação
-                        # (operacao/ferramentas/fila/simular.py): quando a banca pergunta junta, a ordem é a da mais
+                        # (academico/ferramentas/fila/simular.py): quando a banca pergunta junta, a ordem é a da mais
                         # leve; numa sessão longa, uma consulta só é passada por outra que chegue até ~18 min depois
                         # ((171 − 62) s ÷ 0,1), e a espera máxima fica perto da ordem de chegada (sem inanição)
 LIMITE = 8              # consultas esperando, no máximo; a nona é recusada na hora

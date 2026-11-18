@@ -1,9 +1,9 @@
-"""O roteiro da apresentação (docs/16) é um contrato: o que ele promete é o que a Lastrea faz (P4 do docs/28, 13/11/2026).
+"""O roteiro da apresentação (academico/docs/16) é um contrato: o que ele promete é o que a Lastrea faz (P4 do academico/docs/28, 13/11/2026).
 
     python testes/test_roteiro.py          (na raiz do repositório; cerca de 10 s)
 
 Um roteiro desatualizado faz a apresentação travar na frente da banca: um comando que não existe mais, uma aba que
-mudou de nome, uma resposta que não é a que aparece. Este teste lê o docs/16 e confere:
+mudou de nome, uma resposta que não é a que aparece. Este teste lê o academico/docs/16 e confere:
   1. cada pergunta da tabela "As perguntas" está entre as 106, escrita exatamente igual, com a resposta certa dela;
   2. cada linha da tabela "O que cada variante responde" é o que a API responde no modo demonstração (o mesmo caminho
      do passo 3 com --reproducao): o valor em negrito, ou o "Não encontrei" com a regra que barrou;
@@ -24,7 +24,7 @@ from pathlib import Path
 warnings.filterwarnings("ignore", message=".*httpx2.*")
 RAIZ = Path(__file__).resolve().parents[1]
 DADOS = RAIZ / "pesquisa" / "estudo1" / "dados"
-ROTEIRO = (RAIZ / "docs" / "16_ROTEIRO_DA_DEMONSTRACAO.md").read_text(encoding="utf-8")
+ROTEIRO = (RAIZ / "academico" / "docs" / "16_ROTEIRO_DA_DEMONSTRACAO.md").read_text(encoding="utf-8")
 TMP = Path(tempfile.mkdtemp(prefix="roteiro-teste-"))
 CHAVE = "tcc-chave-so-do-teste-do-roteiro"
 os.environ.update({"LASTREA_CODIGO": str(RAIZ / "pesquisa" / "estudo1"), "LASTREA_DADOS": str(DADOS),

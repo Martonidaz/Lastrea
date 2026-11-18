@@ -1,8 +1,8 @@
-# operacao/ferramentas/lakehouse: a Lastrea como lakehouse local (L1)
+# plataforma/camadas/lakehouse: a Lastrea como lakehouse local (L1)
 
 As camadas do experimento viram **tabelas Delta** (Parquet + registro de transações), gravadas pelo `deltalake`
 (delta-rs) em `tabelas/` (fora do Git, regenerável; o histórico do R1 e do R2 fica em `historico/`, que não se regenera: veja abaixo), e consultadas em **SQL pelo DuckDB**. Por que este caminho, e
-não PostgreSQL, SQL Server ou o Databricks agora: `docs/19_LAKEHOUSE_L1_L2.md`.
+não PostgreSQL, SQL Server ou o Databricks agora: `academico/docs/19_LAKEHOUSE_L1_L2.md`.
 
 | Comando (na raiz) | O que faz |
 |---|---|

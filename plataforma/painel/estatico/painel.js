@@ -1110,7 +1110,7 @@ setInterval(() => { if (TOKEN && !document.hidden) atualizarComponentes(); }, 20
 setInterval(() => { if (TOKEN && !document.hidden) { atualizarSaude(); atualizarHoje(); } }, 60000);   // o Início vira o dia sozinho
 
 // ======================================================================================================
-// Consultas › Linhagem dos dados (P2 do docs/28, 13/11; desenho aprovado pelo Daniel): de onde vem cada trecho que a
+// Consultas › Linhagem dos dados (P2 do academico/docs/28, 13/11; desenho aprovado pelo Daniel): de onde vem cada trecho que a
 // Lastrea pode citar. As camadas em fluxo, com a função de cada uma (os mesmos nomes de Dados › Camadas); ao clicar
 // numa camada, os arquivos dela: o tamanho, o SHA-256, quem o gravou e de onde veio. Tudo sai do linhagem.json
 // (/admin/linhagem): nenhum número é inventado, e o que não existe nesta cópia aparece tracejado. O passo a passo de
@@ -1232,7 +1232,7 @@ $('#parte-fluxo').addEventListener('click', e => {
 
 // ======================================================================================================
 // A base vista de perto: as fontes e os arquivos de cada camada. O linhagem.json chega da API
-// (/admin/linhagem); era o explorador de 16/10 (historico/explorador-html).
+// (/admin/linhagem); era o explorador de 16/10 (academico/historico/explorador-html).
 // ======================================================================================================
 function montarExplorador(L) {
 const PAR = L.parametros;

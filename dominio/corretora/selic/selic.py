@@ -1,6 +1,6 @@
 r"""R2: uma fonte estruturada, a meta Selic do Banco Central (SGS, série 432), numa tabela Delta, consultada sem LLM.
 
-A tese aplicada (docs/18, seção 8.7): "qual a Selic hoje?" não é caso de RAG. É um número do dia, publicado como
+A tese aplicada (academico/docs/18, seção 8.7): "qual a Selic hoje?" não é caso de RAG. É um número do dia, publicado como
 dado estruturado; a resposta certa vem de uma consulta determinística a uma tabela, citando a linha (a série e a
 data de referência), sem um modelo lendo número em texto. Onde dá para não depender do modelo, não se depende.
 
@@ -78,7 +78,7 @@ def atualizar(buscar=buscar_http, hoje: date | None = None, pasta: Path = TABELA
     except urllib.error.HTTPError as erro:
         # Um intervalo curto sem valor publicado (a rodada das 7h13 pede "de ontem até hoje", e o valor do dia pode
         # ainda não ter saído) pode voltar como 404: aí não há nada novo, e não é falha. Num intervalo longo, um 404
-        # é erro de verdade (endereço ou série errados) e sobe. A confirmar na 1ª rodada no notebook (docs/21, B17).
+        # é erro de verdade (endereço ou série errados) e sobe. A confirmar na 1ª rodada no notebook (academico/docs/21, B17).
         if erro.code == 404 and ultima is not None and (hoje - inicio).days <= DIAS_DE_FRESCOR:
             return 0
         raise

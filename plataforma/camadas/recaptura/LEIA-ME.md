@@ -1,4 +1,4 @@
-# operacao/ferramentas/recaptura: o R1, a recaptura diária das fontes
+# plataforma/camadas/recaptura: o R1, a recaptura diária das fontes
 
 **O problema que resolve.** As quatro fontes da Lastrea foram salvas em 11/10/2026. Se a Receita, o FGC, o Tesouro
 Direto ou a B3 mudarem uma regra, a base continua servindo a versão antiga sem saber. A recaptura diária torna essa
@@ -7,7 +7,7 @@ falha visível: baixa as fontes, compara o SHA-256 com o conferido e, se mudou, 
 | Arquivo | O que é |
 |---|---|
 | `recapturar.py` | baixa as 4 fontes do manifesto congelado; se o SHA-256 mudou, refaz Bronze e Silver dessa fonte numa pasta de trabalho, com os mesmos extratores do experimento, e compara unidade por unidade; grava as tabelas Delta `recaptura_fontes` e `recaptura_quarentena` no histórico do lakehouse (`plataforma/camadas/lakehouse/historico/`); emite o alerta de frescor |
-| `rodar.ps1` | o que a tarefa agendada roda: a recaptura e a atualização da Selic (R2, `operacao\ferramentas\selic`), com o registro no `recaptura.log` |
+| `rodar.ps1` | o que a tarefa agendada roda: a recaptura e a atualização da Selic (R2, `dominio\corretora\selic`), com o registro no `recaptura.log` |
 | `agendar.ps1` | cria (ou, com `-Remover`, apaga) a tarefa diária no Agendador de Tarefas do Windows, às 7h13 |
 
 ## Como usar (no notebook; a nuvem não alcança os sites)

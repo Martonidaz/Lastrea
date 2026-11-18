@@ -48,7 +48,7 @@ VARIANTES = (
              "Sem controle nenhum, para comparar na demonstração.", controles=()),
     # Depois do TCC (23/10): o controle do papel do valor (C3), a continuidade que a conclusão propõe, ligado entre
     # a validação e a consistência (ele não precisa das amostras). Experimental: as regras foram escritas olhando as
-    # 106 perguntas do TCC, e o efeito de verdade só se mede num conjunto novo (testes/test_papel.py, pesquisa/contas/06).
+    # 106 perguntas do TCC, e o efeito de verdade só se mede num conjunto novo (testes/test_papel.py, academico/pesquisa/contas/06).
     # 13/11: o nome diz o que ela é, RAG+C+V mais o controle P (antes, "experimental"); o id não muda.
     Variante("base-com-papel", "Base com controles e papel do valor (RAG+C+V+P)",
              "A RAG+C+V mais o papel do valor (P): confere se o valor responde ao que a pergunta pede. Fora do "
@@ -72,7 +72,7 @@ class Configuracao:
     porta: int
     chave_api_sha256: str   # o hash da chave que o Open WebUI usa; vazio = a API recusa tudo
     webui_db: Path          # o banco do chat (contas e senhas), para o painel e a redefinição de senha
-    linhagem: Path          # a linhagem do experimento (operacao/ferramentas/linhagem), para o painel
+    linhagem: Path          # a linhagem do experimento (plataforma/linhagem), para o painel
     eventos: Path           # o log estruturado (uma linha JSON por consulta), ao lado do registro
 
 

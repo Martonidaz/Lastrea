@@ -1,7 +1,7 @@
 # Agenda a recaptura diaria (R1) no Agendador de Tarefas do Windows: todo dia as 7h13 ou, se o notebook estiver
 # desligado nessa hora, assim que ligar (e so com rede). E o equivalente local de um job agendado do Databricks.
 # Quem decide agendar e o Daniel: este script cria uma tarefa permanente no Windows. Nao agende antes da rodada
-# unica do estudo 2 nem da defesa: nada pode disputar a CPU e o Ollama durante a rodada (pesquisa\estudo2\LEIA-ME.md).
+# unica do estudo 2 nem da defesa: nada pode disputar a CPU e o Ollama durante a rodada (academico\pesquisa\estudo2\LEIA-ME.md).
 #   Agendar:    powershell -ExecutionPolicy Bypass -File plataforma\camadas\recaptura\agendar.ps1
 #   Desagendar: powershell -ExecutionPolicy Bypass -File plataforma\camadas\recaptura\agendar.ps1 -Remover
 param([switch]$Remover)
