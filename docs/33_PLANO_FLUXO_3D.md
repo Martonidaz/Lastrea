@@ -28,37 +28,29 @@ copiado (`build/three.module.min.js`, um arquivo só, sem importações e sem `e
 
 | # | O que o prompt ou o doc 31 dizem | O que o código diz | O que o plano faz |
 |---|---|---|---|
-| 1 | O `painel.js` e o `test_painel_navegador.py` não mudam | O Fluxo da consulta do painel inventa as duas variantes que o chat não tinha: `fcCaminhos()` acrescenta `llm` (sempre) e `rag-c` (se nenhuma variante só com consistência existir) com "fora do chat" (`painel.js`, linhas 751 a 759). O teste clica em `button[data-fcv=rag-c]` e confere "fora do chat" (`test_painel_navegador.py`, linhas 613 a 631). **Conferido:** com a RAG+C em `VARIANTES`, o teste do navegador falha em `waiting for locator("#fc-variantes button[data-fcv=rag-c]")`. Com o LLM puro, o painel mostraria dois botões de modelo puro, um deles dizendo "fora do chat" | **Decisão 1** (abaixo) |
+| 1 | O `painel.js` e o `test_painel_navegador.py` não mudam | O Fluxo da consulta do painel inventa as duas variantes que o chat não tinha: `fcCaminhos()` acrescenta `llm` (sempre) e `rag-c` (se nenhuma variante só com consistência existir) com "fora do chat" (`painel.js`, linhas 751 a 759). O teste clica em `button[data-fcv=rag-c]` e confere "fora do chat" (`test_painel_navegador.py`, linhas 613 a 631). **Conferido:** com a RAG+C em `VARIANTES`, o teste do navegador falha em `waiting for locator("#fc-variantes button[data-fcv=rag-c]")`. Com o LLM puro, o painel mostraria dois botões de modelo puro, um deles dizendo "fora do chat" | Decisão 1: A |
 | 2 | Os 17 arquivos de `plataforma/` do fecho do estudo 2 não mudam | Os 17 estão congelados com os caminhos `sistema/...`, que só existem no ramo `tcc16-objetividade`. Neste ramo, 12 deles já mudaram desde 05/11 (a reorganização), o `test_fecho_estudo2.py` é **pulado** pelo `verificar.py` (linhas 76 a 80) e o `configuracao.py`, que a etapa 1 tem de mudar, é um dos 17 | A regra não se aplica a este ramo. Nada muda no `tcc16-objetividade` |
 | 3 | O LLM puro passa pelo `consultar` | O `responder()` sempre busca (`responder.py`, linha 86) e não pode mudar | O LLM puro ganha um caminho próprio e curto, `servico/resposta/sem_base.py` (etapa 1) |
-| 4 | Com a fila longa, "respondida só com a validação" | `leve()` (`app.py`, linhas 260 a 265) tira a consistência e procura a variante que sobra. Para a RAG+C, sobra a RAG (sem portão nenhum), e o aviso diria "só com a validação", o que é falso | A RAG+C não se degrada (**decisão 3**) |
+| 4 | Com a fila longa, "respondida só com a validação" | `leve()` (`app.py`, linhas 260 a 265) tira a consistência e procura a variante que sobra. Para a RAG+C, sobra a RAG (sem portão nenhum), e o aviso diria "só com a validação", o que é falso | A RAG+C não se degrada (decisão 3) |
 | 5 | A frase da consistência começa por "Conferindo" | `AVISO_CONTROLE["consistencia"]` é "Comparando as tentativas com a resposta." (`responder.py`, linha 31) | A tabela de frases tem "Comparando" (doc 31, seção 6, corrigido) |
 | 6 | A resposta do LLM puro é "sem lastro" | `formato.texto` diria "Fonte: o modelo não indicou um trecho válido." e, numa abstenção, "o modelo leu os trechos..." (`formato.py`, linhas 79 e 120) | O `formato.texto` ganha `sem_base` (etapa 1; doc 32) |
 | 7 | CSP na linha 76 e rota dos estáticos na 271 do `rotas.py` | A CSP está nas linhas 73 a 75 (a 76 é o `SEGURANCA`); a rota, na 269 | Só a referência |
-| 8 | O Daniel trabalha em `C:\Lastrea` | O `docs/16` (commit `072545c`, "a pasta e o ambiente do computador do Daniel") manda `cd C:\Users\zakin\OneDrive\Documentos\GitHub\Lastrea` e `C:\venvs\tcc\Scripts\Activate.ps1` | **Decisão 4**, para a etapa 8 |
+| 8 | O Daniel trabalha em `C:\Lastrea` | O `docs/16` (commit `072545c`, "a pasta e o ambiente do computador do Daniel") manda `cd C:\Users\zakin\OneDrive\Documentos\GitHub\Lastrea` e `C:\venvs\tcc\Scripts\Activate.ps1` | Decisão 4: `C:\Lastrea`, na etapa 8 |
 | 9 | O Three.js tem SHA-256 começando por `08fd7545d13d2c7f` | Conferido no pacote `three@0.170.0` do npm: `08fd7545d13d2c7fb65ab691530a802dafefd638596501854f267d0fb13c39e7`, 691.648 bytes | O teste confere o SHA-256 inteiro |
 | 10 | A RAG+C decide igual ao experimento | Já conferido: o `test_sistema.py` roda a combinação `A1` (`CONJUNTOS`, linha 109) nas 106. Falta o LLM puro (`B0`) | A etapa 1 acrescenta o `B0` |
 
-## Decisões pendentes (do Daniel)
+## As decisões do Daniel (18/11, 17h34: "Aprovo com as suas recomendações")
 
-1. **O painel e as variantes novas (bloqueia a etapa 1).**
-   - **A (recomendada):** mudar o mínimo no `painel.js` (`fcCaminhos()`, cerca de 4 linhas: o modelo puro vem da API
-     quando a variante não tem busca, e os botões falsos `llm` e `rag-c` só aparecem se a API não tiver as variantes)
-     e, no `test_painel_navegador.py`, as linhas 613 a 631 (os ids passam a ser os reais, e as duas deixam de estar
-     "fora do chat"). Duas linhas no doc 32. O painel continua dizendo a verdade e ganha os números das duas.
-   - **B:** não mexer no painel: o `/admin/estado` esconde as duas variantes novas do painel. O teste passa, mas o
-     painel diria "fora do chat" sobre variantes que estão no chat. Não recomendo: é informação falsa na tela.
-   - **C:** desistir da P5: o LLM puro e a RAG+C ficam fora do chat e só aparecem no ato 1. O ato ao vivo mostra três
-     variantes.
-2. **Os *tokens* no `fluxo.css` (etapa 4).**
-   - **A (recomendada):** o `fluxo.html` carrega o `painel.css` e, depois, o `fluxo.css`, que só usa `var(--…)` e
-     classes com o prefixo `fx-`. O painel não muda, e as fontes e o `body` saem iguais aos do painel.
-   - **B:** separar as linhas 14 a 33 do `painel.css` num `tokens.css`, que os dois importam. É uma mudança no painel
-     (doc 32), e o `test_painel_navegador.py` confere o contraste depois dela.
-3. **A RAG+C com a fila longa (etapa 1).** Recomendo que ela **não se degrade**: sem a consistência, ela vira a RAG,
-   sem portão nenhum. A alternativa é degradar para a RAG com um aviso que diga isso ("respondida sem conferir").
-4. **A pasta e o ambiente do `docs/16` (etapa 8).** O roteiro diz `C:\Users\zakin\OneDrive\Documentos\GitHub\Lastrea`
-   com `C:\venvs\tcc`, e o prompt diz `C:\Lastrea`. Qual é o do computador da apresentação?
+1. **O painel e as variantes novas: A.** O `painel.js` (`fcCaminhos()`) lê da API as variantes de verdade: o modelo puro
+   é a variante sem busca, e os botões falsos `llm` e `rag-c` só aparecem se a API não tiver as variantes. No
+   `test_painel_navegador.py`, as linhas 613 a 631 passam a usar os ids reais, e nenhuma das cinco fica "fora do chat".
+   As duas mudanças vão para o doc 32. (As alternativas eram esconder as variantes do painel, com informação falsa na
+   tela, ou desistir da P5.)
+2. **Os *tokens*: A.** O `fluxo.html` carrega o `painel.css` e, depois, o `fluxo.css`, que só usa `var(--…)` e classes
+   com o prefixo `fx-`. O painel não muda.
+3. **A RAG+C não se degrada** com a fila longa: sem a consistência, ela viraria a RAG, sem portão nenhum.
+4. **A pasta é `C:\Lastrea`**, com o ambiente Python dentro dela (`C:\Lastrea\venv`, como o `README.md`, seção 4),
+   criado de novo se não existir. O `docs/16` muda na etapa 8.
 
 ## Regras gerais (valem para todas as etapas)
 
@@ -109,7 +101,7 @@ tem o teste na etapa que é dona do código.
 
 ## Etapa 1 · As variantes novas (qui 19/11)
 
-**Depende da decisão 1** (e da 3).
+Decisões 1 A e 3.
 
 **Arquivos:**
 - Modificar: `plataforma/configuracao.py` (o campo `recuperador` aceita `None`; duas linhas em `VARIANTES`)
@@ -118,7 +110,7 @@ tem o teste na etapa que é dona do código.
   `pela_reserva` e `consultar`: o caminho sem busca; a chamada a `formato.texto`)
 - Modificar: `plataforma/api/formato.py` (`texto` e `porque` com `sem_base`)
 - Modificar: `plataforma/servico/modelos/gravado.py` (as respostas `sem_base`)
-- Modificar, pela decisão 1 A: `plataforma/painel/estatico/painel.js` (`fcCaminhos`) e `testes/test_painel_navegador.py`
+- Modificar (decisão 1 A): `plataforma/painel/estatico/painel.js` (`fcCaminhos`) e `testes/test_painel_navegador.py`
   (linhas 613 a 631)
 - Teste: `testes/test_sistema.py`
 
@@ -156,13 +148,13 @@ tem o teste na etapa que é dona do código.
 - [ ] **Passo 3:** implementar o `sem_base.py`, o `gravado.py`, o `configuracao.py`, o `formato.py` e o `app.py`. No
   `consultar` e no `pela_reserva`: `r = responder_sem_base(...) if variante.recuperador is None else responder(...)`.
   `custo_de` do LLM puro: `custo_estimado(0, False)`. `leve()` só devolve uma variante que ainda tenha a validação.
-- [ ] **Passo 4:** pela decisão 1 A, o `fcCaminhos()` e as linhas 613 a 631 do teste do navegador; nas 5 variantes do
+- [ ] **Passo 4:** (decisão 1 A) o `fcCaminhos()` e as linhas 613 a 631 do teste do navegador; nas 5 variantes do
   Fluxo da consulta, os caminhos apagados continuam os da linha 616 (o modelo puro apaga a busca, o contexto e os
   portões; a RAG+C apaga as validações), e nenhuma diz "fora do chat".
 - [ ] **Passo 5:** `python testes/verificar.py` em "tudo ok". O `test_roteiro.py` continua passando (as linhas dele não
   mudam).
-- [ ] **Passo 6:** as linhas do doc 32 e os commits: "Fluxo 3D: o LLM puro e a RAG+C no chat (P5)" (código e teste) e,
-  se a decisão 1 for a A, "Painel: o Fluxo da consulta lê as variantes da API" (painel e teste do navegador).
+- [ ] **Passo 6:** as linhas do doc 32 e os commits: "Fluxo 3D: o LLM puro e a RAG+C no chat (P5)" (código e teste) e
+  "Painel: o Fluxo da consulta lê as variantes da API" (painel e teste do navegador).
 - [ ] **Passo 7 (do Daniel):** no computador dele, `git pull`, subir a API sem `--reproducao` e perguntar a p032 no
   "Modelo sozinho (LLM)" pelo chat. É a primeira prova ao vivo da P5.
 
@@ -263,7 +255,7 @@ tem o teste na etapa que é dona do código.
 
 ## Etapa 4 · A página e a visão geral (sáb 21/11)
 
-**Depende da decisão 2.**
+Decisão 2 A.
 
 **Arquivos:**
 - Modificar: `plataforma/painel/rotas.py` (`ARQUIVOS`, linha 70; `GET /admin/fluxo`, depois da rota dos estáticos)
@@ -415,7 +407,7 @@ montagem durante a espera), `fluxo.css`; teste na seção 5.
 
 ## Etapa 8 · Congelar e o roteiro (qui 26/11)
 
-**Depende da decisão 4.** Daqui em diante, só correções.
+Decisão 4 (`C:\Lastrea`). Daqui em diante, só correções.
 
 **Arquivos:** `docs/16_ROTEIRO_DA_DEMONSTRACAO.md`; `testes/test_roteiro.py`.
 
