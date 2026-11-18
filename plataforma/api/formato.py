@@ -73,9 +73,11 @@ def conferido(controles: dict) -> str:
     return "; ".join(partes)
 
 
-def porque(resultado) -> str:
+def porque(resultado, sem_base: bool = False) -> str:
     """Por que a resposta não foi entregue, em português simples, com o código da regra entre parênteses."""
     motivo, controles = resultado.motivo or "", resultado.controles
+    if motivo == "nao_consta" and sem_base:             # o modelo sozinho não leu trecho nenhum (19/11)
+        return "o modelo, sem a base, disse que não sabe"
     if motivo == "nao_consta":
         return "o modelo leu os trechos mais próximos da base e não achou a resposta neles"
     if motivo == "falha_tecnica":
@@ -98,9 +100,11 @@ def porque(resultado) -> str:
     return resultado.explicacao
 
 
-def texto(resultado, fontes: list[dict], com_controles: bool, indice=None) -> str:
+def texto(resultado, fontes: list[dict], com_controles: bool, indice=None, sem_base: bool = False) -> str:
+    """O texto que o usuário lê. `sem_base` (19/11): o modelo sozinho, sem a base; não há fonte a mostrar, e o texto
+    diz isso, em vez de "o modelo não indicou um trecho válido"."""
     if not resultado.entregou:
-        partes = ["**Não encontrei uma resposta confiável na base.**", f"Por quê: {porque(resultado)}."]
+        partes = ["**Não encontrei uma resposta confiável na base.**", f"Por quê: {porque(resultado, sem_base)}."]
         if indice is not None and resultado.contexto:
             mais_perto = indice.unidades[indice.pos[resultado.contexto[0]]]
             partes.append(f"Para conferir na fonte: o trecho mais próximo que a busca achou é "
@@ -109,7 +113,9 @@ def texto(resultado, fontes: list[dict], com_controles: bool, indice=None) -> st
         return "\n\n".join(partes)
     partes = [f"**{escapar(resultado.resposta)}**"]
     u = resultado.citacao
-    if u:
+    if sem_base:
+        partes.append("Fonte: nenhuma. O modelo respondeu com o que sabe, sem a base: nada liga esta resposta a uma fonte.")
+    elif u:
         partes.append("Fonte: " + link_da_fonte(u, fontes))
         frase = frase_com_valor(u, resultado.resposta, resultado.tipo)
         if frase:

@@ -32,7 +32,7 @@ class Variante:
     id: str                 # o que o Open WebUI manda no campo "model"
     nome: str               # o que o usuário vê no seletor
     descricao: str
-    recuperador: str = "hibrida"
+    recuperador: str | None = "hibrida"      # None: sem busca (o modelo sozinho, sem a base; 19/11)
     controles: tuple[str, ...] = ("validacao", "consistencia")
 
 
@@ -53,6 +53,16 @@ VARIANTES = (
     Variante("base-com-papel", "Base com controles e papel do valor (RAG+C+V+P)",
              "A RAG+C+V mais o papel do valor (P): confere se o valor responde ao que a pergunta pede. Fora do "
              "protocolo.", controles=("validacao", "papel", "consistencia")),
+    # 19/11 (Fluxo 3D, etapa 1; a P5 do docs/27): as duas configurações do TCC que faltavam no chat, para a banca ver
+    # as cinco ao vivo. No fim da lista: a primeira é o padrão do /perguntar, e o testes/test_fila.py usa a segunda.
+    # O LLM puro é o B0 do experimento: só o modelo, com o PROMPT_SEM_BASE, sem busca nem portão
+    # (servico/resposta/sem_base.py). A RAG+C é o A1: a base e só a consistência.
+    Variante("modelo-sozinho", "Modelo sozinho (LLM)",
+             "Só o modelo, sem a base: responde com o que sabe, e nada liga a resposta a uma fonte. Serve para "
+             "comparar (~8 s na CPU).", recuperador=None, controles=()),
+    Variante("base-so-consistencia", "Base só com consistência (RAG+C)",
+             "A busca e a consistência entre 5 amostras, sem a validação (~2 min na CPU).",
+             controles=("consistencia",)),
 )
 
 

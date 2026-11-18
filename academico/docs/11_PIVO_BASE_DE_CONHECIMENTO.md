@@ -210,6 +210,24 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 18/11, 19h (chat do Claude): o Fluxo 3D, etapa 1 (as cinco variantes no chat; a P5)
+
+**As decisões do Daniel (17h34, "aprovo com as suas recomendações"):** 1 A (o painel lê as variantes da API), 2 A (o
+`fluxo.html` carrega o `painel.css`), 3 (a RAG+C não se degrada) e 4 (a pasta da apresentação é `C:\Lastrea`, com o
+`venv` dentro). **O que entrou:** "Modelo sozinho (LLM)" (`modelo-sozinho`) e "Base só com consistência (RAG+C)"
+(`base-so-consistencia`), no fim de `VARIANTES`. O modelo sozinho tem um caminho próprio,
+`plataforma/servico/resposta/sem_base.py`: uma chamada com o `PROMPT_SEM_BASE`, sem busca nem portão, e a decisão do
+B0 do experimento (entrega se o modelo disse RESPONDE). O chat diz "Fonte: nenhuma. O modelo respondeu com o que sabe,
+sem a base: nada liga esta resposta a uma fonte." O `responder.py` não mudou. A gravação lê também as respostas "sem a
+base", para o modo demonstração e a reserva. Com a fila longa, só se degrada a variante que ainda tem a validação. No
+painel, o Fluxo da consulta lê o modelo puro da API (a variante sem busca), e os botões de comparação "fora do chat"
+só aparecem se a API não tiver as variantes. **Os testes vieram antes** e falharam pelo motivo certo
+(`ModuleNotFoundError` do `sem_base`; `StopIteration` da variante que não existia; o botão `modelo-sozinho` que não
+aparecia). **O que eles conferem:** o B0 decide igual ao experimento nas 106 e lê a mesma saída gravada (entrega 39); a
+p032 responde "2 dias úteis" nas cinco variantes; a RAG+C barra a p074 pelo C; o modelo sozinho sai da gravação quando o
+Ollama cai; a RAG+C mantém o C com a fila longa. Oito linhas no `docs/32`. `verificar.py`: tudo ok. **Fica para o
+Daniel:** a p032 no "Modelo sozinho (LLM)" pelo chat, com o Ollama, no `C:\Lastrea` (o passo 7 da etapa 1).
+
 ## Andamento de 18/11, 18h (chat do Claude): a raiz só com o que a plataforma precisa; o resto em `academico/`
 
 **O pedido do Daniel (17h38), antes do primeiro commit da etapa 1 do Fluxo 3D:** na raiz, só o que é necessário para a

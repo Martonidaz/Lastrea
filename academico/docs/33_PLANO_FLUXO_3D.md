@@ -153,8 +153,8 @@ Decisões 1 A e 3.
   portões; a RAG+C apaga as validações), e nenhuma diz "fora do chat".
 - [ ] **Passo 5:** `python testes/verificar.py` em "tudo ok". O `test_roteiro.py` continua passando (as linhas dele não
   mudam).
-- [ ] **Passo 6:** as linhas do doc 32 e os commits: "Fluxo 3D: o LLM puro e a RAG+C no chat (P5)" (código e teste) e
-  "Painel: o Fluxo da consulta lê as variantes da API" (painel e teste do navegador).
+- [ ] **Passo 6:** as linhas do doc 32 e **um commit só**, "Fluxo 3D, etapa 1: o LLM puro e a RAG+C no chat (P5)": o
+  painel e o teste do navegador vão juntos, porque nenhum dos dois passa no `verificar` sem o outro.
 - [ ] **Passo 7 (do Daniel):** no computador dele, `git pull`, subir a API sem `--reproducao` e perguntar a p032 no
   "Modelo sozinho (LLM)" pelo chat. É a primeira prova ao vivo da P5.
 
