@@ -210,6 +210,23 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 18/11, 18h50 (chat do Claude): o Fluxo 3D, etapa 3 (o analítico de cada consulta)
+
+**O que entrou:** `plataforma/servico/analitico.py`. No modo execução, a chamada ao modelo é a do experimento com
+`logprobs` e `top_logprobs` = 20 a mais (o Ollama devolve a probabilidade de cada palavra e das 20 mais prováveis
+naquela posição); a decisão continua lendo só o texto. Um `Gravador` guarda, de cada chamada, o texto, as
+probabilidades (ou `null`, se o Ollama não as devolver), os tokens lidos e gerados e os tempos. Depois do registro, a
+API calcula o BM25 termo a termo, a densa, a RRF e o cosseno da pergunta com as 110 unidades da Gold, **com os mesmos
+campos do `linhagem.json`**, e grava uma linha em `plataforma/dados/analitico.jsonl`, sem a pergunta e sem o e-mail.
+Rotas: `GET /admin/fluxo/analitico?consulta=N` e, para o ato 1, `?pergunta=pNNN` (calculado na hora). Apagar as
+consultas de uma pessoa (LGPD) e a retenção levam junto o analítico delas (`registro.py`). **O teste veio antes**
+(seção 2 do `test_fluxo3d.py`; falhou no `ImportError`). **O que ele confere:** num Ollama de mentira, o pedido é
+igual ao do `base.montar_chamada` mais os dois campos; as probabilidades no formato do Ollama, e `null` sem elas; o
+BM25, a densa e a RRF da p076 e da p032 **iguais aos do experimento** (`linhagem.json`); o cosseno com os vetores de
+verdade; pela API, as 6 chamadas da RAG+C+V com as probabilidades, o modelo sozinho sem busca, o arquivo sem e-mail nem
+pergunta, e a LGPD e a retenção apagando o analítico. Três linhas no `docs/32`. `verificar.py`: tudo ok. **Fica para o
+Daniel:** uma consulta ao vivo da p076 no `C:\Lastrea`, que responde às três perguntas da seção 7 do doc 31.
+
 ## Andamento de 18/11, 18h05 (chat do Claude): o Fluxo 3D, etapa 2 (a consulta em andamento)
 
 **O que entrou:** `plataforma/servico/andamento.py`, a consulta que o modelo está respondendo, na memória da API. O
