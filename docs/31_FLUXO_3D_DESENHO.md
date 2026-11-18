@@ -206,9 +206,9 @@ formato fixo, se elas vêm antes ou depois da temperatura, e se pedir as probabi
 
 **Não mudam:** `pesquisa/estudo1/` (congelado), `plataforma/servico/resposta/responder.py`, `painel.js` e
 `test_painel_navegador.py`. O `test_sistema.py` continua conferindo que o sistema decide igual ao experimento nas 106
-perguntas, agora nas cinco variantes. **[etapa 0]** O plano (`docs/33`, "Decisões pendentes") mostra que acrescentar as
-duas variantes ao chat obriga a mexer no `painel.js` e no `test_painel_navegador.py`, ou a deixar o painel dizendo algo
-falso: a decisão é do Daniel.
+perguntas, agora nas cinco variantes. **[etapa 0]** Acrescentar as duas variantes ao chat obriga a mexer no
+`painel.js` e no `test_painel_navegador.py` (o Fluxo da consulta inventava os botões delas "fora do chat"). O Daniel
+autorizou a mudança mínima em 18/11, 17h34 (`docs/33`, decisão 1).
 
 **Fora, e quando acrescentar**
 
@@ -269,8 +269,8 @@ vêm do `painel.css`. Com a mesma identidade, a banca vê o painel e o Fluxo com
 | Princípios do painel | data sempre com hora ("sáb 07/11, 14h31"); termos técnicos no detalhe; a tela fala por extenso |
 | A cena 3D | sem texturas, sem sombras e sem pós-processamento (a placa de vídeo do computador da apresentação tem 2 GB); movimento só para mostrar o que mudou, e só opacidade com `prefers-reduced-motion` |
 
-O `fluxo.css` usa os mesmos *tokens* do `painel.css`: nenhum valor de cor é copiado solto. Como isso é feito sem
-mudar o painel é uma decisão do Daniel (`docs/33`, "Decisões pendentes").
+O `fluxo.css` usa os mesmos *tokens* do `painel.css`: nenhum valor de cor é copiado solto. O `fluxo.html` carrega o
+`painel.css` e, depois, o `fluxo.css`, que só usa `var(--…)` e classes `fx-`: o painel não muda (`docs/33`, decisão 2).
 
 ## 12. As regras
 
