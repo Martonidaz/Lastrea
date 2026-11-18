@@ -1,4 +1,4 @@
-"""Autoteste das ferramentas (a linhagem em plataforma/linhagem; o Neo4j e a GPU em operacao/ferramentas), sem Ollama: roda o exportador sobre a pasta dados congelada, confere os dois scripts
+"""Autoteste das ferramentas (a linhagem em plataforma/linhagem; o Neo4j e a GPU em academico/ferramentas), sem Ollama: roda o exportador sobre a pasta dados congelada, confere os dois scripts
 de terminal (explorar e conferir_gabarito), carrega o grafo e confere as 16 consultas Cypher, e simula uma
 medição da GPU.
 
@@ -22,7 +22,7 @@ from collections import Counter
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[1]                    # a raiz do repositório
-FERRAMENTAS = RAIZ / "operacao" / "ferramentas"
+FERRAMENTAS = RAIZ / "academico" / "ferramentas"
 sys.path[:0] = [str(RAIZ / "plataforma" / "linhagem"), str(FERRAMENTAS / "neo4j"), str(FERRAMENTAS / "gpu")]
 
 p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -80,7 +80,7 @@ for q in lin["perguntas"]:
             assert all(alvo in base.valores(texto[i:j], q["tipo"]) for i, j in spans), (q["id"], papel, uid)
 print("exportador: 7 conferências, contas do teste e tipologia ok")
 
-# o linhagem.json gravado (o que o painel, os cadernos e o lakehouse leem) é o que o exportador gera hoje (docs/21, M15)
+# o linhagem.json gravado (o que o painel, os cadernos e o lakehouse leem) é o que o exportador gera hoje (academico/docs/21, M15)
 gravado = json.loads((RAIZ / "plataforma" / "linhagem" / "linhagem.json").read_text(encoding="utf-8"))
 recalc = json.loads(json.dumps(lin, ensure_ascii=False))
 for d in (gravado, recalc):
@@ -113,7 +113,7 @@ assert "s = 0.8" in txt and "V3 valor no trecho citado falhou" in txt and "«18h
 assert "RAG+C+V (A3): responde que não encontrou" in txt and "RAG (G0): entrega, ERRADA" in txt
 saida_de(explorar.perguntas, lin, conjunto="teste", erro="valor_de_outra_pergunta")
 assert len(saida_de.valor) == t["erros_g0"]["valor_de_outra_pergunta"]
-txt = saida_de(explorar.perguntas, lin, conjunto="teste", so_erros=True)     # docs/21, M14
+txt = saida_de(explorar.perguntas, lin, conjunto="teste", so_erros=True)     # academico/docs/21, M14
 assert "24 pergunta(s)" in txt and "abstém" not in txt and "RAG:" in txt, "--so-erros mostra a decisão de quem errou (RAG)"
 assert explorar.marcar("de 9h30 às 18h", [[11, 14]], [[3, 7], [11, 14]]) == "de [9h30] às «18h»"   # resposta certa: só «»
 publicadas = [u for u in lin["unidades"] if u["camada"] == "gold"]
@@ -132,7 +132,7 @@ with tempfile.TemporaryDirectory() as tmp:
 
     assert f"faltam {len(fila) - 3}" in saida_de(cg.conferir, lin, arq, "teste", fila, entrada=fim_da_entrada)
     assert len(arq.read_text(encoding="utf-8").splitlines()) == 3                 # retomou sem gravar nada novo
-    with arq.open("a", encoding="utf-8") as f:                                    # docs/21, B13: o arquivo editado à mão
+    with arq.open("a", encoding="utf-8") as f:                                    # academico/docs/21, B13: o arquivo editado à mão
         f.write("\n\n" + '{"id": "p0')                                          # linhas vazias e a última cortada
     assert list(cg.ler_decisoes(arq)) == [q["id"] for q in fila[:3]]
 for s in ("Nº 3,  Cooperativa\tde CRÉDITO ", "1ª faixa: 20°C", ""):                 # a mesma forma do base congelado
@@ -248,7 +248,7 @@ elif FalkorDB is not None:
             print(f"neo4j: aviso ao fechar o motor embutido ({erro.__class__.__name__}), ignorado")
     print("neo4j: carga (2×, sem duplicar) e as 16 consultas conferidas num motor Cypher embutido")
 else:
-    print("neo4j: linhas da carga ok; as 16 consultas puladas: pedem um Neo4j (--neo4j-senha) ou o motor embutido em Linux (operacao/ferramentas/LEIA-ME.md, seção 1)")
+    print("neo4j: linhas da carga ok; as 16 consultas puladas: pedem um Neo4j (--neo4j-senha) ou o motor embutido em Linux (academico/ferramentas/LEIA-ME.md, seção 1)")
 
 # ---------------------------------------------------------------- 4. GPU: seleção, medição simulada e comparação
 import comparar_processadores as cp  # noqa: E402
@@ -310,7 +310,7 @@ assert k is None or abs(1 / ((1 - 0.59) + 0.59 / k) - S) < 1e-9                 
 prev = res["tempos"]["previsto"]
 assert 1 < prev["DDR3"]["S"] < prev["teto"] and abs(prev["f"] - (tempos.VRAM - tempos.VRAM_FIXA) / tempos.S_TOTAL) < 1e-12
 assert "Aceleração medida" in cp.relatorio(res)
-r_bronze = cp.caminho_do_resumo(DADOS / "bronze" / "respostas.jsonl")             # docs/21, B14: nunca na pasta congelada
+r_bronze = cp.caminho_do_resumo(DADOS / "bronze" / "respostas.jsonl")             # academico/docs/21, B14: nunca na pasta congelada
 assert r_bronze.parent == cp.AQUI / "medicoes" and DADOS.resolve() not in r_bronze.resolve().parents
 print(f"gpu: 140 chamadas selecionadas na ordem do registro; medição e comparação simuladas ok (S previsto DDR3 = {prev['DDR3']['S']:.2f})")
 

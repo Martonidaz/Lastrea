@@ -1,4 +1,4 @@
-"""Testes do pesquisa/estudo2/avaliar2.py (passo 6 do PROTOCOLO.md), sem o Ollama, com perguntas plantadas.
+"""Testes do academico/pesquisa/estudo2/avaliar2.py (passo 6 do PROTOCOLO.md), sem o Ollama, com perguntas plantadas.
 
 Confere: (1) o arquivo está congelado (SHA-256 de congelamento_avaliar2.json); (2) o juiz e as três
 configurações sobre a mesma gulosa: a resposta certa passa nas três; a que traz o outro extremo do intervalo é
@@ -16,7 +16,7 @@ from pathlib import Path
 import numpy as np
 
 RAIZ = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(RAIZ / "pesquisa" / "estudo2"))
+sys.path.insert(0, str(RAIZ / "academico" / "pesquisa" / "estudo2"))
 sys.dont_write_bytecode = True
 import avaliar2 as a2  # noqa: E402
 
@@ -55,7 +55,7 @@ RESPOSTAS = {
 
 
 def test_congelado():
-    c = json.loads((RAIZ / "pesquisa" / "estudo2" / "congelamento_avaliar2.json").read_text(encoding="utf-8"))
+    c = json.loads((RAIZ / "academico" / "pesquisa" / "estudo2" / "congelamento_avaliar2.json").read_text(encoding="utf-8"))
     for arquivo, sha in c["sha256"].items():
         assert hashlib.sha256((RAIZ / arquivo).read_bytes()).hexdigest() == sha, f"{arquivo} mudou depois do congelamento"
 

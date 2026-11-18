@@ -179,12 +179,12 @@ c = cliente.get("/admin/componentes", headers=S).json()
 assert c["api"]["fila"]["na_fila"] == 0 and c["api"]["fila"]["limite"] == F.LIMITE, c["api"]
 print("painel: o frescor de cada fonte, a situação da fila e o aviso de mudança, que recusa fonte desconhecida")
 shutil.rmtree(TMP, ignore_errors=True)
-# a simulação (operacao/ferramentas/fila/simular.py): refeita aqui, tem de dar o simulacao.json gravado
-sys.path.insert(0, str(RAIZ / "operacao" / "ferramentas" / "fila"))
+# a simulação (academico/ferramentas/fila/simular.py): refeita aqui, tem de dar o simulacao.json gravado
+sys.path.insert(0, str(RAIZ / "academico" / "ferramentas" / "fila"))
 import simular  # noqa: E402
 
 gravada = json.loads(simular.SAIDA.read_text(encoding="utf-8"))
-assert simular.calcular() == gravada, "simulacao.json desatualizado: rode operacao/ferramentas/fila/simular.py"
+assert simular.calcular() == gravada, "simulacao.json desatualizado: rode academico/ferramentas/fila/simular.py"
 A, B = gravada["A_banca_junta_rag_cv"], gravada["B_sessao_rho_0.95"]
 assert A["envelhecimento"]["media_s"] < A["fifo"]["media_s"]                       # a mais leve primeiro ajuda
 assert B["sjf"]["max_s"] > 5 * B["fifo"]["max_s"]                                 # sem envelhecimento: inanição

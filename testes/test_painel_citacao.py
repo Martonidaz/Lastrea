@@ -1,4 +1,4 @@
-"""O painel lê a citação como a V2 (docs/21, M5): o trecho citado que ele mostra na defesa é o mesmo que a regra V2
+"""O painel lê a citação como a V2 (academico/docs/21, M5): o trecho citado que ele mostra na defesa é o mesmo que a regra V2
 aceita. Antes, "[[T1]]" aparecia como citado (a V2 o barra) e "T²" derrubava a rota com erro 500."""
 import os
 import sys

@@ -1,4 +1,4 @@
-"""As contas do painel por dia, no fuso de quem olha (P1 do docs/28, 13/11/2026).
+"""As contas do painel por dia, no fuso de quem olha (P1 do academico/docs/28, 13/11/2026).
 
     python testes/test_metricas.py          (na raiz do repositório; menos de 1 s)
 

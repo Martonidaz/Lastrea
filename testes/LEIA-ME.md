@@ -19,7 +19,7 @@ A ordem vai do mais básico ao mais completo: se o nível 0 falha, não adianta 
 | 0 | `testes/conferir_congelamento.py` | o SHA-256 de cada arquivo da pasta `experimento` é o do `congelamento.json`: nenhum arquivo mudado, apagado ou novo | é a prova de que o código e os dados que produziram os números do TCC são os da tag `protocolo-congelado` (15/10) |
 | 1 | `pesquisa/estudo1/test_base.py` | o artefato inteiro (landing → serving, a busca, os controles, a decisão) com **dublês**: um LLM falso, que planta alucinações conhecidas, e embeddings falsos | os controles barram o que deveriam barrar; esse teste é parte do experimento e está congelado com ele |
 | 2 | `testes/test_ferramentas.py` | os dados reais: o exportador da linhagem (as 7 conferências), o explorador, a conferência do gabarito, a carga do Neo4j e a medição da GPU simulada; no fim, que `pesquisa/estudo1/dados` não mudou um byte | os números do TCC saem iguais quando recalculados por outro caminho |
-| 3 | `pesquisa/contas/0*.ipynb`, por `testes/rodar_caderno.py` | cada caderno refaz as contas do texto com os dados gravados e confere com `assert` os números oficiais | o que o texto diz bate com os dados (o BM25 da p076, o AURC, o *G*, o *bootstrap*, os IC da Tabela 1...) |
+| 3 | `academico/pesquisa/contas/0*.ipynb`, por `testes/rodar_caderno.py` | cada caderno refaz as contas do texto com os dados gravados e confere com `assert` os números oficiais | o que o texto diz bate com os dados (o BM25 da p076, o AURC, o *G*, o *bootstrap*, os IC da Tabela 1...) |
 | 4 | `testes/test_sistema.py` | o sistema decide igual ao experimento nas 106 perguntas; os contratos; a chave; a API; o painel pela API | a Lastrea em uso é o artefato que o TCC mediu, e não outra coisa |
 | 4 | `testes/test_papel.py` | o controle experimental do papel do valor (`plataforma/portoes/entrega/papel.py`) | escrito **antes** do controle (TDD): o teste define o que o controle tem de fazer |
 | 4 | `testes/test_estudo2.py` | o estudo 2 com um LLM falso: os filtros das candidatas, o selo de ponta a ponta e nada gravado em `pesquisa/estudo1/` | o estudo 2 é um protocolo pré-registrado: cada etapa tem de fazer só o que ele diz |
@@ -37,7 +37,7 @@ A ordem vai do mais básico ao mais completo: se o nível 0 falha, não adianta 
 | 4 | `testes/test_compartilhar.py` | o compartilhamento pela internet (operacao/6_compartilhar e o passo 4 com --publico): o código de leitura só como hash e com prazo; a sessão de leitura sem e-mails e com 403 nas ações; a vitrine que só deixa ler (recusa a senha e a chave); o túnel com um dublê do cloudflared; o CORS do chat público; no navegador, o link #leitura= | um link público que deixasse apagar dados ou mostrasse e-mails seria um incidente de segurança e de LGPD |
 | 4 | `testes/test_texto.py` | o texto do TCC: toda citação tem referência e vice-versa, as seções 1 a 5, as figuras existem e têm até 16 cm, a numeração de figuras e tabelas, o glossário igual ao gerado e os dados da Figura 3 iguais à linhagem | um número ou uma figura fora do lugar no texto entregue |
 | 4 | `testes/test_metricas.py` | "Consultas por dia" no fuso de quem olha: duas consultas da mesma noite em Brasília (20h30 e 22h30) ficam no mesmo dia, sem fuso o dia é o de UTC, e um fuso mal escrito é recusado | o registro grava em UTC: sem o fuso, uma consulta feita depois das 21h de Brasília apareceria no dia seguinte |
-| 4 | `testes/test_roteiro.py` | o roteiro da apresentação (`docs/16`) é um contrato: as perguntas escritas como no gabarito, as respostas de cada variante iguais às da API no modo demonstração, as sugestões do chat, os comandos e os lugares do painel | um roteiro desatualizado trava a apresentação na frente da banca (o de 23/10 ainda citava a pasta antiga dos comandos) |
+| 4 | `testes/test_roteiro.py` | o roteiro da apresentação (`academico/docs/16`) é um contrato: as perguntas escritas como no gabarito, as respostas de cada variante iguais às da API no modo demonstração, as sugestões do chat, os comandos e os lugares do painel | um roteiro desatualizado trava a apresentação na frente da banca (o de 23/10 ainda citava a pasta antiga dos comandos) |
 | 4 | `testes/test_painel_navegador.py` | o painel num Chromium de verdade: as 12 partes, nenhum erro no console, nenhuma violação da CSP, nenhum XSS, o celular no escuro | só um navegador mostra o que o usuário vê e o que a política de segurança barra |
 
 **Palavras que aparecem aqui:**
@@ -49,7 +49,7 @@ A ordem vai do mais básico ao mais completo: se o nível 0 falha, não adianta 
   respostas gravadas do modelo, ele monta o mesmo contexto, a mesma mensagem e toma a mesma decisão, pergunta por
   pergunta.
 - **TDD** (*test-driven development*): escrever o teste primeiro, vê-lo falhar (vermelho), escrever o mínimo de código
-  para ele passar (verde) e só então melhorar o código. O `test_papel.py` foi escrito assim (`pesquisa/contas/07`).
+  para ele passar (verde) e só então melhorar o código. O `test_papel.py` foi escrito assim (`academico/pesquisa/contas/07`).
 - **SHA-256**: uma "impressão digital" de 64 caracteres calculada a partir de todos os bytes de um arquivo. Mudar um
   único byte muda a impressão inteira; por isso compará-la prova que o arquivo não mudou.
 - **XSS** (*cross-site scripting*): fazer o navegador rodar um código escondido num dado (uma pergunta com
@@ -62,7 +62,7 @@ A ordem vai do mais básico ao mais completo: se o nível 0 falha, não adianta 
 | `verificar.py` | roda todos os níveis em ordem e para na primeira falha | você | **sim**: `python testes\verificar.py` |
 | `conferir_congelamento.py` | o nível 0; com `--faculdade "<pasta do repositório Faculdade>"`, refaz também a comparação com a própria tag, lendo o Git de lá (só leitura) | o `verificar` | pode |
 | `congelamento.json` | o SHA-256 de cada arquivo da pasta `experimento`, conferido contra a tag em 19/10 | o `conferir_congelamento.py` | — |
-| `rodar_caderno.py` | roda as células de código de um `.ipynb` como um script, sem o Jupyter | o `verificar` (nível 3); você, sem o VS Code | `python testes\rodar_caderno.py pesquisa\contas\05_metricas.ipynb` |
+| `rodar_caderno.py` | roda as células de código de um `.ipynb` como um script, sem o Jupyter | o `verificar` (nível 3); você, sem o VS Code | `python testes\rodar_caderno.py academico\pesquisa\contas\05_metricas.ipynb` |
 | `test_ferramentas.py` | o nível 2; com `--neo4j-senha SENHA`, confere também as 16 consultas num Neo4j aberto | o `verificar` | pode |
 | `test_sistema.py` | o nível 4: equivalência, contratos, chave, API e painel | o `verificar` | pode |
 | `test_papel.py` | o controle do papel do valor | o `verificar` | pode |
@@ -85,7 +85,7 @@ O `verificar` mostra, logo abaixo do "ok", toda linha com a palavra "pulada": na
 
 | Aviso | Por quê | Para não pular |
 |---|---|---|
-| `neo4j: ... as 16 consultas puladas` | não há banco de grafos à mão; as linhas da carga são conferidas assim mesmo | `python testes\verificar.py --neo4j-senha SUA_SENHA`, com o Neo4j Desktop aberto (`operacao\ferramentas\LEIA-ME.md`, seção 1) |
+| `neo4j: ... as 16 consultas puladas` | não há banco de grafos à mão; as linhas da carga são conferidas assim mesmo | `python testes\verificar.py --neo4j-senha SUA_SENHA`, com o Neo4j Desktop aberto (`academico\ferramentas\LEIA-ME.md`, seção 1) |
 | `navegador: pulada (sem o Playwright ...)` | o Playwright é opcional (não está no `requirements.txt`) | `python -m pip install playwright` e `python -m playwright install chromium` |
 | `API: pulada` | faltam o FastAPI ou o httpx | `python -m pip install -r requirements.txt` |
 

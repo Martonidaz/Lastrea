@@ -1,4 +1,4 @@
-r"""R1: a recaptura diária das quatro fontes (docs/18, seção 8.7). Responde a "as fontes são estáticas".
+r"""R1: a recaptura diária das quatro fontes (academico/docs/18, seção 8.7). Responde a "as fontes são estáticas".
 
 Na raiz do repositório, no notebook (a nuvem não alcança os sites):
 

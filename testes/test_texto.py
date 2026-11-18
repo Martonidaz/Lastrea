@@ -1,4 +1,4 @@
-"""O texto do TCC (texto/fonte), sem gerar o .docx (docs/21, M16): em menos de 2 s, confere o que costuma quebrar
+"""O texto do TCC (academico/texto/fonte), sem gerar o .docx (academico/docs/21, M16): em menos de 2 s, confere o que costuma quebrar
 quando se edita o conteudo.txt à mão.
 
 1. citações: toda citação tem referência e toda referência é citada (o conferir_citacoes.py sai com 1 se não);
@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[1]
-FONTE = RAIZ / "texto" / "fonte"
+FONTE = RAIZ / "academico" / "texto" / "fonte"
 sys.path.insert(0, str(FONTE))
 sys.dont_write_bytecode = True
 texto = (FONTE / "conteudo.txt").read_text(encoding="utf-8")
@@ -45,7 +45,7 @@ print(f"figuras: {len(figuras)}, com arquivo e largura ok; tabelas e quadros num
 import glossario_fonte  # noqa: E402
 
 assert (FONTE / "glossario.txt").read_text(encoding="utf-8") == glossario_fonte.gerar(), \
-    "o glossario.txt não é o que o glossario_fonte.py gera: rode python glossario_fonte.py (em texto/fonte)"
+    "o glossario.txt não é o que o glossario_fonte.py gera: rode python glossario_fonte.py (em academico/texto/fonte)"
 print(f"glossário: {len(glossario_fonte.TERMOS)} termos, igual ao gerado")
 
 fig3 = (FONTE / "fig" / "figura3.py").read_text(encoding="utf-8")
