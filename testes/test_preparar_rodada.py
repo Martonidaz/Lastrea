@@ -1,4 +1,4 @@
-"""A conferência antes da rodada do estudo 2 (pesquisa/estudo2/ferramentas/preparar_rodada.py), sem o Ollama: um Ollama falso
+"""A conferência antes da rodada do estudo 2 (academico/pesquisa/estudo2/ferramentas/preparar_rodada.py), sem o Ollama: um Ollama falso
 devolve versão, modelos e o que está na memória. Confere que passa com tudo igual ao estudo 1 e que RECUSA quando:
 o terminal liga a GPU (LASTREA_SO_CPU=false) ou troca o modelo; os pesos mudaram (digest diferente); há outro modelo
 na memória; a porta 8000 está ocupada; o Ollama não responde; há mudança não gravada em arquivo da rodada."""
@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(RAIZ / "pesquisa" / "estudo2" / "ferramentas"))
+sys.path.insert(0, str(RAIZ / "academico" / "pesquisa" / "estudo2" / "ferramentas"))
 sys.dont_write_bytecode = True
 import preparar_rodada as pr  # noqa: E402
 

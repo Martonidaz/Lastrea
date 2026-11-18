@@ -16,7 +16,7 @@ Três níveis, do mais simples ao mais real:
 
 Atenção ao que isto mede. As 106 perguntas já foram usadas no TCC: aqui são material de DESENVOLVIMENTO, e os
 números do fim são otimistas. Medir o efeito de verdade pede um conjunto novo de perguntas, selado antes
-(pesquisa/contas/06_tamanho_da_amostra: cerca de 315 perguntas).
+(academico/pesquisa/contas/06_tamanho_da_amostra: cerca de 315 perguntas).
 
     python testes\\test_papel.py          (na raiz do repositório; menos de 5 s, sem Ollama)
 """

@@ -20,15 +20,15 @@ Thumbs.db
 desktop.ini
 .DS_Store
 
-# a saída do build do texto (as cópias que valem ficam em tcc/: TCC_15.docx e .pdf)
-texto/fonte/build/
-texto/fonte/modelo11/
+# a saída do build do texto (as cópias que valem ficam em academico/texto/)
+academico/texto/fonte/build/
+academico/texto/fonte/modelo11/
 
 # os intermediários do LaTeX das equações (o equacoes.py os refaz)
-texto/fonte/eq/src/
+academico/texto/fonte/eq/src/
 
 # TCC 20: os validadores do GET condicional da recaptura (ETag e Last-Modified de cada fonte)
 plataforma/camadas/recaptura/validadores.json
 
-# as telas do painel gravadas na véspera da apresentação (docs/16): só no computador
+# as telas do painel gravadas na véspera da apresentação (academico/docs/16): só no computador
 /telas/

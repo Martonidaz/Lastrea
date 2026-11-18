@@ -748,14 +748,16 @@ let fcConsulta = null;        // a consulta acompanhada: { d (o detalhe), P (os 
 const fcEstreito = matchMedia('(max-width: 900px)');
 
 // As variantes, na ordem do pedido: o modelo puro, a RAG, a RAG+V, a RAG+C, a RAG+C+V e as outras que o chat oferecer.
+// 18/11 (Fluxo 3D, etapa 1; decisão 1 A do Daniel): o modelo puro e a RAG+C entraram no chat e vêm da API (o modelo puro
+// é a variante sem busca, "busca": null); as de comparação, "fora do chat", só aparecem se a API não as tiver.
 function fcCaminhos() {
   const chave = c => [...c].sort().join('+'), ordem = ['', 'validacao', 'consistencia', 'consistencia+validacao'];
-  const pos = v => { const i = ordem.indexOf(chave(v.controles)); return i < 0 ? ordem.length : i; };
-  const lista = ESTADO ? ESTADO.variantes.map(v => ({ id: v.id, nome: curtoVariante(v.id), controles: v.controles, chat: true })) : [];
-  if (!lista.some(v => chave(v.controles) === 'consistencia')) lista.push({ id: 'rag-c', nome: 'RAG+C', controles: ['consistencia'], chat: false });
+  const pos = v => { if (v.semBase) return -1; const i = ordem.indexOf(chave(v.controles)); return i < 0 ? ordem.length : i; };
+  const lista = ESTADO ? ESTADO.variantes.map(v => ({ id: v.id, nome: curtoVariante(v.id), controles: v.controles, semBase: v.busca === null, chat: true })) : [];
+  if (!lista.some(v => chave(v.controles) === 'consistencia' && !v.semBase)) lista.push({ id: 'rag-c', nome: 'RAG+C', controles: ['consistencia'], chat: false });
+  if (!lista.some(v => v.semBase)) lista.push({ id: 'llm', nome: 'Modelo puro (LLM)', controles: [], semBase: true, chat: false });
   lista.sort((a, b) => pos(a) - pos(b));
-  return [{ id: 'todas', nome: 'todas', controles: ['validacao', 'papel', 'consistencia'], chat: true },
-    { id: 'llm', nome: 'Modelo puro (LLM)', controles: [], semBase: true, chat: false }, ...lista];
+  return [{ id: 'todas', nome: 'todas', controles: ['validacao', 'papel', 'consistencia'], chat: true }, ...lista];
 }
 function fcCaminho(id) { return fcCaminhos().find(c => c.id === id) || fcCaminhos().find(c => c.id === 'base-com-controles') || fcCaminhos()[0]; }
 function fcUsa(cam) {                    // as etapas que a variante percorre
@@ -1110,7 +1112,7 @@ setInterval(() => { if (TOKEN && !document.hidden) atualizarComponentes(); }, 20
 setInterval(() => { if (TOKEN && !document.hidden) { atualizarSaude(); atualizarHoje(); } }, 60000);   // o Início vira o dia sozinho
 
 // ======================================================================================================
-// Consultas › Linhagem dos dados (P2 do docs/28, 13/11; desenho aprovado pelo Daniel): de onde vem cada trecho que a
+// Consultas › Linhagem dos dados (P2 do academico/docs/28, 13/11; desenho aprovado pelo Daniel): de onde vem cada trecho que a
 // Lastrea pode citar. As camadas em fluxo, com a função de cada uma (os mesmos nomes de Dados › Camadas); ao clicar
 // numa camada, os arquivos dela: o tamanho, o SHA-256, quem o gravou e de onde veio. Tudo sai do linhagem.json
 // (/admin/linhagem): nenhum número é inventado, e o que não existe nesta cópia aparece tracejado. O passo a passo de
@@ -1232,7 +1234,7 @@ $('#parte-fluxo').addEventListener('click', e => {
 
 // ======================================================================================================
 // A base vista de perto: as fontes e os arquivos de cada camada. O linhagem.json chega da API
-// (/admin/linhagem); era o explorador de 16/10 (historico/explorador-html).
+// (/admin/linhagem); era o explorador de 16/10 (academico/historico/explorador-html).
 // ======================================================================================================
 function montarExplorador(L) {
 const PAR = L.parametros;

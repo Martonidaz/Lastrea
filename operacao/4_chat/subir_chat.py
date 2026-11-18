@@ -61,7 +61,7 @@ def na_rede(ip: str | None, porta: int = open_webui.PORTA) -> list[str]:
             "    " + FIREWALL.format(porta=porta),
             "  e a rede do Wi-Fi tem de estar como 'privada' (Configurações > Rede e Internet > a rede > Perfil).",
             "  As contas: quem não tem conta pede a você, e você cria no chat (Painel de administração > Usuários > +).",
-            "  O painel do administrador e a API continuam só neste computador (docs/23, seção 3)."]
+            "  O painel do administrador e a API continuam só neste computador (academico/docs/23, seção 3)."]
 
 
 def na_internet(endereco: str) -> list[str]:

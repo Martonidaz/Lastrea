@@ -82,7 +82,7 @@ conhece os contratos, não os algoritmos; os algoritmos conhecem o código conge
 
 É a regra do `base.decidir`. A diferença é só de custo: o experimento fazia sempre as 6 chamadas, porque media tudo;
 aqui, uma abstenção ou uma resposta já barrada pela validação não espera as amostras. Nas 106 perguntas, o artefato
-faz 396 chamadas em vez de 636 (o curto-circuito; a conta está no `pesquisa/contas/07`).
+faz 396 chamadas em vez de 636 (o curto-circuito; a conta está no `academico/pesquisa/contas/07`).
 
 **O tipo pedido.** A V1 confere se a resposta é um valor do tipo que a pergunta pede ("1.000.000,00" sem "R$" não é um
 valor em reais). No experimento, o tipo vinha do gabarito; no chat, vem das regras de `resposta/tipo_pedido.py` sobre a
@@ -121,9 +121,9 @@ troca a senha de uma conta de administrador (essa, só no terminal: `python -m p
 | Ajuda | Como usar | os comandos e onde está cada coisa |
 
 Os grupos "A base de conhecimento" e "O experimento do TCC" são o explorador da linhagem de 16/10
-(`historico/explorador-html`), agora dentro do painel e lendo o `plataforma/linhagem/linhagem.json` pela API.
+(`academico/historico/explorador-html`), agora dentro do painel e lendo o `plataforma/linhagem/linhagem.json` pela API.
 
-**O visual (redesenho de 29/10, `docs/23`, seção 4).** Uma família de letra, a do sistema (Segoe UI no Windows); uma
+**O visual (redesenho de 29/10, `academico/docs/23`, seção 4).** Uma família de letra, a do sistema (Segoe UI no Windows); uma
 cor de destaque (azul) e cores de estado só com sentido (verde, âmbar, vermelho, sempre com ícone ou palavra); o menu
 lateral claro, com ícones e sem números; o topo e o menu fixos ao rolar; indicadores com o número grande, o rótulo
 curto e uma nota menor; os textos de explicação mais curtos. O código continua o mesmo HTML, CSS e JavaScript (a
@@ -186,9 +186,9 @@ com textos iguais; a saída do modelo escapada no Markdown; o `exportar --saida`
 | Ideia | Onde entra |
 |---|---|
 | Uma busca nova (um reranqueador, SPLADE, ColBERT) | um arquivo em `busca/` com uma classe que tenha `nome`, `descricao` e `buscar(pergunta, n)`, uma linha no `REGISTRO` de `busca/__init__.py` e uma variante em `configuracao.py` (`Variante("base-reranqueada", "Base reranqueada", "...", recuperador="hibrida-reranqueada")`): ela aparece no seletor do chat |
-| Um controle melhor | começado: `controles/papel.py`, o papel do valor da conclusão do TCC, com três regras auditáveis e os testes escritos antes (`testes/test_papel.py`); nas 106 perguntas, barra 16 dos 20 erros do tipo "valor de outra pergunta" sem barrar nenhuma das 34 respostas certas, mas o efeito de verdade só se mede num conjunto novo (`pesquisa/contas/06`). Um controle segue o contrato `Controle` (`contratos.py`): `avaliar(gulosa, amostras, tipo, contexto, tau)` devolve `(aprovou, detalhes)`, e `detalhes["explicacao"]` é a frase que o usuário lê |
+| Um controle melhor | começado: `controles/papel.py`, o papel do valor da conclusão do TCC, com três regras auditáveis e os testes escritos antes (`testes/test_papel.py`); nas 106 perguntas, barra 16 dos 20 erros do tipo "valor de outra pergunta" sem barrar nenhuma das 34 respostas certas, mas o efeito de verdade só se mede num conjunto novo (`academico/pesquisa/contas/06`). Um controle segue o contrato `Controle` (`contratos.py`): `avaliar(gulosa, amostras, tipo, contexto, tau)` devolve `(aprovou, detalhes)`, e `detalhes["explicacao"]` é a frase que o usuário lê |
 | Ver, incluir e retirar fontes pelo painel | chamar as etapas `bronze`, `silver` e `gold` do experimento a partir do painel, com uma cópia da base (o experimento continua congelado) |
-| A linhagem em grafo no painel | o Neo4j (`operacao/ferramentas/neo4j`) atrás de uma rota do painel |
+| A linhagem em grafo no painel | o Neo4j (`academico/ferramentas/neo4j`) atrás de uma rota do painel |
 | Login do painel por Google ou Microsoft | o OIDC no lugar da senha do chat |
 | Databricks | `camadas.py`: uma classe com os mesmos cinco métodos lendo tabelas Delta no Unity Catalog, num workspace pessoal (Free Edition), nunca no da empresa |
 

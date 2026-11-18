@@ -37,6 +37,7 @@ import threading
 import time
 import uuid
 from dataclasses import dataclass, field
+from datetime import datetime
 from pathlib import Path
 
 import numpy as np
@@ -57,7 +58,10 @@ from plataforma.observabilidade import Eventos, evento
 from plataforma.painel import rotas as painel
 from plataforma.linhagem.registro import Registro
 from plataforma.servico.resposta.responder import N_BUSCA, responder
+from plataforma.servico.resposta.sem_base import responder_sem_base
+from plataforma.servico import analitico
 from plataforma.servico import fila as modulo_fila
+from plataforma.servico.andamento import FRASE_RESERVA, Andamento
 from plataforma.api import formato
 
 LIMITE_PERGUNTA = 2000          # caracteres; a janela do modelo é de 4.096 tokens, e os trechos ocupam quase 2.000
@@ -97,6 +101,7 @@ class Estado:
     fila: object = None                                # TCC 20: a fila com prioridade (servico/fila.py), sobre a trava
     reserva: object = None                             # TCC 20: o estado da gravação, aberto quando o modelo cai
     modelo_fora_ate: float = 0.0                       # TCC 20: o disjuntor (time.monotonic)
+    andamento: Andamento = field(default_factory=Andamento)   # Fluxo 3D (18/11): a consulta que o modelo responde agora
 
     def __post_init__(self):
         if self.fila is None:
@@ -155,7 +160,7 @@ def montar_estado(cfg: Configuracao, reproducao: bool = False) -> Estado:
         indice.densa, chamar = gravacao.densa, gravacao.chamar
     else:
         indice = base.Indice(unidades, armazenamento.embeddings(), ollama.montar_embedder(cfg))
-        chamar = ollama.montar_llm(cfg)
+        chamar = analitico.montar_chamada(cfg)    # a do experimento, mais as probabilidades (Fluxo 3D, 18/11)
     return Estado(cfg=cfg, indice=indice, recuperadores=registro_buscas.montar(indice),
                   controles=registro_controles.montar(), chamar=chamar, registro=Registro(cfg.banco),
                   fontes=catalogo(armazenamento), modo="reprodução" if reproducao else "ao vivo",
@@ -239,7 +244,7 @@ async def eventos(trabalho, modelo: str, avisos: asyncio.Queue | None = None, de
 def criar_app(estado: Estado) -> FastAPI:
     variantes = {v.id: v for v in VARIANTES}
     for v in VARIANTES:                                              # falha na subida, não na primeira pergunta
-        faltam = [v.recuperador] * (v.recuperador not in estado.recuperadores)
+        faltam = [v.recuperador] * (v.recuperador is not None and v.recuperador not in estado.recuperadores)
         faltam += [c for c in v.controles if c not in estado.controles]
         assert not faltam, f"a variante {v.id} usa algoritmos que não estão nos registros: {faltam}"
     criada = int(time.time())
@@ -258,15 +263,20 @@ def criar_app(estado: Estado) -> FastAPI:
             raise HTTPException(401, "chave da API ausente ou errada", headers={"WWW-Authenticate": "Bearer"})
 
     def leve(variante):
-        """A variante que a de `variante` vira com a fila longa: a mesma, sem a consistência (None se não houver)."""
+        """A variante que a de `variante` vira com a fila longa: a mesma, sem a consistência (None se não houver).
+        Só se sobrar a validação (18/11, decisão do Daniel): a RAG+C sem a consistência viraria a RAG, sem portão
+        nenhum, e o aviso "respondida só com a validação" seria falso."""
         sem_c = tuple(c for c in variante.controles if c != "consistencia")
-        if sem_c == variante.controles:
+        if sem_c == variante.controles or "validacao" not in sem_c:
             return None
         return next((v for v in VARIANTES if v.controles == sem_c and v.recuperador == variante.recuperador), None)
 
     def custo_de(variante, pergunta: str) -> float:
         """O custo estimado (servico/fila.py) pelo tamanho do contexto que a busca monta; se a busca falhar (o
-        modelo de vetores fora, ou a pergunta fora da gravação), o do contexto médio do experimento."""
+        modelo de vetores fora, ou a pergunta fora da gravação), o do contexto médio do experimento. O modelo sozinho
+        não busca: o custo é o de uma chamada sem trechos."""
+        if variante.recuperador is None:
+            return modulo_fila.custo_estimado(0, False)
         try:
             ids = estado.recuperadores[variante.recuperador].buscar(pergunta, n=N_BUSCA)
             pos = estado.indice.expandir(ids[:estado.cfg.k])
@@ -279,12 +289,30 @@ def criar_app(estado: Estado) -> FastAPI:
         """O modelo caiu: a resposta gravada no experimento, se a pergunta for uma das 106 (senão, ForaDaGravacao)."""
         if estado.reserva is None:
             estado.reserva = montar_estado(estado.cfg, reproducao=True)
-        res = estado.reserva
-        return responder(pergunta, res.indice, res.recuperadores[variante.recuperador],
-                         [res.controles[c] for c in variante.controles], res.chamar,
+        return caminho(estado.reserva, variante, pergunta, aviso)
+
+    def caminho(onde, variante, pergunta: str, aviso, chamar=None):
+        """O caminho de resposta da variante, com o índice, as buscas, os controles e o modelo de `onde` (o estado
+        da API ou o da reserva): o `responder` congelado ou, para o modelo sozinho, uma chamada sem busca (18/11).
+        `chamar`, se vier, fica no lugar do modelo de `onde` (o gravador do analítico, que o envolve)."""
+        chamar = chamar or onde.chamar
+        if variante.recuperador is None:
+            return responder_sem_base(pergunta, chamar, aviso=aviso)
+        return responder(pergunta, onde.indice, onde.recuperadores[variante.recuperador],
+                         [onde.controles[c] for c in variante.controles], chamar,
                          estado.cfg.tau, m=estado.cfg.m, k=estado.cfg.k, aviso=aviso)
 
     def consultar(variante, pergunta: str, usuario: str | None, aviso=None, desistiu: threading.Event | None = None):
+        """O `atender` abaixo, com o andamento sempre encerrado (Fluxo 3D, 18/11): se a consulta ganhou a vez na fila e
+        parou no meio, por um erro ou sem entrar no registro, o andamento dela não fica preso na tela."""
+        vez = []                                                     # a vez no andamento, se ela chegou a ser atendida
+        try:
+            return atender(variante, pergunta, usuario, aviso, desistiu, vez)
+        finally:
+            if vez:
+                estado.andamento.terminar(vez[0])                    # já encerrado (com o número) não muda nada
+
+    def atender(variante, pergunta: str, usuario: str | None, aviso, desistiu: threading.Event | None, vez: list):
         """Roda o caminho de resposta, registra e devolve (resultado, texto para o chat). Uma consulta por vez: o Ollama
         na CPU atende uma chamada por vez, e duas consultas intercaladas atrasariam as duas. A ordem é a da fila com
         prioridade (servico/fila.py); a consulta cuja espera estimada passa de ESPERA_FILA é recusada na hora, e a que
@@ -322,18 +350,25 @@ def criar_app(estado: Estado) -> FastAPI:
             return None, (f"A base está ocupada respondendo outra pergunta{quando} e esta esperou {ESPERA_FILA // 60} min "
                           "na fila. Tente de novo em alguns minutos.")
         fila = time.monotonic() - chegou
+        vez.append(estado.andamento.comecar(pergunta, variante.id, fila, pedida=pedida.id))
+        avisar_chat = aviso
+
+        def aviso(frase: str) -> None:                               # cada frase vai para o andamento e para o chat
+            estado.andamento.anotar(vez[0], frase)
+            if avisar_chat is not None:
+                avisar_chat(frase)
+        gravador = analitico.Gravador(estado.chamar)                # as chamadas desta consulta, para o analítico
         try:
             estado.ocupada_desde = time.time()
             if time.monotonic() < estado.modelo_fora_ate:            # o disjuntor aberto: nem tenta o modelo
                 raise OSError("o disjuntor está aberto: o modelo falhou há menos de "
                               f"{DISJUNTOR} s")
-            r = responder(pergunta, estado.indice, estado.recuperadores[variante.recuperador],
-                          [estado.controles[c] for c in variante.controles], estado.chamar,
-                          estado.cfg.tau, m=estado.cfg.m, k=estado.cfg.k, aviso=aviso)
+            r = caminho(estado, variante, pergunta, aviso, chamar=gravador)
         except OSError as erro:                                      # Ollama fechado, modelo ausente, tempo esgotado
             log.error("o Ollama não respondeu: %s", erro)
             if "disjuntor" not in str(erro):
                 estado.modelo_fora_ate = time.monotonic() + DISJUNTOR
+            estado.andamento.anotar(vez[0], FRASE_RESERVA)           # só no andamento: o chat recebe o aviso no texto
             try:                                                     # 2º degrau: a gravação do experimento
                 r, reserva = pela_reserva(variante, pergunta, aviso), True
             except ForaDaGravacao:
@@ -348,7 +383,8 @@ def criar_app(estado: Estado) -> FastAPI:
         finally:
             estado.ocupada_desde = None
             estado.fila.sair()
-        texto = formato.texto(r, estado.fontes, com_controles=bool(variante.controles), indice=estado.indice)
+        texto = formato.texto(r, estado.fontes, com_controles=bool(variante.controles), indice=estado.indice,
+                              sem_base=variante.recuperador is None)
         avisos_degradacao = [a for a in (aviso_degradada, reserva and (
             "Resposta gravada no experimento de 15/10/2026: o modelo está fora do ar agora (o Ollama não respondeu).")) if a]
         if avisos_degradacao:
@@ -359,6 +395,16 @@ def criar_app(estado: Estado) -> FastAPI:
                     "degradada": {"de": pedida.id, "para": variante.id} if variante is not pedida else None,
                     "reserva": reserva}
         ident = estado.registro.registrar(r, variante.id, usuario, texto, execucao)
+        try:                                                         # o analítico (Fluxo 3D): nunca derruba a resposta
+            dados = analitico.analisar(pergunta, estado.indice, gravador.chamadas, embedder=estado.indice.embedder,
+                                       busca=variante.recuperador is not None)
+            if reserva:
+                dados["aviso"] = "; ".join(filter(None, [dados["aviso"], "a resposta veio da gravação do experimento"]))
+            analitico.gravar(analitico.ARQUIVO(estado.cfg), ident, datetime.now().astimezone().isoformat(timespec="seconds"),
+                             dados)
+        except Exception as erro:                                    # noqa: BLE001
+            log.warning("não consegui gravar o analítico da consulta %s: %s", ident, erro)
+        estado.andamento.terminar(vez[0], ident)                     # a página carrega o registro desta consulta
         if estado.eventos is not None:
             try:                                                     # o log não pode derrubar a resposta
                 estado.eventos.escrever(evento(ident, r, variante.id, usuario, execucao))

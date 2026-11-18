@@ -1,4 +1,4 @@
-r"""L1: a Lastrea como lakehouse local. As camadas viram tabelas Delta; o SQL é do DuckDB (docs/19).
+r"""L1: a Lastrea como lakehouse local. As camadas viram tabelas Delta; o SQL é do DuckDB (academico/docs/19).
 
 Na raiz do repositório:
 
@@ -7,7 +7,7 @@ Na raiz do repositório:
   python plataforma\camadas\lakehouse\lakehouse.py sql "SELECT configuracao, risco FROM gold_metricas WHERE conjunto='teste'"
   python plataforma\camadas\lakehouse\lakehouse.py versoes gold_unidades    # o histórico (time travel)
 
-Por que assim (docs/19):
+Por que assim (academico/docs/19):
   - os dados ficam em formato ABERTO (Parquet + o registro de transações do Delta), e o motor é trocável: as mesmas
     pastas sobem para o Databricks sem conversão (L2);
   - grava com o pacote deltalake (delta-rs) e consulta com o DuckDB sobre o Arrow, sem extensão baixada na hora;
@@ -168,7 +168,7 @@ def exportar(pasta: Path = TABELAS) -> dict[str, int]:
     metricas = tabela_arrow(con.sql(SQL_METRICAS))
     write_deltalake(str(pasta / "gold_metricas"), metricas, mode="overwrite", schema_mode="overwrite")
     contagens["gold_metricas"] = metricas.num_rows
-    (pasta / "powerbi").mkdir(exist_ok=True)                 # o Power BI lê Parquet nativamente (docs/19)
+    (pasta / "powerbi").mkdir(exist_ok=True)                 # o Power BI lê Parquet nativamente (academico/docs/19)
     pq.write_table(metricas, pasta / "powerbi" / "metricas.parquet")
     pq.write_table(tabela_arrow(con.sql("SELECT d.*, p.conjunto, p.estrato, p.tipo FROM lab_decisoes d "
                                         "JOIN lab_perguntas p USING (id)")), pasta / "powerbi" / "decisoes.parquet")

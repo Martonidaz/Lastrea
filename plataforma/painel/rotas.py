@@ -25,6 +25,12 @@ chave fica no .env do chat, e quem a lesse não deve agir como administrador sem
   POST /admin/usuarios/apagar             apaga as consultas de uma pessoa (LGPD, eliminação), com confirmação
   POST /admin/retencao                    conta ou apaga as consultas que passaram do prazo da política de dados
   GET  /metrics                           as métricas no formato do Prometheus (observabilidade.py)
+  GET  /admin/fluxo/andamento             Fluxo 3D (18/11): a consulta que o modelo está respondendo agora, com as etapas
+                                          e a hora de cada uma (servico/andamento.py), o número da última registrada e
+                                          quantas esperam na fila
+  GET  /admin/fluxo/analitico?consulta=N  Fluxo 3D (18/11): o analítico de uma consulta (servico/analitico.py): as
+       /admin/fluxo/analitico?pergunta=p  probabilidades, o BM25, a densa, a RRF e o cosseno; ou, para o ato 1, o de
+                                          uma pergunta do gabarito, calculado na hora (sem gravar)
 
 Mudam alguma coisa só a senha provisória (no banco do chat; nunca a de uma conta de administrador, que se troca
 no terminal) e as ações da LGPD e da retenção (no registro de consultas, pelas mesmas funções do terminal:
@@ -65,6 +71,7 @@ from plataforma import diagnostico, governanca, observabilidade
 from plataforma.observabilidade import retorno
 from plataforma.painel import leitura, metricas
 from plataforma.painel.sessoes import Sessoes
+from plataforma.servico import analitico
 
 ESTATICO = Path(__file__).with_name("estatico")
 ARQUIVOS = {"painel.css": "text/css; charset=utf-8", "painel.js": "text/javascript; charset=utf-8",
@@ -344,6 +351,24 @@ def registrar(app, estado, exigir_chave) -> None:
         sem_cache(resposta)
         return {**estado_do_sistema(estado), "quem": {**{c: quem.get(c) for c in ("nome", "email", "como")},
                                                      "papel": quem.get("papel") or "admin"}}
+
+    @app.get("/admin/fluxo/andamento")
+    def fluxo_andamento(resposta: Response, _quem: dict = Depends(exigir_admin)):
+        sem_cache(resposta)
+        return {**estado.andamento.agora(), "na_fila": estado.na_fila}
+
+    @app.get("/admin/fluxo/analitico")
+    def fluxo_analitico(resposta: Response, consulta: int | None = None, pergunta: str | None = None,
+                        _quem: dict = Depends(exigir_admin)):
+        sem_cache(resposta)
+        if consulta is not None:
+            return {"analitico": analitico.ler(analitico.ARQUIVO(estado.cfg), consulta)}
+        if pergunta is None:
+            raise HTTPException(400, "diga ?consulta=<número do registro> ou ?pergunta=<id do gabarito>")
+        gabarito = {q["id"]: q["pergunta"] for q in base.ler_jsonl(estado.cfg.dados / "laboratorio" / "perguntas.jsonl")}
+        if pergunta not in gabarito:
+            raise HTTPException(404, "pergunta desconhecida: use um id do gabarito, como p076")
+        return {"analitico": analitico.analisar(gabarito[pergunta], estado.indice, [], embedder=estado.indice.embedder)}
 
     @app.get("/admin/componentes")
     async def componentes_admin(resposta: Response, _: dict = Depends(exigir_admin)):

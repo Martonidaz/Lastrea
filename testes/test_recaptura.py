@@ -17,7 +17,7 @@ sys.path.insert(0, str(RAIZ / "plataforma" / "camadas" / "recaptura"))
 sys.dont_write_bytecode = True
 import recapturar as r1  # noqa: E402
 from deltalake import DeltaTable  # noqa: E402
-import tabela_delta  # noqa: E402  (o recapturar já pôs operacao/ferramentas/lakehouse no caminho)
+import tabela_delta  # noqa: E402  (o recapturar já pôs plataforma/camadas/lakehouse no caminho)
 
 LANDING = RAIZ / "pesquisa" / "estudo1" / "dados" / "landing"
 

@@ -6,7 +6,7 @@
   0. testes/conferir_congelamento.py   a pasta experimento igual à da tag protocolo-congelado (SHA-256 de cada arquivo)
   1. pesquisa/estudo1/test_base.py          o artefato com dublês: LLM e embeddings falsos, com alucinações plantadas
   2. testes/test_ferramentas.py        os dados reais: o exportador da linhagem, os scripts, o Neo4j e a GPU simulada
-  3. pesquisa/contas/0*.ipynb                   as contas do texto refeitas com numpy e comparadas com os números oficiais
+  3. academico/pesquisa/contas/0*.ipynb                   as contas do texto refeitas com numpy e comparadas com os números oficiais
                                        (cada caderno roda pelo testes/rodar_caderno.py, sem precisar do Jupyter)
   4. testes/test_sistema.py            o sistema decide igual ao experimento; a chave, a API e os dados do painel
      (a API precisa de: pip install -r requirements.txt; sem isso, é pulada e avisada)
@@ -26,7 +26,8 @@
      testes/test_compartilhar.py       o painel só de leitura e o chat pela internet: a vitrine, a máscara, o túnel
      testes/test_texto.py              o texto do TCC: citações, seções, figuras até 16 cm, numeração, glossário e Figura 3
      testes/test_metricas.py           as contas do painel por dia, no fuso de quem olha (e UTC sem fuso)
-     testes/test_roteiro.py            o roteiro da apresentação (docs/16) contra a API, o chat e o painel
+     testes/test_roteiro.py            o roteiro da apresentação (academico/docs/16) contra a API, o chat e o painel
+     testes/test_fluxo3d.py            o Fluxo 3D (academico/docs/33): o andamento, o analítico e a página no navegador
      testes/test_painel_navegador.py   o painel num Chromium de verdade (opcional: sem o Playwright, é pulado e avisado)
 
 Os argumentos (como --neo4j-senha) vão para o test_ferramentas. Termina em "tudo ok".
@@ -68,14 +69,14 @@ def main() -> None:
     rodar(f"{'1. o artefato, com dublês':30} pesquisa/estudo1/test_base.py", RAIZ / "pesquisa" / "estudo1" / "test_base.py")
     rodar(f"{'2. os dados reais':30} testes/test_ferramentas.py", TESTES / "test_ferramentas.py", sys.argv[1:])
     with tempfile.TemporaryDirectory() as tmp:                     # os cadernos salvam gráficos na pasta atual
-        for caderno in sorted((RAIZ / "pesquisa" / "contas").glob("0*.ipynb")):
-            rodar(f"{'3. as contas do texto':30} pesquisa/contas/{caderno.name}", TESTES / "rodar_caderno.py", [str(caderno)],
+        for caderno in sorted((RAIZ / "academico" / "pesquisa" / "contas").glob("0*.ipynb")):
+            rodar(f"{'3. as contas do texto':30} academico/pesquisa/contas/{caderno.name}", TESTES / "rodar_caderno.py", [str(caderno)],
                   pasta=Path(tmp))
-    for teste in ("test_sistema.py", "test_papel.py", "test_lakehouse.py", "test_recaptura.py", "test_selic.py", "test_senha.py", "test_executar.py", "test_painel_citacao.py", "test_robustez.py", "test_compartilhar.py", "test_texto.py", "test_rastreabilidade.py", "test_diagnostico.py", "test_violacoes.py", "test_fila.py", "test_metricas.py", "test_roteiro.py", "test_painel_navegador.py"):
+    for teste in ("test_sistema.py", "test_papel.py", "test_lakehouse.py", "test_recaptura.py", "test_selic.py", "test_senha.py", "test_executar.py", "test_painel_citacao.py", "test_robustez.py", "test_compartilhar.py", "test_texto.py", "test_rastreabilidade.py", "test_diagnostico.py", "test_violacoes.py", "test_fila.py", "test_metricas.py", "test_roteiro.py", "test_fluxo3d.py", "test_painel_navegador.py"):
         rodar(f"{'4. a plataforma':30} testes/{teste}", TESTES / teste, pasta=RAIZ)
-    # O estudo 2 roda no ramo tcc16-objetividade, com as pastas onde o protocolo as congelou (docs/24, seção 11.1):
+    # O estudo 2 roda no ramo tcc16-objetividade, com as pastas onde o protocolo as congelou (academico/docs/24, seção 11.1):
     # o avaliar2.py congelado procura experimento/ e importa sistema.*, que esta árvore renomeou. Depois da rodada,
-    # os resultados vêm para pesquisa/estudo2 e estes testes passam a conferir o commit da rodada.
+    # os resultados vêm para academico/pesquisa/estudo2 e estes testes passam a conferir o commit da rodada.
     for teste in ESTUDO2_NO_RAMO_DO_PROTOCOLO:
         print(f"pulado  {'4. o estudo 2':30} testes/{teste}  (roda no ramo tcc16-objetividade até a rodada única)")
     print("tudo ok")

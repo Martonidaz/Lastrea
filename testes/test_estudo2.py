@@ -1,4 +1,4 @@
-"""Testes do pesquisa/estudo2/estudo2.py sem o Ollama: um modelo falso no lugar do LLM.
+"""Testes do academico/pesquisa/estudo2/estudo2.py sem o Ollama: um modelo falso no lugar do LLM.
 
 Confere: (1) os filtros do estrato A aceitam o valor que está na unidade e recusam o que o estudo 1 já usou;
 (2) gerar -> conferir -> selar roda de ponta a ponta; (3) o 2º conferente concorda quando o LLM repete o gabarito;
@@ -11,7 +11,7 @@ import tempfile
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(RAIZ / "pesquisa" / "estudo2"))
+sys.path.insert(0, str(RAIZ / "academico" / "pesquisa" / "estudo2"))
 sys.dont_write_bytecode = True                                 # nada de __pycache__ em pesquisa/estudo1/
 import estudo2 as e2  # noqa: E402
 
@@ -23,7 +23,7 @@ def impressao_experimento() -> dict:
 
 def test_congelamento():
     """Os arquivos que decidem as configurações do estudo 2 continuam com o SHA-256 de 24/10 (PROTOCOLO.md, seção 6)."""
-    c = json.loads((RAIZ / "pesquisa" / "estudo2" / "congelamento.json").read_text(encoding="utf-8"))
+    c = json.loads((RAIZ / "academico" / "pesquisa" / "estudo2" / "congelamento.json").read_text(encoding="utf-8"))
     for arquivo, sha in c["sha256"].items():
         assert hashlib.sha256((RAIZ / arquivo).read_bytes()).hexdigest() == sha, f"{arquivo} mudou depois do congelamento"
 
