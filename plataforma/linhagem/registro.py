@@ -159,12 +159,21 @@ class Registro:
             return con.execute("SELECT COUNT(*) FROM consultas WHERE em < ?", (limite,)).fetchone()[0]
 
     def apagar_antes(self, limite: str) -> int:
-        """Apaga as consultas anteriores a `limite` (o prazo de retenção da política de dados)."""
+        """Apaga as consultas anteriores a `limite` (o prazo de retenção da política de dados), e o analítico delas."""
         with self.trava:
             with self._conectar() as con, con:
+                ids = {i for (i,) in con.execute("SELECT id FROM consultas WHERE em < ?", (limite,))}
                 apagadas = con.execute("DELETE FROM consultas WHERE em < ?", (limite,)).rowcount
             self._compactar()
+            self._apagar_analitico(ids)
         return apagadas
+
+    def _apagar_analitico(self, ids: set[int]) -> None:
+        """O analítico do Fluxo 3D (servico/analitico.py, 18/11) mora ao lado deste banco e guarda os termos de cada
+        pergunta: as consultas que saem do registro saem dele também (LGPD e retenção)."""
+        if ids:
+            from plataforma.servico import analitico              # aqui dentro: o registro não depende da Serving
+            analitico.apagar(self.caminho.parent / analitico.NOME, ids)
 
     def _compactar(self) -> None:
         """O VACUUM: reescreve o arquivo sem as páginas que o DELETE deixou livres (os bytes apagados somem do disco).
@@ -194,12 +203,14 @@ class Registro:
         email = (email or "").strip()
         with self.trava:
             with self._conectar() as con, con:
+                ids = {i for (i,) in con.execute("SELECT id FROM consultas WHERE lower(trim(usuario)) = lower(?)", (email,))}
                 apagadas = con.execute("DELETE FROM consultas WHERE lower(trim(usuario)) = lower(?)", (email,)).rowcount
                 if pseudonimo:
                     for coluna in ("alvo", "quem"):
                         con.execute(f"UPDATE auditoria SET {coluna} = ? WHERE lower({coluna}) = lower(?)",
                                     (pseudonimo, email))
             self._compactar()
+            self._apagar_analitico(ids)
         return apagadas
 
     def auditar(self, quem: str, acao: str, alvo: str | None = None, detalhe: dict | None = None) -> int:
