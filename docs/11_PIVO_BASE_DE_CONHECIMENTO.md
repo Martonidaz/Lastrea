@@ -210,6 +210,23 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 18/11, 17h (chat do Claude): o Fluxo 3D, etapa 0 (ler, conferir e planejar); o PR #22 no main
+
+**As decisões de 18/11 (16h40, `claude/36` do Projeto):** as três combinações de skills de UI (doc 34 do Projeto) e as de
+documentação foram descartadas sem deixar nada no repositório; o Fluxo 3D usa **a identidade do painel** (doc 27, seção
+6.1), e não o design system de 18/11; o trabalho é o Fluxo 3D com a P5 (o LLM puro e a RAG+C no chat) e a documentação,
+em dez etapas, até 26/11. **O PR #22 entrou no `main`** (merge `d1d9f78`, a pedido do Daniel, depois do `verificar.py`
+em "tudo ok" no `072545c`); o `main` e o `tcc18-plataforma` ficaram iguais. **A etapa 0:** o repositório lido, o
+`verificar.py` em "tudo ok" antes de qualquer mudança, e três documentos novos: o `docs/31_FLUXO_3D_DESENHO.md` (a
+especificação, versão 5, com a seção 11 do painel), o `docs/32_FLUXO_3D_MODIFICACOES.md` (vazio, com o cabeçalho) e o
+`docs/33_PLANO_FLUXO_3D.md` (o plano das etapas 1 a 9). **O que a leitura achou:** acrescentar a RAG+C ao chat quebra o
+`test_painel_navegador.py` (conferido: o Fluxo da consulta do painel inventa os botões `llm` e `rag-c` "fora do chat"),
+e nem ele nem o `painel.js` podiam mudar; os 17 arquivos do fecho do estudo 2 só existem congelados no ramo
+`tcc16-objetividade`, e o teste deles é pulado neste ramo; o `responder.py` sempre busca, então o LLM puro ganha um
+caminho próprio; a frase da consistência começa por "Comparando", e não por "Conferindo"; com a fila longa, a RAG+C
+viraria a RAG sem portão nenhum. As quatro decisões que isso pede estão no doc 33, "Decisões pendentes". Nenhum código
+mudou.
+
 ## Andamento de 13/11, 23h50 (chat do Claude): a P4, o roteiro da apresentação (e o pull request #22)
 
 **O pull request #22** leva ao `main` tudo o que estava no `tcc18-plataforma` desde o #21: as etapas 0 a 2d do
