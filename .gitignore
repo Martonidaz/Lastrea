@@ -1,9 +1,9 @@
 # Lastrea: o que não vai para o Git (README, seção "O repositório")
 
-# segredos: a chave da API, o segredo das sessões do chat e o OAuth (os modelos .env.exemplo vão)
+# segredos: a chave da API, o segredo das sessões do chat e o OAuth (os modelos .env.example vão)
 .env
 # o registro das consultas (perguntas e e-mails: LGPD)
-plataforma/dados/
+lastrea/data/
 # os pacotes para instalar sem internet (COMO_EXECUTAR.md): baixáveis de novo a qualquer hora
 pacotes/
 
@@ -11,7 +11,7 @@ pacotes/
 __pycache__/
 *.pyc
 .ipynb_checkpoints/
-# os gráficos que os cadernos gravam quando rodam fora do Jupyter (testes/rodar_caderno.py)
+# os gráficos que os cadernos gravam quando rodam fora do Jupyter (lastrea/tests/run_notebook.py)
 fig_*.png
 .venv/
 venv/
@@ -20,15 +20,18 @@ Thumbs.db
 desktop.ini
 .DS_Store
 
-# a saída do build do texto (as cópias que valem ficam em academico/texto/)
-academico/texto/fonte/build/
-academico/texto/fonte/modelo11/
+# a saída do build do texto (as cópias que valem ficam em academic/text/)
+academic/text/source/build/
+academic/text/source/modelo11/
 
-# os intermediários do LaTeX das equações (o equacoes.py os refaz)
-academico/texto/fonte/eq/src/
+# os intermediários do LaTeX das equações (o equations.py os refaz)
+academic/text/source/equations/src/
 
 # TCC 20: os validadores do GET condicional da recaptura (ETag e Last-Modified de cada fonte)
-plataforma/camadas/recaptura/validadores.json
+lastrea/layers/recapture/validators.json
 
-# as telas do painel gravadas na véspera da apresentação (academico/docs/16): só no computador
+# as telas do painel gravadas na véspera da apresentação (academic/docs/16): só no computador
 /telas/
+
+# as capturas das conversas (visao/, painel/): só no computador (36 MB de imagens; 18/11)
+academic/captures/

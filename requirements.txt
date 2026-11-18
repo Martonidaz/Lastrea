@@ -3,45 +3,45 @@
 #     python -m pip install -r requirements.txt
 #
 # Conferido em 22/10/2026 num ambiente novo do Python 3.13, instalado só com este arquivo: o
-# python testes/verificar.py terminou em "tudo ok". O que NÃO está aqui, e por quê:
+# python lastrea/tests/verify.py terminou em "tudo ok". O que NÃO está aqui, e por quê:
 #   - o Ollama: é um aplicativo (https://ollama.com), não uma biblioteca; o sistema fala com ele por HTTP;
 #   - o Open WebUI (o chat): ainda não roda no Python 3.13 e traz centenas de dependências com versões fixas, que
-#     brigariam com as daqui. Ele tem um ambiente próprio, que o passo 4 (operacao\4_chat) cria sozinho com o uv
+#     brigariam com as daqui. Ele tem um ambiente próprio, que o passo 4 (lastrea\operations\step4_chat) cria sozinho com o uv
 #     (a última linha desta lista), em %LOCALAPPDATA%\tcc-open-webui;
 #   - o Playwright: só o teste opcional do painel no navegador usa (pip install playwright e
 #     python -m playwright install chromium); sem ele, esse teste é pulado.
 # A pasta experimento tem o seu próprio requirements.txt, congelado com o protocolo: é o registro do que o
 # experimento usou em 15/10, e não precisa ser instalado à parte (está tudo aqui).
 
-# o experimento (pesquisa/estudo1/): as contas, os gráficos e a leitura dos PDFs
+# o experimento (lastrea/frozen_experiment/): as contas, os gráficos e a leitura dos PDFs
 numpy>=1.26
 scipy>=1.11
 matplotlib>=3.8
 pdfplumber>=0.11
 
-# o sistema (plataforma/): a API, o painel e o "esqueci a senha"; as versões testadas com a plataforma
+# o sistema (lastrea/): a API, o painel e o "esqueci a senha"; as versões testadas com a plataforma
 fastapi==0.143.3
 # a base do FastAPI, na versão testada (a 1.7 avisa que o cliente de teste vai trocar de biblioteca)
 starlette==1.6.0
 uvicorn==0.53.0
-# o cliente de teste do FastAPI (testes/test_sistema.py)
+# o cliente de teste do FastAPI (lastrea/tests/test_system.py)
 httpx==0.28.1
-# o hash das senhas do chat, o mesmo do Open WebUI (plataforma/governanca/acesso/senha.py)
+# o hash das senhas do chat, o mesmo do Open WebUI (lastrea/governance/access/password.py)
 bcrypt>=4.2
-# quem cria o ambiente do chat, com o Python 3.12 (plataforma/chat/open_webui.py)
+# quem cria o ambiente do chat, com o Python 3.12 (lastrea/chat/open_webui.py)
 uv>=0.8
 
-# os cadernos de academico/pesquisa/contas/ no VS Code (o "kernel" do Jupyter)
+# os cadernos de academic/research/notebooks/ no VS Code (o "kernel" do Jupyter)
 ipykernel>=6.29
 
-# o texto do TCC (academico/texto/fonte/): o build do .docx e as figuras
+# o texto do TCC (academic/text/source/): o build do .docx e as figuras
 lxml>=5.0
 pillow>=10.0
 
-# o lakehouse local, L1 (plataforma/camadas/lakehouse/): tabelas Delta gravadas pelo delta-rs e SQL pelo DuckDB
+# o lakehouse local, L1 (lastrea/layers/lakehouse/): tabelas Delta gravadas pelo delta-rs e SQL pelo DuckDB
 duckdb>=1.3
 deltalake>=1.0
 pyarrow>=17
 
-# opcional: a linhagem no Neo4j Desktop (academico/ferramentas/neo4j/carregar.py)
+# opcional: a linhagem no Neo4j Desktop (academic/tools/neo4j/load.py)
 neo4j>=5.20

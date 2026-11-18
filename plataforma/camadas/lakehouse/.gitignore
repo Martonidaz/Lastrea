@@ -1,4 +1,0 @@
-# as tabelas do experimento são regeneráveis: python ferramentas\lakehouse\lakehouse.py exportar
-tabelas/
-# o histórico do R1 e do R2 NÃO se regenera; fica fora do Git porque muda todo dia (a cópia é a do OneDrive)
-historico/
