@@ -41,7 +41,7 @@ class Variante:
 # Open WebUI põe as respostas lado a lado: com e sem controle, na mesma pergunta.
 VARIANTES = (
     Variante("base-com-controles", "Base com controles (RAG+C+V)",
-             "O artefato do TCC: busca híbrida, validação e consistência entre 5 amostras (~2 min na CPU)."),
+             "Os dois portões: busca híbrida, validação e consistência entre 5 amostras (~2 min na CPU)."),
     Variante("base-so-validacao", "Base só com validação (RAG+V)",
              "Só a validação: uma chamada ao modelo, bem mais rápida (~20 s na CPU).", controles=("validacao",)),
     Variante("base-sem-controles", "Base sem controle (RAG)",
@@ -49,9 +49,10 @@ VARIANTES = (
     # Depois do TCC (23/10): o controle do papel do valor (C3), a continuidade que a conclusão propõe, ligado entre
     # a validação e a consistência (ele não precisa das amostras). Experimental: as regras foram escritas olhando as
     # 106 perguntas do TCC, e o efeito de verdade só se mede num conjunto novo (testes/test_papel.py, pesquisa/contas/06).
-    Variante("base-com-papel", "Base com controles e papel do valor (experimental)",
-             "O artefato mais o controle do papel do valor (C3): confere se o valor responde ao que a pergunta "
-             "pede. Experimental, depois do TCC.", controles=("validacao", "papel", "consistencia")),
+    # 13/11: o nome diz o que ela é, RAG+C+V mais o controle P (antes, "experimental"); o id não muda.
+    Variante("base-com-papel", "Base com controles e papel do valor (RAG+C+V+P)",
+             "A RAG+C+V mais o papel do valor (P): confere se o valor responde ao que a pergunta pede. Fora do "
+             "protocolo.", controles=("validacao", "papel", "consistencia")),
 )
 
 

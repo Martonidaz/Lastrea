@@ -12,92 +12,148 @@
 
 <div id="entrada" class="entrada" hidden>
   <div class="cartao-entrada painel">
-    <p class="chapeu"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8"/><path d="M10 8v16h12" /></svg>Lastrea</p>
+    <p class="chapeu"><svg class="medalha" viewBox="0 0 30 30" aria-hidden="true"><circle class="m-disco" cx="15" cy="15" r="14"/><circle class="m-anel" cx="15" cy="15" r="10.2"/><path class="m-l" d="M11.5 9.5v11h8"/></svg>Lastrea</p>
     <h1>Painel do administrador</h1>
-    <p class="suave">Entre com a mesma conta de <b>administrador</b> do chat (o e-mail e a senha do Open WebUI).</p>
     <form id="form-conta" class="formulario" novalidate>
       <label>E-mail <input id="email" type="email" autocomplete="username" spellcheck="false"></label>
       <label>Senha <input id="senha" type="password" autocomplete="current-password"></label>
       <button type="submit" class="b principal">Entrar</button>
     </form>
     <form id="form-chave" class="formulario" hidden novalidate>
-      <label>Chave da API <input id="chave" type="password" autocomplete="off" spellcheck="false" placeholder="a OPENAI_API_KEY de plataforma\chat\.env"></label>
+      <label>Chave da API <input id="chave" type="password" autocomplete="off" spellcheck="false"></label>
       <button type="submit" class="b principal">Entrar com a chave</button>
     </form>
     <p class="erro" id="erro-entrada" role="alert"></p>
     <p><button type="button" class="link" id="alternar-entrada">Entrar com a chave da API</button></p>
     <details class="ajuda-entrada">
       <summary>Esqueci a senha</summary>
-      <p>Num terminal, na raiz do repositório, com o ambiente do TCC ativo:</p>
-      <pre class="json">python -m plataforma.governanca.acesso.senha</pre>
-      <p>Ele lista as contas do chat e pede a senha nova duas vezes. Funciona com o chat aberto ou fechado.</p>
+      <p>A senha é redefinida no servidor da Lastrea, por quem administra o servidor.</p>
     </details>
   </div>
 </div>
 
 <div class="app" id="app" hidden>
+  <div class="alto">
   <header class="topo">
-    <div class="marca"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8"/><path d="M10 8v16h12" /></svg><h1>Lastrea</h1><p>Administração</p></div>
-    <div class="saude" id="saude" aria-live="polite"></div>
+    <div class="lado-marca"><button type="button" class="marca" id="marca" data-ir="inicio" aria-label="Lastrea, ir ao Início"><svg class="medalha" viewBox="0 0 30 30" aria-hidden="true"><circle class="m-disco" cx="15" cy="15" r="14"/><circle class="m-anel" cx="15" cy="15" r="10.2"/><path class="m-l" d="M11.5 9.5v11h8"/></svg><span>Lastrea</span></button></div>
+    <!-- API, Modelo, Chat e Fila. Cada um é um botão com o ponto de cor, o ícone (nunca só a cor) e o nome; a dica ao
+         lado é a descrição dele (aria-describedby) e aparece com o mouse e com o foco do teclado. Os botões ficam aqui,
+         fixos: o painel.js (desenharSaude) só troca o conteúdo, para que o foco de quem está em um deles não se perca. -->
+    <div class="saude" id="saude" role="group" aria-label="Serviços">
+      <span class="servico"><button type="button" class="estado neutro" data-servico="api" data-ir="servicos" aria-describedby="dica-api"><span class="ponto" aria-hidden="true"></span><span class="icone" aria-hidden="true">–</span><span class="nome">API</span><span class="sr">sem notícia</span></button><span class="dica" role="tooltip" id="dica-api">Carregando…</span></span>
+      <span class="servico"><button type="button" class="estado neutro" data-servico="modelo" data-ir="servicos" aria-describedby="dica-modelo"><span class="ponto" aria-hidden="true"></span><span class="icone" aria-hidden="true">–</span><span class="nome">Modelo</span><span class="modo" hidden></span><span class="sr">sem notícia</span></button><span class="dica" role="tooltip" id="dica-modelo">Carregando…</span></span>
+      <span class="servico"><button type="button" class="estado neutro" data-servico="chat" data-ir="servicos" aria-describedby="dica-chat"><span class="ponto" aria-hidden="true"></span><span class="icone" aria-hidden="true">–</span><span class="nome">Chat</span><span class="sr">sem notícia</span></button><span class="dica" role="tooltip" id="dica-chat">Carregando…</span></span>
+      <span class="servico"><button type="button" class="estado neutro" data-servico="fila" data-ir="servicos" aria-describedby="dica-fila"><span class="ponto" aria-hidden="true"></span><span class="icone" aria-hidden="true">–</span><span class="nome">Fila</span><span class="sr">sem notícia</span></button><span class="dica" role="tooltip" id="dica-fila">Carregando…</span></span>
+    </div>
+    <!-- A conta: só a inicial; o cartão abre no clique (e no Enter) e ao passar o mouse; o Esc o fecha e devolve o foco. -->
     <div class="quem">
-      <label class="ao-vivo" title="A cada 8 segundos, o painel pergunta à API se chegaram consultas novas"><input type="checkbox" id="ao-vivo" checked> ao vivo</label>
-      <span id="atualizado" class="suave" aria-live="off"></span>
-      <span id="quem" class="suave"></span>
-      <button class="b" id="sair" type="button">Sair</button>
+      <div class="conta-box" id="conta-box">
+        <button type="button" class="conta" id="conta" aria-haspopup="true" aria-expanded="false" aria-controls="cartao-conta" aria-label="a sua conta">?</button>
+        <div class="cartao-conta" id="cartao-conta">
+          <p class="conta-nome" id="conta-nome"></p>
+          <p class="conta-email" id="conta-email"></p>
+          <p class="conta-papel" id="conta-papel"></p>
+          <button class="b" id="sair" type="button">Sair</button>
+        </div>
+      </div>
     </div>
   </header>
-  <nav class="trilha" aria-label="Partes do painel">
-    <div class="grupo">O sistema agora</div>
-    <button data-parte="visao"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span>Visão geral</span></button>
-    <button data-parte="fluxo"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="12" r="2"/><path d="M6 7v10M8 5h3a4 4 0 0 1 4 4v1M8 19h3a4 4 0 0 0 4-4v-1"/></svg><span>Fluxo de uma pergunta</span></button>
-    <button data-parte="consultas"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Consultas</span></button>
-    <button data-parte="usuarios"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a5.5 5.5 0 0 1 3.5 6"/></svg><span>Usuários</span></button>
-    <button data-parte="governanca"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg><span>Governança</span></button>
-    <button data-parte="config"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>Configuração</span></button>
-    <div class="grupo">A base de conhecimento</div>
-    <button data-parte="linhagem"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="6" height="5" rx="1"/><rect x="15" y="4" width="6" height="5" rx="1"/><rect x="9" y="15" width="6" height="5" rx="1"/><path d="M6 9v2.5a1.5 1.5 0 0 0 1.5 1.5h9a1.5 1.5 0 0 0 1.5-1.5V9M12 13v2"/></svg><span>Linhagem dos arquivos</span></button>
-    <button data-parte="fontes"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg><span>Fontes e unidades</span></button>
-    <div class="grupo">O experimento do TCC</div>
-    <button data-parte="passos"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m10 8.5 5 3.5-5 3.5z"/></svg><span>Passo a passo</span></button>
-    <button data-parte="perguntas"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Perguntas e resultado</span></button>
-    <button data-parte="sobre"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg><span>Conferências</span></button>
-    <div class="grupo">Ajuda</div>
-    <button data-parte="ajuda"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></svg><span>Como usar</span></button>
+  <!-- As abas, do geral ao detalhe (doc 27, seções 6.2 e 6.4). A primeira é o Início, com a casa. Fora do Início,
+       só os ícones (o nome fica no aria-label, para o leitor de tela, e no title, a dica); o botão ao lado mostra os
+       nomes, e a escolha fica guardada. No Início, os nomes aparecem sempre. As sub-abas, quando há mais de uma, o
+       painel.js desenha no alto da parte (#subabas). -->
+  <nav class="abas recolhidas" id="abas" aria-label="Abas do painel">
+    <button type="button" data-aba="inicio" aria-label="Início" title="Início"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg><span class="rotulo">Início</span></button>
+    <button type="button" data-aba="visao" aria-label="Visão geral" title="Visão geral"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span class="rotulo">Visão geral</span></button>
+    <button type="button" data-aba="dados" aria-label="Dados" title="Dados"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span class="rotulo">Dados</span></button>
+    <button type="button" data-aba="consultas" aria-label="Consultas" title="Consultas"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span class="rotulo">Consultas</span></button>
+    <button type="button" data-aba="operacao" aria-label="Operação" title="Operação"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg><span class="rotulo">Operação</span></button>
+    <button type="button" data-aba="governanca" aria-label="Governança" title="Governança"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span class="rotulo">Governança</span></button>
+    <button type="button" data-aba="ajuda" aria-label="Ajuda" title="Ajuda"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7"/><path d="M12 17h.01"/></svg><span class="rotulo">Ajuda</span></button>
+    <span class="divisor" aria-hidden="true"></span>
+    <button type="button" id="nomes-abas" aria-pressed="false" aria-label="Mostrar os nomes das abas" title="Mostrar ou esconder os nomes das abas"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
   </nav>
+  </div>
   <main>
+    <nav class="subabas" id="subabas" hidden></nav>
     <p id="aviso-leitura" class="aviso leitura" hidden role="note">Modo só leitura (link público): você vê o painel inteiro, mas nada pode ser mudado por aqui, e os e-mails aparecem como pseudônimos (<span class="dado">pessoa:…</span>).</p>
     <div class="aviso" id="aviso" hidden role="status"></div>
 
-    <!-- 1. VISÃO GERAL ----------------------------------------------------------------------------->
+    <!-- INÍCIO: a página de relatório (doc 27, seção 6.2), preenchida pelo painel.js com os dados de hoje ------>
+    <section class="parte inicio" id="parte-inicio" hidden>
+      <article class="relatorio">
+        <p class="quando" id="inicio-quando"></p>
+        <h1 id="inicio-titulo">Carregando…</h1>
+        <p class="resumo" id="inicio-resumo"></p>
+        <!-- 13/11 (P3, a 2e): cada seção recolhe pelo título, que fica preso abaixo do topo ao rolar -->
+        <details class="bloco secao" id="secao-fazer" open>
+          <summary><h2 id="t-fazer">O que fazer, em ordem</h2></summary>
+          <p class="sub">Da origem para a entrega: resolver o primeiro pode resolver os seguintes.</p>
+          <ol class="fazer" id="inicio-fazer"></ol>
+          <p class="nada-a-fazer" id="inicio-nada" hidden>Nada pede atenção agora: os serviços, os dados, a vigência das fontes e as últimas consultas estão dentro dos limites da política.</p>
+        </details>
+        <details class="bloco secao" id="secao-estante" open>
+          <summary><h2 id="t-estante">A estante</h2></summary>
+          <p class="sub">As fontes da base, agrupadas por domínio, na cor da situação de cada uma. A que pede atenção sobe e ganha uma etiqueta; clique em uma para ver a ficha.</p>
+          <div class="grupo-f filtro-dominio" role="group" aria-label="Domínio" id="filtro-dominio"></div>
+          <div class="estante-rolagem"><div class="estante" id="estante"></div></div>
+        </details>
+        <div class="bloco fim-inicio">
+          <details class="secao numeros-dia" id="secao-numeros" open>
+            <summary><h2 id="t-numeros">Os números do dia</h2></summary>
+            <p class="sub" id="inicio-janela"></p>
+            <table id="inicio-numeros"><tbody></tbody></table>
+          </details>
+          <section class="continuar" id="inicio-continuar" aria-labelledby="t-continuar">
+            <h2 id="t-continuar">Para continuar</h2>
+            <button type="button" class="ir" data-ir="visao">Abrir a visão geral, com os gráficos</button>
+            <a class="ir" id="abrir-chat" href="#" target="_blank" rel="noopener" hidden>Abrir o chat</a>
+            <button type="button" class="ir" data-ir="servicos">Ver os serviços</button>
+          </section>
+        </div>
+      </article>
+    </section>
+
+    <!-- VISÃO GERAL -------------------------------------------------------------------------------->
     <section class="parte" id="parte-visao" hidden>
       <div class="cabeca-parte">
         <h2>Visão geral</h2>
-        <p>O que está de pé e como a base tem respondido. Os números vêm do registro das consultas.</p>
       </div>
       <div class="alertas" id="alertas" aria-live="polite"></div>
-      <div class="componentes" id="componentes"></div>
       <div class="numeros" id="numeros-visao"></div>
       <div class="duas">
         <div class="painel"><h3>Consultas por dia</h3><div class="corpo" id="grafico-dias"></div></div>
-        <div class="painel"><h3>Por que não encontrou</h3><div class="corpo" id="motivos"></div></div>
-      </div>
-      <div class="duas">
-        <div class="painel"><h3>Tempo e chamadas por variante</h3><div class="corpo rolagem" id="tempos"></div></div>
-        <div class="painel"><h3>A consistência s, entregues e barradas</h3><div class="corpo" id="grafico-s"></div></div>
-      </div>
-      <div class="duas">
-        <div class="painel"><h3>Onde o tempo vai: cada etapa da resposta</h3><div class="corpo rolagem" id="etapas"></div></div>
-        <div class="painel"><h3>O que os usuários acharam (👍 e 👎 no chat)</h3><div class="corpo" id="retorno"></div></div>
+        <div class="painel"><h3>Avaliação dos usuários</h3><div class="corpo" id="retorno"></div></div>
       </div>
     </section>
 
-    <!-- CONFIGURAÇÃO: o que a base usa (antes no fim da visão geral) ------------------------------->
+    <!-- OPERAÇÃO › SERVIÇOS: o que está em execução (o estado do topo leva para cá) -------------------->
+    <section class="parte" id="parte-servicos" hidden>
+      <div class="cabeca-parte">
+        <h2>O que está em execução</h2>
+        <p>A API, o modelo, o chat, a fila e a base que a API está servindo. Os estados no alto da página trazem você para cá.</p>
+      </div>
+      <div class="componentes" id="componentes"></div>
+      <div class="painel"><h3>Métricas para uma ferramenta de monitoramento</h3><div class="corpo explicacao">
+        <p>Para o Prometheus ou o Grafana: <code>GET /metrics</code>, com a mesma sessão do painel. <button type="button" class="link" id="ver-metricas">ver as métricas agora</button></p>
+        <pre class="json" id="metricas-texto" hidden></pre>
+      </div></div>
+    </section>
+
+    <!-- OPERAÇÃO › FILA E RECURSOS: a fila agora e onde o tempo vai (os recursos da máquina entram na etapa 4) -->
+    <section class="parte" id="parte-fila" hidden>
+      <div class="cabeca-parte"><h2>A fila e os recursos</h2></div>
+      <div class="painel"><h3>A fila agora</h3><div class="corpo" id="fila-agora"></div></div>
+      <div class="painel"><h3>Tempo e chamadas por variante</h3><div class="corpo rolagem" id="tempos"></div></div>
+      <div class="painel"><h3>Onde o tempo vai: cada etapa da resposta</h3><div class="corpo rolagem" id="etapas"></div></div>
+    </section>
+
+    <!-- OPERAÇÃO › CONFIGURAÇÃO: o que a resposta usa ------------------------------------------>
     <section class="parte" id="parte-config" hidden>
       <div class="cabeca-parte">
-        <h2>Configuração</h2>
-        <p>As camadas da base, os parâmetros congelados do experimento, as variantes do chat e os algoritmos.</p>
+        <h2>O que a resposta usa</h2>
+        <p>Os parâmetros da resposta, as variantes do chat e os algoritmos registrados.</p>
       </div>
-      <div class="painel"><h3>As camadas da base</h3><div class="corpo" id="camadas"></div></div>
       <div class="duas">
         <div class="painel"><h3>Parâmetros congelados</h3><div class="corpo rolagem" id="parametros"></div></div>
         <div class="painel"><h3>Variantes no chat</h3><div class="corpo rolagem" id="variantes"></div></div>
@@ -105,45 +161,76 @@
       <div class="painel"><h3>Algoritmos registrados</h3><div class="corpo rolagem" id="algoritmos"></div></div>
     </section>
 
-    <!-- 2. FLUXO DE UMA PERGUNTA ----------------------------------------------------------------->
-    <section class="parte" id="parte-fluxo" hidden>
-      <div class="cabeca-parte">
-        <h2>Fluxo de uma pergunta</h2>
-        <p>O caminho de uma pergunta, do chat à resposta. Clique numa caixa para ver o que ela faz, ou escolha uma consulta para acompanhá-la passo a passo.</p>
-      </div>
+    <!-- DADOS › CAMADAS E PORTÕES: as camadas da base e as verificações que os dados passam em cada uma -->
+    <section class="parte" id="parte-camadas" hidden>
+      <div class="cabeca-parte"><h2>As camadas dos dados</h2></div>
       <div class="painel">
-        <div class="filtros" id="filtro-variante"></div>
-        <div class="seletor">
-          <label for="sel-consulta" class="titulo-painel" style="padding:0">Acompanhar uma consulta</label>
-          <select id="sel-consulta"></select>
-          <button class="b" id="limpar-consulta" type="button">Só os números</button>
-        </div>
-        <div class="tocador" id="toc-fluxo" hidden></div>
-        <div class="tela" id="tela-fluxo"></div>
-        <div class="legenda" id="legenda-fluxo"></div>
-      </div>
-      <div class="duas">
-        <div class="painel"><h3 id="titulo-exp-fluxo">Explicação</h3><div class="corpo explicacao" id="exp-fluxo"></div></div>
-        <div class="painel"><h3 id="titulo-det-fluxo">Detalhe</h3><div class="corpo" id="det-fluxo"></div></div>
+        <div class="titulo-com-acao so-acao"><button type="button" class="b pequeno" id="camadas-todas" aria-pressed="false">Expandir todas</button></div>
+        <div class="corpo" id="camadas"></div>
       </div>
     </section>
 
-    <!-- 3. CONSULTAS ------------------------------------------------------------------------------>
+    <!-- DADOS › PORTÕES: as verificações automáticas de cada camada (uma aba própria desde 08/11) ------>
+    <section class="parte" id="parte-portoes" hidden>
+      <div class="cabeca-parte"><h2>Os portões dos dados</h2></div>
+      <div class="painel"><h3>As verificações automáticas de cada camada</h3><div class="corpo rolagem" id="verificacoes"></div></div>
+    </section>
+
+    <!-- CONSULTAS › FLUXO DA CONSULTA (08/11, 20h47): o fluxograma de uma pergunta, da chegada ao destino. A variante
+         acende o caminho; uma consulta do registro pode ser acompanhada etapa por etapa; a explicação fica ao lado. -->
+    <section class="parte" id="parte-fluxo-consulta" hidden>
+      <div class="cabeca-parte"><h2>O fluxo de uma consulta</h2></div>
+      <div class="painel">
+        <div class="fc-controles">
+          <div class="grupo-f" role="group" aria-label="Variante" id="fc-variantes"></div>
+          <div class="fc-acompanhar">
+            <label for="fc-consulta">Acompanhar uma consulta</label>
+            <select id="fc-consulta"></select>
+            <button type="button" class="b pequeno" id="fc-parar" hidden>Deixar de acompanhar</button>
+          </div>
+          <div class="fc-exemplos" id="fc-exemplos"></div>
+        </div>
+        <p class="fc-aviso" id="fc-aviso" hidden></p>
+        <div class="fc-corpo">
+          <ol class="fc" id="fc-etapas"></ol>
+          <aside class="fc-lado" id="fc-lado" aria-live="polite"></aside>
+        </div>
+        <div class="legenda" id="fc-legenda"></div>
+      </div>
+    </section>
+
+    <!-- CONSULTAS › LINHAGEM DOS DADOS (13/11, a P2) ----------------------------------------------------------------------------->
+    <section class="parte" id="parte-fluxo" hidden>
+      <div class="cabeca-parte">
+        <h2>A linhagem dos dados</h2>
+        <p>De onde vem cada trecho que a Lastrea pode citar: as camadas da base, do arquivo original ao índice de busca. Clique em uma camada para ver os arquivos dela, com o tamanho, a impressão digital (SHA-256) e quem os gravou.</p>
+      </div>
+      <div class="painel">
+        <p class="lin-retrato" id="lin-retrato"></p>
+        <div class="fc-corpo" id="lin-corpo">
+          <ol class="fc lin" id="lin-camadas"></ol>
+          <aside class="fc-lado lin-lado" id="lin-lado" aria-live="polite"></aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- CONSULTAS › TODAS ------------------------------------------------------------------------------>
     <section class="parte" id="parte-consultas" hidden>
       <div class="cabeca-parte">
-        <h2>Consultas</h2>
-        <p>Cada pergunta, a mais nova primeiro, com a decisão e o valor barrado (só você o vê). Clique numa linha para abri-la no fluxo.</p>
+        <h2>Todas as consultas</h2>
+        <p>Cada pergunta, a mais nova primeiro, com a decisão e o valor barrado (só você o vê). Clique em uma linha para abri-la no fluxo.</p>
       </div>
+      <div class="painel"><h3>Por que não foi entregue</h3><div class="corpo" id="motivos"></div></div>
       <div class="painel">
         <div class="filtros" id="filtros-consultas"></div>
         <div class="rolagem"><table id="tabela-consultas"></table></div>
       </div>
     </section>
 
-    <!-- 4. USUÁRIOS ------------------------------------------------------------------------------->
+    <!-- GOVERNANÇA › USUÁRIOS E ACESSO ------------------------------------------------------------------------------->
     <section class="parte" id="parte-usuarios" hidden>
       <div class="cabeca-parte">
-        <h2>Usuários</h2>
+        <h2>As contas do chat</h2>
         <p>As contas do chat e o que cada uma perguntou. Daqui sai a senha provisória de quem esqueceu a sua.</p>
       </div>
       <div id="aviso-usuarios"></div>
@@ -152,7 +239,7 @@
       <div class="duas">
         <div class="painel"><h3>Esqueci a senha: três caminhos</h3><div class="corpo explicacao">
           <p><b>Um usuário comum esqueceu:</b> o botão <b>Gerar senha provisória</b> acima, ou o painel do próprio chat (Painel do administrador › Usuários › editar a conta › Senha).</p>
-          <p><b>O administrador esqueceu</b> (os dois painéis ficam trancados): num terminal, na raiz do repositório:</p>
+          <p><b>O administrador esqueceu</b> (os dois painéis ficam trancados): em um terminal, na raiz do repositório:</p>
           <div class="formula">python -m plataforma.governanca.acesso.senha</div>
           <p>Nos três caminhos, o banco do chat é copiado antes, a senha nova vira um hash bcrypt e as sessões abertas daquela conta caem. O passo a passo está em <code>plataforma/governanca/acesso/senha.py</code>.</p>
         </div></div>
@@ -164,18 +251,15 @@
       </div>
     </section>
 
-    <!-- 5. GOVERNANÇA ------------------------------------------------------------------------------->
-    <section class="parte" id="parte-governanca" hidden>
+    <!-- GOVERNANÇA › DADOS PESSOAIS: o que a LGPD pede (o botão "Dados" de uma conta traz o e-mail) -->
+    <section class="parte" id="parte-dados-pessoais" hidden>
       <div class="cabeca-parte">
-        <h2>Governança e observabilidade</h2>
-        <p>As regras de <code>dominio/corretora/politica_de_dados.json</code>, conferidas: dono e validade de cada fonte, as verificações por camada, a retenção, os direitos de quem perguntou e a trilha do administrador.</p>
+        <h2>Os dados de cada pessoa</h2>
+        <p>Os direitos de quem perguntou (uma cópia das consultas ou apagá-las) e por quanto tempo o registro guarda cada consulta, como manda <code>dominio/corretora/politica_de_dados.json</code>.</p>
       </div>
-      <div class="alertas" id="alertas-gov" aria-live="polite"></div>
-      <div class="painel"><h3>A ficha das fontes</h3><div class="corpo rolagem" id="ficha-fontes"></div></div>
-      <div class="painel"><h3>As verificações dos dados, camada por camada</h3><div class="corpo rolagem" id="verificacoes"></div></div>
       <div class="duas">
         <div class="painel"><h3>Os dados de uma pessoa (LGPD, art. 18)</h3><div class="corpo explicacao">
-          <p>Quem perguntou pode pedir uma cópia das suas consultas ou que elas sejam apagadas. Escreva o e-mail (ou use o botão <b>Dados</b> na parte Usuários).</p>
+          <p>Quem perguntou pode pedir uma cópia das suas consultas ou que elas sejam apagadas. Escreva o e-mail (ou use o botão <b>Dados</b> em Usuários e acesso).</p>
           <form id="form-titular" class="titular" novalidate>
             <label>E-mail <input id="titular-email" type="email" autocomplete="off" spellcheck="false"></label>
             <button type="button" class="b" id="titular-exportar">Exportar (JSON)</button>
@@ -186,99 +270,31 @@
         </div></div>
         <div class="painel"><h3>Retenção do registro</h3><div class="corpo explicacao" id="retencao"></div></div>
       </div>
+    </section>
+
+    <!-- GOVERNANÇA › AUDITORIA: o que o administrador fez e as regras que valem -------------------->
+    <section class="parte" id="parte-auditoria" hidden>
+      <div class="cabeca-parte">
+        <h2>O que o administrador fez</h2>
+        <p>A trilha do administrador (cada entrada no painel e cada ação que muda algo) e a política de dados que o painel confere.</p>
+      </div>
       <div class="duas">
         <div class="painel"><h3>Trilha de auditoria: o que o administrador fez</h3><div class="corpo rolagem" id="auditoria"></div></div>
         <div class="painel"><h3>A política e o monitoramento</h3><div class="corpo explicacao" id="politica"></div></div>
       </div>
     </section>
 
-    <!-- 6. LINHAGEM DOS ARQUIVOS --------------------------------------------------------------------->
-    <section class="parte" id="parte-linhagem" hidden>
-      <div class="cabeca-parte">
-        <h2>Linhagem dos arquivos</h2>
-        <p>Cada caixa é um arquivo do experimento; cada seta, uma etapa que lê um e grava outro, como a linhagem do Databricks.</p>
-      </div>
-      <div class="painel">
-        <div class="tocador" id="toc-linhagem"></div>
-        <div class="tela" id="tela-linhagem"></div>
-        <div class="legenda" id="legenda-linhagem"></div>
-      </div>
-      <div class="duas">
-        <div class="painel"><h3>Explicação</h3><div class="corpo explicacao" id="exp-linhagem"></div></div>
-        <div class="painel ficha"><h3>Ficha do arquivo</h3><div class="corpo" id="ficha-arquivo"></div></div>
-      </div>
-    </section>
-
-    <!-- 7. FONTES E UNIDADES ----------------------------------------------------------------------->
+    <!-- DADOS › FONTES E FRESCOR: de onde vem o que o modelo lê, e se ainda vale ---------------------->
     <section class="parte" id="parte-fontes" hidden>
       <div class="cabeca-parte">
-        <h2>Fontes e unidades</h2>
-        <p>As 4 fontes, com o SHA-256 conferido, e as 112 unidades que saíram delas: publicadas, em quarentena e quanto cada uma foi usada.</p>
+        <h2>As fontes e a vigência de cada uma</h2>
       </div>
-      <div class="fontes" id="cartoes-fontes"></div>
-      <div class="lado">
-        <div class="painel">
-          <div class="metricas" id="metricas" role="radiogroup" aria-label="Colorir as unidades por">
-            <label><input type="radio" name="metrica" value="contexto" id="m-contexto" checked> no contexto de quantas perguntas</label>
-            <label><input type="radio" name="metrica" value="citada" id="m-citada"> citada pela resposta gulosa</label>
-            <label><input type="radio" name="metrica" value="evidencia" id="m-evidencia"> evidência do gabarito</label>
-          </div>
-          <div class="grade-unidades" id="grade-unidades"></div>
-        </div>
-        <div class="painel ficha"><h3>Unidade</h3><div class="corpo" id="ficha-unidade"></div></div>
-      </div>
+      <div class="grupo-f filtro-dominio" role="group" aria-label="Domínio" id="filtro-dominio-fontes"></div>
+      <div class="painel"><details class="secao" id="secao-por-fonte" open><summary><h3>Por fonte</h3></summary><div class="corpo"><div class="fontes" id="cartoes-fontes"></div></div></details></div>
+      <div class="painel"><details class="secao" id="secao-por-frescor" open><summary><h3>Por frescor</h3></summary><div class="corpo rolagem" id="ficha-fontes"></div></details></div>
     </section>
 
-    <!-- 8. PASSO A PASSO (o experimento) ------------------------------------------------------------>
-    <section class="parte" id="parte-passos" hidden>
-      <div class="cabeca-parte">
-        <h2>Passo a passo de uma pergunta do experimento</h2>
-        <p>As 106 perguntas do gabarito, como o experimento congelado as respondeu, da busca ao juiz.</p>
-      </div>
-      <div class="painel">
-        <div class="seletor">
-          <label for="sel-pergunta" class="titulo-painel" style="padding:0">Pergunta</label>
-          <select id="sel-pergunta"></select>
-          <button class="b" id="p-ant" aria-label="Pergunta anterior" type="button"><svg viewBox="0 0 16 16"><path d="M10.5 2 4.5 8l6 6z"/></svg></button>
-          <button class="b" id="p-prox" aria-label="Próxima pergunta" type="button"><svg viewBox="0 0 16 16"><path d="m5.5 2 6 6-6 6z"/></svg></button>
-        </div>
-        <div class="enunciado" id="enunciado"></div>
-      </div>
-      <div class="painel">
-        <div class="tocador" id="toc-passos"></div>
-        <div class="tela" id="tela-passos"></div>
-        <div class="legenda" id="legenda-passos"></div>
-      </div>
-      <div class="duas">
-        <div class="painel"><h3>Explicação</h3><div class="corpo explicacao" id="exp-passos"></div></div>
-        <div class="painel"><h3>Variáveis</h3><div class="corpo"><div class="rolagem"><table class="vars" id="vars-passos"></table></div></div></div>
-      </div>
-      <div class="painel"><h3 id="titulo-detalhe">Detalhe</h3><div class="corpo" id="det-passos"></div></div>
-    </section>
-
-    <!-- 9. PERGUNTAS E RESULTADO ------------------------------------------------------------------>
-    <section class="parte" id="parte-perguntas" hidden>
-      <div class="cabeca-parte">
-        <h2>Perguntas e resultado</h2>
-        <p>O teste confirmatório recalculado pergunta a pergunta; bate com <code>resultados_teste.json</code>.</p>
-      </div>
-      <div id="resultado"></div>
-      <div class="painel">
-        <div class="filtros" id="filtros"></div>
-        <div class="rolagem"><table id="tabela-perguntas"></table></div>
-      </div>
-    </section>
-
-    <!-- 10. CONFERÊNCIAS --------------------------------------------------------------------------->
-    <section class="parte" id="parte-sobre" hidden>
-      <div class="cabeca-parte">
-        <h2>Conferências</h2>
-        <p>A base de conhecimento e o experimento vêm de <code>plataforma/linhagem/linhagem.json</code>, gerado pelo <code>exportar_linhagem.py</code> a partir da pasta <code>pesquisa/estudo1/dados</code> congelada, com as mesmas funções do experimento. O exportador só grava se as sete conferências abaixo passarem.</p>
-      </div>
-      <div id="sobre"></div>
-    </section>
-
-    <!-- ? COMO USAR --------------------------------------------------------------------------------->
+    <!-- AJUDA ------------------------------------------------------------------------------------->
     <section class="parte" id="parte-ajuda" hidden>
       <div class="cabeca-parte">
         <h2>Como usar o painel</h2>
@@ -286,13 +302,12 @@
       </div>
       <div class="duas">
         <div class="painel"><h3>As partes</h3><div class="corpo explicacao">
-          <p><b>O sistema agora</b> mostra o que está acontecendo: o que pede atenção (os alertas, no alto da visão geral), quem está de pé (API, modelo, chat), as consultas que chegam, o caminho de cada uma pelo fluxo, as contas do chat, a governança dos dados e a configuração (camadas, parâmetros, variantes e algoritmos). Os números se atualizam sozinhos enquanto "ao vivo" estiver marcado.</p>
-          <p><b>A base de conhecimento</b> mostra de onde vem o que o modelo lê: as 4 fontes, as camadas do medalhão (landing, bronze, silver, gold) e as 112 unidades, com o SHA-256 de cada arquivo.</p>
-          <p><b>O experimento do TCC</b> é o explorador da linhagem: as 106 perguntas do gabarito, como o experimento congelado as respondeu, e os números do teste, que batem com o texto.</p>
+          <p><b>As abas</b>, no alto, vão do geral ao detalhe: <b>Início</b> (o relatório do dia), <b>Visão geral</b> (os números e as consultas por dia), <b>Dados</b> (as fontes e a vigência de cada uma, as camadas e os portões), <b>Consultas</b> (cada pergunta, o fluxo de uma consulta e a linhagem dos dados), <b>Operação</b> (os serviços em execução, a fila e os recursos, a configuração), <b>Governança</b> (as contas, os dados de cada pessoa e a trilha de auditoria) e esta <b>Ajuda</b>. Fora do Início, as abas mostram só os ícones; o botão ao lado delas mostra os nomes. Cada aba volta à última sub-aba aberta.</p>
+          <p>Os números se atualizam sozinhos a cada 8 segundos; a hora da última atualização está na dica da API, no topo. Clicar em um estado do topo (API, Modelo, Chat, Fila) abre <b>Operação › Serviços</b>.</p>
           <p>Teclado: nas partes com tocador, ← e → andam um passo, espaço reproduz ou pausa, Home e End vão ao início e ao fim.</p>
         </div></div>
         <div class="painel"><h3>Os comandos</h3><div class="corpo explicacao">
-          <p>Na raiz do repositório, com o ambiente do TCC ativo (os cinco passos estão em <code>operacao\LEIA-ME.md</code>; o 3 e o 4 ficam abertos, cada um no seu terminal):</p>
+          <p>Na raiz do repositório, com o ambiente Python ativo (os cinco passos estão em <code>operacao\LEIA-ME.md</code>; o 3 e o 4 ficam abertos, cada um no seu terminal):</p>
           <div class="formula">python operacao\1_preparar\preparar.py           # 1. bibliotecas e chaves
 python operacao\2_ollama\conferir_ollama.py       # 2. o Ollama e os dois modelos
 python operacao\3_api\subir_api.py                # 3. a API e este painel (--reproducao: sem o Ollama)
@@ -300,7 +315,7 @@ python operacao\4_chat\subir_chat.py              # 4. o chat
 python operacao\5_abrir\abrir_navegador.py        # 5. o navegador no chat e neste painel
 python -m plataforma.governanca.acesso.senha                    # esqueci a senha do chat
 python -m plataforma.governanca verificar            # as verificações de dados, no terminal
-python testes/verificar.py                        # tudo de pé? (termina em "tudo ok")</div>
+python testes/verificar.py                        # tudo em execução? (termina em "tudo ok")</div>
           <p>Para entrar no painel, a conta de administrador do chat. Sem o chat, a chave da API (<code>OPENAI_API_KEY</code> em <code>plataforma/chat/.env</code>).</p>
         </div></div>
       </div>
@@ -314,7 +329,7 @@ python testes/verificar.py                        # tudo de pé? (termina em "tu
           <tr><td>a governança, os alertas e as métricas</td><td><code>dominio/corretora/politica_de_dados.json</code>, <code>plataforma/governanca/__init__.py</code>, <code>plataforma/observabilidade/__init__.py</code></td></tr>
           <tr><td>as avaliações 👍 e 👎</td><td><code>plataforma/observabilidade/retorno.py</code>, lendo o banco do chat sem mudar nada</td></tr>
           <tr><td>as contas do chat</td><td><code>%LOCALAPPDATA%\tcc-open-webui\dados\webui.db</code> (o banco do Open WebUI)</td></tr>
-          <tr><td>a linhagem e o experimento</td><td><code>plataforma/linhagem/linhagem.json</code>, exportado de <code>pesquisa/estudo1/dados</code></td></tr>
+          <tr><td>a linhagem dos arquivos</td><td><code>plataforma/linhagem/linhagem.json</code>, exportado de <code>pesquisa/estudo1/dados</code></td></tr>
           <tr><td>este painel</td><td><code>plataforma/painel/</code>: <code>rotas.py</code> (os dados), <code>estatico/</code> (a página)</td></tr>
         </tbody></table></div></div>
     </section>

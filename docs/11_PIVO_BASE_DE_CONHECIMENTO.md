@@ -210,6 +210,270 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 13/11, 23h50 (chat do Claude): a P4, o roteiro da apresentação (e o pull request #22)
+
+**O pull request #22** leva ao `main` tudo o que estava no `tcc18-plataforma` desde o #21: as etapas 0 a 2d do
+`docs/27` e a P1, a P2 e a P3 do `docs/28`. **A P4:** o `docs/16` refeito para o painel novo e para 30/11. O de 23/10
+citava a pasta antiga dos comandos (hoje `operacao\`), as partes numeradas do painel antigo, o "Passo a passo" do
+experimento (que saiu do painel) e "9 de 9" verificações (hoje são 10). **Nada foi copiado do roteiro antigo sem
+conferir:** as respostas de cada variante saíram da API no modo demonstração (uma sonda com as 106 perguntas na
+RAG+C+V deu um exemplo real de cada destino: liberada, a p016; sem base, a p015; barrada nas validações, a p076;
+barrada na consistência, a p074), e as 5 amostras da p074 foram lidas nas respostas gravadas (todas "2", sem "dias
+úteis"). Duas correções que a sonda trouxe: a sugestão "Cooperativas de crédito" (p007) não cai em "sem base", mas é
+barrada pela V1 (o formato); e o erro sistemático do roteiro é a p104 (a RAG+C+V entrega 17,5% "conferido"; o certo é
+20%). **O roteiro virou contrato:** `testes/test_roteiro.py` (novo, no nível 4 do `verificar.py`) lê o `docs/16` e
+confere as perguntas contra o gabarito, cada resposta prometida contra a API, as sugestões contra o chat, cada comando
+contra os arquivos e cada lugar do painel em negrito contra as abas; trocar de propósito uma resposta ou um comando faz
+o teste falhar. O roteiro tem a lista da véspera (o `verificar.py`, uma pergunta de cada destino, o ensaio
+cronometrado, as telas gravadas como plano C), os 12 passos com o que falar, o caminho curto (3 min) e o plano B.
+**De passagem, um termo de dentro:** Governança › Auditoria dizia "p90 do artefato"; agora "9 em cada 10 respostas
+da RAG+C+V". O teste do navegador ganhou uma varredura de **todas** as partes do painel atrás de "artefato", "gulosa"
+e "gabarito" (fica de fora só o texto bruto do `/metrics`, que é para o Prometheus). `verificar.py`: tudo ok.
+
+## Andamento de 13/11, 23h (chat do Claude): a P3, a 2e (a ergonomia do Início e das Fontes)
+
+**As decisões do Daniel:** o livro da estante inteiro na cor da situação (e não a faixa no pé, que era a
+recomendação); o domínio como campo novo, que agrupa e filtra. **Item por item:** (1) **seções recolhíveis e títulos
+presos ao rolar:** O que fazer, A estante e Os números do dia no Início, Por fonte e Por frescor nas Fontes; cada
+título é um `<summary>` preso logo abaixo do topo fixo (`--alto`), e a escolha fica guardada no navegador. (2a) **a
+estante na cor da situação:** verde (✓ em dia), âmbar (! revisar), vermelho (✕ vencida) e cinza (– sem prazo), com
+o ícone e a palavra no pé; as cores são *tokens* novos (`--livro-*`), e o teste confere que o texto tem pelo menos
+4,5:1 sobre elas. (2b) **o domínio:** o campo `dominio` entrou na política de dados (`dominio/corretora/
+politica_de_dados.json`: Imposto de renda, Garantia de depósitos e Tesouro Direto) e na ficha
+(`governanca.ficha_das_fontes`); a estante agrupa os livros por domínio, e os chips filtram a estante e as duas fichas
+das Fontes (o filtro fica guardado). (2c) **o formato** ("PDF" ou "página da web") em cada livro. (3) **a ficha das
+fontes em cartões no celular:** cada linha vira um cartão, com o rótulo de cada campo (`data-rotulo`), só com CSS.
+(4) **as datas por extenso:** "dom 11/10"; a captura com a hora ("dom 11/10, 22h24"); **o ano aparece quando não é o
+de agora**, o que corrigiu um erro: o IRPF dizia "em dia até seg 11/10", que parecia passado e era 11/10/2027. A
+vigência conferida é só um dia no registro, e a tela não inventa a hora. (5) "gabarito" e "gulosa" já não apareciam;
+o teste agora proíbe os dois no Início e nas Fontes. **O teste veio antes** (falhou na falta do `dominio`). Na
+captura, três defeitos corrigidos: as seções ganharam a moldura dos detalhes comuns, o título ficou apagado e, sob
+"Detalhes técnicos" (fechado), apareceu uma linha (a regra `details[open] summary` pegava os detalhes de dentro de
+uma seção aberta). Uma armadilha nova: o evento `toggle` de um `<details>` chega logo depois do clique; o teste espera
+a escolha aparecer no `localStorage` antes de recarregar. `verificar.py`: tudo ok.
+
+## Andamento de 13/11, 22h (chat do Claude): a P2, a Linhagem dos dados (a 2f reduzida)
+
+**Antes, uma correção aprovada em 12/11, 22h13:** a descrição da variante RAG+C+V+P e as descrições dos três controles
+em Operação › Configuração ainda diziam "artefato", "C3 (experimental)", "C1", "C2" e "resposta gulosa"; agora,
+Validação (V), Consistência (C) e Papel do valor (P), no texto de quem lê (o teste veio antes).
+
+**A P2, com o desenho aprovado pelo Daniel** (um protótipo clicável com os dados reais, em 12/11; aprovado em 13/11,
+com as duas recomendações: as respostas gravadas do modo demonstração ficam fora da Serving, e o nó final "Consultas"
+leva ao Fluxo da consulta). Consultas › Linhagem dos dados é agora só a linhagem dos dados: as camadas em fluxo, com
+a função de cada uma (os nomes de Dados › Camadas) e o que cada seta faz com o dado; a Silver se divide em Gold (o
+caminho) e Quarentena (os retidos, ao lado; no celular, antes da Gold e recuada). Ao clicar numa camada (ou Enter
+nela), os arquivos dela, ao lado (no celular, logo abaixo): o tamanho, o SHA-256 (com o botão de copiar), quem o
+gravou e de onde veio; os 4 originais com "✓ confere com o original" e a hora da captura no fuso de quem olha; o que
+não existe nesta cópia aparece tracejado ("fica fora desta cópia dos dados", "sem SHA-256 registrado"). No alto, o
+retrato da base ("sex 16/10, 00h59"). Tudo sai do `/admin/linhagem`; o servidor não mudou. **Saíram:** o fluxograma
+em SVG das etapas da consulta, o seletor de variante, o "Acompanhar uma consulta" e o tocador (estão no Fluxo da
+consulta), os termos de dentro e os comandos `python base.py ...`, que a tela antiga mostrava no detalhe de cada
+camada (contra a regra 9). O `painel.js` perdeu cerca de 370 linhas de código morto (o `blocosDaConsulta`, que o Fluxo
+da consulta usa, ficou). **O teste:** a seção 3 do `test_painel_navegador.py` reescrita como o contrato novo e a parte
+do celular (os arquivos abaixo da camada, a largura de 390 px); falhou antes do código (nenhuma camada na tela). Na
+primeira captura, dois defeitos de desenho, corrigidos: o rótulo "↳ retidos" espremido sob o texto da seta (saiu: a
+seta e o cartão já dizem) e, no celular, a seta para a Serving saindo da Quarentena. `verificar.py`: tudo ok.
+
+## Andamento de 12/11, 22h (chat do Claude): a etapa 0 do docs/28 e a P1 (as correções pequenas)
+
+**A apresentação passou para 30/11** (antes, 17/11). A etapa 0 foi feita como o `docs/28` pede: o repositório lido, o
+`verificar.py` em "tudo ok" antes de qualquer mudança e o plano refeito até 30/11 (o `docs/27`, seção 6.5, no fim). O
+Daniel decidiu: a variante experimental vira **RAG+C+V+P** agora (só o nome), e o modelo puro entra no chat numa
+etapa própria (a P5, de 21 a 24/11, se as anteriores fecharem no prazo); a mensagem do chat no modo demonstração pode
+mudar, com a linha 316 do `test_sistema.py` junto.
+
+**A P1, com os testes antes do código.** (1) **"Consultas por dia" no fuso de quem olha:** o registro grava em UTC, e
+a conta pegava os 10 primeiros caracteres do texto; às 21h40 de 12/11 em Brasília, as consultas do teste apareciam em
+13/11. Agora o painel manda `?fuso=-03:00` (`fusoLocal()`, em `painel.js`) em todo pedido de `/admin/metricas`, e a
+API (`metricas.ler_fuso` e `calcular(..., fuso=)`) converte cada instante para esse fuso antes de tirar o dia. Sem o
+fuso, continua em UTC; um fuso mal escrito recebe 400. (2) **O nome da variante:** "Base com controles e papel do
+valor (RAG+C+V+P)"; o id `base-com-papel` não muda, e o que o sistema responde também não. (3) **A mensagem do chat:**
+"Modo demonstração: ... suba a API no modo execução". **Os testes:** `testes/test_metricas.py` (novo, no nível 4 do
+`verificar.py`); no `test_painel_navegador.py`, a rota com o fuso, os pedidos do painel com o fuso, a tabela dos dias
+no dia de Brasília e o nome RAG+C+V+P no seletor e na Configuração; as telas gravadas com o dobro de pixels.
+**Os três falharam antes do código**, cada um pelo motivo certo. `verificar.py`: tudo ok. **Fica para o Daniel:** a
+descrição da variante (a que aparece em Operação › Configuração) ainda diz "O artefato mais o controle do papel do
+valor (C3) ... Experimental."
+
+## Andamento de 08/11, 21h (chat do Claude): a etapa 2d, quarta rodada (o fluxograma da consulta)
+
+O Daniel apontou que o Fluxo da consulta não tinha o fluxograma pedido. **Agora tem**: pergunta do usuário,
+recepção, fila (com "várias máquinas" tracejado, desligado nesta fase), recuperação (BM25 e vetores fundidos pela
+RRF, com a base de conhecimento ao lado e os trechos por fonte), contextualização (com a base externa tracejada),
+geração (temperatura 0; "não consta" vai direto para retida), as validações V1 → V2 → V3 em sequência, a
+consistência ("passa com 2 de 5") e o destino em dois: **liberada** ou **retida**, cada uma com o seu registro e a
+retida com os motivos. O seletor acende o caminho de cada variante (modelo puro, RAG, RAG+V, RAG+C, RAG+C+V; as duas
+que o chat não oferece aparecem sem números). A explicação fica ao lado, parada sob o topo enquanto a página rola (no
+celular, logo abaixo da etapa), com os detalhes técnicos recolhidos. "Acompanhar uma consulta" e os exemplos mostram
+onde uma consulta passou e onde parou; clicar numa linha de Consultas › Todas abre aqui. O gráfico da consistência
+virou uma tabela dentro da etapa ("k de 5 repetiram"). **Os outros ajustes:** título mais perto do alerta, cartão
+Consultas estreito, notas enxutas ("média de 3 por consulta", "modo demonstração"), o modo se chama demonstração ou
+execução e aparece no Modelo do topo, "Por fonte" antes de "Por frescor", as camadas com as funções novas (Extração,
+Conversão, Padronização, Validação, Consolidação, Disponibilização) e os números em trechos, a coluna "resposta", o
+p90 explicado no cabeçalho, sem o máximo, e "Onde o tempo vai" refeito com as etapas do fluxograma. **Ficou para
+decidir:** o "experimental" → "modelo puro" (a variante experimental é a RAG+C+V com o papel do valor, e não o modelo
+puro). Achado de passagem: "Consultas por dia" agrupa pelo dia em UTC (depois das 21h de Brasília, a consulta cai no
+dia seguinte). `verificar.py`: tudo ok.
+
+## Andamento de 08/11, 20h30 (chat do Claude): a etapa 2d, terceira rodada (as abas reorganizadas)
+
+O Daniel pediu a Visão geral enxuta e cada cartão na sua aba. **A Visão geral** ficou com os números ("Consultas"
+sem nota, "Respostas entregues com a fonte"), as consultas por dia e a avaliação dos usuários. **Para onde foram os
+outros:** "Por que não foi entregue" para Consultas › Todas; o tempo por variante e por etapa para Operação › Fila e
+recursos (a sub-aba do desenho aprovado, com "A fila agora" tirada dos dados que o topo já usava); a consistência s
+e "Dentro da Serving" para Consultas › Fluxo da consulta, uma aba nova. **Dados** ficou com três sub-abas: Fontes e
+frescor (o "Por fonte" juntou-se aos cartões por fonte, que repetiam os mesmos dados, e recolhe como as camadas),
+Camadas (cada camada e a quarentena recolhem e expandem na ordem do fluxo, e a escolha fica guardada) e Portões. Os
+subtítulos pedidos saíram. No servidor, só o `onde` da verificação que falha (agora "portoes"), com o teste antes.
+**A próxima é a 2f**: o fluxograma do Fluxo da consulta, desenhado primeiro. `verificar.py`: tudo ok.
+
+## Andamento de 08/11, 18h (chat do Claude): a etapa 2d, segunda rodada
+
+O Daniel aprovou trocar o título do alerta para "respostas lentas" (a linha do `test_sistema.py` que confere a
+palavra mudou junto; as 106 perguntas não foram tocadas) e pediu mais dez ajustes. **O comando de terminal saiu de
+todas as telas**, inclusive de dentro das sugestões do catálogo de diagnóstico: o terminal vai ser um console de
+verdade no painel, como o do Databricks (etapa 12, com uma ADR antes, porque executar comandos pela web exige só o
+administrador, uma lista fechada e a auditoria). A média de chamadas virou inteiro. **"Por que não foi entregue"**:
+cada motivo diz o que barrou ("Barrada na consistência (C): as amostras discordaram da resposta"), porque "C ·
+consistência entre amostras" parecia dizer que a consistência foi o problema. "Avaliação dos usuários", sem emojis.
+A bronze diz que as 350 páginas são a soma dos 4 arquivos. **Um cartão novo, "Dentro da Serving"**: as dez etapas de
+uma pergunta, da pergunta no chat ao registro, cada uma com o que faz e para quê, com os dois destinos (entregue com
+a fonte, retida com o motivo); a versão interativa vem na 2f. O registro diz armazenamento, banco e nome (o caminho
+só no mouse). Saiu o mapa das 112 unidades de Fontes e frescor. `verificar.py`: tudo ok.
+
+## Andamento de 08/11, 17h (chat do Claude): o painel, etapa 2d (textos profissionais e cartões assertivos)
+
+**O Daniel revisou as telas e listou cerca de 30 pontos.** Viraram três etapas: a 2d (textos e cartões, esta), a
+2e (a ergonomia do Início e das Fontes) e a 2f (a Linhagem dos dados redesenhada, com o desenho primeiro). Decisões:
+o https dos serviços locais vira uma etapa própria (até lá, "Endereço: http://… (só nesta máquina)", porque
+escrever https num serviço que roda em http seria mostrar um endereço que não funciona); o registro em duas tabelas
+(a 2g); o monitoramento com Prometheus + Grafana; o botão que inicia o chat pelo painel na etapa 13, com a ADR.
+
+**O que mudou.** A entrada perdeu as dicas que soavam como falha de segurança (de onde vem a conta, onde fica o
+segredo, o comando que lista as contas). Os alertas ganharam três partes: o que aconteceu, o impacto e como
+resolver, com o botão "Verificar novamente" e o comando de terminal para copiar. "De pé" virou "em execução". Na
+Visão geral, "Entregues" mostra o percentual e a divisão do resto, somando 100% pelo método dos maiores restos
+(arredondar cada parte para baixo e dar os pontos que faltam às de maior sobra); as chamadas ao modelo explicam as
+evitadas; saiu o "tempo do artefato"; as barras de cada dia ficaram lado a lado. Em Dados › Camadas, um fluxo da
+captura à consulta, com a quarentena entre a silver e a gold (112 − 2 = 110) e as unidades retidas em frases.
+
+**No servidor**, com o teste antes: os alertas com `impacto` e `comando`; o catálogo de diagnóstico completo (as
+falhas técnicas, as avaliações negativas e a integridade não tinham entrada); a quarentena com a fonte, o título e o
+texto; o resumo do portão da quarentena. **Dois testes antigos pegaram mudanças minhas**: o `test_robustez.py`
+confere "congelad" no título do alerta de integridade (o título ficou "o código ou os modelos diferem da versão
+congelada"), e o `test_sistema.py`, o protegido, confere que o alerta de lentidão começa com "artefato". O título
+"artefato lento" ficou como estava, e trocá-lo depende do Daniel. `verificar.py`: tudo ok.
+
+## Andamento de 08/11, 2h30 (chat do Claude): o painel, a identidade aprovada (só escuro) e o Início
+
+**O que o Daniel apontou nas telas da etapa 2**, com razão: faltava a casa do Início, e as telas misturavam as abas
+novas com a cara antiga, como se o trabalho do desenho tivesse se perdido. Não se perdeu: o desenho estava no Claude
+Design e na seção 6 do `docs/27`, mas eu tinha deixado a identidade para a "2c" e adiado a aba do Início junto com a
+página. Também tinha invertido os nomes das abas (o aprovado é só os ícones, com os nomes no Início). A etapa 2c veio
+antes da 2b, junto com o Início, e o Daniel decidiu: **só o tema escuro**.
+
+**A identidade, no painel inteiro.** As cores da seção 6.1 como variáveis do CSS (uma paleta só); Newsreader nos
+títulos e Public Sans no resto, servidas pela própria API (licença OFL, com a licença ao lado em
+`estatico/fontes-OFL.txt`); a medalha como símbolo; cartões com cantos de 16 px; o conteúdo centralizado. O cabeçalho
+do desenho: o símbolo leva ao Início, a cápsula de API, Modelo, Chat e Fila fica no centro e, à direita, só a inicial,
+que abre o cartão da conta (nome, e-mail, papel, Sair). Os títulos das partes viraram frases ("O que está de pé"), em
+vez de repetir o nome da sub-aba.
+
+**O Início** é a primeira tela depois da entrada: a data e a hora, o título que conta as consultas de hoje e as coisas
+para conferir, o resumo em prosa, "O que fazer, em ordem" (os alertas da origem para a entrega, com a ação e os
+"Detalhes técnicos"), a estante das fontes, os números do dia e os atalhos. **"Hoje" é o dia de quem olha**: o
+registro grava em UTC, e às 22h de Brasília já é o dia seguinte em UTC. Por isso o navegador manda à API a 0h00 do
+seu fuso (`/admin/metricas?desde=2026-11-08T00:00:00-03:00`), e a API compara instantes, não textos.
+
+**No servidor**, com o teste antes: as fontes na lista fechada dos estáticos; o `?desde=` (sem o fuso, 400); a
+mediana do tempo e o número de pessoas no resumo; os alertas do modelo, do chat e da integridade apontando para
+Operação › Serviços; e dois textos do catálogo de diagnóstico que falavam do experimento e da Governança.
+
+**Os testes novos**: o painel escuro com o sistema pedindo o claro; as duas fontes carregadas; o **contraste** de
+cada cor de texto com cada fundo pela fórmula da WCAG 2 (a luminância relativa de cada cor e a razão
+(L₁ + 0,05)/(L₂ + 0,05); o pior par ficou em 5,55:1, e o mínimo é 4,5:1); a cápsula no centro; o cartão da conta
+pelo teclado; a casa; os nomes das abas; o Início inteiro; o "hoje" no fuso de Brasília (a consulta de 9h00 em
+Brasília entra "desde 9h00" e sai "desde 9h00min01s"). `verificar.py`: tudo ok. **Fica para a etapa 6**: o botão de
+período e o texto de cada alerta na linguagem de quem lê (hoje ele vem do servidor, com termos técnicos).
+
+## Andamento de 07/11, 22h40 (chat do Claude): o painel, etapa 2 (as abas, a saída do experimento e "O caminho")
+
+**As abas.** A barra lateral saiu. No alto, sob o cabeçalho, ficam seis abas, do geral ao detalhe: Visão geral,
+Dados, Consultas, Operação, Governança e Ajuda (o mapa da seção 6.4 do `docs/27`; o Início vem na etapa 6 e a "Fila e
+recursos", na 9). Cada aba tem o ícone e o nome. O botão ao lado (as setas) deixa só os ícones; o nome continua no
+`aria-label` (leitor de tela) e no `title` (dica), e a escolha fica guardada no navegador. As sub-abas aparecem só nas
+abas que têm mais de uma, e cada aba volta à última sub-aba aberta. A aba atual tem a cor, o negrito e um traço
+embaixo, nunca só a cor. No celular, a barra rola de lado e abre com a aba atual à vista.
+
+**O que mudou de lugar.** Os serviços de pé e as métricas para o Prometheus: Operação › Serviços (os estados do
+cabeçalho levam para lá). As camadas e as verificações de cada uma: Dados › Camadas e portões. A ficha das fontes
+(dono, vigência): Dados › Fontes e frescor, com os cartões e as 112 unidades. A antiga "Governança e observabilidade"
+virou Governança › Usuários e acesso, Dados pessoais (a LGPD e a retenção) e Auditoria (a trilha e a política). **No
+servidor mudou uma coisa só**, e o Daniel precisa saber: o campo `onde` de três alertas
+(`plataforma/observabilidade/__init__.py`), que dizia "governanca", uma parte que não existe mais. A fonte vencida e a
+fonte a revisar apontam para "fontes"; a verificação que falhou, para "camadas". O teste veio antes (seção 4 do
+`testes/test_diagnostico.py`: cada alerta aponta para uma parte que existe no painel).
+
+**O experimento saiu do painel** (commit `581e2fd`): o passo a passo, as perguntas e o resultado e as conferências.
+Continuam em `pesquisa/` e no `python plataforma/linhagem/explorar.py`. Saíram também o código e o CSS que só eles
+usavam, e os textos de Serviços que diziam "do experimento".
+
+**"O caminho"** (a opção A): a tela separada da linhagem saiu, e o fluxograma é a tela única, da fonte à resposta.
+Clicar numa camada (ou Enter nela) mostra, no painel ao lado, os arquivos dela: o que guarda, o tamanho, os campos, o
+SHA-256 e a etapa que o gravou. Os arquivos do laboratório (o gabarito, a divisão, o τ e o teste) não aparecem.
+
+**Os testes** (escritos antes, vistos falhando): as seis abas na ordem, com ícone e nome; as sub-abas de cada uma;
+uma parte visível por vez; a volta à última sub-aba; o botão dos nomes, guardado depois de recarregar; o estado do
+cabeçalho levando a Serviços; o botão "Dados" de uma conta levando a Dados pessoais; os arquivos de cada camada, pelo
+mouse e pelo teclado; nenhuma página que role de lado no celular; a aba atual à vista no celular. O
+`test_compartilhar.py` (o link só de leitura) navega pelas abas novas. `verificar.py`: tudo ok. Commits: `581e2fd`,
+`b8c3193`, `25f35b4` e `06c1499`, no ramo `tcc18-plataforma`.
+
+## Andamento de 07/11, 22h10 (chat do Claude): a interface aprovada
+
+Depois da etapa 1, o Daniel achou o visual do painel "artificial" e pediu cinco direções a partir de sites de
+referência (Linear, Vercel, Stripe, Stripe Press, Tableau, Tremor, Apple, Cuberto e outros). Das cinco (Trilho,
+Medalhão, Painel analítico, Relatório do dia e Calmo e grande), ele escolheu o melhor de cada uma, e a combinação foi
+revista três vezes: as abas horizontais com ícones e a casa do Início; a data sempre com a hora; os gráficos que
+mostram os números ao passar o mouse e filtram a página ao clicar; o período com "Personalizado"; a exportação em CSV,
+XLSX e PDF; uma tela própria para a fila; o processador e a memória de cada consulta; "Usuários atendidos" em
+percentuais que somam 100%. **Aprovada às 22h10.** O desenho está no Claude Design ("Lastrea: cinco direções
+visuais", página "A interface combinada"); a identidade, os princípios novos, o mapa do menu e a ordem revista das
+etapas estão na seção 6 do `docs/27`. Fica para outra conversa: testar ao vivo as cinco variantes.
+
+## Andamento de 07/11, 17h (chat do Claude): o painel, etapa 1 (o cabeçalho e os textos que sobravam)
+
+**O cabeçalho** mostra só API, Modelo, Chat e Fila. Cada um é um botão com o ponto de cor e um ícone (✓, ✗, ! ou –),
+nunca só a cor, e com a palavra da situação para o leitor de tela. O detalhe fica numa dica (`role="tooltip"`, a
+descrição do botão): desde quando a API está no ar, o modo, a hora da última atualização, os modelos do Ollama, o
+endereço e as contas do chat, quantos esperam na fila e em quanto tempo ela esvazia (o que resta da consulta em
+andamento somado ao custo estimado de cada uma na fila). A dica aparece com o mouse e com o foco do teclado, e o Esc a
+fecha (WCAG 1.4.13). O clique leva aos cartões da visão geral. Os botões ficam fixos no HTML, e o JS só troca o
+conteúdo, para que a atualização de 20 em 20 s não tire o foco de ninguém. **Saíram** "Administração", a caixa "ao
+vivo" (o painel atualiza sempre e para com a aba escondida) e a pílula do número de consultas. **As referências ao
+texto do TCC saíram** da entrada, da Ajuda, da explicação do *s*, do "No TCC: seção…" de cada caixa do fluxo e das
+descrições de duas variantes (`plataforma/configuracao.py`; o chat mostra as mesmas frases). As partes do experimento
+saem inteiras na etapa 2.
+
+**A falha intermitente do teste do navegador**, reproduzida: com `/admin/metricas` atrasada 1,5 s, o "atualizado às"
+vinha vazio todas as vezes. O painel mostra a tela antes de as métricas chegarem, e o teste lia na hora. O teste
+agora espera (`expect`); com o mesmo atraso, passa. **Os testes** (escritos antes, vistos falhando): os quatro
+estados, a dica no mouse, no teclado e no Esc, nada de "ao vivo" e nenhuma citação do texto do TCC na entrada, no
+cabeçalho, na visão geral, na configuração, no fluxo, nas consultas, nos usuários e na governança. `verificar.py`:
+tudo ok.
+
+## Andamento de 07/11, 16h45 (chat do Claude): o painel como produto final, etapa 0 (o inventário e o plano)
+
+O Daniel colou o prompt do doc 26 numa conversa nova e pediu a etapa 0. Os três ramos foram conferidos pela data: o
+`tcc18-plataforma` é o mais atual; o `main` tem o mesmo conteúdo; os dois commits do `tcc16-objetividade` fora dele
+já estão aplicados. `verificar.py`: tudo ok. Achados: o desenho de 07/11 nunca foi implementado (os textos que a
+etapa 1 manda tirar estão só nele); quatro coisas da API sem tela (o frescor, a fila inteira, todas as violações e as
+falhas na ordem de correção); e a causa da falha intermitente do teste do navegador (ele lê o "atualizado às" sem
+esperar). **Aprovado às 16h41:** o mapa novo do menu, a ordem das etapas com a 2b (a divisão do CSS e do JS em
+arquivos, adiantada da etapa 7) e o painel sempre ao vivo. Tudo em `docs/27_PAINEL_PRODUTO_FINAL.md`. Falta saber a
+data da defesa, que decide o que vai ao `main` antes dela.
+
 ## Andamento de 07/11, madrugada (chat do Claude): o guia de estudo, a raiz organizada e a proposta do painel
 
 **O guia de estudo do TCC 24** (Claude Docs, "Guia de estudo do TCC 24"), pedido do Daniel às 00h08: o TCC em 2

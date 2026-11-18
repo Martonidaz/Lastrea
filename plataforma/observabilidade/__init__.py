@@ -137,61 +137,87 @@ def prometheus(linhas: list[dict], componentes: dict | None = None, ficha: list[
 
 def alertas(linhas: list[dict], componentes: dict, ficha: list[dict], verificacoes: list[dict],
             avaliacoes: list[dict], pol: dict, artefato: str = "base-com-controles") -> list[dict]:
-    """O que precisa de atenção agora: [{nivel, titulo, detalhe, onde}], os críticos primeiro."""
+    """O que precisa de atenção agora, os críticos primeiro. Cada alerta, no formato do painel (08/11):
+
+      nivel     "crítico" (algo deixou de funcionar) ou "atenção" (funciona, mas pede um olhar);
+      titulo    a frase curta ("o chat não responde"): o catálogo de diagnóstico casa pelo começo dela;
+      detalhe   o que aconteceu, com os números e os endereços;
+      impacto   o que isso muda para quem usa;
+      comando   o comando de terminal que resolve, quando há um (o painel mostra com o botão Copiar);
+      onde      a parte do painel em que se vê e se resolve."""
     lim, saida = pol["alertas"], []
 
-    def alerta(nivel: str, titulo: str, detalhe: str, onde: str) -> None:
-        saida.append({"nivel": nivel, "titulo": titulo, "detalhe": detalhe, "onde": onde})
+    def alerta(nivel: str, titulo: str, detalhe: str, impacto: str, onde: str, comando: str | None = None) -> None:
+        saida.append({"nivel": nivel, "titulo": titulo, "detalhe": detalhe, "impacto": impacto, "onde": onde,
+                      "comando": comando})
+
+    def data(iso: str | None) -> str:                         # "2026-10-11" -> "11/10/2026"
+        return "/".join(reversed(iso.split("-"))) if iso else "—"
 
     modelo, chat = componentes.get("modelo", {}), componentes.get("chat", {})
     inte = componentes.get("integridade", {})
     if not inte.get("ok", True):
-        partes = [f"{nome}: {x.get('erro') or 'diferente do experimento'}" for nome, x in inte.items()
+        partes = [f"{nome}: {x.get('erro') or 'diferente do conferido'}" for nome, x in inte.items()
                   if isinstance(x, dict) and not x.get("ok")]
-        alerta("crítico", "o código ou os modelos não são os congelados do experimento", "; ".join(partes) + ". As "
-               "respostas podem não ser as que o TCC mediu: confira LASTREA_CODIGO no plataforma/.env e os modelos do "
-               "Ollama (passo 2).", "visao")
+        alerta("crítico", "o código ou os modelos diferem da versão congelada",
+               f"A versão em execução não confere com a registrada ({'; '.join(partes)}).",
+               "As respostas podem diferir das que foram validadas.", "servicos")
     if not modelo.get("ok", True):
-        alerta("crítico", "o modelo não responde", "o Ollama está fechado ou falta um dos modelos: as perguntas vão "
-               "receber um aviso de erro. Abra o Ollama (passo 2: operacao\\2_ollama).", "visao")
+        alerta("crítico", "o modelo não responde",
+               f"O Ollama não respondeu em {modelo.get('endereco') or 'http://127.0.0.1:11434'}, ou falta um dos "
+               "modelos (o de respostas ou o de embeddings).",
+               "As perguntas recebem uma mensagem de erro em vez da resposta.", "servicos",
+               r"python operacao\2_ollama\conferir_ollama.py")
     if not chat.get("ok", True):
-        alerta("atenção", "o chat não responde", "o Open WebUI não está de pé em 127.0.0.1:3000: os usuários não "
-               "conseguem perguntar (o passo 4 o sobe: operacao\\4_chat).", "visao")
+        alerta("atenção", "o chat não responde",
+               f"O Open WebUI não respondeu em {chat.get('endereco') or 'http://127.0.0.1:3000'}.",
+               "Os usuários não conseguem enviar perguntas; a API e este painel continuam funcionando.", "servicos",
+               r"python operacao\4_chat\subir_chat.py")
     for v in verificacoes:
         if not v["ok"]:
-            alerta("crítico", f"verificação de dados falhou ({v['camada']})", f"{v['nome']}: {v['detalhe']}", "governanca")
+            nome = v["nome"][:1].upper() + v["nome"][1:]
+            alerta("crítico", f"verificação de dados falhou ({v['camada']})", f"{nome}: {v['detalhe'].rstrip('.')}.",
+                   "A base em uso pode não ser a que foi conferida.", "portoes")
     for f in ficha:
         if f["situacao"] == "vencida":
-            alerta("atenção", f"fonte vencida: {f['nome']}", f"a vigência foi conferida em {f['conferida_em']} e "
-                   f"precisava ser conferida de novo até {f['revisar_ate']}. Confira no site ({f['url']}) e, se mudou, "
-                   "baixe a versão nova e refaça as camadas.", "governanca")
+            alerta("atenção", f"fonte vencida: {f['nome']}",
+                   f"A vigência foi conferida em {data(f['conferida_em'])}, e o prazo para a nova conferência terminou "
+                   f"em {data(f['revisar_ate'])}. Fonte: {f['url']}.",
+                   "As respostas podem citar uma regra que mudou no site da fonte.", "fontes")
         elif f["situacao"] == "revisar em breve":
-            alerta("atenção", f"fonte a revisar: {f['nome']}", f"a vigência precisa ser conferida até "
-                   f"{f['revisar_ate']} (faltam {f['faltam_dias']} dias).", "governanca")
+            alerta("atenção", f"fonte a revisar: {f['nome']}",
+                   f"O prazo para conferir a vigência termina em {data(f['revisar_ate'])} (faltam {f['faltam_dias']} dias).",
+                   "Nenhum por enquanto: é um lembrete para conferir a fonte no site.", "fontes")
     ultimas = linhas[-lim["ultimas_consultas"]:]
     falhas = sum(1 for r in ultimas if r["motivo"] == "falha_tecnica")
     if falhas >= lim["falhas_tecnicas_critico"]:
         alerta("crítico", f"{falhas} falhas técnicas nas últimas {len(ultimas)} consultas",
-               "o modelo devolveu respostas cortadas ou fora do formato: veja o plataforma/dados/ollama.log.", "consultas")
+               "O modelo devolveu respostas cortadas ou fora do formato (o registro está em plataforma/dados/ollama.log).",
+               "Essas consultas terminaram sem resposta.", "consultas")
     elif falhas >= lim["falhas_tecnicas_atencao"]:
         alerta("atenção", f"{falhas} falha técnica nas últimas {len(ultimas)} consultas",
-               "uma resposta do modelo veio cortada ou fora do formato.", "consultas")
+               "Uma resposta do modelo veio cortada ou fora do formato.", "Essa consulta terminou sem resposta.",
+               "consultas")
     com_controles = [r for r in ultimas if r["variante"] != "base-sem-controles"]
     if len(com_controles) >= 10:
         taxa = sum(not r["entregou"] for r in com_controles) / len(com_controles)
         if taxa > lim["nao_encontrei_max"]:
             alerta("atenção", f"'Não encontrei' em {taxa:.0%} das últimas consultas",
-                   f"acima de {lim['nao_encontrei_max']:.0%} (no teste do TCC, o artefato se absteve em 46%): as "
-                   "perguntas podem estar fora do que a base cobre. Veja os motivos na visão geral.", "consultas")
+                   f"O limite da política é {lim['nao_encontrei_max']:.0%}: as perguntas podem estar fora do que a base "
+                   "cobre, ou um portão está barrando demais.",
+                   "Os usuários recebem \"não encontrei\" com mais frequência que o esperado.", "consultas")
     tempos = [r["segundos"] for r in ultimas if r["variante"] == artefato]
     p90 = _percentil(tempos, 90)
     if len(tempos) >= 5 and p90 > lim["p90_artefato_s"]:
-        alerta("atenção", f"artefato lento: p90 de {p90:.0f} s", f"acima de {lim['p90_artefato_s']} s (no experimento, a "
-               "média foi de 134 s): outro programa pode estar usando a CPU.", "visao")
+        alerta("atenção", f"respostas lentas: p90 de {p90:.0f} s",
+               f"Nove em cada dez das últimas respostas com os controles levaram até {p90:.0f} s; o limite da política "
+               f"é {lim['p90_artefato_s']} s.",
+               "Os usuários esperam mais que o previsto; outro programa pode estar usando o processador.", "visao")
     recentes = avaliacoes[-lim["ultimas_consultas"]:]
     if len(recentes) >= 5:
         negativas = sum(a["nota"] < 0 for a in recentes) / len(recentes)
         if negativas > lim["avaliacoes_negativas_max"]:
             alerta("atenção", f"{negativas:.0%} das últimas avaliações são negativas",
-                   "leia os comentários na visão geral e as consultas avaliadas com 👎.", "visao")
+                   f"O limite da política é {lim['avaliacoes_negativas_max']:.0%}; os comentários estão na visão geral.",
+                   "Os usuários não estão satisfeitos com parte das respostas.", "visao")
     return sorted(saida, key=lambda a: a["nivel"] != "crítico")

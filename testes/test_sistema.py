@@ -312,8 +312,10 @@ else:
     r = cliente.post("/v1/chat/completions", headers=H, json={"model": "base-sem-controles", "messages": [
         {"role": "user", "content": [{"type": "text", "text": texto_de["p076"]}, {"type": "image_url"}]}]})
     assert r.json()["choices"][0]["message"]["content"].startswith("**9h30**")
-    # uma pergunta sem gravação, no modo reprodução
-    assert chat("base-com-controles", "Qual a cor do logotipo do FGC?").startswith("Modo reprodução")
+    # uma pergunta sem gravação, no modo reprodução. 13/11 (P1, autorizado pelo Daniel): o chat fala como o painel,
+    # "modo demonstração" e "modo execução"; por dentro, a API continua chamando os modos de reprodução e ao vivo
+    t = chat("base-com-controles", "Qual a cor do logotipo do FGC?")
+    assert t.startswith("Modo demonstração:") and "modo execução" in t and "ao vivo" not in t and "reprodução" not in t, t
 
     # streaming: papel, texto, fim e [DONE]; com o modelo lento, linhas de sinal de vida no meio
     chamar = estado.chamar
@@ -602,7 +604,7 @@ else:
     assert [a["nivel"] for a in al[:2]] == ["crítico", "crítico"] and sum(a["titulo"].startswith("fonte vencida") for a in al) == 3
     lentas = [{"variante": "base-com-controles", "entregou": 0, "motivo": "consistencia", "segundos": 300} for _ in range(12)]
     al = observabilidade.alertas(lentas, {}, [], [], [{"nota": -1}] * 5, pol)
-    assert {a["titulo"].split(" ")[0] for a in al} >= {"'Não", "artefato", "100%"}, al
+    assert {a["titulo"].split(" ")[0] for a in al} >= {"'Não", "respostas", "100%"}, al   # "respostas lentas" (08/11, com o aval do Daniel)
     copia = TMP / "dados_adulterados"                                          # um byte trocado num original
     shutil.copytree(estado.cfg.dados, copia)
     original = copia / "landing" / "td-regras.htm"

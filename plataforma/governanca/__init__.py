@@ -73,7 +73,8 @@ def ficha_das_fontes(armazenamento, pol: dict, hoje: date | None = None) -> list
         faltam = (vence - hoje).days if vence else None
         situacao = ("sem regra" if faltam is None else "vencida" if faltam < 0
                     else "revisar em breve" if faltam <= aviso else "em dia")
-        ficha.append({"fonte": f, "nome": e["nome"], "dono": regra.get("dono"), "classificacao": regra.get("classificacao"),
+        ficha.append({"fonte": f, "nome": e["nome"], "dono": regra.get("dono"), "dominio": regra.get("dominio"),
+                      "classificacao": regra.get("classificacao"),
                       "recorte": regra.get("recorte"), "url": e["url"], "arquivo": e["arquivo"], "formato": e["tipo"],
                       "sha256": e["sha256"], "capturado_em": e.get("capturado_em"),
                       "conferida_em": e.get("vigencia_conferida_em"), "revisar_a_cada_dias": prazo,

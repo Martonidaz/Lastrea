@@ -2,7 +2,7 @@
 
 O administrador entra com a conta de administrador do chat (ou com a chave da API) e vê a Lastrea por dentro:
 
-  o sistema agora      quem está de pé (API, modelo, chat), os números do registro, o fluxo de uma pergunta com
+  o sistema agora      o que está em execução (API, modelo, chat), os números do registro, o fluxo de uma pergunta com
                        as consultas reais passando por ele (passo a passo), as consultas e as contas do chat;
   a base               a linhagem dos arquivos (landing, bronze, silver, gold) e as fontes e unidades;
   o experimento        o passo a passo das 106 perguntas do gabarito, o resultado do teste e as conferências.

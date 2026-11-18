@@ -1,7 +1,7 @@
 """A API da base, no padrão da OpenAI: o Open WebUI conversa com ela como se fosse um provedor de modelos, e
 cada variante (com controles, só validação, sem controle) aparece como um "modelo" no seletor do chat.
 
-  GET  /saude                 aberto: a API está de pé? quantas unidades? o Ollama responde?
+  GET  /saude                 aberto: a API está em execução? quantas unidades? o Ollama responde?
   GET  /v1/models             as variantes
   POST /v1/chat/completions   a última pergunta do usuário -> a resposta com a citação, ou "não encontrei"
   POST /perguntar             o mesmo em JSON simples, com os detalhes dos controles (testes, administrador)
@@ -341,9 +341,10 @@ def criar_app(estado: Estado) -> FastAPI:
                               "esta pergunta não está entre as 106 gravadas no experimento. Abra o Ollama e tente de "
                               "novo.")
         except ForaDaGravacao:
-            return None, ("Modo reprodução: esta pergunta não está entre as 106 do experimento (ou foi escrita de "
+            # o nome que o usuário vê é o do painel (13/11): "demonstração" e "execução"; por dentro, reprodução e ao vivo
+            return None, ("Modo demonstração: esta pergunta não está entre as 106 do experimento (ou foi escrita de "
                           "outro jeito), então não há resposta gravada. Use uma das sugestões do chat, ou suba a "
-                          "API no modo ao vivo.")
+                          "API no modo execução.")
         finally:
             estado.ocupada_desde = None
             estado.fila.sair()

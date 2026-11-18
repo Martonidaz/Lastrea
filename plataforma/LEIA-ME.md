@@ -91,7 +91,7 @@ tipo da própria resposta, a V1 ficaria quase vazia: o chat teria entregado 7 re
 delas inventadas para perguntas que a base não cobre.
 
 **As quatro variantes do chat** (`configuracao.py`): "Base com controles" (RAG+C+V, o artefato), "Base só com validação"
-(RAG+V), "Base sem controle" (RAG) e, desde 23/10, "Base com controles e papel do valor (experimental)", o artefato
+(RAG+V), "Base sem controle" (RAG) e, desde 23/10, "Base com controles e papel do valor (RAG+C+V+P)" (até 12/11, "(experimental)"), o artefato
 mais o controle P, do papel do valor, da conclusão do TCC (`controles/papel.py`), **fora do protocolo**: não muda nenhum número do texto e
 só se mede de verdade num conjunto novo de perguntas. Escolher duas no seletor do chat põe as respostas lado a lado
 (a p104 mostra a diferença: o artefato entrega um valor errado; a variante do papel o barra pela regra R2).
@@ -208,6 +208,7 @@ e que o Git versiona (quem mudou, quando, por quê). Mudar uma regra é mudar o 
 |---|---|---|
 | `curadoria` | quem decide que fontes entram e libera cada versão (o papel do *data steward*) | o painel |
 | `fontes.<id>.dono`, `classificacao`, `recorte` | de quem é a fonte, se é pública, que parte dela entrou | a ficha das fontes |
+| `fontes.<id>.dominio` (13/11) | o assunto da fonte: Imposto de renda, Garantia de depósitos ou Tesouro Direto | a estante do Início e as Fontes, que agrupam e filtram por ele |
 | `fontes.<id>.revisar_a_cada_dias`, `por_que` | de quanto em quanto tempo conferir se a regra mudou (365 dias para o IRPF, que sai uma vez por ano; 90 para FGC, Tesouro e B3, que mudam sem data marcada) | a ficha e os alertas |
 | `registro_de_consultas` | a finalidade, os dados pessoais guardados, onde, a **retenção (180 dias)** e os direitos do titular | a retenção e o painel |
 | `eventos`, `auditoria` | onde ficam o log estruturado e a trilha, e o que cada um pode guardar | o painel |

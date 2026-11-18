@@ -218,11 +218,13 @@ else:
         pagina.goto(f"http://127.0.0.1:{p_vit}/admin#leitura={codigo}")
         expect(pagina.locator("#aviso-leitura")).to_be_visible()
         assert "leitura=" not in pagina.url                                     # o código sai da barra de endereço
-        pagina.click("button[data-parte=usuarios]")
+        pagina.click("#abas button[data-aba=governanca]")                      # Governança › Usuários e acesso
+        pagina.click("#subabas button[data-parte=usuarios]")
         expect(pagina.locator("#parte-usuarios")).to_be_visible()
         pagina.wait_for_timeout(500)
         assert pagina.locator("[data-senha]:visible").count() == 0 and pagina.locator("[data-titular]:visible").count() == 0
-        pagina.click("button[data-parte=governanca]")
+        pagina.click("#subabas button[data-parte=dados-pessoais]")              # Governança › Dados pessoais
+        expect(pagina.locator("#parte-dados-pessoais")).to_be_visible()
         pagina.wait_for_timeout(300)
         assert pagina.locator("#form-titular:visible").count() == 0
         corpo = pagina.inner_text("body")

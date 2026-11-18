@@ -6,7 +6,7 @@ from plataforma.congelado import base
 
 class Consistencia:
     nome = "consistencia"
-    descricao = "C1: compara a resposta gulosa com M amostras (T = 0,7); passa se a fração igual s ≥ τ"
+    descricao = "Consistência (C): o modelo responde mais M vezes (temperatura 0,7); passa se a fração que repete a resposta for pelo menos τ"
     precisa_amostras = True
 
     def avaliar(self, gulosa, amostras, tipo, contexto, tau, pergunta=""):
