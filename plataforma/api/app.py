@@ -57,6 +57,7 @@ from plataforma.observabilidade import Eventos, evento
 from plataforma.painel import rotas as painel
 from plataforma.linhagem.registro import Registro
 from plataforma.servico.resposta.responder import N_BUSCA, responder
+from plataforma.servico.resposta.sem_base import responder_sem_base
 from plataforma.servico import fila as modulo_fila
 from plataforma.api import formato
 
@@ -239,7 +240,7 @@ async def eventos(trabalho, modelo: str, avisos: asyncio.Queue | None = None, de
 def criar_app(estado: Estado) -> FastAPI:
     variantes = {v.id: v for v in VARIANTES}
     for v in VARIANTES:                                              # falha na subida, não na primeira pergunta
-        faltam = [v.recuperador] * (v.recuperador not in estado.recuperadores)
+        faltam = [v.recuperador] * (v.recuperador is not None and v.recuperador not in estado.recuperadores)
         faltam += [c for c in v.controles if c not in estado.controles]
         assert not faltam, f"a variante {v.id} usa algoritmos que não estão nos registros: {faltam}"
     criada = int(time.time())
@@ -258,15 +259,20 @@ def criar_app(estado: Estado) -> FastAPI:
             raise HTTPException(401, "chave da API ausente ou errada", headers={"WWW-Authenticate": "Bearer"})
 
     def leve(variante):
-        """A variante que a de `variante` vira com a fila longa: a mesma, sem a consistência (None se não houver)."""
+        """A variante que a de `variante` vira com a fila longa: a mesma, sem a consistência (None se não houver).
+        Só se sobrar a validação (19/11, decisão do Daniel): a RAG+C sem a consistência viraria a RAG, sem portão
+        nenhum, e o aviso "respondida só com a validação" seria falso."""
         sem_c = tuple(c for c in variante.controles if c != "consistencia")
-        if sem_c == variante.controles:
+        if sem_c == variante.controles or "validacao" not in sem_c:
             return None
         return next((v for v in VARIANTES if v.controles == sem_c and v.recuperador == variante.recuperador), None)
 
     def custo_de(variante, pergunta: str) -> float:
         """O custo estimado (servico/fila.py) pelo tamanho do contexto que a busca monta; se a busca falhar (o
-        modelo de vetores fora, ou a pergunta fora da gravação), o do contexto médio do experimento."""
+        modelo de vetores fora, ou a pergunta fora da gravação), o do contexto médio do experimento. O modelo sozinho
+        não busca: o custo é o de uma chamada sem trechos."""
+        if variante.recuperador is None:
+            return modulo_fila.custo_estimado(0, False)
         try:
             ids = estado.recuperadores[variante.recuperador].buscar(pergunta, n=N_BUSCA)
             pos = estado.indice.expandir(ids[:estado.cfg.k])
@@ -279,9 +285,15 @@ def criar_app(estado: Estado) -> FastAPI:
         """O modelo caiu: a resposta gravada no experimento, se a pergunta for uma das 106 (senão, ForaDaGravacao)."""
         if estado.reserva is None:
             estado.reserva = montar_estado(estado.cfg, reproducao=True)
-        res = estado.reserva
-        return responder(pergunta, res.indice, res.recuperadores[variante.recuperador],
-                         [res.controles[c] for c in variante.controles], res.chamar,
+        return caminho(estado.reserva, variante, pergunta, aviso)
+
+    def caminho(onde, variante, pergunta: str, aviso):
+        """O caminho de resposta da variante, com o índice, as buscas, os controles e o modelo de `onde` (o estado
+        da API ou o da reserva): o `responder` congelado ou, para o modelo sozinho, uma chamada sem busca (19/11)."""
+        if variante.recuperador is None:
+            return responder_sem_base(pergunta, onde.chamar, aviso=aviso)
+        return responder(pergunta, onde.indice, onde.recuperadores[variante.recuperador],
+                         [onde.controles[c] for c in variante.controles], onde.chamar,
                          estado.cfg.tau, m=estado.cfg.m, k=estado.cfg.k, aviso=aviso)
 
     def consultar(variante, pergunta: str, usuario: str | None, aviso=None, desistiu: threading.Event | None = None):
@@ -327,9 +339,7 @@ def criar_app(estado: Estado) -> FastAPI:
             if time.monotonic() < estado.modelo_fora_ate:            # o disjuntor aberto: nem tenta o modelo
                 raise OSError("o disjuntor está aberto: o modelo falhou há menos de "
                               f"{DISJUNTOR} s")
-            r = responder(pergunta, estado.indice, estado.recuperadores[variante.recuperador],
-                          [estado.controles[c] for c in variante.controles], estado.chamar,
-                          estado.cfg.tau, m=estado.cfg.m, k=estado.cfg.k, aviso=aviso)
+            r = caminho(estado, variante, pergunta, aviso)
         except OSError as erro:                                      # Ollama fechado, modelo ausente, tempo esgotado
             log.error("o Ollama não respondeu: %s", erro)
             if "disjuntor" not in str(erro):
@@ -348,7 +358,8 @@ def criar_app(estado: Estado) -> FastAPI:
         finally:
             estado.ocupada_desde = None
             estado.fila.sair()
-        texto = formato.texto(r, estado.fontes, com_controles=bool(variante.controles), indice=estado.indice)
+        texto = formato.texto(r, estado.fontes, com_controles=bool(variante.controles), indice=estado.indice,
+                              sem_base=variante.recuperador is None)
         avisos_degradacao = [a for a in (aviso_degradada, reserva and (
             "Resposta gravada no experimento de 15/10/2026: o modelo está fora do ar agora (o Ollama não respondeu).")) if a]
         if avisos_degradacao:

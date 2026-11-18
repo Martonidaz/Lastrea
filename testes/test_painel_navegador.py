@@ -609,26 +609,29 @@ with sync_playwright() as pw:
     retida = p.inner_text("#fc-etapas [data-no=retida]")
     for motivo in ("Sem base", "Falha técnica", "V1", "V2", "V3", "Consistência"):
         assert motivo in retida, (motivo, retida)
-    # o seletor de variante acende o caminho: o que a variante não usa fica apagado. As cinco do pedido; as que o chat
-    # não oferece (o modelo puro e a RAG+C) aparecem para comparar, sem números
+    # o seletor de variante acende o caminho: o que a variante não usa fica apagado. As cinco do pedido. 19/11 (Fluxo 3D,
+    # etapa 1; decisão 1 A do Daniel): o modelo puro e a RAG+C entraram no chat, e o painel as lê da API: o modelo puro é
+    # a variante sem busca. Os botões que o painel inventava para elas ("llm" e "rag-c", "fora do chat") não aparecem mais
     def apagadas():
         return set(p.locator("#fc-etapas .pulada[data-no]").evaluate_all("es => es.map(e => e.dataset.no)"))
-    caminho = {"llm": {"recuperacao", "base", "contextualizacao", "validacoes", "consistencia"},
+    caminho = {"modelo-sozinho": {"recuperacao", "base", "contextualizacao", "validacoes", "consistencia"},
                "base-sem-controles": {"validacoes", "consistencia"}, "base-so-validacao": {"consistencia"},
-               "rag-c": {"validacoes"}, "base-com-controles": set()}
+               "base-so-consistencia": {"validacoes"}, "base-com-controles": set()}
     for v, esperado in caminho.items():
         p.click(f"#fc-variantes button[data-fcv={v}]")
         expect(p.locator(f"#fc-variantes button[data-fcv={v}]")).to_have_attribute("aria-pressed", "true")
         assert apagadas() == esperado, (v, apagadas())
-    expect(p.locator("#fc-variantes button[data-fcv=llm]")).to_contain_text("Modelo puro (LLM)")
+        expect(p.locator("#fc-aviso")).to_be_hidden()                    # todas estão no chat: nenhum aviso
+    expect(p.locator("#fc-variantes button[data-fcv=modelo-sozinho]")).to_contain_text("LLM")
+    expect(p.locator("#fc-variantes button[data-fcv=base-so-consistencia]")).to_contain_text("RAG+C")
     # 13/11 (P1, decisão C do Daniel): a variante com o papel do valor se chama RAG+C+V+P, e não "experimental"
     expect(p.locator("#fc-variantes button[data-fcv=base-com-papel]")).to_contain_text("RAG+C+V+P")
     assert "experimental" not in p.inner_text("#fc-variantes").lower()
-    for fora in ("llm", "rag-c"):
-        expect(p.locator(f"#fc-variantes button[data-fcv={fora}]")).to_contain_text("fora do chat")
-    # a que o chat não oferece: um aviso só, acima do fluxograma (e não "sem números" repetido em cada etapa)
-    p.click("#fc-variantes button[data-fcv=llm]")
-    expect(p.locator("#fc-aviso")).to_contain_text("não é oferecida no chat")
+    for falso in ("llm", "rag-c"):
+        expect(p.locator(f"#fc-variantes button[data-fcv={falso}]")).to_have_count(0)
+    assert "fora do chat" not in p.inner_text("#fc-variantes")
+    # o modelo puro, escolhido: o fluxograma tem números (ele está no chat), e "sem números" não aparece em etapa nenhuma
+    p.click("#fc-variantes button[data-fcv=modelo-sozinho]")
     assert "sem números" not in p.inner_text("#fc-etapas")
     p.click("#fc-variantes button[data-fcv=base-com-controles]")
     expect(p.locator("#fc-aviso")).to_be_hidden()
