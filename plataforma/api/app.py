@@ -59,6 +59,7 @@ from plataforma.linhagem.registro import Registro
 from plataforma.servico.resposta.responder import N_BUSCA, responder
 from plataforma.servico.resposta.sem_base import responder_sem_base
 from plataforma.servico import fila as modulo_fila
+from plataforma.servico.andamento import FRASE_RESERVA, Andamento
 from plataforma.api import formato
 
 LIMITE_PERGUNTA = 2000          # caracteres; a janela do modelo é de 4.096 tokens, e os trechos ocupam quase 2.000
@@ -98,6 +99,7 @@ class Estado:
     fila: object = None                                # TCC 20: a fila com prioridade (servico/fila.py), sobre a trava
     reserva: object = None                             # TCC 20: o estado da gravação, aberto quando o modelo cai
     modelo_fora_ate: float = 0.0                       # TCC 20: o disjuntor (time.monotonic)
+    andamento: Andamento = field(default_factory=Andamento)   # Fluxo 3D (18/11): a consulta que o modelo responde agora
 
     def __post_init__(self):
         if self.fila is None:
@@ -260,7 +262,7 @@ def criar_app(estado: Estado) -> FastAPI:
 
     def leve(variante):
         """A variante que a de `variante` vira com a fila longa: a mesma, sem a consistência (None se não houver).
-        Só se sobrar a validação (19/11, decisão do Daniel): a RAG+C sem a consistência viraria a RAG, sem portão
+        Só se sobrar a validação (18/11, decisão do Daniel): a RAG+C sem a consistência viraria a RAG, sem portão
         nenhum, e o aviso "respondida só com a validação" seria falso."""
         sem_c = tuple(c for c in variante.controles if c != "consistencia")
         if sem_c == variante.controles or "validacao" not in sem_c:
@@ -289,7 +291,7 @@ def criar_app(estado: Estado) -> FastAPI:
 
     def caminho(onde, variante, pergunta: str, aviso):
         """O caminho de resposta da variante, com o índice, as buscas, os controles e o modelo de `onde` (o estado
-        da API ou o da reserva): o `responder` congelado ou, para o modelo sozinho, uma chamada sem busca (19/11)."""
+        da API ou o da reserva): o `responder` congelado ou, para o modelo sozinho, uma chamada sem busca (18/11)."""
         if variante.recuperador is None:
             return responder_sem_base(pergunta, onde.chamar, aviso=aviso)
         return responder(pergunta, onde.indice, onde.recuperadores[variante.recuperador],
@@ -297,6 +299,16 @@ def criar_app(estado: Estado) -> FastAPI:
                          estado.cfg.tau, m=estado.cfg.m, k=estado.cfg.k, aviso=aviso)
 
     def consultar(variante, pergunta: str, usuario: str | None, aviso=None, desistiu: threading.Event | None = None):
+        """O `atender` abaixo, com o andamento sempre encerrado (Fluxo 3D, 18/11): se a consulta ganhou a vez na fila e
+        parou no meio, por um erro ou sem entrar no registro, o andamento dela não fica preso na tela."""
+        vez = []                                                     # a vez no andamento, se ela chegou a ser atendida
+        try:
+            return atender(variante, pergunta, usuario, aviso, desistiu, vez)
+        finally:
+            if vez:
+                estado.andamento.terminar(vez[0])                    # já encerrado (com o número) não muda nada
+
+    def atender(variante, pergunta: str, usuario: str | None, aviso, desistiu: threading.Event | None, vez: list):
         """Roda o caminho de resposta, registra e devolve (resultado, texto para o chat). Uma consulta por vez: o Ollama
         na CPU atende uma chamada por vez, e duas consultas intercaladas atrasariam as duas. A ordem é a da fila com
         prioridade (servico/fila.py); a consulta cuja espera estimada passa de ESPERA_FILA é recusada na hora, e a que
@@ -334,6 +346,13 @@ def criar_app(estado: Estado) -> FastAPI:
             return None, (f"A base está ocupada respondendo outra pergunta{quando} e esta esperou {ESPERA_FILA // 60} min "
                           "na fila. Tente de novo em alguns minutos.")
         fila = time.monotonic() - chegou
+        vez.append(estado.andamento.comecar(pergunta, variante.id, fila, pedida=pedida.id))
+        avisar_chat = aviso
+
+        def aviso(frase: str) -> None:                               # cada frase vai para o andamento e para o chat
+            estado.andamento.anotar(vez[0], frase)
+            if avisar_chat is not None:
+                avisar_chat(frase)
         try:
             estado.ocupada_desde = time.time()
             if time.monotonic() < estado.modelo_fora_ate:            # o disjuntor aberto: nem tenta o modelo
@@ -344,6 +363,7 @@ def criar_app(estado: Estado) -> FastAPI:
             log.error("o Ollama não respondeu: %s", erro)
             if "disjuntor" not in str(erro):
                 estado.modelo_fora_ate = time.monotonic() + DISJUNTOR
+            estado.andamento.anotar(vez[0], FRASE_RESERVA)           # só no andamento: o chat recebe o aviso no texto
             try:                                                     # 2º degrau: a gravação do experimento
                 r, reserva = pela_reserva(variante, pergunta, aviso), True
             except ForaDaGravacao:
@@ -370,6 +390,7 @@ def criar_app(estado: Estado) -> FastAPI:
                     "degradada": {"de": pedida.id, "para": variante.id} if variante is not pedida else None,
                     "reserva": reserva}
         ident = estado.registro.registrar(r, variante.id, usuario, texto, execucao)
+        estado.andamento.terminar(vez[0], ident)                     # a página carrega o registro desta consulta
         if estado.eventos is not None:
             try:                                                     # o log não pode derrubar a resposta
                 estado.eventos.escrever(evento(ident, r, variante.id, usuario, execucao))

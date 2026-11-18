@@ -1,5 +1,5 @@
 """O modelo sozinho, sem a base (o LLM puro; B0 no experimento): a configuração que mostra o que o modelo sabe sem
-nenhuma fonte. Entrou no chat em 19/11/2026 (Fluxo 3D, etapa 1; a P5 do docs/27), para a banca ver as cinco variantes
+nenhuma fonte. Entrou no chat em 18/11/2026 (Fluxo 3D, etapa 1; a P5 do docs/27), para a banca ver as cinco variantes
 do TCC ao vivo.
 
 É a chamada "sem_base" do `base.responder` congelado (pesquisa/estudo1/base.py, linha 816): o PROMPT_SEM_BASE, a

@@ -210,7 +210,23 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
-## Andamento de 18/11, 19h (chat do Claude): o Fluxo 3D, etapa 1 (as cinco variantes no chat; a P5)
+## Andamento de 18/11, 18h05 (chat do Claude): o Fluxo 3D, etapa 2 (a consulta em andamento)
+
+**O que entrou:** `plataforma/servico/andamento.py`, a consulta que o modelo está respondendo, na memória da API. O
+`responder.py` não mudou: a API anota as frases que ele já mandava ao chat ("Buscando a pergunta", "Achei",
+"Tentativa", "O modelo respondeu", "Perguntando de novo", "Conferindo", "Comparando"), mais a do modelo sozinho e a da
+reserva, cada uma com a etapa e a hora. Cada consulta atendida tem a sua **vez**: só a dona da vez anota e encerra,
+então uma consulta recusada na fila não apaga o andamento da que está sendo respondida. A rota `GET
+/admin/fluxo/andamento` (com a sessão do painel, sem cache) devolve a consulta em andamento, o número da última
+registrada e quantas esperam na fila. **O teste veio antes** (`testes/test_fluxo3d.py`, seção 1, novo no nível 4 do
+`verificar.py`; falhou no `ImportError` do módulo). **O que ele confere:** as 16 frases do caminho de resposta, em
+todas as variantes, caem cada uma numa das 7 etapas (uma frase mudada faz o teste falhar e dizer qual); com o modelo
+"preso" num `Event`, a rota mostra a pergunta, a variante, a busca e o modelo, com a hora; depois, nada, e `ultima` é o
+número da consulta no registro; com o Ollama caindo no meio, a etapa "reserva" fica anotada e o andamento não fica
+preso. Três linhas no `docs/32`. **Uma correção:** as linhas da etapa 1 no `docs/32` e os comentários do código
+diziam as datas planejadas (19/11); o trabalho foi feito em 18/11. `verificar.py`: tudo ok.
+
+## Andamento de 18/11, 17h55 (chat do Claude): o Fluxo 3D, etapa 1 (as cinco variantes no chat; a P5)
 
 **As decisões do Daniel (17h34, "aprovo com as suas recomendações"):** 1 A (o painel lê as variantes da API), 2 A (o
 `fluxo.html` carrega o `painel.css`), 3 (a RAG+C não se degrada) e 4 (a pasta da apresentação é `C:\Lastrea`, com o
@@ -228,7 +244,7 @@ p032 responde "2 dias úteis" nas cinco variantes; a RAG+C barra a p074 pelo C; 
 Ollama cai; a RAG+C mantém o C com a fila longa. Oito linhas no `docs/32`. `verificar.py`: tudo ok. **Fica para o
 Daniel:** a p032 no "Modelo sozinho (LLM)" pelo chat, com o Ollama, no `C:\Lastrea` (o passo 7 da etapa 1).
 
-## Andamento de 18/11, 18h (chat do Claude): a raiz só com o que a plataforma precisa; o resto em `academico/`
+## Andamento de 18/11, 17h50 (chat do Claude): a raiz só com o que a plataforma precisa; o resto em `academico/`
 
 **O pedido do Daniel (17h38), antes do primeiro commit da etapa 1 do Fluxo 3D:** na raiz, só o que é necessário para a
 plataforma funcionar; o resto numa pasta separada, com todas as subpastas. **As escolhas dele (17h40):** ficam na

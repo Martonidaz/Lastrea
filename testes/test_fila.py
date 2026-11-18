@@ -144,7 +144,7 @@ assert "só com a validação" in texto, texto
 ultima = estado.registro.ultimas(1)[0]["detalhes"]["execucao"]
 assert ultima["degradada"] == {"de": dois.id, "para": so_v.id}, ultima
 print("API: com a fila longa, a variante com os dois portões responde só com a validação, e o texto e o registro dizem")
-# 19/11 (Fluxo 3D, etapa 1; decisão 3 do Daniel): a RAG+C não se degrada. Sem a consistência, ela viraria a RAG, sem
+# 18/11 (Fluxo 3D, etapa 1; decisão 3 do Daniel): a RAG+C não se degrada. Sem a consistência, ela viraria a RAG, sem
 # portão nenhum, e o aviso "só com a validação" seria falso: com a fila longa, ela responde com o C, como pedida
 so_c = next(v for v in VARIANTES if v.id == "base-so-consistencia")
 A.ESPERA_DEGRADAR = -1
@@ -169,7 +169,7 @@ assert r is not None and "gravada" in texto and "fora do ar" in texto, texto
 assert len(chamadas) == 1 and estado.modelo_fora_ate > time.monotonic()
 r, texto = consultar(dois, perguntas["p016"], None)                       # o disjuntor: nem tenta o modelo
 assert r is not None and len(chamadas) == 1, len(chamadas)
-# 19/11 (etapa 1): o LLM puro também sai da gravação (a execução "sem_base" do experimento), sem busca
+# 18/11 (etapa 1): o LLM puro também sai da gravação (a execução "sem_base" do experimento), sem busca
 sozinho = next(v for v in VARIANTES if v.id == "modelo-sozinho")
 r, texto = consultar(sozinho, perguntas["p032"], None)
 assert r is not None and r.entregou and r.resposta == "2 dias úteis" and r.contexto == [] and "gravada" in texto, texto

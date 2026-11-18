@@ -6,7 +6,7 @@ e saem na hora, com as respostas que o experimento mediu. Só há gravação par
 trechos), a temperatura e a semente de cada chamada: uma pergunta fora do gabarito, ou escrita de outro
 jeito, levanta ForaDaGravacao, e o chat avisa.
 
-Desde 19/11/2026 (Fluxo 3D, etapa 1), também as respostas "sem a base" (o LLM puro, B0 no experimento), que o
+Desde 18/11/2026 (Fluxo 3D, etapa 1), também as respostas "sem a base" (o LLM puro, B0 no experimento), que o
 experimento gravou com o PROMPT_SEM_BASE e a mensagem só com a pergunta: elas servem ao "Modelo sozinho (LLM)".
 
 Do gabarito, este modo lê só o texto das perguntas (para achar a busca densa gravada de cada uma), nunca a

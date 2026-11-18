@@ -129,7 +129,7 @@ experimento = 6 * len(perguntas)                               # o experimento f
 assert chamadas["G0"] == chamadas["G1"] == len(perguntas) and chamadas["A3"] < chamadas["A1"] < experimento, chamadas
 print(f"equivalência: 106 perguntas × 4 combinações de controles decidem igual ao experimento, com o contexto e a "
       f"mensagem gravados; o artefato (RAG+C+V) com {chamadas['A3']} chamadas ao LLM, contra {experimento} no experimento")
-# 19/11 (Fluxo 3D, etapa 1; autorizado pelo Daniel em 18/11): o LLM puro (B0 no experimento, "Modelo sozinho (LLM)"
+# 18/11 (Fluxo 3D, etapa 1; autorizado pelo Daniel em 18/11): o LLM puro (B0 no experimento, "Modelo sozinho (LLM)"
 # no chat) decide igual ao experimento nas 106. Ele não busca nada: uma chamada com o PROMPT_SEM_BASE, só a pergunta,
 # T = 0 e semente 2026; entrega se o modelo disse RESPONDE (a regra do B0 no avaliar.julgar). A saída lida tem de ser a
 # mesma que o experimento gravou para a execução "sem_base".
@@ -175,10 +175,10 @@ for nome, controle in controles_reg.items():
     assert controle.nome == nome and controle.descricao and callable(controle.avaliar)
     assert isinstance(controle.precisa_amostras, bool)
 assert len({v.id for v in VARIANTES}) == len(VARIANTES)
-for v in VARIANTES:                           # recuperador None = sem busca (o LLM puro, 19/11)
+for v in VARIANTES:                           # recuperador None = sem busca (o LLM puro, 18/11)
     assert (v.recuperador is None or v.recuperador in registro_buscas.REGISTRO) and \
         all(c in registro_controles.REGISTRO for c in v.controles), v.id
-# as cinco do TCC no chat (19/11, a P5 do docs/27): o nome na tela segue o padrão das que já existiam
+# as cinco do TCC no chat (18/11, a P5 do docs/27): o nome na tela segue o padrão das que já existiam
 por_id = {v.id: v for v in VARIANTES}
 assert VARIANTES[0].id == "base-com-controles" and VARIANTES[1].id == "base-so-validacao"     # o padrão e o test_fila
 assert por_id["modelo-sozinho"].nome == "Modelo sozinho (LLM)" and por_id["modelo-sozinho"].recuperador is None
@@ -333,7 +333,7 @@ else:
     assert t.startswith("**Não encontrei") and "(regra R2)" in t and "17,5" not in t, t
     t = chat("base-com-papel", texto_de["p016"])
     assert t.startswith("**0,20%**") and "o valor responde ao que a pergunta pede" in t, t
-    # 19/11 (Fluxo 3D, etapa 1): a p032 (2 dias úteis), que o experimento acertou nas cinco configurações, responde o
+    # 18/11 (Fluxo 3D, etapa 1): a p032 (2 dias úteis), que o experimento acertou nas cinco configurações, responde o
     # mesmo valor nas cinco variantes do TCC; só muda o caminho. O LLM puro diz que não há fonte, e a RAG+C confere só a
     # consistência
     for modelo in ("modelo-sozinho", "base-sem-controles", "base-so-validacao", "base-so-consistencia", "base-com-controles"):

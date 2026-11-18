@@ -609,7 +609,7 @@ with sync_playwright() as pw:
     retida = p.inner_text("#fc-etapas [data-no=retida]")
     for motivo in ("Sem base", "Falha técnica", "V1", "V2", "V3", "Consistência"):
         assert motivo in retida, (motivo, retida)
-    # o seletor de variante acende o caminho: o que a variante não usa fica apagado. As cinco do pedido. 19/11 (Fluxo 3D,
+    # o seletor de variante acende o caminho: o que a variante não usa fica apagado. As cinco do pedido. 18/11 (Fluxo 3D,
     # etapa 1; decisão 1 A do Daniel): o modelo puro e a RAG+C entraram no chat, e o painel as lê da API: o modelo puro é
     # a variante sem busca. Os botões que o painel inventava para elas ("llm" e "rag-c", "fora do chat") não aparecem mais
     def apagadas():
