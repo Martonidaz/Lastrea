@@ -76,7 +76,7 @@ def conferido(controles: dict) -> str:
 def porque(resultado, sem_base: bool = False) -> str:
     """Por que a resposta não foi entregue, em português simples, com o código da regra entre parênteses."""
     motivo, controles = resultado.motivo or "", resultado.controles
-    if motivo == "nao_consta" and sem_base:             # o modelo sozinho não leu trecho nenhum (19/11)
+    if motivo == "nao_consta" and sem_base:             # o modelo sozinho não leu trecho nenhum (18/11)
         return "o modelo, sem a base, disse que não sabe"
     if motivo == "nao_consta":
         return "o modelo leu os trechos mais próximos da base e não achou a resposta neles"
@@ -101,7 +101,7 @@ def porque(resultado, sem_base: bool = False) -> str:
 
 
 def texto(resultado, fontes: list[dict], com_controles: bool, indice=None, sem_base: bool = False) -> str:
-    """O texto que o usuário lê. `sem_base` (19/11): o modelo sozinho, sem a base; não há fonte a mostrar, e o texto
+    """O texto que o usuário lê. `sem_base` (18/11): o modelo sozinho, sem a base; não há fonte a mostrar, e o texto
     diz isso, em vez de "o modelo não indicou um trecho válido"."""
     if not resultado.entregou:
         partes = ["**Não encontrei uma resposta confiável na base.**", f"Por quê: {porque(resultado, sem_base)}."]

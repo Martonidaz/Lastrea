@@ -748,7 +748,7 @@ let fcConsulta = null;        // a consulta acompanhada: { d (o detalhe), P (os 
 const fcEstreito = matchMedia('(max-width: 900px)');
 
 // As variantes, na ordem do pedido: o modelo puro, a RAG, a RAG+V, a RAG+C, a RAG+C+V e as outras que o chat oferecer.
-// 19/11 (Fluxo 3D, etapa 1; decisão 1 A do Daniel): o modelo puro e a RAG+C entraram no chat e vêm da API (o modelo puro
+// 18/11 (Fluxo 3D, etapa 1; decisão 1 A do Daniel): o modelo puro e a RAG+C entraram no chat e vêm da API (o modelo puro
 // é a variante sem busca, "busca": null); as de comparação, "fora do chat", só aparecem se a API não as tiver.
 function fcCaminhos() {
   const chave = c => [...c].sort().join('+'), ordem = ['', 'validacao', 'consistencia', 'consistencia+validacao'];

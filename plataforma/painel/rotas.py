@@ -25,6 +25,9 @@ chave fica no .env do chat, e quem a lesse não deve agir como administrador sem
   POST /admin/usuarios/apagar             apaga as consultas de uma pessoa (LGPD, eliminação), com confirmação
   POST /admin/retencao                    conta ou apaga as consultas que passaram do prazo da política de dados
   GET  /metrics                           as métricas no formato do Prometheus (observabilidade.py)
+  GET  /admin/fluxo/andamento             Fluxo 3D (18/11): a consulta que o modelo está respondendo agora, com as etapas
+                                          e a hora de cada uma (servico/andamento.py), o número da última registrada e
+                                          quantas esperam na fila
 
 Mudam alguma coisa só a senha provisória (no banco do chat; nunca a de uma conta de administrador, que se troca
 no terminal) e as ações da LGPD e da retenção (no registro de consultas, pelas mesmas funções do terminal:
@@ -344,6 +347,11 @@ def registrar(app, estado, exigir_chave) -> None:
         sem_cache(resposta)
         return {**estado_do_sistema(estado), "quem": {**{c: quem.get(c) for c in ("nome", "email", "como")},
                                                      "papel": quem.get("papel") or "admin"}}
+
+    @app.get("/admin/fluxo/andamento")
+    def fluxo_andamento(resposta: Response, _quem: dict = Depends(exigir_admin)):
+        sem_cache(resposta)
+        return {**estado.andamento.agora(), "na_fila": estado.na_fila}
 
     @app.get("/admin/componentes")
     async def componentes_admin(resposta: Response, _: dict = Depends(exigir_admin)):
