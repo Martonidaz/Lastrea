@@ -1,16 +1,17 @@
-r"""Opcional, depois do passo 3: o painel do administrador SÓ DE LEITURA pela internet, num link para o orientador.
+r"""Opcional: o painel do administrador SÓ DE LEITURA pela internet, num link para o orientador.
 
-    python lastrea\operations\sharing\share_panel.py              o link vale 12 horas (ou até fechar aqui)
+    python start.py --share                                   a Lastrea e o link, num terminal só
+    python lastrea\operations\sharing\share_panel.py          com a Lastrea já no ar; o link vale 12 horas
     python lastrea\operations\sharing\share_panel.py --horas 48
 
 FICA ABERTO neste terminal; Ctrl+C fecha o link na hora. O que faz:
-  1. confere que a API responde (passo 3) e que o cloudflared está instalado (uma vez: winget install --id
+  1. confere que a API responde e que o cloudflared está instalado (uma vez: winget install --id
      Cloudflare.cloudflared);
   2. sorteia um código de leitura e grava só o hash dele em lastrea\data\read_only.json (lastrea/admin_panel/read_only.py);
   3. sobe a vitrine em 127.0.0.1:8010, o repasse que só deixa LER (lastrea/admin_panel/showcase.py);
   4. abre um túnel gratuito da Cloudflare até a vitrine e mostra o link https://....trycloudflare.com/admin#leitura=...
 Quem abre o link vê o painel inteiro, sem os e-mails (viram pseudônimos) e sem nenhum botão que mude algo. Ao fechar,
-o código é apagado e o link deixa de valer. O chat pela internet é o passo 4 com --publico.
+o código é apagado e o link deixa de valer.
 """
 import argparse
 import secrets
@@ -19,7 +20,7 @@ import threading
 import time
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))     # a pasta operacao (o common.py)
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))     # a pasta lastrea/operations (o common.py)
 import common as comum  # noqa: E402
 
 from lastrea.admin_panel import read_only as leitura, showcase as vitrine  # noqa: E402
@@ -46,7 +47,7 @@ def main() -> None:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     print("\nCompartilhar o painel só de leitura pela internet\n", flush=True)
     if not comum.responde(f"{comum.url_api()}/saude"):
-        raise SystemExit(f"  a API não responde em {comum.url_api()}: suba-a antes, num terminal: {comum.COMANDO[3]}")
+        raise SystemExit(f"  a API não responde em {comum.url_api()}: suba-a antes, num terminal: {comum.COMANDO}")
     comum.achar_cloudflared()
     pasta = comum.carregar().banco.parent             # onde a API procura o read_only.json (lastrea\data)
     codigo = secrets.token_urlsafe(16)                # 128 bits: não se adivinha

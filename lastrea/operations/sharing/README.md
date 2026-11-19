@@ -4,10 +4,10 @@ Para o orientador e os colegas experimentarem a Lastrea **sem instalar nada, sem
 você manda dois links, e eles abrem no navegador. A Lastrea continua rodando no seu notebook; o link só vale enquanto
 o notebook estiver ligado e o terminal do link, aberto.
 
-| Para quem | Comando (num terminal próprio, depois do passo 3) | O que a pessoa vê |
+| Para quem | Comando | O que a pessoa vê |
 |---|---|---|
-| quem vai **perguntar** | `python lastrea\operations\step4_chat\start_chat.py --publico` | o chat, com conta própria, que **você aprova** |
-| o **orientador** | `python lastrea\operations\sharing\share_panel.py` | o painel inteiro, **só de leitura** e **sem e-mails** |
+| o **orientador** | `python start.py --share` (ou, com a Lastrea já no ar, `python lastrea\operations\sharing\share_panel.py`) | o painel inteiro, **só de leitura** e **sem e-mails** |
+| quem vai **perguntar** | saiu em 18/11 com os cinco passos (ADR-0018; seção 3) | — |
 
 Uma vez só, antes da primeira vez, instale o programa do túnel (num PowerShell; não precisa de conta):
 
@@ -64,9 +64,10 @@ não entra mais, mesmo com a API aberta. Por padrão o código vence em 12 horas
 **O que o leitor ainda vê:** o texto das perguntas que as pessoas fizeram no chat. Se um colega escrever algo
 pessoal numa pergunta, o orientador verá. Avise quem for usar o chat.
 
-## 3. O chat pela internet
+## 3. O chat pela internet (até 18/11)
 
-`start_chat.py --publico` abre o túnel primeiro, põe o endereço dele no `WEBUI_URL` e no `CORS_ALLOW_ORIGIN` do Open
+Saiu com os cinco passos (ADR-0018); o script está em `academic\history\operations_steps\step4_chat\`, e volta como
+opção do `start.py` se fizer falta. Como funcionava: o `start_chat.py --publico` abria o túnel primeiro, põe o endereço dele no `WEBUI_URL` e no `CORS_ALLOW_ORIGIN` do Open
 WebUI (sem isso, o chat recusaria os pedidos vindos do endereço novo) e sobe o chat. O chat continua escutando só em
 127.0.0.1: quem chega de fora chega pelo túnel.
 
@@ -75,7 +76,7 @@ WebUI (sem isso, o chat recusaria os pedidos vindos do endereço novo) e sobe o 
   Ninguém pergunta à base sem a sua aprovação. Prefira criar você mesmo as contas dos convidados.
 - **A CPU:** a base responde uma pergunta por vez (cerca de 2,5 min na CPU). Com várias pessoas, as outras esperam na
   fila até 5 minutos e, depois disso, recebem "a base está ocupada".
-- **O modo reprodução** (`start_api.py --reproducao`) responde na hora as 106 perguntas do gabarito: bom para mostrar
+- **O modo demonstração** (o padrão do `python start.py`) responde na hora as 106 perguntas do gabarito: bom para mostrar
   sem fila, mas qualquer pergunta fora delas recebe o aviso de que não há resposta gravada.
 
 ## 4. Quando NÃO abrir

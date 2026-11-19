@@ -1,7 +1,7 @@
 """O modo reprodução: o LLM e a busca densa devolvem o que o experimento gravou na bronze, sem Ollama.
 
 Serve a duas coisas: ao teste de equivalência (lastrea/tests/test_system.py) e de plano B da demonstração
-(`python lastrea\\operations\\step3_api\\start_api.py --reproducao`), em que as 106 perguntas do gabarito passam pelo mesmo pipeline
+(`python start.py`, o modo demonstração), em que as 106 perguntas do gabarito passam pelo mesmo pipeline
 e saem na hora, com as respostas que o experimento mediu. Só há gravação para a mensagem exata (pergunta +
 trechos), a temperatura e a semente de cada chamada: uma pergunta fora do gabarito, ou escrita de outro
 jeito, levanta ForaDaGravacao, e o chat avisa.

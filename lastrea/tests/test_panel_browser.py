@@ -7,7 +7,7 @@ Sem eles, o teste avisa que foi pulado e termina em "tudo ok"; o lastrea/tests/t
 do painel pela API. Aqui se confere o que só um navegador mostra:
 
   1. a página abre sem nenhum erro no console e sem nenhuma violação da política de conteúdo (CSP);
-  2. a entrada pela conta de administrador do chat e pelo link de uso único do passo 3;
+  2. a entrada pela conta de administrador do chat e pelo link de uso único do start.py;
   3. cada parte desenha o que deve: a visão geral, o fluxo (e uma consulta passo a passo, pelo teclado), as
      consultas, os usuários (e a senha provisória, com a confirmação), a governança (os alertas, a ficha das fontes,
      as verificações, exportar e apagar os dados de uma pessoa com confirmação, a trilha de auditoria, as métricas),
@@ -83,6 +83,20 @@ with socket.socket() as s:
     s.bind(("127.0.0.1", 0))
     PORTA = s.getsockname()[1]
 estado = modulo_app.montar_estado(carregar(), reproducao=True)
+# ADR-0018: como o start.py sobe, com os serviços; o chat é um dublê (um servidor que responde ao /health) e não há
+# Ollama instalado (o painel tem de dizer isso, sem abrir nada)
+sys.path.insert(0, str(RAIZ / "lastrea" / "operations"))
+import services as servicos  # noqa: E402
+DUBLE_CHAT = TMP / "chat_duble.py"
+DUBLE_CHAT.write_text("import http.server, sys\nclass H(http.server.BaseHTTPRequestHandler):\n"
+                      "    def do_GET(self):\n        self.send_response(200); self.end_headers(); self.wfile.write(b'{}')\n"
+                      "    def log_message(self, *a): pass\n"
+                      "http.server.HTTPServer(('127.0.0.1', int(sys.argv[1])), H).serve_forever()\n", encoding="utf-8")
+with socket.socket() as s:
+    s.bind(("127.0.0.1", 0))
+    PORTA_CHAT = s.getsockname()[1]
+estado.servicos = servicos.Servicos(estado, programa_chat=lambda: [sys.executable, str(DUBLE_CHAT), str(PORTA_CHAT)],
+                                    url_chat=f"http://127.0.0.1:{PORTA_CHAT}", tem_ollama=lambda: False, espera_chat=20)
 servidor = uvicorn.Server(uvicorn.Config(modulo_app.criar_app(estado), host="127.0.0.1", port=PORTA, log_level="warning"))
 threading.Thread(target=servidor.run, daemon=True).start()
 while not servidor.started:
@@ -882,8 +896,25 @@ with sync_playwright() as pw:
     assert ".sqlite" not in registro.inner_text() and "/tmp" not in registro.inner_text(), registro.inner_text()
     assert ".sqlite" in registro.locator("[title]").first.get_attribute("title")
     expect(cartao("A linhagem")).to_contain_text("carregada corretamente")
+    # 5e. ADR-0018 (18/11): os botões dos serviços. A execução sem o Ollama é recusada, com o motivo; sem o Ollama
+    # instalado, o painel diz onde baixar; o chat liga, aparece "Desligar" e desliga; tudo vai para a auditoria
+    expect(cartao("O modelo")).to_contain_text("ligue o Ollama e passe a API para o modo execução")
+    cartao("A API").get_by_role("button", name="Passar para o modo execução").click()
+    expect(cartao("A API")).to_contain_text("Último pedido: a execução precisa do Ollama no ar")
+    expect(cartao("A API")).to_contain_text("Modo: demonstração")
+    cartao("O modelo").get_by_role("button", name="Ligar o Ollama").click()
+    expect(cartao("O modelo")).to_contain_text("não está instalado neste computador")
     if TELAS:
         p.screenshot(path=str(TELAS / "5d_servicos.png"), full_page=True)
+    cartao("O chat").get_by_role("button", name="Ligar o chat").click()
+    expect(cartao("O chat").get_by_role("button", name="Desligar o chat")).to_be_visible(timeout=30000)
+    if TELAS:
+        p.screenshot(path=str(TELAS / "5e_servicos_chat_ligado.png"), full_page=True)
+    cartao("O chat").get_by_role("button", name="Desligar o chat").click()
+    expect(cartao("O chat").get_by_role("button", name="Ligar o chat")).to_be_visible(timeout=30000)
+    expect(cartao("O chat")).to_contain_text("Último pedido: desligado")
+    feitas = {a["alvo"] for a in estado.registro.auditoria(50) if a["acao"] == "servico"}
+    assert feitas == {"modo/execucao", "ollama/ligar", "chat/ligar", "chat/desligar"}, feitas
 
     # 6. Dados › Fontes e frescor: a ficha de cada fonte (dono, vigência), os cartões e as 112 unidades
     ir(p, "dados", "fontes")
@@ -924,7 +955,7 @@ with sync_playwright() as pw:
         assert p.locator(f"#parte-{saiu}").count() == 0 and p.locator(f"button[data-parte={saiu}]").count() == 0, saiu
     assert "experimento" not in (p.text_content("#abas") + p.text_content("#subabas")).lower()
     ir(p, "ajuda")
-    assert "lastrea\\operations\\step3_api\\start_api.py" in p.inner_text("#parte-ajuda")
+    assert "python start.py" in p.inner_text("#parte-ajuda") and "step3_api" not in p.inner_text("#parte-ajuda")
     sem_referencia_ao_texto(p.inner_text("#parte-ajuda"), "a ajuda")
     p.click("#conta")                                                          # o Sair fica no cartão da conta
     p.click("#sair")
@@ -937,7 +968,7 @@ with sync_playwright() as pw:
         achados = re.findall(r"[^.\n]{0,50}\b(?:artefato|gulosa|gabarito)\b[^.\n]{0,30}", txt, re.I)
         assert not achados, f"termo de dentro em #{sec.get_attribute('id')}: {achados}"
 
-    # 7. o link de uso único (o do passo 3) entra sem formulário, uma vez só; e o celular, no escuro
+    # 7. o link de uso único (o do start.py) entra sem formulário, uma vez só; e o celular, no escuro
     p = nova_pagina(viewport={"width": 390, "height": 860}, color_scheme="dark")
     p.goto(f"{BASE}/admin#entrada={LINK}")
     p.wait_for_selector("#app:not([hidden])")

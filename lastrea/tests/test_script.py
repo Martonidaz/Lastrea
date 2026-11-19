@@ -106,7 +106,9 @@ assert not faltam, f"comandos que apontam para arquivos que não existem: {falta
 assert "executar\\" not in ROTEIRO, "a pasta executar\\ virou lastrea\\operations\\ (29/10)"
 for velho in ("operacao\\", "testes\\", "plataforma\\", "OneDrive"):   # 18/11: os nomes de antes e a pasta antiga
     assert velho not in ROTEIRO, f"o roteiro ainda cita {velho!r} (desde 18/11: lastrea\\..., em C:\\Lastrea)"
-print(f"roteiro: os {len(caminhos)} arquivos dos comandos existem")
+assert "python start.py" in ROTEIRO and not re.search(r"step[1-5]_|start_api|start_chat|open_browser", ROTEIRO), \
+    "desde 18/11 (ADR-0018), a Lastrea sobe com python start.py, e o painel liga o resto"
+print(f"roteiro: os {len(caminhos)} arquivos dos comandos existem; a Lastrea sobe com python start.py")
 
 # 5. os lugares do painel: "Aba › Sub-aba"
 html = (RAIZ / "lastrea" / "admin_panel" / "static" / "panel.html").read_text(encoding="utf-8")

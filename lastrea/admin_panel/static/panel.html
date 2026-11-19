@@ -307,12 +307,9 @@
           <p>Teclado: nas partes com tocador, ← e → andam um passo, espaço reproduz ou pausa, Home e End vão ao início e ao fim.</p>
         </div></div>
         <div class="painel"><h3>Os comandos</h3><div class="corpo explicacao">
-          <p>Na raiz do repositório, com o ambiente Python ativo (os cinco passos estão em <code>lastrea\operations\README.md</code>; o 3 e o 4 ficam abertos, cada um no seu terminal):</p>
-          <div class="formula">python lastrea\operations\step1_prepare\prepare.py       # 1. bibliotecas e chaves
-python lastrea\operations\step2_ollama\check_ollama.py   # 2. o Ollama e os dois modelos
-python lastrea\operations\step3_api\start_api.py         # 3. a API e este painel (--reproducao: sem o Ollama)
-python lastrea\operations\step4_chat\start_chat.py       # 4. o chat
-python lastrea\operations\step5_open\open_browser.py     # 5. o navegador no chat e neste painel
+          <p>Na raiz do repositório, com o ambiente Python ativo, num terminal só (o Ctrl+C nele fecha tudo):</p>
+          <div class="formula">python start.py                                          # a API (modo demonstração) e este painel; o resto, em Operação › Serviços
+python start.py --share                                  # o mesmo, e este painel só de leitura pela internet
 python -m lastrea.governance.access.password             # esqueci a senha do chat
 python -m lastrea.governance verificar                   # as verificações de dados, no terminal
 python lastrea/tests/verify.py                           # tudo em execução? (termina em "tudo ok")</div>

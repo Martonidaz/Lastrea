@@ -22,4 +22,5 @@ Os nomes seguem o `CONTEXT.md`.
 | [0014](0014_versioned_data_policy.md) | A política de dados como arquivo versionado; governança e observabilidade que não mudam decisões | 23/10/2026 |
 | [0015](0015_the_name_lastrea.md) | O nome Lastrea | 18 e 22/10/2026 |
 | [0016](0016_study2_closure.md) | O congelamento do fecho do estudo 2 e o registro do ambiente da rodada | 27/10/2026 |
-| [0017](0017_five_steps_one_per_folder.md) | Subir a Lastrea em cinco passos, um por pasta, no lugar do comando único | 29/10/2026 |
+| [0017](0017_five_steps_one_per_folder.md) | Subir a Lastrea em cinco passos, um por pasta, no lugar do comando único (substituída pela 0018) | 29/10/2026 |
+| [0018](0018_one_script_and_services_from_the_panel.md) | Um script só, e o painel liga o Ollama, o chat e o modo da API | 18/11/2026 |

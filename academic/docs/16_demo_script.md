@@ -84,15 +84,13 @@ Conferido pelo `test_roteiro.py` no modo demonstração.
 cd C:\Lastrea                                           # a pasta da Lastrea
 venv\Scripts\Activate.ps1                                # o ambiente do TCC (C:\Lastrea\venv)
 python lastrea\tests\verify.py                        # tem de terminar em "tudo ok"
-python lastrea\operations\step1_prepare\prepare.py    # 1. as bibliotecas e as chaves
-python lastrea\operations\step3_api\start_api.py --reproducao # 3. a API, sem o Ollama (terminal 2; fica aberto)
-python lastrea\operations\step4_chat\start_chat.py    # 4. o chat (terminal 3; fica aberto)
-python lastrea\operations\step5_open\open_browser.py  # 5. o chat e o painel no navegador
+python start.py                                          # a API (modo demonstração) e o painel; fica aberto
 ```
 
+- O painel abre sozinho, já dentro (o link de uso único). Em **Operação › Serviços**, no cartão do chat, clique em
+  "Ligar o chat" e espere o "Desligar o chat" aparecer (na primeira vez, ele se instala: alguns minutos).
 - Entre no chat (`http://127.0.0.1:3000`) com a sua conta e deixe uma conversa nova aberta.
-- Deixe o painel (`http://127.0.0.1:8000/admin`) aberto em outra aba, no Início. Na primeira vez depois do passo 3,
-  ele entra sozinho pelo link de uso único.
+- Deixe o painel (`http://127.0.0.1:8000/admin`) aberto em outra aba, no Início.
 - Abra o bloco de notas com as perguntas.
 
 ## O roteiro
@@ -118,11 +116,11 @@ python lastrea\operations\step5_open\open_browser.py  # 5. o chat e o painel no 
 
 | O quê | O que fazer |
 |---|---|
-| O chat não abre | Mostre só o painel. Com a API no ar, o passo 5 abre só o painel quando o chat não está no ar. Em **Consultas › Fluxo da consulta**, os exemplos e o "Acompanhar uma consulta" mostram os mesmos casos. |
+| O chat não abre | Mostre só o painel. O `start.py` abre o painel mesmo sem o chat. Em **Consultas › Fluxo da consulta**, os exemplos e o "Acompanhar uma consulta" mostram os mesmos casos. |
 | A resposta diz "esta pergunta não está entre as 106" | Ela foi escrita diferente: cole de novo, do bloco de notas. |
 | O painel pede a entrada | A conta de administrador do chat. Sem o chat, a chave da API (`OPENAI_API_KEY` em `lastrea\chat\.env`), no botão "Entrar com a chave da API". |
 | A API não sobe ("a porta 8000 já está ocupada") | Ela já está aberta em outro terminal: use aquela, ou feche-a com Ctrl+C e suba de novo (`lastrea\operations\README.md`, "Quando algo dá errado"). |
-| A banca quer uma pergunta nova | Diga que, no modo execução, ela leva cerca de 2 min na RAG+C+V. Se der tempo, feche a API (Ctrl+C) e suba-a com o Ollama: `python lastrea\operations\step2_ollama\check_ollama.py` e `python lastrea\operations\step3_api\start_api.py`, sem `--reproducao`. |
+| A banca quer uma pergunta nova | Diga que, no modo execução, ela leva cerca de 2 min na RAG+C+V. Se der tempo, em **Operação › Serviços**: "Ligar o Ollama", espere "no ar" e "Passar para o modo execução" (a troca espera a consulta em andamento). Para voltar: "Voltar para o modo demonstração". |
 | Nada funciona | As telas gravadas na véspera (a pasta `telas\` da Lastrea) e os slides contam a mesma história. |
 
 ## Depois da apresentação

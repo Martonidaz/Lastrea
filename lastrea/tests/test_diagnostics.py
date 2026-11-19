@@ -91,8 +91,9 @@ for a in todos:
     assert not INFORMAL.search(texto), a
     assert diagnostico.sugerir_alerta(a), f"sem sugestão no catálogo: {a['titulo']}"
 comando = {a["titulo"]: a.get("comando") for a in todos}
-assert comando["o chat não responde"] == r"python lastrea\operations\step4_chat\start_chat.py"
-assert comando["o modelo não responde"] == r"python lastrea\operations\step2_ollama\check_ollama.py"
+# ADR-0018: o chat e o Ollama se ligam pelo botão em Operação › Serviços (o "onde" do alerta), e não por um comando
+assert comando["o chat não responde"] is None and comando["o modelo não responde"] is None
+assert {a["onde"] for a in todos if a["titulo"] in ("o chat não responde", "o modelo não responde")} == {"servicos"}
 assert "http://127.0.0.1:3000" in next(a["detalhe"] for a in todos if a["titulo"] == "o chat não responde")
 
 print(f"diagnóstico: {len(cat['motivos'])} motivos da entrega, {len(verificacoes)} verificações das camadas e "

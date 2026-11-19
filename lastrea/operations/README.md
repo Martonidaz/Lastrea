@@ -1,41 +1,39 @@
-# executar: subir a Lastrea em cinco passos
+# operations: subir a Lastrea com um comando só
 
-Cada passo tem a sua pasta, com um script e um LEIA-ME curto. Rode na **raiz do repositório**, com o ambiente do
-TCC ativo (`C:\Lastrea\venv\Scripts\Activate.ps1`), na ordem. Cada passo confere o anterior e, se faltar algo, diz qual
-passo resolve. Ao terminar, cada um mostra o próximo comando.
+Desde 18/11/2026 ([ADR-0018](../../academic/docs/adr/0018_one_script_and_services_from_the_panel.md)), um comando
+sobe a Lastrea, e o painel liga o resto. Rode na **raiz do repositório**, com o ambiente do TCC ativo
+(`C:\Lastrea\venv\Scripts\Activate.ps1`):
 
-| # | Pasta | Comando | Termina sozinho? | O que deixa pronto |
-|---|---|---|---|---|
-| 1 | `step1_prepare` | `python lastrea\operations\step1_prepare\prepare.py` | sim | as bibliotecas conferidas; as chaves criadas na primeira vez (`lastrea\.env` e `lastrea\chat\.env`, fora do Git) |
-| 2 | `step2_ollama` | `python lastrea\operations\step2_ollama\check_ollama.py` | sim (o Ollama continua aberto) | o Ollama respondendo, com o `qwen2.5:3b` e o `bge-m3` |
-| 3 | `step3_api` | `python lastrea\operations\step3_api\start_api.py` | **não: fica aberto** (terminal 2) | a API em `http://127.0.0.1:8000`, com o índice carregado |
-| 4 | `step4_chat` | `python lastrea\operations\step4_chat\start_chat.py` | **não: fica aberto** (terminal 3) | o chat em `http://127.0.0.1:3000` (na 1ª vez, instala o Open WebUI: alguns minutos) |
-| 5 | `step5_open` | `python lastrea\operations\step5_open\open_browser.py` | sim | o navegador aberto no chat e no painel do administrador |
-
-```
-terminal 1:  passo 1  →  passo 2  →  (depois do 3 e do 4) passo 5
-terminal 2:  passo 3  (a API; fica aberta)
-terminal 3:  passo 4  (o chat; fica aberto)
+```powershell
+python start.py             # a API no modo demonstração e o painel aberto no navegador, já dentro
+python start.py --share     # o mesmo, e também o painel só de leitura pela internet (sharing\README.md)
 ```
 
-## Três jeitos de usar
+O terminal fica aberto com a API. O **Ctrl+C** fecha a API, e a API, ao fechar, fecha o que o painel abriu.
 
-| Para... | Rode | Pule |
+## O que o start.py faz
+
+1. confere as bibliotecas e, na primeira vez, cria as chaves (`lastrea\.env` e `lastrea\chat\.env`, fora do Git);
+2. confere que a porta 8000 está livre;
+3. sobe a API no **modo demonstração**: as respostas que o experimento gravou, sem o Ollama;
+4. quando a API responde, abre o painel no navegador, já dentro (o link vale uma vez, por 10 minutos).
+
+## O que o painel liga (Operação › Serviços)
+
+| Cartão | Botão | O que acontece |
 |---|---|---|
-| a demonstração, com o modelo de verdade | 1, 2, 3, 4, 5 | nada |
-| sem o Ollama (as 106 perguntas do gabarito, com as respostas gravadas pelo experimento; o plano B da defesa) | 1, `start_api.py --reproducao`, 4, 5 | o 2 |
-| só o painel, para estudar o experimento e a linhagem | 1, `start_api.py --reproducao`, 5 | o 2 e o 4 |
-| o chat também para outros aparelhos da mesma rede, sem internet | 1, 2, 3, `start_chat.py --rede`, 5 | nada (o firewall, uma vez: `step4_chat\README.md`) |
-| o chat e o painel **pela internet**, para o orientador e os colegas (sem hospedar nada, sem custo) | 1, 2, 3, `start_chat.py --publico` e, num 4º terminal, `sharing\share_panel.py` (só leitura) | o 5 (os links aparecem nos terminais); **nunca durante a rodada do estudo 2** (`sharing\README.md`) |
+| A API | Passar para o modo execução | o modelo de verdade responde; só passa se o Ollama responder com o `qwen2.5:3b` e o `bge-m3` baixados. A troca espera a consulta em andamento terminar |
+| A API | Voltar para o modo demonstração | as respostas gravadas de novo, sem o Ollama |
+| O modelo | Ligar o Ollama / Desligar o Ollama | abre o `ollama serve` sem janela (até 3 min para responder); desligar só fecha o Ollama que o painel abriu |
+| O chat | Ligar o chat / Desligar o chat | abre o Open WebUI em `http://127.0.0.1:3000` (na 1ª vez, instala: alguns minutos); desligar só fecha o chat que o painel abriu |
 
-**Uma pasta fora dos cinco passos.** `sharing\` mostra a Lastrea pela internet, com um
-túnel gratuito da Cloudflare (o LEIA-ME de lá explica o túnel e as três travas do painel só de leitura).
+Para a demonstração com o modelo de verdade: **Ligar o Ollama**, esperar "no ar", **Passar para o modo execução**
+e **Ligar o chat**. Um Ollama aberto como aplicativo (o ícone perto do relógio) é aproveitado e nunca é fechado
+pelo painel.
 
-## Fechar
-
-- **Ctrl+C** no terminal da API (passo 3) e no do chat (passo 4).
-- O Ollama: se o passo 2 o abriu, `python lastrea\operations\step2_ollama\check_ollama.py --parar`; se ele já estava aberto como
-  aplicativo, feche pelo ícone dele (perto do relógio), ou deixe aberto.
+As travas (ADR-0018, item 3): a lista de ações é fechada e está no código (`services.py`); só uma sessão de
+administrador age (o link só de leitura recebe 403); a rota só existe com `--servicos`, que o `start.py` passa; a API
+fica só em `127.0.0.1`; cada ação vai para a trilha de auditoria (Governança › Auditoria).
 
 ## Onde fica o que eles escrevem
 
@@ -43,31 +41,28 @@ Em `lastrea\data\` (fora do Git, porque o registro das consultas tem perguntas e
 
 | Arquivo | Quem escreve |
 |---|---|
-| `api.log` | o passo 3: tudo o que a API escreveu |
-| `chat.log` | o passo 4: tudo o que o Open WebUI escreveu (na tela, só os avisos e os erros) |
-| `ollama.log` e `ollama.pid` | o passo 2, quando ele abre o Ollama |
-| `panel_link.txt` | o passo 3 cria o link de uso único do painel; o passo 5 o lê e apaga |
+| `api.log` | o `start.py`: tudo o que a API escreveu (também na tela) |
+| `ollama.log` e `chat.log` | o painel, quando liga o Ollama ou o chat |
+| `panel_link.txt` | o `start.py` cria o link de uso único do painel e o apaga ao abrir o navegador |
 
 ## Quando algo dá errado
 
 | Mensagem | O que fazer |
 |---|---|
-| `faltam bibliotecas` (passo 1) | `pip install -r requirements.txt`, com o ambiente do TCC ativo |
-| `O passo 1 resolve` | rode o passo 1 (falta a chave) |
-| `O passo 2 resolve` | rode o passo 2 (o Ollama está fechado ou falta um modelo), ou suba a API com `--reproducao` |
-| `a porta 8000 (ou 3000) já está ocupada` | a API (ou o chat) já está aberta noutro terminal: use aquela, ou feche-a com Ctrl+C |
-| `a API não responde` (passo 4 ou 5) | o passo 3 não está aberto, ou ainda carrega o índice: espere a linha "API no ar" |
-| o chat para na primeira vez | veja o fim do `lastrea\data\chat.log`; o `lastrea\chat\README.md` tem os problemas comuns |
+| `faltam bibliotecas` | `pip install -r requirements.txt`, com o ambiente do TCC ativo |
+| `a porta 8000 já está ocupada` | a Lastrea já está aberta noutro terminal: use aquela, ou feche-a com Ctrl+C |
+| no painel, `o Ollama não está instalado` | instale-o (https://ollama.com); a demonstração não precisa dele |
+| no painel, `faltam modelos no Ollama` | num terminal: `ollama pull qwen2.5:3b` e `ollama pull bge-m3` (alguns GB, uma vez) |
+| no painel, `não respondeu em ... min` | veja o fim do `lastrea\data\ollama.log` ou do `chat.log`; o `lastrea\chat\README.md` tem os problemas comuns |
 
 ## Para quem mexe no código
 
-- O que os cinco dividem (endereços, pastas, o link do painel, o jeito de rodar um programa que fica aberto e
-  registrar o que ele escreve) está em `common.py`.
-- Os passos só chamam o que já existe em `lastrea\`:
-  - o passo 1 usa `lastrea\governance\access\api_key.py`;
-  - o passo 3 usa `python -m lastrea.api`;
-  - o passo 4 usa `lastrea\chat\open_webui.py`.
-- Teste: `python lastrea\tests\test_operations.py`, que roda no `verify.py`, com dublês no lugar do Ollama e do
-  navegador. De ponta a ponta, ele sobe a API de verdade em modo reprodução.
-- Até 28/10 havia um comando único, o `python -m plataforma.iniciar`, que fazia os cinco passos num terminal só. Ele
-  saiu em 29/10: um passo por pasta deixa claro o que cada um faz e onde parou.
+- `common.py`: o que o `start.py`, os serviços e o compartilhamento dividem (endereços, pastas, o link do painel, o
+  jeito de rodar um programa que fica aberto e registrar o que ele escreve, o túnel).
+- `prepare.py`: as bibliotecas, as chaves e a pasta antiga (o que era o passo 1).
+- `services.py`: o Ollama, o chat e o modo; a rota fica em `lastrea\admin_panel\routes.py`.
+- `sharing\`: o painel só de leitura pela internet.
+- Testes: `lastrea\tests\test_operations.py` (as ações, as travas e o `start.py` de ponta a ponta, com dublês no lugar
+  do Ollama e do chat) e `lastrea\tests\test_panel_browser.py` (os botões, clicados no navegador).
+- Histórico: de 29/10 a 18/11, eram cinco passos, um por pasta, em três terminais (ADR-0017). Eles estão em
+  `academic\history\operations_steps\`, com as opções `--rede` e `--publico` do chat, que saíram com eles.

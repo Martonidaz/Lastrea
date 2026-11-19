@@ -76,6 +76,8 @@ with contextlib.closing(sqlite3.connect(TMP / "webui.db")) as con, con:
         con.execute("INSERT INTO auth VALUES (?,?,?,1,NULL,?)",
                     (uid, email, bcrypt.hashpw(b"senha-do-admin", bcrypt.gensalt(rounds=4)).decode(), "c-" + uid))
 estado = modulo_app.montar_estado(carregar(), reproducao=True)
+import services as servicos  # noqa: E402
+estado.servicos = servicos.Servicos(estado, tem_ollama=lambda: False)     # como o start.py sobe: com os botões (ADR-0018)
 api = modulo_app.criar_app(estado)
 cliente = TestClient(api, base_url="http://127.0.0.1:8000")
 H = {"Authorization": f"Bearer {CHAVE}", "X-OpenWebUI-User-Email": EMAIL}
@@ -98,7 +100,8 @@ ident = consultas[0]["id"]
 assert not RE_EMAIL.search(cliente.get(f"/admin/consultas/{ident}", headers=L).text)
 assert all(c["nome"] == leitura.OCULTO for c in cliente.get("/admin/usuarios", headers=L).json()["contas"])
 for caminho, corpo in (("/admin/usuarios/senha-provisoria", {"email": EMAIL}), ("/admin/usuarios/exportar", {"email": EMAIL}),
-                       ("/admin/usuarios/apagar", {"email": EMAIL, "confirmar": True}), ("/admin/retencao", {"aplicar": True})):
+                       ("/admin/usuarios/apagar", {"email": EMAIL, "confirmar": True}), ("/admin/retencao", {"aplicar": True}),
+                       ("/admin/servicos/ollama/ligar", None), ("/admin/servicos/modo/execucao", None)):
     r = cliente.post(caminho, headers=L, json=corpo)
     assert r.status_code == 403 and "leitura" in r.json()["error"]["message"], (caminho, r.text)
 assert estado.registro.contar() == 3                                         # nada foi apagado
@@ -106,8 +109,8 @@ assert cliente.post("/admin/entrar", json={"leitura": "errado"}).status_code == 
 leitura.apagar(DADOS)
 assert cliente.post("/admin/entrar", json={"leitura": codigo}).status_code == 401   # fechado o link, não vale mais
 leitura.gravar(DADOS, codigo, horas=1)
-print("API: a sessão de leitura vê consultas, usuários, métricas, auditoria e saúde sem nenhum e-mail; as quatro "
-      "ações que mudam algo respondem 403; código errado ou apagado não entra")
+print("API: a sessão de leitura vê consultas, usuários, métricas, auditoria e saúde sem nenhum e-mail; as ações "
+      "que mudam algo (os serviços também) respondem 403; código errado ou apagado não entra")
 
 # ------------------------------------------------------------------------------------- 3. a vitrine
 assert vitrine.permitido("GET", "/admin") and vitrine.permitido("GET", "/admin/consultas/12")
@@ -134,6 +137,7 @@ V = {"Authorization": "Bearer " + r.json()["token"]}
 r = vit.get("/admin/consultas", headers=V)
 assert r.status_code == 200 and not RE_EMAIL.search(r.text) and len(r.json()["consultas"]) == 3
 assert vit.post("/admin/usuarios/apagar", headers=V, json={"email": EMAIL, "confirmar": True}).status_code == 404
+assert vit.post("/admin/servicos/ollama/ligar", headers=V).status_code == 404       # pelo link público, nem chega à API
 lin = vit.get("/admin/linhagem", headers={**V, "Accept-Encoding": "gzip"})
 assert lin.status_code == 200 and lin.headers.get("content-encoding") == "gzip" and len(lin.json()["perguntas"]) == 106
 fora = TestClient(vitrine.criar_vitrine("http://127.0.0.1:9"))                         # a Lastrea desligada
@@ -177,13 +181,7 @@ amb = open_webui.ambiente(TMP / "nao-existe.env", publico="https://palavras-de-t
 assert amb["WEBUI_URL"] == "https://palavras-de-teste-123.trycloudflare.com"
 assert "https://palavras-de-teste-123.trycloudflare.com" in amb["CORS_ALLOW_ORIGIN"].split(";")
 assert "http://127.0.0.1:3000" in amb["CORS_ALLOW_ORIGIN"].split(";") and "*" not in amb["CORS_ALLOW_ORIGIN"].split(";")
-import importlib.util  # noqa: E402
-spec = importlib.util.spec_from_file_location("subir_chat", RAIZ / "lastrea" / "operations" / "step4_chat" / "start_chat.py")
-subir_chat = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(subir_chat)
-texto = "\n".join(subir_chat.na_internet("https://x.trycloudflare.com"))
-assert "https://x.trycloudflare.com" in texto and "PENDENTE" in texto and "estudo 2" in texto
-print("chat público: o endereço do túnel entra no WEBUI_URL e no CORS (sem '*'); o aviso diz da aprovação das contas")
+print("chat público: o endereço do túnel entra no WEBUI_URL e no CORS (sem '*')")
 
 # ---------------------------------------------------------------------------- 6. no navegador (opcional)
 try:
@@ -227,12 +225,16 @@ else:
         expect(pagina.locator("#parte-dados-pessoais")).to_be_visible()
         pagina.wait_for_timeout(300)
         assert pagina.locator("#form-titular:visible").count() == 0
+        pagina.click("#abas button[data-aba=operacao]")                        # Operação › Serviços (ADR-0018)
+        pagina.click("#subabas button[data-parte=servicos]")
+        expect(pagina.locator("#componentes .componente")).to_have_count(5)
+        assert pagina.locator("[data-servico]").count() > 0 and pagina.locator("[data-servico]:visible").count() == 0
         corpo = pagina.inner_text("body")
         assert not RE_EMAIL.search(corpo), RE_EMAIL.findall(corpo)[:3]
         assert not [e for e in erros if "Content Security Policy" in e], erros
         navegador.close()
     s_vit.should_exit = s_api.should_exit = True
-    print("navegador: o link #leitura= entra sozinho, mostra o aviso de só leitura, esconde os botões que mudam algo e "
-          "não mostra nenhum e-mail")
+    print("navegador: o link #leitura= entra sozinho, mostra o aviso de só leitura, esconde os botões que mudam algo (os dos serviços também) "
+          "e não mostra nenhum e-mail")
 
 print("tudo ok")

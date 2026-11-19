@@ -102,6 +102,7 @@ class Estado:
     reserva: object = None                             # TCC 20: o estado da gravação, aberto quando o modelo cai
     modelo_fora_ate: float = 0.0                       # TCC 20: o disjuntor (time.monotonic)
     andamento: Andamento = field(default_factory=Andamento)   # Fluxo 3D (18/11): a consulta que o modelo responde agora
+    servicos: object = None                            # ADR-0018: o Ollama, o chat e o modo, pelo painel (--servicos)
 
     def __post_init__(self):
         if self.fila is None:

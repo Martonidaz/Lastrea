@@ -63,7 +63,7 @@ def _abrir(banco: Path, so_leitura: bool):
     banco = Path(banco)
     if not banco.exists():
         raise ErroDeSenha(f"não achei o banco do chat em {banco}. O chat já foi aberto alguma vez neste computador "
-                          "(passo 4: lastrea\\operations\\step4_chat)? Com o Docker, o banco fica dentro do volume: veja o "
+                          "(pelo painel: Operação › Serviços)? Com o Docker, o banco fica dentro do volume: veja o "
                           "lastrea/chat/README.md. Outro lugar: --banco CAMINHO.")
     alvo = banco.resolve().as_uri() + ("?mode=ro" if so_leitura else "")     # mode=ro: nem por engano escreve
     con = sqlite3.connect(alvo, uri=True, timeout=10)

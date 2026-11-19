@@ -25,6 +25,8 @@ chave fica no .env do chat, e quem a lesse não deve agir como administrador sem
   POST /admin/usuarios/apagar             apaga as consultas de uma pessoa (LGPD, eliminação), com confirmação
   POST /admin/retencao                    conta ou apaga as consultas que passaram do prazo da política de dados
   GET  /metrics                           as métricas no formato do Prometheus (observabilidade.py)
+  POST /admin/servicos/{nome}/{acao}      liga ou desliga o Ollama e o chat e troca o modo da API (lista fechada;
+                                          só com `python -m lastrea.api --servicos`, o que o start.py faz; ADR-0018)
   GET  /admin/fluxo/andamento             Fluxo 3D (18/11): a consulta que o modelo está respondendo agora, com as etapas
                                           e a hora de cada uma (servico/andamento.py), o número da última registrada e
                                           quantas esperam na fila
@@ -138,7 +140,8 @@ def componentes(estado) -> dict:
            "fila": estado.fila.situacao() if getattr(estado, "fila", None) is not None else None}   # TCC 20
     return {"api": api, "integridade": estado.integridade or {"ok": True}, "modelo": modelo, "chat": chat,
             "registro": {"ok": True, "arquivo": str(cfg.banco), "consultas": estado.registro.contar()},
-            "linhagem": {"ok": cfg.linhagem.exists(), "arquivo": str(cfg.linhagem)}}
+            "linhagem": {"ok": cfg.linhagem.exists(), "arquivo": str(cfg.linhagem)},
+            "servicos": estado.servicos.situacao() if estado.servicos is not None else None}   # ADR-0018
 
 
 def citado_pela_v2(gulosa: dict, contexto: list[dict]) -> dict | None:
@@ -369,6 +372,14 @@ def registrar(app, estado, exigir_chave) -> None:
         if pergunta not in gabarito:
             raise HTTPException(404, "pergunta desconhecida: use um id do gabarito, como p076")
         return {"analitico": analitico.analisar(gabarito[pergunta], estado.indice, [], embedder=estado.indice.embedder)}
+
+    if estado.servicos is not None:                 # ADR-0018: só quando a API foi subida pelo start.py
+        @app.post("/admin/servicos/{nome}/{acao}")
+        def servico(nome: str, acao: str, quem: dict = Depends(exigir_escrita)):
+            try:                                    # síncrona, numa thread: a troca de modo espera a consulta
+                return estado.servicos.agir(nome, acao, ator(quem))
+            except KeyError:
+                raise HTTPException(404, "ação desconhecida") from None
 
     @app.get("/admin/componentes")
     async def componentes_admin(resposta: Response, _: dict = Depends(exigir_admin)):

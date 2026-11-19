@@ -1,11 +1,12 @@
-"""O que os cinco passos de lastrea/operations/ dividem: os endereços, as pastas, as conferências e o jeito de rodar um programa.
+"""O que o start.py, os serviços (services.py) e o compartilhamento dividem: os endereços, as pastas, as conferências
+e o jeito de rodar um programa (academic/docs/adr/0018).
 
-Cada passo é um script na sua pasta (lastrea/operations/step1_prepare, step2_ollama, step3_api, step4_chat, step5_open) e começa com:
+Quem usa começa com:
 
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # esta pasta, a operacao
+    sys.path.insert(0, str(Path(__file__).resolve().parent))      # a pasta lastrea/operations
     import common as comum
 
-Este arquivo põe a raiz do repositório no caminho do Python; daí em diante, `from sistema...` funciona.
+Este arquivo põe a raiz do repositório no caminho do Python; daí em diante, `from lastrea...` funciona.
 """
 import dataclasses
 import os
@@ -28,29 +29,11 @@ from lastrea.configuration import PASTA, carregar as _carregar  # noqa: E402
 
 URL_CHAT = "http://127.0.0.1:3000"
 PORTA_CHAT = 3000
-# O que os passos escrevem (os registros e os dois arquivos de passagem entre passos) fica em lastrea/data, fora do
-# Git, como o registro das consultas. LASTREA_LOGS troca a pasta (os testes usam uma temporária).
+# O que a API e os serviços escrevem (os registros e o link do painel) fica em lastrea/data, fora do Git, como o
+# registro das consultas. LASTREA_LOGS troca a pasta (os testes usam uma temporária).
 LOGS = Path(os.environ.get("LASTREA_LOGS") or PASTA / "data")
-LINK = LOGS / "panel_link.txt"         # o passo 3 grava o link de uso único do painel; o passo 5 lê e apaga
-PID_OLLAMA = LOGS / "ollama.pid"        # o Ollama que o passo 2 abriu (para fechá-lo com --parar)
-COMANDO = {                             # como chamar cada passo (na raiz do repositório, no Windows)
-    1: r"python lastrea\operations\step1_prepare\prepare.py",
-    2: r"python lastrea\operations\step2_ollama\check_ollama.py",
-    3: r"python lastrea\operations\step3_api\start_api.py",
-    4: r"python lastrea\operations\step4_chat\start_chat.py",
-    5: r"python lastrea\operations\step5_open\open_browser.py",
-}
-
-
-def comecar(numero: int, titulo: str) -> None:
-    """O cabeçalho de cada passo; também deixa o terminal do Windows escrever acentos sem erro."""
-    if hasattr(sys.stdout, "reconfigure"):
-        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    print(f"\nPasso {numero} de 5: {titulo}\n", flush=True)
-
-
-def proximo(texto: str) -> None:
-    print(f"\nPróximo: {texto}", flush=True)
+LINK = LOGS / "panel_link.txt"         # o start.py grava o link de uso único do painel e o apaga ao abrir o navegador
+COMANDO = "python start.py"             # o comando que sobe a Lastrea (na raiz do repositório)
 
 
 def local(url: str) -> str:
@@ -103,7 +86,7 @@ def esperar(url: str, limite: float) -> bool:
     return False
 
 
-# ---------------------------------------------------------------- o link de uso único do painel (passo 3 → passo 5)
+# ---------------------------------------------------------------- o link de uso único do painel (start.py)
 
 def gravar_link() -> str:
     """Cria o link, que só a API deste computador aceita, uma vez, por 10 minutos (lastrea/admin_panel/sessions.py)."""
@@ -153,7 +136,7 @@ def rodar(nome: str, comando: list[str], ambiente: dict, registro: Path, mostrar
     - Antes de começar, o log gira se passou de 5 MB (`girar`): ficam o atual e os 3 anteriores.
     - Cada linha que ele escreve vai inteira para `registro` (lastrea/data/api.log ou chat.log) e, se `mostrar`
       deixar, para a tela, com [nome] na frente.
-    - `pronto` = (url, mensagem): quando a url responder, a mensagem aparece (o "pode ir para o próximo passo").
+    - `pronto` = (url, mensagem): quando a url responder, a mensagem aparece.
     - Ctrl+C: no Windows, o programa recebe o mesmo Ctrl+C e sai sozinho; espera-se até 10 s por isso e, se não
       sair, ele é fechado à força. Devolve o código de saída do programa.
     """

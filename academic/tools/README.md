@@ -134,7 +134,7 @@ abri-lo, todos sem o Ollama e sem o Claude:
 
 | Jeito | Comando | Para quê |
 |---|---|---|
-| **no painel** (o mais completo) | a API com `python lastrea\operations\step3_api\start_api.py --reproducao`, o passo 5 e, no painel, as partes 5 a 9 | ver com gráficos e clicar de uma coisa na outra; serve para a apresentação |
+| **no painel** (o mais completo) | `python start.py` (a API no modo demonstração e o painel aberto) e, no painel, as partes 5 a 9 | ver com gráficos e clicar de uma coisa na outra; serve para a apresentação |
 | **no terminal** | `python lastrea\lineage\explore.py ...` (abaixo) | consultar rápido, copiar um trecho |
 | a página de 16/10, **com dois cliques** | `academic\history\explorador-html\explorador.html` | a versão antiga, com os dados embutidos; abre sem nada instalado |
 
