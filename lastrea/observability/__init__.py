@@ -121,7 +121,8 @@ def prometheus(linhas: list[dict], componentes: dict | None = None, ficha: list[
             [({"variante": v, "etapa": e}, round(s, 3)) for (v, e), s in sorted(etapas.items())])
     if componentes is not None:
         metrica("lastrea_componente_de_pe", "gauge", "1 se o componente responde, 0 se não.",
-                [({"componente": c}, int(bool(x.get("ok")))) for c, x in sorted(componentes.items())])
+                [({"componente": c}, int(bool(x.get("ok")))) for c, x in sorted(componentes.items())
+                 if isinstance(x, dict) and "ok" in x])        # os serviços (ADR-0018) não são um componente
     if ficha is not None:
         metrica("lastrea_fonte_dias_para_revisar", "gauge", "Dias até a vigência da fonte precisar ser conferida de "
                 "novo (negativo: vencida).", [({"fonte": f["fonte"]}, f["faltam_dias"]) for f in ficha
@@ -143,7 +144,7 @@ def alertas(linhas: list[dict], componentes: dict, ficha: list[dict], verificaco
       titulo    a frase curta ("o chat não responde"): o catálogo de diagnóstico casa pelo começo dela;
       detalhe   o que aconteceu, com os números e os endereços;
       impacto   o que isso muda para quem usa;
-      comando   o comando de terminal que resolve, quando há um (o painel mostra com o botão Copiar);
+      comando   o comando de terminal que resolve, quando há um (desde 18/11, o Ollama e o chat se ligam pelo painel);
       onde      a parte do painel em que se vê e se resolve."""
     lim, saida = pol["alertas"], []
 
@@ -166,13 +167,11 @@ def alertas(linhas: list[dict], componentes: dict, ficha: list[dict], verificaco
         alerta("crítico", "o modelo não responde",
                f"O Ollama não respondeu em {modelo.get('endereco') or 'http://127.0.0.1:11434'}, ou falta um dos "
                "modelos (o de respostas ou o de embeddings).",
-               "As perguntas recebem uma mensagem de erro em vez da resposta.", "servicos",
-               r"python lastrea\operations\step2_ollama\check_ollama.py")
+               "As perguntas recebem uma mensagem de erro em vez da resposta.", "servicos")   # ADR-0018: o botão em Operação › Serviços liga
     if not chat.get("ok", True):
         alerta("atenção", "o chat não responde",
                f"O Open WebUI não respondeu em {chat.get('endereco') or 'http://127.0.0.1:3000'}.",
-               "Os usuários não conseguem enviar perguntas; a API e este painel continuam funcionando.", "servicos",
-               r"python lastrea\operations\step4_chat\start_chat.py")
+               "Os usuários não conseguem enviar perguntas; a API e este painel continuam funcionando.", "servicos")   # ADR-0018: o botão em Operação › Serviços liga
     for v in verificacoes:
         if not v["ok"]:
             nome = v["nome"][:1].upper() + v["nome"][1:]

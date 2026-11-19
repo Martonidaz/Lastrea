@@ -1,6 +1,6 @@
 """O chat da Lastrea (o Open WebUI, para o usuário comum): onde ele fica, como se instala e com que configuração sobe.
 
-Quem usa: o passo 4 (lastrea\\operations\\step4_chat\\start_chat.py), o "esqueci a senha" (lastrea/governance/access/password.py, que acha o banco
+Quem usa: o painel, que liga o chat (lastrea/operations/services.py), o "esqueci a senha" (lastrea/governance/access/password.py, que acha o banco
 pelo `caminhos()`) e os testes. Este arquivo não sobe nada sozinho.
 
   1. `preparar()`: na primeira vez, cria o ambiente do chat em %LOCALAPPDATA%\\tcc-open-webui\\venv:
@@ -14,7 +14,7 @@ pelo `caminhos()`) e os testes. Este arquivo não sobe nada sozinho.
      o aviso do escopo e as quatro perguntas de exemplo); os dados (contas e conversas) ficam em
      %LOCALAPPDATA%\\tcc-open-webui\\dados (o webui.db, que o "esqueci a senha" e o painel leem);
   3. `comando()`: a linha que sobe o Open WebUI em http://127.0.0.1:3000 (ou, com `host="0.0.0.0"`, também na rede
-     local: o passo 4 com --rede; `ip_na_rede()` acha o endereço do notebook nela).
+     local: o antigo passo 4 com --rede, hoje em academic/history/operations_steps; `ip_na_rede()` acha o endereço do notebook nela).
 
 Por que o chat fica fora da pasta do repositório: o OneDrive não precisa sincronizar gigabytes de pacotes, e o
 banco do chat, com os hashes das senhas, não vai para a nuvem nem para o Git.
@@ -34,7 +34,7 @@ from lastrea.configuration import PASTA, ler_env, pasta_do_chat
 VERSAO = "0.12.3"            # a versão testada com a Lastrea (lastrea/chat/README.md, "Conferir depois de trocar")
 PYTHON_DO_CHAT = "3.12"
 HOST, PORTA = "127.0.0.1", 3000
-TODOS = "0.0.0.0"           # todos os endereços do computador: o da rede local também (o passo 4 com --rede)
+TODOS = "0.0.0.0"           # todos os endereços do computador: o da rede local também (o antigo passo 4 com --rede; ADR-0018)
 ENV = PASTA / "chat" / ".env"
 
 
@@ -125,7 +125,7 @@ def ambiente(arquivo: Path = ENV, rede: str | None = None, publico: str | None =
     """As variáveis do Open WebUI: as do .env (que vencem as do terminal) e três padrões.
     Com `rede` (o IP do notebook na rede local), o endereço da rede entra no WEBUI_URL e na lista do CORS: sem isso,
     o navegador de outro aparelho abriria a página, mas o chat recusaria os pedidos dela (origem desconhecida).
-    Com `publico` (o endereço https do túnel, lastrea/operations/step4_chat --publico), o mesmo para o endereço da internet."""
+    Com `publico` (o endereço https do túnel; o antigo passo 4 com --publico, ADR-0018), o mesmo para o endereço da internet."""
     amb = {**os.environ, **ler_env(arquivo)}
     # o Open WebUI carregaria na partida um modelo próprio de busca em documentos, que a Lastrea não usa (o envio de
     # arquivos está desligado); sem internet (OFFLINE_MODE), isso apareceria como erro. Com "ollama", nada carrega.

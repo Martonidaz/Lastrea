@@ -250,26 +250,51 @@ function componente(nome, ok, titulo, linhas) {
   const cls = ok === true ? 'ok' : ok === false ? 'nao' : 'neutro';
   return `<div class="painel componente"><span class="nome">${esc(nome)}</span><span class="situacao ${cls}"><span class="icone">${ok === true ? '✓' : ok === false ? '✗' : '•'}</span>${esc(titulo)}</span>${linhas.map(l => `<p>${l}</p>`).join('')}</div>`;
 }
+// ADR-0018 (18/11): os botões dos serviços, só quando a API foi subida pelo start.py (c.servicos); a sessão só de
+// leitura não os vê (e a API os recusaria). Ligar volta na hora: o painel pergunta de novo a cada 2 s até ver "no ar".
+const ROTULO_SERVICO = { 'ollama/ligar': 'Ligar o Ollama', 'ollama/desligar': 'Desligar o Ollama', 'chat/ligar': 'Ligar o chat',
+  'chat/desligar': 'Desligar o chat', 'modo/execucao': 'Passar para o modo execução', 'modo/demonstracao': 'Voltar para o modo demonstração' };
+function botaoServico(chave) {
+  const [nome, acao] = chave.split('/');
+  return `<button class="b pequeno" type="button" data-servico="${nome}" data-acao="${acao}">${ROTULO_SERVICO[chave]}</button>`;
+}
+function linhasServico(s, nome) {
+  if (!s) return [];
+  const x = s[nome], linhas = [];
+  if (nome === 'modo') linhas.push(x.estado === 'trocando' ? 'Trocando o modo: espera a consulta em andamento terminar…'
+    : botaoServico(x.atual === 'demonstração' ? 'modo/execucao' : 'modo/demonstracao'));
+  else if (x.estado === 'ligando') linhas.push(nome === 'chat' ? 'Ligando o chat (na primeira vez, ele se instala: alguns minutos)…' : 'Ligando o Ollama (até 3 minutos)…');
+  else if (x.estado === 'desligado') linhas.push(botaoServico(`${nome}/ligar`));
+  else linhas.push(x.nosso ? botaoServico(`${nome}/desligar`) : 'Aberto fora do painel: feche-o por onde foi aberto.');
+  if (x.mensagem && x.estado !== 'ligando' && x.estado !== 'trocando') linhas.push(`Último pedido: ${esc(x.mensagem)}`);
+  return linhas;
+}
+let TIMER_SERVICOS = null;
 function desenharComponentes() {
   const c = COMPONENTES;
   if (!c) return;
-  const m = c.modelo, ch = c.chat, demo = c.api.modo === 'reprodução';
+  const m = c.modelo, ch = c.chat, demo = c.api.modo === 'reprodução', s = c.servicos;
+  const olhar = s && ['ollama', 'chat'].some(n => s[n].estado === 'ligando') || (s && s.modo.estado === 'trocando');
+  clearTimeout(TIMER_SERVICOS);
+  if (olhar) TIMER_SERVICOS = setTimeout(atualizarComponentes, 2000);
+  const ollama = s ? [`O Ollama: ${esc(s.ollama.estado)}`, ...linhasServico(s, 'ollama')] : [];
   const api = componente('A API', true, 'em execução', [
     demo ? 'Modo: demonstração (as respostas vêm gravadas, sem chamar o modelo)' : 'Modo: execução (o modelo responde cada pergunta)',
     `Em execução desde ${esc(quando(c.api.desde))}`,
     c.api.ocupada_desde ? `Respondendo uma consulta desde ${esc(quando(c.api.ocupada_desde))}${c.api.na_fila ? ` · ${num(c.api.na_fila)} na fila` : ''}` : 'Livre: nenhuma consulta em andamento',
     c.integridade && c.integridade.ok === false ? '<span class="erro">O código ou os modelos diferem da versão congelada (veja os alertas)</span>' : 'Código e modelos conferidos ✓',
-    endereco('http://127.0.0.1:8000')]);
+    endereco('http://127.0.0.1:8000'), ...linhasServico(s, 'modo')]);
   const modelo = demo
     ? componente('O modelo', null, 'não usado neste modo', ['No modo demonstração, as respostas vêm gravadas e o modelo não é chamado.',
-      'Para usar o modelo, inicie a API no modo execução.'])
+      s ? 'Para usar o modelo: ligue o Ollama e passe a API para o modo execução (no cartão da API).' : 'Para usar o modelo, inicie a API no modo execução.', ...ollama])
     : componente('O modelo', m.ok, m.ok ? 'em execução' : m.ollama ? 'falta um modelo' : 'sem resposta', [
       `${esc(m.nomes[0])} ${m.modelo ? '✓' : '✗'} · ${esc(m.nomes[1])} ${m.embed ? '✓' : '✗'}`, endereco(m.endereco),
-      ...(m.ok ? [] : ['Diagnóstico: o Ollama está fechado ou falta um dos modelos; as perguntas recebem uma mensagem de erro.', 'Correção: iniciar o Ollama e conferir os dois modelos.'])]);
+      ...(m.ok ? [] : ['Diagnóstico: o Ollama está fechado ou falta um dos modelos; as perguntas recebem uma mensagem de erro.', 'Correção: iniciar o Ollama e conferir os dois modelos.']), ...ollama]);
   const contas = !ch.banco_existe ? 'O banco do chat ainda não foi criado: o chat nunca foi iniciado nesta máquina.'
     : ch.contas === null ? 'O banco do chat não abriu.' : `${num(ch.contas)} ${ch.contas === 1 ? 'conta cadastrada' : 'contas cadastradas'} no chat`;
   const chat = componente('O chat', ch.ok, ch.ok ? 'em execução' : 'sem resposta', [endereco(ch.endereco), contas,
-    ...(ch.ok ? [] : ['Diagnóstico: o Open WebUI não está em execução; os usuários não conseguem enviar perguntas.', 'Correção: iniciar o chat e conferir de novo com "Verificar novamente" no alerta.'])]);
+    ...(ch.ok ? [] : ['Diagnóstico: o Open WebUI não está em execução; os usuários não conseguem enviar perguntas.', s ? 'Correção: ligar o chat aqui.' : 'Correção: iniciar o chat e conferir de novo com "Verificar novamente" no alerta.']),
+    ...linhasServico(s, 'chat')]);
   const nomeBanco = c.registro.arquivo.split(/[\\/]/).pop().replace(/\.(sqlite3?|db)$/i, '');
   const registro = componente('O registro', true, `${num(c.registro.consultas)} consultas gravadas`, [
     'Armazenamento: local (nesta máquina)', 'Banco: SQLite',
@@ -279,6 +304,15 @@ function desenharComponentes() {
     : ['O arquivo da linhagem não foi encontrado: é preciso exportá-lo de novo a partir da base.']);
   $('#componentes').innerHTML = api + modelo + chat + registro + linhagem;
 }
+$('#componentes').addEventListener('click', async e => {
+  const b = e.target.closest('[data-servico]');
+  if (!b) return;
+  b.disabled = true;
+  b.textContent = 'Pedindo…';
+  try { await pedir(`/admin/servicos/${b.dataset.servico}/${b.dataset.acao}`, { metodo: 'POST' }); }
+  catch (erro) { if (erro instanceof NaoAutorizado) return; b.insertAdjacentText('afterend', ` ${erro.message}`); }
+  atualizarComponentes();
+});
 async function atualizarComponentes() {
   if (!TOKEN) return;
   try { COMPONENTES = await pedir('/admin/componentes'); desenharSaude(); desenharComponentes(); desenharFilaAgora(); desenharInicio(); }

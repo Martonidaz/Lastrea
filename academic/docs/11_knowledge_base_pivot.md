@@ -210,6 +210,29 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 18/11, 21h45 (chat do Claude): um script só (`python start.py`), e o painel liga o Ollama, o chat e o modo
+
+**O pedido do Daniel (19h23):** um script que abre o painel do administrador, e o painel ligando o chat, o Ollama com o
+modelo e o modo da API. O desenho (ADR-0018) foi aprovado às 21h. **O que mudou:** na raiz, o `start.py` confere as
+bibliotecas e as chaves (o antigo passo 1, hoje `lastrea/operations/prepare.py`), sobe a API no modo demonstração com
+`--servicos` e abre o painel já dentro. Em **Operação › Serviços**, os cartões ganharam botões: "Ligar o Ollama",
+"Ligar o chat" e "Passar para o modo execução" (e os de desligar e voltar). As ações estão em
+`lastrea/operations/services.py`, numa lista fechada: ninguém de fora passa um comando ou um caminho. A rota `POST
+/admin/servicos/{nome}/{acao}` só existe com `--servicos`; a sessão só de leitura recebe 403, e o link público nem deixa
+passar o POST; cada ação vai para a auditoria. **Desligar só fecha o que o painel abriu**: um Ollama aberto como
+aplicativo é aproveitado e nunca fechado. A troca de modo exige o Ollama com os dois modelos e espera a consulta em
+andamento (a trava da fila). O Ctrl+C no terminal do `start.py` fecha a API, e ela fecha o que o painel abriu. Os
+cinco passos foram para `academic/history/operations_steps/`. Com eles saíram o `--rede` e o `--publico` do chat;
+`python start.py --share` faz o painel só de leitura pela internet. **Testes primeiro:** o `test_operations.py`
+reescrito, com dublês do Ollama e do chat, cobre as ações, as travas e o `start.py` de ponta a ponta. O
+`test_panel_browser.py` clica nos botões, e o `test_sharing.py` confere que o link só de leitura não mostra os botões.
+**Um defeito que a verificação pegou:** o `/metrics` tratava cada item de `/admin/componentes` como um componente, e o
+`servicos` o quebrava; ele passou a contar só o que tem o campo `ok`. As mudanças em código que já existia estão no
+doc 32, linhas 15 a 25. O roteiro (doc 16) e a Ajuda do painel trazem o comando novo. `verify.py`: tudo ok.
+
+**Para o Daniel, no `C:\Lastrea`, depois do `git pull`:** `python start.py`. Na primeira vez, "Ligar o chat" instala
+o Open WebUI (alguns minutos). Para o modo execução: "Ligar o Ollama", esperar "no ar" e "Passar para o modo execução".
+
 ## Andamento de 18/11, 20h30 (chat do Claude): os nomes em inglês (snake_case) e a raiz com `lastrea/` e `academic/`
 
 **Os pedidos do Daniel (19h23 e 19h27, "vamos fazer tudo isso agora"):** na raiz, só o que a apresentação usa; o

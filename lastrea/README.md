@@ -8,8 +8,8 @@ reimplementa nada do experimento**: chama as funções congeladas de `lastrea/fr
 controles), e o `lastrea/tests/test_system.py` prova, pergunta por pergunta, que ele decide igual ao experimento. Não faz
 parte das 25 páginas do texto: é a demonstração da defesa e o começo do que vem depois dela (seção 6).
 
-Para subir: os cinco passos de `lastrea\operations\` (o mapa: `lastrea\operations\README.md`). Esta pasta tem o que eles sobem; não
-tem nenhum comando de subir.
+Para subir: `python start.py`, na raiz; o painel liga o resto (o mapa: `lastrea\operations\README.md`). Esta pasta tem o
+que ele sobe.
 
 ```
 navegador ──► chat/ (Open WebUI, 127.0.0.1:3000): contas com senha bcrypt, Google ou Microsoft
@@ -43,9 +43,9 @@ navegador ──► painel/ (127.0.0.1:8000/admin): o administrador vê o sistem
 | `observabilidade.py` | o log estruturado (`events.jsonl`), o tempo por etapa, as métricas no formato do Prometheus e os alertas | a API e o painel | não |
 | `feedback.py` | as avaliações 👍 e 👎 do chat, lidas do banco do Open WebUI (só leitura) e ligadas à consulta | o painel | não |
 | `.env.example` | o modelo do `.env` da API (o `.env` de verdade guarda o hash da chave e fica fora do Git) | o `python -m lastrea.governance.access` | não |
-| `api/app.py` | as rotas: `/saude`, `/v1/models`, `/v1/chat/completions`, `/perguntar`, `/fontes` | o chat, os testes | pelo passo 3 (`lastrea\operations\step3_api`) |
+| `api/app.py` | as rotas: `/saude`, `/v1/models`, `/v1/chat/completions`, `/perguntar`, `/fontes` | o chat, os testes | pelo `start.py` |
 | `api/formato.py` | o texto que o usuário lê: o valor, a fonte com o link e a frase do trecho, ou "Não encontrei" | `api/app.py` | não |
-| `api/__main__.py` | sobe a API (confere a chave e o Ollama antes) | o passo 3, que guarda o que ela escreve no `api.log` | pelo passo 3 |
+| `api/__main__.py` | sobe a API (confere a chave e o Ollama antes) | o `start.py`, que guarda o que ela escreve no `api.log` | pelo `start.py` |
 | `resposta/responder.py` | o caminho de uma pergunta, em seis passos (seção 2) | `api/app.py` | não |
 | `resposta/tipo_pedido.py` | que tipo de valor a pergunta pede (percentual, valor em reais, prazo...), para a regra V1 | `respond.py` | não |
 | `busca/` | as buscas, uma por arquivo: `hybrid_rrf.py` (a do TCC), `bm25.py`, `dense.py`, e o `REGISTRO` | `api/app.py` | não |
@@ -61,8 +61,8 @@ navegador ──► painel/ (127.0.0.1:8000/admin): o administrador vê o sistem
 | `painel/vitrine.py` | o repasse da porta 8010 que o túnel alcança: deixa passar só a página e as leituras; recusa a senha e a chave | `lastrea/operations/sharing` | não |
 | `painel/metricas.py` | as contas sobre o registro: o fluxo ao vivo, os motivos, os tempos, os dias, os usuários | `routes.py` | não |
 | `painel/estatico/` | a página do painel: `panel.html`, `panel.css` e `panel.js` (o explorador da linhagem mora dentro dele) | o navegador | não |
-| `chat/` | o Open WebUI: `open_webui.py`, o `.env.example`, o `docker-compose.yml` e as telas da demonstração | o passo 4 (`lastrea\operations\step4_chat`) | `lastrea/chat/README.md` |
-| `data/` | criada no passo 1: o registro das consultas, o log estruturado (`events.jsonl`), os logs (`api.log`, `chat.log`, `ollama.log`) e o link do painel entre os passos 3 e 5; fora do Git | — | não |
+| `chat/` | o Open WebUI: `open_webui.py`, o `.env.example`, o `docker-compose.yml` e as telas da demonstração | o painel, que liga o chat (`lastrea\operations\services.py`) | `lastrea/chat/README.md` |
+| `data/` | criada pelo `start.py`: o registro das consultas, o log estruturado (`events.jsonl`), os logs (`api.log`, `chat.log`, `ollama.log`) e o link de uso único do painel; fora do Git | — | não |
 | `__init__.py` (em cada pasta) | fazem de cada pasta um pacote Python; o de cima resume o sistema (e ainda cita o comando único de antes de 29/10: ele está no fecho congelado do estudo 2 e só muda depois da avaliação) | o Python | não |
 
 A regra das dependências é a mesma do repositório: as setas só descem. A API conhece o caminho de resposta; o caminho
@@ -98,7 +98,7 @@ só se mede de verdade num conjunto novo de perguntas. Escolher duas no seletor 
 
 ## 3. O painel do administrador
 
-`http://127.0.0.1:8000/admin`. O passo 5 abre o painel já dentro, pelo link de uso único que o passo 3 criou; depois, entra-se com a
+`http://127.0.0.1:8000/admin`. O `start.py` abre o painel já dentro, pelo link de uso único que ele criou; depois, entra-se com a
 conta de **administrador** do chat (a senha é conferida no banco do Open WebUI, com o mesmo bcrypt) ou, sem o chat,
 com a chave da API (`OPENAI_API_KEY` de `lastrea/chat/.env`), digitada na tela de entrada. A chave **só serve para
 entrar** (desde 30/10, lote 6, M1): mandada direto no cabeçalho de uma rota `/admin/...`, ela recebe 401, para que

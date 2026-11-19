@@ -27,8 +27,8 @@ FGC, Tesouro Direto e B3); nenhum dado de empresa entra aqui.
 | ler o TCC | `academic/text/tcc_24.pdf`; as versões anteriores (15 a 23) estão em `academic/text/`, e o guia do texto, em `academic/text/README.md` |
 | estudar para a defesa | o **Guia de estudo do TCC 24** (no Claude Docs: cada seção explicada, as contas à mão e as perguntas da banca) e as contas em `academic/research/notebooks/equations.md` |
 | instalar tudo num computador novo | a seção 4 deste arquivo |
-| pôr a Lastrea de pé (o chat, a API e o painel) | `lastrea/operations/README.md` (os cinco passos) |
-| ver o sistema por dentro | o painel, em `http://127.0.0.1:8000/admin` (o passo 5 o abre) |
+| pôr a Lastrea de pé (o chat, a API e o painel) | `python start.py`, na raiz; o painel liga o resto (`lastrea/operations/README.md`) |
+| ver o sistema por dentro | o painel, em `http://127.0.0.1:8000/admin` (o `start.py` o abre) |
 | achar no código o que o texto diz | a seção 3 deste arquivo |
 | saber o que está pronto e o que falta | `academic/docs/13_where_we_are.md` |
 | saber por que cada decisão foi tomada | o diário, `academic/docs/11_knowledge_base_pivot.md`, e as decisões de arquitetura, `academic/docs/adr/` |
@@ -38,13 +38,14 @@ FGC, Tesouro Direto e B3); nenhum dado de empresa entra aqui.
 
 **Desde 18/11/2026** (pedidos do Daniel, 17h38 e 19h23), a raiz tem duas pastas. Em `lastrea/` está tudo o que a
 plataforma precisa para funcionar e ser conferida: o código, o experimento congelado que ela chama, a política do
-domínio, os passos que a sobem e os testes. Em `academic/` está o resto: o texto do TCC, os documentos, os cadernos das
+domínio, o script que a sobe (`start.py`) e os testes. Em `academic/` está o resto: o texto do TCC, os documentos, os cadernos das
 contas, o estudo 2, as ferramentas avulsas e o histórico. Os nomes das pastas e dos arquivos estão em inglês, com
 snake_case; dentro do código, as funções, as variáveis e o texto da tela continuam em português. A tabela de todos os
 nomes antigos e novos está em `academic/docs/37_en_us_reorganization.md` (e a seção 9 resume).
 
 ```
 Lastrea/
+├── start.py                   SOBE A LASTREA: a API e o painel; pelo painel, o Ollama, o chat e o modo execução
 ├── README.md · requirements.txt · .gitignore · .gitattributes
 ├── lastrea/                   A LASTREA (o pacote Python)
 │   ├── layers/                a arquitetura medalhão: Landing → Bronze → Silver → Gold; lakehouse/ e recapture/
@@ -58,7 +59,7 @@ Lastrea/
 │   ├── configuration.py · frozen.py · contracts.py
 │   ├── domain/brokerage/      o que muda ao trocar de domínio: a política de dados e a Selic
 │   ├── frozen_experiment/     O EXPERIMENTO, CONGELADO (nunca muda): o código que a plataforma importa e os dados
-│   ├── operations/            subir a Lastrea: os cinco passos (step1_prepare a step5_open) e o sharing/
+│   ├── operations/            o que o start.py usa: common, prepare, services (o painel liga) e o sharing/
 │   └── tests/                 todas as conferências: python lastrea/tests/verify.py
 └── academic/                  O QUE A PLATAFORMA NÃO USA PARA FUNCIONAR (academic/README.md)
     ├── text/                  o TCC 24 (e os anteriores), em .pdf e .docx, e a fonte que os gera
@@ -71,10 +72,10 @@ Lastrea/
 
 | Pasta | O que é | Você roda alguma coisa aqui? | Explicação de cada arquivo |
 |---|---|---|---|
-| `lastrea/` | a plataforma: camadas, portões, linhagem, observabilidade, diagnóstico, governança, Serving e as interfaces | nada direto: quem sobe são os passos de `lastrea/operations/` | `lastrea/README.md` |
+| `lastrea/` | a plataforma: camadas, portões, linhagem, observabilidade, diagnóstico, governança, Serving e as interfaces | nada direto: quem sobe é o `python start.py`, na raiz | `lastrea/README.md` |
 | `lastrea/frozen_experiment/` | o código e os dados que produziram os resultados do TCC; a plataforma importa as funções dele e lê a Gold e a gravação | não: só se lê (o `verify` roda o autoteste dele) | a seção 6 deste arquivo |
 | `lastrea/domain/brokerage/` | a política de dados (donos, recortes, vigências, retenção, limites dos alertas) e a Selic pela API do Banco Central | `python lastrea/domain/brokerage/selic/selic.py atualizar` | `lastrea/domain/brokerage/README.md` |
-| `lastrea/operations/` | os cinco passos que sobem a Lastrea, cada um com um README | os cinco, em ordem | `lastrea/operations/README.md` |
+| `lastrea/operations/` | o que o `start.py` usa: a preparação, os serviços que o painel liga e o compartilhamento | não: `python start.py`, na raiz | `lastrea/operations/README.md` |
 | `lastrea/tests/` | as conferências, do congelamento ao painel | `python lastrea/tests/verify.py` | `lastrea/tests/README.md` |
 | `academic/text/` | o documento entregue e a fonte dele | `python build.py`, na `academic/text/source` | `academic/text/README.md` |
 | `academic/docs/` | o diário (doc 11), as notas do texto (12), onde estamos (13), as propostas (22 e 24), a fila e o frescor (25), o Fluxo 3D (31 a 33), as decisões (`adr/`) | não | `academic/docs/README.md` |
@@ -171,17 +172,16 @@ python lastrea\tests\verify.py                        # 3 a 5 min, sem o Ollama:
 - **Por que esses dois modelos e nenhum outro:** são os do experimento congelado; outro modelo daria outras respostas,
   e o sistema deixaria de ser o que o TCC mediu.
 - **Fora do Git, ao trocar de computador:** os dois `.env` (a chave da API e o segredo das sessões do chat) e a pasta
-  `lastrea/data/` (o registro das consultas). O passo 1 cria os `.env` na primeira vez.
+  `lastrea/data/` (o registro das consultas). O `start.py` cria os `.env` na primeira vez.
 
-**Depois, para subir:** os cinco passos de `lastrea/operations/README.md`. O guia completo de antes (a rede local, a internet,
-o estudo 2, os problemas comuns) ficou em `academic/history/raiz/COMO_EXECUTAR.md`.
+**Depois, para subir:** um comando, num terminal só (desde 18/11; ADR-0018). Ele sobe a API no modo demonstração e
+abre o painel; em **Operação › Serviços**, o painel liga o Ollama e o chat e passa a API para o modo execução. O
+Ctrl+C fecha tudo. O guia completo de antes (a rede local, a internet, o estudo 2, os problemas comuns) ficou em
+`academic/history/raiz/COMO_EXECUTAR.md`.
 
 ```powershell
-python lastrea\operations\step1_prepare\prepare.py            # 1. as bibliotecas e as chaves
-python lastrea\operations\step2_ollama\check_ollama.py       # 2. o Ollama e os modelos
-python lastrea\operations\step3_api\start_api.py                # 3. a API (fica aberta; --reproducao: sem o Ollama)
-python lastrea\operations\step4_chat\start_chat.py              # 4. o chat (fica aberto)
-python lastrea\operations\step5_open\open_browser.py        # 5. o navegador no chat e no painel
+python start.py                                   # a API e o painel (fica aberto; o Ctrl+C fecha tudo)
+python start.py --share                           # o mesmo, e o painel só de leitura pela internet
 python -m lastrea.governance.access.password      # "esqueci a senha" do chat
 ```
 
@@ -265,7 +265,7 @@ logs da preparação do estudo 2, de 26/10). O que ainda vale de cada um está n
 
 Duas mudanças no mesmo dia, as duas com `git mv` (o Git guarda a história de cada arquivo; o conteúdo só mudou onde
 citava outro caminho). **Às 17h50**, o que a plataforma não usa foi para `academico/`. **Às 19h40**, as pastas e os
-arquivos ganharam nomes em inglês, com snake_case, e a raiz ficou só com `lastrea/` e `academic/`. A tabela completa,
+arquivos ganharam nomes em inglês, com snake_case, e a raiz ficou só com `lastrea/` e `academic/`. **Às 21h**, os cinco passos deram lugar ao `start.py` (ADR-0018). A tabela completa,
 arquivo por arquivo, com as exceções e o porquê de cada uma, está em `academic/docs/37_en_us_reorganization.md`.
 
 | Antes de 18/11 | Agora |
@@ -273,7 +273,7 @@ arquivo por arquivo, com as exceções e o porquê de cada uma, está em `academ
 | `plataforma/` | `lastrea/` (com subpastas em inglês: `servico/` → `serving/`, `portoes/` → `gates/`, `painel/` → `admin_panel/`…) |
 | `pesquisa/estudo1/` | `lastrea/frozen_experiment/` (os arquivos de dentro não mudam de nome: estão congelados) |
 | `dominio/corretora/` | `lastrea/domain/brokerage/` |
-| `operacao/1_preparar` … `5_abrir`, `6_compartilhar` | `lastrea/operations/step1_prepare` … `step5_open`, `sharing` |
+| `operacao/1_preparar` … `5_abrir`, `6_compartilhar` | `start.py` (os passos, em `academic/history/operations_steps/`) e `lastrea/operations/sharing` |
 | `testes/` (`verificar.py`) | `lastrea/tests/` (`verify.py`) |
 | `docs/` · `texto/` · `historico/` | `academic/docs/` · `academic/text/` · `academic/history/` |
 | `pesquisa/contas/` · `pesquisa/estudo2/` | `academic/research/notebooks/` · `academic/research/study2/` |

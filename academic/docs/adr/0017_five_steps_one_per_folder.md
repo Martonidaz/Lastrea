@@ -1,6 +1,6 @@
 # ADR-0017: Subir a Lastrea em cinco passos, um por pasta, no lugar do comando único
 
-**Status:** aceita · **Data:** 29/10/2026
+**Status:** substituída pela ADR-0018 (18/11/2026) · **Data:** 29/10/2026
 
 ## Contexto
 

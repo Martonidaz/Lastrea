@@ -20,7 +20,7 @@
      lastrea/tests/test_recapture.py          o R1, recaptura diária: fonte igual, fonte alterada, site fora do ar, frescor
      lastrea/tests/test_selic.py              o R2, a Selic numa tabela Delta: carga incremental, consulta sem LLM, time travel
      lastrea/tests/test_password.py              o "esqueci a senha": a redefinição no banco do chat, com bcrypt
-     lastrea/tests/test_operations.py           os cinco passos de lastrea/operations/: dublês do Ollama e do navegador, e a API de ponta a ponta
+     lastrea/tests/test_operations.py           o start.py e os serviços do painel: dublês do Ollama e do chat, e a API de ponta a ponta
      lastrea/tests/test_panel_citation.py     o painel e o experimento leem a citação do mesmo jeito (8 formas de "T2")
      lastrea/tests/test_robustness.py           os caminhos de falha (lote 6): dados corrompidos, LGPD, fila, Host, chave, digest
      lastrea/tests/test_sharing.py       o painel só de leitura e o chat pela internet: a vitrine, a máscara, o túnel
