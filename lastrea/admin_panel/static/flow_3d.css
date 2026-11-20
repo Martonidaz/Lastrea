@@ -50,7 +50,7 @@ body.sem-apoio .fx-lado { display: none; }
 .rotulo .fx-est, .fx-nos .fx-est { font-variant-numeric: tabular-nums; }
 [data-estado="aceso"] .fx-est, .fx-estado-aceso .fx-est { color: var(--acento); }
 [data-estado="entregue"] .fx-est, .fx-estado-entregue .fx-est, .fx-ficha dd.fx-estado-entregue { color: var(--certo); }
-[data-estado="barrada"] .fx-est, .fx-estado-barrada .fx-est, .fx-ficha dd.fx-estado-barrada { color: var(--atencao); }
+[data-estado="barrada"] .fx-est, .fx-estado-barrada .fx-est, .fx-ficha dd.fx-estado-barrada { color: var(--erro); }   /* vermelho (20/11) */
 [data-estado="erro"] .fx-est, .fx-estado-erro .fx-est, .fx-ficha dd.fx-estado-erro { color: var(--erro); }
 .fx-ficha dd.fx-estado-aceso { color: var(--acento); }
 [data-estado="fora"], [data-estado="nao-rodou"] { color: var(--suave); }

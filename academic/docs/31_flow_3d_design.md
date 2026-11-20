@@ -68,8 +68,8 @@ a consistência: **"Respondida só com a validação: a fila estava longa"**.
 ### 4.1 O caminho, de cima para baixo
 
 Chat (Open WebUI) → API da Lastrea (chave, e-mail virando pseudônimo, variante) → fila → Serving (busca, contexto) →
-modelo → portões da entrega → resposta (entregue ou quarentena da resposta) → registro. Descendo pela linhagem: Gold
-→ Silver → Bronze → Landing → fonte. A fila saiu do texto do TCC 24, mas está no caminho ao vivo (`app.py`, linhas 287
+modelo → portões da entrega → resposta (entregue ou quarentena da resposta) → registro. Descendo pela linhagem: Serving
+(o índice em que a busca procura, feito da Gold; incluída em 20/11) → Gold → Silver → Bronze → Landing → fonte. A fila saiu do texto do TCC 24, mas está no caminho ao vivo (`app.py`, linhas 287
 a 308). Na cena, ela mostra a espera estimada, a posição e se a consulta foi degradada.
 
 ### 4.2 Visão geral (abre por padrão)
@@ -252,7 +252,7 @@ motivo, e com "sem descrição" no texto de apoio até alguém escrevê-la.
 
 A página do Fluxo usa a **mesma identidade do painel** (`academic/docs/27_panel_final_product.md`, seção 6.1, aplicada desde
 08/11), e não o design system de 18/11 que a versão 5 do Projeto propunha. Isso desfaz as três mudanças daquela
-proposta: os títulos continuam com serifa, como nas maquetes; a cor da barrada é a "atenção" do painel; e as cores
+proposta: os títulos continuam com serifa, como nas maquetes; a cor da barrada é a do painel (o vermelho, `--erro`, desde 20/11; antes, a "atenção"); e as cores
 vêm do `panel.css`. Com a mesma identidade, a banca vê o painel e o Fluxo como uma ferramenta só.
 
 | Elemento | Valor (`lastrea/admin_panel/static/panel.css`, linhas 14 a 33) |
@@ -261,7 +261,7 @@ vêm do `panel.css`. Com a mesma identidade, a banca vê o painel e o Fluxo como
 | Fundo e superfícies | `--fundo` `#0F141B`; `--superficie` `#131A23`; `--tela` `#151C25`; `--elevado` `#1B2430` |
 | Texto | `--texto` `#E8EDF3`; `--texto-2` `#C3CCD8`; `--suave` `#8E9BAD` |
 | Acento | `--acento` `#7AA7FF` (o caminho aceso, a peça em foco, o foco do teclado) |
-| Estados | entregue/aprovado = `--certo` `#5BC08A` ✓; **barrada = `--atencao` `#E9B44C` !**; erro de sistema = `--erro` `#F07B6E` ✕; não rodou / fora da variante = `--apagado` `#4A5A70` –. **Sempre com o ícone e a palavra**, nunca só a cor |
+| Estados | entregue/aprovado = `--certo` `#5BC08A` ✓; **barrada = `--erro` `#F07B6E` !** (até 20/11, `--atencao`; o Daniel pediu o vermelho, que é o do painel: `.veredito.nao`); erro de sistema = `--erro` `#F07B6E` ✕ (o ícone e a palavra separam os dois); não rodou / fora da variante = `--apagado` `#4A5A70` –. **Sempre com o ícone e a palavra**, nunca só a cor |
 | Camadas | `--landing`, `--bronze`, `--silver`, `--gold`, `--serving` (as mesmas cores do painel) |
 | Fontes de dados | `--irpf`, `--fgc`, `--td`, `--b3`; uma fonte nova recebe a cor de uma paleta por posição (a cena é escalável) |
 | Letras | `--t-titulo` (Newsreader, com serifa) nos títulos e no texto de apoio; `--t-texto` (Public Sans, algarismos tabulares) nos controles, nas tabelas e nos números; `--t-dado` (Cascadia Mono) só nos identificadores (p076, T2, SHA-256). Os arquivos `newsreader.woff2` e `public_sans.woff2` já estão em `lastrea/admin_panel/static/` e são servidos sem internet |

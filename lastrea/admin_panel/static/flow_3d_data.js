@@ -9,7 +9,7 @@ export const PALAVRA = { aceso: 'passou', entregue: 'entregue', barrada: 'barrad
 const TITULO = {
   chat: 'Chat (Open WebUI)', api: 'API da Lastrea', fila: 'Fila', busca: 'Busca', contexto: 'Contexto', modelo: 'Modelo',
   V1: 'V1 · formato do valor', V2: 'V2 · a citação existe', V3: 'V3 · o valor no trecho citado', C: 'C · consistência', P: 'P · papel do valor',
-  resposta: 'Resposta', registro: 'Registro', gold: 'Gold', silver: 'Silver', bronze: 'Bronze', landing: 'Landing',
+  resposta: 'Resposta', registro: 'Registro', serving: 'Serving', gold: 'Gold', silver: 'Silver', bronze: 'Bronze', landing: 'Landing',
 };
 // O motivo, como o painel escreve (panel.js, MOTIVO): o que aconteceu e em que portão.
 const MOTIVO = {
@@ -143,8 +143,8 @@ export function nosDaVisaoGeral(c, estado) {
   no('api', 'api', 'aceso', `a variante ${c.variante.nome}`);
   if (c.ato === 'experimento') no('fila', 'api', 'nao-rodou', 'o experimento não passou pela fila', 'sem fila no experimento');
   else no('fila', 'api', 'aceso', c.execucao?.fila_s != null ? `espera estimada de ${c.execucao.fila_s} s` : 'a consulta entrou na vez dela');
-  no('busca', 'serving', comBusca ? 'aceso' : 'fora', comBusca ? `${c.variante.busca === 'hibrida' ? 'BM25 + densa, fundidas pela RRF' : c.variante.busca}` : 'o modelo sozinho não busca');
-  no('contexto', 'serving', comBusca ? 'aceso' : 'fora', comBusca ? `${c.contexto.length} trechos (${c.contexto.map(t => t.rotulo).join(', ')})` : 'nenhum trecho');
+  no('busca', 'busca', comBusca ? 'aceso' : 'fora', comBusca ? `${c.variante.busca === 'hibrida' ? 'BM25 + densa, fundidas pela RRF' : c.variante.busca}` : 'o modelo sozinho não busca');
+  no('contexto', 'busca', comBusca ? 'aceso' : 'fora', comBusca ? `${c.contexto.length} trechos (${c.contexto.map(t => t.rotulo).join(', ')})` : 'nenhum trecho');
   no('modelo', 'modelo', 'aceso', c.decisao.motivo === 'nao_consta' ? 'o modelo disse que não consta nos trechos' : `${c.nChamadas} chamada${c.nChamadas === 1 ? '' : 's'} ao modelo`);
   const daVariante = new Map(c.portoes.map(g => [g.nome, g]));
   const todos = [...new Set(estado.variantes.flatMap(v => v.controles.flatMap(ct => PORTOES[ct] || [ct])))];
@@ -161,6 +161,8 @@ export function nosDaVisaoGeral(c, estado) {
   no('resposta', 'entrega', estResposta, d.entregou ? (comBusca ? `entregou ${d.valor}` : `entregou ${d.valor}: ${SEM_LASTRO}`) : nomeMotivo(d.motivo),
     estResposta === 'aceso' ? 'absteve-se' : null);
   no('registro', 'entrega', 'aceso', c.ato === 'experimento' ? 'gravada no lineage.json' : `consulta nº ${c.id}`);
+  // a linhagem, de cima para baixo: a Serving (o índice onde a busca procura, feito da Gold) até a Landing
+  no('serving', 'serving', comBusca ? 'aceso' : 'fora', comBusca ? `o índice de busca: BM25 e vetores do ${estado.parametros.embeddings}` : 'sem lastro');
   for (const camada of ['gold', 'silver', 'bronze', 'landing']) no(camada, camada, comBusca ? 'aceso' : 'fora', comBusca ? '' : 'sem lastro');
   const lidas = new Set(c.contexto.map(t => t.fonte));
   for (const f of estado.fontes) {
