@@ -13,7 +13,8 @@ const PALETA = ['--irpf', '--fgc', '--td', '--b3', '--tipo-valor', '--tipo-perce
   '--tipo-sim-nao', '--tipo-numero', '--tipo-aberto'];                                      // uma fonte nova: por posição
 const APAGADOS = new Set(['fora', 'nao-rodou']);
 const LINHA = 1.05;          // a distância entre duas linhas da cena
-const COLUNA = { caminho: 0, camadas: 7, fontes: 12.6 };
+const COLUNA = { caminho: 0, lado: 7.2, camadas: 12.6, fontes: 18.2 };
+const AO_LADO = new Set(['densa']);   // na mesma linha da peça anterior: as duas buscas rodam juntas
 const POR_COLUNA_DE_FONTES = 8;
 
 const token = nome => getComputedStyle(document.documentElement).getPropertyValue(nome).trim() || '#888888';
@@ -33,9 +34,11 @@ export function criarCena(palco, { aoEscolher } = {}) {
   luz.position.set(4, 7, 9);
   cena.add(luz);
   const grupo = new THREE.Group();
-  grupo.rotation.set(-0.1, 0.32, 0);            // de lado, para os blocos mostrarem a profundidade
+  grupo.rotation.set(-0.04, 0.3, 0);            // de lado, para os blocos mostrarem a profundidade; quase sem inclinar, para as linhas ficarem retas
   cena.add(grupo);
-  const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 200);
+  // a câmera ortográfica (a dos desenhos técnicos): o que fica mais ao fundo não encolhe nem desce, e cada linha da
+  // cena continua reta; os blocos, girados, ainda mostram a lateral (20/11)
+  const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 200);
   let pecas = [];                                // [{no, bloco, rotulo}]
   let pos = {}, ligacoes = [];                   // onde está cada peça; as ligações desenhadas ("busca>serving")
   let limites = null;
@@ -98,20 +101,25 @@ export function criarCena(palco, { aoEscolher } = {}) {
     const fontes = nos.filter(n => n.camada === 'fonte');
     pos = {};
     ligacoes = [];
-    caminho.forEach((n, i) => { pos[n.id] = bloco(n, COLUNA.caminho, -i * LINHA, i); });
-    const linhaServing = caminho.findIndex(n => n.id === 'busca') + 0.5;
+    const fileiras = [];                         // o caminho em linhas: uma peça por linha, ou duas lado a lado
+    for (const n of caminho) (AO_LADO.has(n.id) && fileiras.length ? fileiras.at(-1) : fileiras[fileiras.push([]) - 1]).push(n);
+    fileiras.forEach((f, r) => f.forEach((n, j) => { pos[n.id] = bloco(n, j ? COLUNA.lado : COLUNA.caminho, -r * LINHA, r); }));
+    const linhaServing = fileiras.findIndex(f => f.some(n => n.id === 'rrf'));
     camadas.forEach((n, i) => { pos[n.id] = bloco(n, COLUNA.camadas, -(linhaServing + i) * LINHA, i); });
     const linhaFontes = linhaServing + camadas.length - 1;
     fontes.forEach((n, i) => {
       pos[n.id] = bloco(n, COLUNA.fontes + Math.floor(i / POR_COLUNA_DE_FONTES) * 4.2, -(linhaFontes + i % POR_COLUNA_DE_FONTES) * LINHA, i);
     });
     const aceso = id => !APAGADOS.has(nos.find(n => n.id === id)?.estado);
-    for (let i = 1; i < caminho.length; i++) ligar(caminho[i - 1].id, caminho[i].id, aceso(caminho[i].id) && aceso(caminho[i - 1].id));
-    ligar('busca', 'serving', aceso('busca') && aceso('serving'));
+    for (let r = 1; r < fileiras.length; r++) {      // cada peça liga a todas as da linha de cima
+      for (const a of fileiras[r - 1]) for (const b of fileiras[r]) ligar(a.id, b.id, aceso(a.id) && aceso(b.id));
+    }
+    ligar('bm25', 'serving', aceso('bm25') && aceso('serving'));
+    ligar('densa', 'serving', aceso('densa') && aceso('serving'));
     ligar('contexto', 'serving', aceso('contexto') && aceso('serving'));
     for (let i = 1; i < camadas.length; i++) ligar(camadas[i - 1].id, camadas[i].id, aceso(camadas[i].id));
     for (const f of fontes) ligar('landing', f.id, aceso(f.id));
-    const linhas = Math.ceil(Math.max(caminho.length, linhaFontes + Math.min(fontes.length, POR_COLUNA_DE_FONTES)));
+    const linhas = Math.max(fileiras.length, linhaFontes + Math.min(fontes.length, POR_COLUNA_DE_FONTES));
     const colunasDeFontes = Math.ceil(fontes.length / POR_COLUNA_DE_FONTES);
     // o que a câmera precisa ver: os blocos e, à direita de cada coluna, o espaço do rótulo
     limites = { x0: -0.8, x1: COLUNA.fontes + (colunasDeFontes - 1) * 4.2 + 3.4, y0: -(linhas - 1) * LINHA - 0.6, y1: 0.6 };
@@ -124,13 +132,12 @@ export function criarCena(palco, { aoEscolher } = {}) {
   function redimensionar() {
     const w = palco.clientWidth, h = palco.clientHeight;
     if (!w || !h) return;
-    camera.aspect = w / h;
-    if (limites) {
+    if (limites) {           // a metade da altura que cabe tudo, com uma folga de 6 %
       const cx = (limites.x0 + limites.x1) / 2, cy = (limites.y0 + limites.y1) / 2;
-      const meia = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-      const longe = 1.08 * Math.max((limites.y1 - limites.y0) / 2 / meia, (limites.x1 - limites.x0) / 2 / (meia * camera.aspect));
+      const meia = 1.06 * Math.max((limites.y1 - limites.y0) / 2, (limites.x1 - limites.x0) / 2 / (w / h));
+      Object.assign(camera, { left: -meia * w / h, right: meia * w / h, top: meia, bottom: -meia });
       grupo.position.set(-cx, -cy, 0);
-      camera.position.set(0, 0, longe);
+      camera.position.set(0, 0, 50);
       camera.lookAt(0, 0, 0);
     }
     camera.updateProjectionMatrix();

@@ -67,7 +67,9 @@ a consistência: **"Respondida só com a validação: a fila estava longa"**.
 
 ### 4.1 O caminho, de cima para baixo
 
-Chat (Open WebUI) → API da Lastrea (chave, e-mail virando pseudônimo, variante) → fila → Serving (busca, contexto) →
+Chat (Open WebUI) → API da Lastrea (chave, e-mail virando pseudônimo, variante) → fila → as buscas lexical (BM25) e densa
+(vetores), lado a lado, que procuram na Serving → a busca híbrida (RRF), que funde as duas (20/11) → contexto, que sai
+da Serving →
 modelo → portões da entrega → resposta (entregue ou quarentena da resposta) → registro. Descendo pela linhagem: Serving
 (a única camada de consumo: a busca procura nela e o contexto sai dela; é feita da Gold; incluída em 20/11) → Gold →
 Silver → Bronze → Landing → fonte. A fila saiu do texto do TCC 24, mas está no caminho ao vivo (`app.py`, linhas 287

@@ -7,7 +7,8 @@ const PRECISA_AMOSTRAS = new Set(['consistencia']);       // a ordem do respond.
 export const ICONE = { aceso: '●', entregue: '✓', barrada: '!', erro: '✕', fora: '–', 'nao-rodou': '–' };
 export const PALAVRA = { aceso: 'passou', entregue: 'entregue', barrada: 'barrada', erro: 'erro', fora: 'fora da variante', 'nao-rodou': 'não rodou' };
 const TITULO = {
-  chat: 'Chat (Open WebUI)', api: 'API da Lastrea', fila: 'Fila', busca: 'Busca', contexto: 'Contexto', modelo: 'Modelo',
+  chat: 'Chat (Open WebUI)', api: 'API da Lastrea', fila: 'Fila', bm25: 'Busca lexical (BM25)', densa: 'Busca densa (vetores)',
+  rrf: 'Busca híbrida (RRF)', contexto: 'Contexto', modelo: 'Modelo',
   V1: 'V1 · formato do valor', V2: 'V2 · a citação existe', V3: 'V3 · o valor no trecho citado', C: 'C · consistência', P: 'P · papel do valor',
   resposta: 'Resposta', registro: 'Registro', serving: 'Serving', gold: 'Gold', silver: 'Silver', bronze: 'Bronze', landing: 'Landing',
 };
@@ -91,7 +92,8 @@ export function deExperimento(linhagem, perguntaId, varianteId, estado) {
       valor: respondeu ? primeira.resposta : null, motivo,
       explicacao: sozinho && respondeu ? SEM_LASTRO : nomeMotivo(motivo),
     },
-    busca: sozinho ? null : { termos: q.busca.termos, bm25: q.busca.bm25, densa: q.busca.densa, hibrida: q.busca.hibrida },
+    busca: sozinho ? null : { termos: q.busca.termos, bm25: q.busca.bm25, densa: q.busca.densa, hibrida: q.busca.hibrida,
+      rrf_k: linhagem.parametros.rrf_k },
     contexto: sozinho ? [] : q.contexto.map(t => ({ id: t.id, rotulo: t.rotulo, papel: t.papel, fonte: fonteDe(t.id) })),
     chamadas, nChamadas: chamadas.length,
     portoes: lista,
@@ -143,7 +145,14 @@ export function nosDaVisaoGeral(c, estado) {
   no('api', 'api', 'aceso', `a variante ${c.variante.nome}`);
   if (c.ato === 'experimento') no('fila', 'api', 'nao-rodou', 'o experimento não passou pela fila', 'sem fila no experimento');
   else no('fila', 'api', 'aceso', c.execucao?.fila_s != null ? `espera estimada de ${c.execucao.fila_s} s` : 'a consulta entrou na vez dela');
-  no('busca', 'busca', comBusca ? 'aceso' : 'fora', comBusca ? `${c.variante.busca === 'hibrida' ? 'BM25 + densa, fundidas pela RRF' : c.variante.busca}` : 'o modelo sozinho não busca');
+  // as duas buscas rodam juntas (lado a lado na cena) e a híbrida funde as duas listas (doc 31, seção 4.1; 20/11)
+  const usa = t => c.variante.busca === t || c.variante.busca === 'hibrida';
+  const cit = c.citacao, k = c.busca?.rrf_k ?? estado.parametros.rrf_k;
+  const naLista = (pos, onde) => cit && pos != null ? `; o trecho citado (${cit.id}) ficou em ${pos}º ${onde}` : '';
+  no('bm25', 'busca', usa('bm25') ? 'aceso' : 'fora', usa('bm25') ? `por palavras, no índice da Serving${naLista(cit?.pos_bm25, 'nesta lista')}` : 'esta variante não busca');
+  no('densa', 'busca', usa('densa') ? 'aceso' : 'fora', usa('densa') ? `por significado (vetores do ${estado.parametros.embeddings}), no índice da Serving${naLista(cit?.pos_densa, 'nesta lista')}` : 'esta variante não busca');
+  no('rrf', 'busca', c.variante.busca === 'hibrida' ? 'aceso' : 'fora', c.variante.busca === 'hibrida'
+    ? `funde as duas listas: cada trecho soma 1/(${k != null ? k : 'k'} + posição) em cada uma${naLista(cit?.pos, 'na lista fundida')}` : 'esta variante não funde buscas');
   no('contexto', 'busca', comBusca ? 'aceso' : 'fora', comBusca ? `${c.contexto.length} trechos (${c.contexto.map(t => t.rotulo).join(', ')})` : 'nenhum trecho');
   no('modelo', 'modelo', 'aceso', c.decisao.motivo === 'nao_consta' ? 'o modelo disse que não consta nos trechos' : `${c.nChamadas} chamada${c.nChamadas === 1 ? '' : 's'} ao modelo`);
   const daVariante = new Map(c.portoes.map(g => [g.nome, g]));
