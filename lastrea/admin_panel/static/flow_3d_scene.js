@@ -37,6 +37,7 @@ export function criarCena(palco, { aoEscolher } = {}) {
   cena.add(grupo);
   const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 200);
   let pecas = [];                                // [{no, bloco, rotulo}]
+  let pos = {}, ligacoes = [];                   // onde está cada peça; as ligações desenhadas ("busca>serving")
   let limites = null;
 
   function limpar() {
@@ -78,40 +79,45 @@ export function criarCena(palco, { aoEscolher } = {}) {
     return malha.position;
   }
 
-  function ligar(a, b, acesa) {
+  function ligar(de, para, acesa) {
+    const [a, b] = [pos[de], pos[para]];
+    if (!a || !b) return;
+    ligacoes.push(`${de}>${para}`);
     const material = new THREE.LineBasicMaterial({ color: new THREE.Color(token(acesa ? '--acento' : '--apagado')),
       transparent: true, opacity: acesa ? 0.9 : 0.5 });
     grupo.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([a, b]), material));
   }
 
-  // A visão geral: o caminho numa coluna, de cima para baixo; as camadas numa segunda, a Serving na altura da busca
-  // (é no índice dela que a busca procura) e a Gold na do contexto (é dela o texto dos trechos); as fontes numa
-  // terceira, a partir da altura da Landing.
+  // A visão geral: o caminho numa coluna, de cima para baixo; as camadas numa segunda, com a Serving entre a busca e o
+  // contexto (é a única camada de consumo: a busca procura nela e o contexto sai dela; a Gold só a alimenta); as
+  // fontes numa terceira, a partir da altura da Landing.
   function mostrarGeral(nos) {
     limpar();
     const caminho = nos.filter(n => !CAMADAS.includes(n.camada) && n.camada !== 'fonte');
     const camadas = nos.filter(n => CAMADAS.includes(n.camada));
     const fontes = nos.filter(n => n.camada === 'fonte');
-    const pos = {};
+    pos = {};
+    ligacoes = [];
     caminho.forEach((n, i) => { pos[n.id] = bloco(n, COLUNA.caminho, -i * LINHA, i); });
-    const linhaServing = caminho.findIndex(n => n.id === 'busca');
+    const linhaServing = caminho.findIndex(n => n.id === 'busca') + 0.5;
     camadas.forEach((n, i) => { pos[n.id] = bloco(n, COLUNA.camadas, -(linhaServing + i) * LINHA, i); });
     const linhaFontes = linhaServing + camadas.length - 1;
     fontes.forEach((n, i) => {
       pos[n.id] = bloco(n, COLUNA.fontes + Math.floor(i / POR_COLUNA_DE_FONTES) * 4.2, -(linhaFontes + i % POR_COLUNA_DE_FONTES) * LINHA, i);
     });
     const aceso = id => !APAGADOS.has(nos.find(n => n.id === id)?.estado);
-    for (let i = 1; i < caminho.length; i++) ligar(pos[caminho[i - 1].id], pos[caminho[i].id], aceso(caminho[i].id) && aceso(caminho[i - 1].id));
-    if (pos.busca && pos.serving) ligar(pos.busca, pos.serving, aceso('busca') && aceso('serving'));
-    if (pos.contexto && pos.gold) ligar(pos.contexto, pos.gold, aceso('contexto') && aceso('gold'));
-    for (let i = 1; i < camadas.length; i++) ligar(pos[camadas[i - 1].id], pos[camadas[i].id], aceso(camadas[i].id));
-    for (const f of fontes) ligar(pos.landing, pos[f.id], aceso(f.id));
-    const linhas = Math.max(caminho.length, linhaFontes + Math.min(fontes.length, POR_COLUNA_DE_FONTES));
+    for (let i = 1; i < caminho.length; i++) ligar(caminho[i - 1].id, caminho[i].id, aceso(caminho[i].id) && aceso(caminho[i - 1].id));
+    ligar('busca', 'serving', aceso('busca') && aceso('serving'));
+    ligar('contexto', 'serving', aceso('contexto') && aceso('serving'));
+    for (let i = 1; i < camadas.length; i++) ligar(camadas[i - 1].id, camadas[i].id, aceso(camadas[i].id));
+    for (const f of fontes) ligar('landing', f.id, aceso(f.id));
+    const linhas = Math.ceil(Math.max(caminho.length, linhaFontes + Math.min(fontes.length, POR_COLUNA_DE_FONTES)));
     const colunasDeFontes = Math.ceil(fontes.length / POR_COLUNA_DE_FONTES);
     // o que a câmera precisa ver: os blocos e, à direita de cada coluna, o espaço do rótulo
     limites = { x0: -0.8, x1: COLUNA.fontes + (colunasDeFontes - 1) * 4.2 + 3.4, y0: -(linhas - 1) * LINHA - 0.6, y1: 0.6 };
     palco.dataset.pecas = String(nos.length);
     palco.dataset.fontes = String(fontes.length);
+    palco.dataset.ligacoes = ligacoes.sort().join(' ');
     redimensionar();
   }
 

@@ -69,7 +69,8 @@ a consistência: **"Respondida só com a validação: a fila estava longa"**.
 
 Chat (Open WebUI) → API da Lastrea (chave, e-mail virando pseudônimo, variante) → fila → Serving (busca, contexto) →
 modelo → portões da entrega → resposta (entregue ou quarentena da resposta) → registro. Descendo pela linhagem: Serving
-(o índice em que a busca procura, feito da Gold; incluída em 20/11) → Gold → Silver → Bronze → Landing → fonte. A fila saiu do texto do TCC 24, mas está no caminho ao vivo (`app.py`, linhas 287
+(a única camada de consumo: a busca procura nela e o contexto sai dela; é feita da Gold; incluída em 20/11) → Gold →
+Silver → Bronze → Landing → fonte. A fila saiu do texto do TCC 24, mas está no caminho ao vivo (`app.py`, linhas 287
 a 308). Na cena, ela mostra a espera estimada, a posição e se a consulta foi degradada.
 
 ### 4.2 Visão geral (abre por padrão)

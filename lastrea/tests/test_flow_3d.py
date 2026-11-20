@@ -392,9 +392,12 @@ with sync_playwright() as pw:
     caixa = {i: p.locator(f'#palco .rotulo[data-no="{i}"]').bounding_box() for i in ("chat", "busca", "contexto", "serving", "gold")}
     assert abs(caixa["busca"]["x"] - caixa["chat"]["x"]) < 40 and abs(caixa["contexto"]["x"] - caixa["chat"]["x"]) < 40, \
         "a busca e o contexto ficam no caminho"
-    assert caixa["serving"]["x"] > caixa["busca"]["x"] + 150 and abs(caixa["serving"]["y"] - caixa["busca"]["y"]) < 25, \
-        "a Serving fica na coluna das camadas, na altura da busca"
-    assert abs(caixa["gold"]["y"] - caixa["contexto"]["y"]) < 25, "a Gold, na altura do contexto"
+    # a Serving é a única camada de consumo (20/11): a busca procura nela e o contexto sai dela; a Gold só a alimenta
+    assert caixa["serving"]["x"] > caixa["busca"]["x"] + 150 and caixa["busca"]["y"] < caixa["serving"]["y"] < caixa["contexto"]["y"], \
+        "a Serving fica na coluna das camadas, entre a busca e o contexto"
+    assert caixa["gold"]["y"] > caixa["contexto"]["y"], "a Gold vem abaixo da Serving"
+    ligacoes = set(p.locator("#palco").get_attribute("data-ligacoes").split())
+    assert {"busca>serving", "contexto>serving", "serving>gold"} <= ligacoes and "contexto>gold" not in ligacoes, ligacoes
     no(p, "gold", "aceso")
     # a barrada em vermelho, o --erro do painel (pedido do Daniel em 20/11), no rótulo e no resumo
     vermelho = p.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--erro').trim()")
