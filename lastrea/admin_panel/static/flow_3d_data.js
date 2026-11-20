@@ -161,8 +161,9 @@ export function nosDaVisaoGeral(c, estado) {
   no('resposta', 'entrega', estResposta, d.entregou ? (comBusca ? `entregou ${d.valor}` : `entregou ${d.valor}: ${SEM_LASTRO}`) : nomeMotivo(d.motivo),
     estResposta === 'aceso' ? 'absteve-se' : null);
   no('registro', 'entrega', 'aceso', c.ato === 'experimento' ? 'gravada no lineage.json' : `consulta nº ${c.id}`);
-  // a linhagem, de cima para baixo: a Serving (o índice onde a busca procura, feito da Gold) até a Landing
-  no('serving', 'serving', comBusca ? 'aceso' : 'fora', comBusca ? `o índice de busca: BM25 e vetores do ${estado.parametros.embeddings}` : 'sem lastro');
+  // a linhagem, de cima para baixo: a Serving, a única camada de consumo (a busca procura nela e o contexto sai dela;
+  // é feita da Gold), até a Landing
+  no('serving', 'serving', comBusca ? 'aceso' : 'fora', comBusca ? `a camada de consumo: os trechos publicados da Gold e o índice de busca (BM25 e vetores do ${estado.parametros.embeddings})` : 'sem lastro');
   for (const camada of ['gold', 'silver', 'bronze', 'landing']) no(camada, camada, comBusca ? 'aceso' : 'fora', comBusca ? '' : 'sem lastro');
   const lidas = new Set(c.contexto.map(t => t.fonte));
   for (const f of estado.fontes) {
