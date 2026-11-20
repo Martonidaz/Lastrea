@@ -210,6 +210,18 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 20/11, 14h45 (chat do Claude): o Fluxo 3D, etapa 4, dois ajustes pedidos pelo Daniel
+
+**A camada Serving**, que faltava na cena, entrou no topo da coluna das camadas, na altura da busca. Ela é o índice
+(BM25 e os vetores do bge-m3) em que a busca procura, feito da Gold. A ligação ficou busca → Serving → Gold → Silver
+→ Bronze → Landing → fontes, e o contexto continua ligado à Gold (de onde vem o texto dos trechos). No modelo
+sozinho, a Serving fica "fora". **A barrada em vermelho** (o `--erro`), no bloco, no rótulo e no resumo: é a cor que o
+painel já usava (`.veredito.nao`). O erro de sistema também é vermelho; o ícone e a palavra separam os dois (! barrada,
+✕ erro). O doc 31 registra as duas mudanças (seções 4.1 e 11). **Um defeito pego na captura:** a busca e o contexto
+tinham a camada "serving" e foram parar na coluna das camadas. O teste agora confere a posição: a busca e o contexto
+no caminho, a Serving na altura da busca e a Gold na do contexto. Com o defeito reposto de propósito, o teste falha.
+`verify.py`: tudo ok.
+
 ## Andamento de 19/11, 22h (chat do Claude): o Fluxo 3D, etapa 4 (a página e a visão geral)
 
 **O que existe agora:** a página `http://127.0.0.1:8000/admin/fluxo`, com a sessão do painel (sem ela, um aviso com o

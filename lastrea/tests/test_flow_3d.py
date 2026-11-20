@@ -388,7 +388,21 @@ with sync_playwright() as pw:
     no(p, "C", "nao-rodou", "–", "não rodou")
     no(p, "resposta", "barrada", "!", "barrada")
     no(p, "busca", "aceso")
+    no(p, "serving", "aceso")                                 # o índice de busca (BM25 + vetores), feito da Gold
+    caixa = {i: p.locator(f'#palco .rotulo[data-no="{i}"]').bounding_box() for i in ("chat", "busca", "contexto", "serving", "gold")}
+    assert abs(caixa["busca"]["x"] - caixa["chat"]["x"]) < 40 and abs(caixa["contexto"]["x"] - caixa["chat"]["x"]) < 40, \
+        "a busca e o contexto ficam no caminho"
+    assert caixa["serving"]["x"] > caixa["busca"]["x"] + 150 and abs(caixa["serving"]["y"] - caixa["busca"]["y"]) < 25, \
+        "a Serving fica na coluna das camadas, na altura da busca"
+    assert abs(caixa["gold"]["y"] - caixa["contexto"]["y"]) < 25, "a Gold, na altura do contexto"
     no(p, "gold", "aceso")
+    # a barrada em vermelho, o --erro do painel (pedido do Daniel em 20/11), no rótulo e no resumo
+    vermelho = p.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--erro').trim()")
+    cor = "getComputedStyle(document.querySelector(s)).color"
+    for seletor in ('#palco .rotulo[data-no="V3"] .fx-est', "#resumo dd.fx-estado-barrada"):
+        assert p.evaluate(f"s => {cor}", seletor) == p.evaluate(
+            "c => { const e = document.createElement('i'); e.style.color = c; document.body.append(e); "
+            "const r = getComputedStyle(e).color; e.remove(); return r; }", vermelho), seletor
     no(p, "fonte:TD", "aceso")
     no(p, "fonte:FGC", "aceso")                                   # o contexto tem 3 trechos do FGC
     no(p, "fonte:RFB-IRPF", "nao-rodou", "não lida")
@@ -416,7 +430,7 @@ with sync_playwright() as pw:
         p.screenshot(path=str(TELAS / "fluxo_4_geral_p074_ragcv.png"))
     # a p032 no modelo sozinho: sem busca, sem contexto, sem portão e sem lastro
     mostrar(p, "p032", "modelo-sozinho")
-    for ident in ("busca", "contexto", "V1", "C", "gold", "landing", "fonte:TD"):
+    for ident in ("busca", "contexto", "V1", "C", "serving", "gold", "landing", "fonte:TD"):
         no(p, ident, "fora")
     no(p, "modelo", "aceso")
     no(p, "resposta", "entregue")

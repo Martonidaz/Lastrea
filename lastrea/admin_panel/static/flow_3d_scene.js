@@ -4,8 +4,10 @@
 import * as THREE from './three.module.min.js';
 import { ICONE } from './flow_3d_data.js';
 
-const COR_ESTADO = { aceso: '--acento', entregue: '--certo', barrada: '--atencao', erro: '--erro', fora: '--apagado', 'nao-rodou': '--apagado' };
-const COR_CAMADA = { gold: '--gold', silver: '--silver', bronze: '--bronze', landing: '--landing' };
+const COR_ESTADO = { aceso: '--acento', entregue: '--certo', barrada: '--erro',     // a barrada em vermelho (20/11)
+   erro: '--erro', fora: '--apagado', 'nao-rodou': '--apagado' };
+const CAMADAS = ['serving', 'gold', 'silver', 'bronze', 'landing'];
+const COR_CAMADA = { serving: '--serving', gold: '--gold', silver: '--silver', bronze: '--bronze', landing: '--landing' };
 const COR_FONTE = { 'RFB-IRPF': '--irpf', FGC: '--fgc', TD: '--td', 'B3-TD': '--b3' };     // as do painel
 const PALETA = ['--irpf', '--fgc', '--td', '--b3', '--tipo-valor', '--tipo-percentual', '--tipo-prazo', '--tipo-horario',
   '--tipo-sim-nao', '--tipo-numero', '--tipo-aberto'];                                      // uma fonte nova: por posição
@@ -82,23 +84,25 @@ export function criarCena(palco, { aoEscolher } = {}) {
     grupo.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([a, b]), material));
   }
 
-  // A visão geral: o caminho numa coluna, de cima para baixo; as camadas numa segunda coluna, a partir da altura do
-  // contexto (é da Gold que o contexto vem); as fontes numa terceira, a partir da altura da Landing.
+  // A visão geral: o caminho numa coluna, de cima para baixo; as camadas numa segunda, a Serving na altura da busca
+  // (é no índice dela que a busca procura) e a Gold na do contexto (é dela o texto dos trechos); as fontes numa
+  // terceira, a partir da altura da Landing.
   function mostrarGeral(nos) {
     limpar();
-    const caminho = nos.filter(n => !['gold', 'silver', 'bronze', 'landing', 'fonte'].includes(n.camada));
-    const camadas = nos.filter(n => ['gold', 'silver', 'bronze', 'landing'].includes(n.camada));
+    const caminho = nos.filter(n => !CAMADAS.includes(n.camada) && n.camada !== 'fonte');
+    const camadas = nos.filter(n => CAMADAS.includes(n.camada));
     const fontes = nos.filter(n => n.camada === 'fonte');
     const pos = {};
     caminho.forEach((n, i) => { pos[n.id] = bloco(n, COLUNA.caminho, -i * LINHA, i); });
-    const linhaGold = caminho.findIndex(n => n.id === 'contexto');
-    camadas.forEach((n, i) => { pos[n.id] = bloco(n, COLUNA.camadas, -(linhaGold + i) * LINHA, i); });
-    const linhaFontes = linhaGold + camadas.length - 1;
+    const linhaServing = caminho.findIndex(n => n.id === 'busca');
+    camadas.forEach((n, i) => { pos[n.id] = bloco(n, COLUNA.camadas, -(linhaServing + i) * LINHA, i); });
+    const linhaFontes = linhaServing + camadas.length - 1;
     fontes.forEach((n, i) => {
       pos[n.id] = bloco(n, COLUNA.fontes + Math.floor(i / POR_COLUNA_DE_FONTES) * 4.2, -(linhaFontes + i % POR_COLUNA_DE_FONTES) * LINHA, i);
     });
     const aceso = id => !APAGADOS.has(nos.find(n => n.id === id)?.estado);
     for (let i = 1; i < caminho.length; i++) ligar(pos[caminho[i - 1].id], pos[caminho[i].id], aceso(caminho[i].id) && aceso(caminho[i - 1].id));
+    if (pos.busca && pos.serving) ligar(pos.busca, pos.serving, aceso('busca') && aceso('serving'));
     if (pos.contexto && pos.gold) ligar(pos.contexto, pos.gold, aceso('contexto') && aceso('gold'));
     for (let i = 1; i < camadas.length; i++) ligar(pos[camadas[i - 1].id], pos[camadas[i].id], aceso(camadas[i].id));
     for (const f of fontes) ligar(pos.landing, pos[f.id], aceso(f.id));
