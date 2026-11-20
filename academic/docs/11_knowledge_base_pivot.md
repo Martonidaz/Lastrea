@@ -210,6 +210,29 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 19/11, 22h (chat do Claude): o Fluxo 3D, etapa 4 (a página e a visão geral)
+
+**O que existe agora:** a página `http://127.0.0.1:8000/admin/fluxo`, com a sessão do painel (sem ela, um aviso com o
+link para o `/admin`). No alto, a faixa do ato. No ato 1 (o experimento), você escolhe uma das 106 perguntas e a
+variante; a RAG+C+V+P aparece desabilitada, porque o experimento não a tem. No ato 2 (ao vivo), as consultas do
+registro, a mais nova primeiro. A **visão geral** mostra a cena em 3D: o caminho numa coluna (chat, API, fila, busca,
+contexto, modelo, os portões V1, V2, V3, C e P, resposta e registro); as camadas numa segunda (Gold a Landing); as
+fontes numa terceira. Cada peça tem um rótulo com o ícone e a palavra: ● passou, ✓ aprovou ou entregue, ! barrada,
+✕ erro, – não rodou ou fora da variante. Ao lado, o resumo: a pergunta, a decisão, o valor, o motivo, o trecho citado
+com a posição em cada busca, as chamadas ao modelo, a origem dos números ("no experimento" ou "desta consulta", com
+data e hora) e a lista das peças. As teclas 1, 2 e 3 trocam a visão e o H esconde o texto. As visões 2 e 3 são as
+etapas 5 e 6.
+
+**Como a página decide o estado de cada portão:** os portões da variante rodam na ordem do `respond.py`: primeiro os
+que não precisam de amostras (V, P), depois o C. Depois de um que barrou, os seguintes "não rodam"; numa abstenção do
+modelo, nenhum roda. O teste confere que essa regra dá a decisão gravada no experimento nas 106 perguntas × 5
+variantes, sem nenhuma diferença. **O Three.js 0.170.0** foi copiado do pacote do npm, com o SHA-256 conferido pelo
+teste, e é servido pela API: nada vem da internet. **Os testes** estão no `test_flow_3d.py`, seção 3: a página, os
+arquivos, a CSP e o navegador em 1366 × 768 (a p076, a p074 e a p032 em várias variantes, as teclas, o ato ao vivo e
+a sessão vencida). **Ajustes feitos olhando as capturas:** a lista das peças se desmontava em duas colunas, o rótulo
+da Landing encostava na primeira fonte, a margem do `main` do painel deslocava o lado e a cor da "barrada" no resumo
+era sobrescrita. Doc 32, linha 26. `verify.py`: tudo ok.
+
 ## Andamento de 18/11, 21h45 (chat do Claude): um script só (`python start.py`), e o painel liga o Ollama, o chat e o modo
 
 **O pedido do Daniel (19h23):** um script que abre o painel do administrador, e o painel ligando o chat, o Ollama com o

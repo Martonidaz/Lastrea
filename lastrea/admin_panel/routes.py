@@ -27,6 +27,7 @@ chave fica no .env do chat, e quem a lesse não deve agir como administrador sem
   GET  /metrics                           as métricas no formato do Prometheus (observabilidade.py)
   POST /admin/servicos/{nome}/{acao}      liga ou desliga o Ollama e o chat e troca o modo da API (lista fechada;
                                           só com `python -m lastrea.api --servicos`, o que o start.py faz; ADR-0018)
+  GET  /admin/fluxo                       a página do Fluxo da Lastrea em 3D (academic/docs/31); os dados vêm das rotas abaixo
   GET  /admin/fluxo/andamento             Fluxo 3D (18/11): a consulta que o modelo está respondendo agora, com as etapas
                                           e a hora de cada uma (servico/andamento.py), o número da última registrada e
                                           quantas esperam na fila
@@ -78,7 +79,11 @@ from lastrea.serving import analytics as analitico
 ESTATICO = Path(__file__).with_name("static")
 ARQUIVOS = {"panel.css": "text/css; charset=utf-8", "panel.js": "text/javascript; charset=utf-8",
             # as fontes do painel (OFL), servidas daqui: a CSP só deixa carregar fonte da própria API (font-src 'self')
-            "newsreader.woff2": "font/woff2", "public_sans.woff2": "font/woff2", "fonts_ofl.txt": "text/plain; charset=utf-8"}
+            "newsreader.woff2": "font/woff2", "public_sans.woff2": "font/woff2", "fonts_ofl.txt": "text/plain; charset=utf-8",
+            # o Fluxo da Lastrea em 3D (academic/docs/31 e 33, etapa 4): a página e o Three.js 0.170.0 (licença MIT)
+            "flow_3d.css": "text/css; charset=utf-8", "flow_3d.js": "text/javascript; charset=utf-8",
+            "flow_3d_data.js": "text/javascript; charset=utf-8", "flow_3d_scene.js": "text/javascript; charset=utf-8",
+            "three.module.min.js": "text/javascript; charset=utf-8", "three_license.txt": "text/plain; charset=utf-8"}
 CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; "
        "img-src 'self' data:; connect-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; "
        "frame-ancestors 'none'")
@@ -281,6 +286,11 @@ def registrar(app, estado, exigir_chave) -> None:
         if nome not in ARQUIVOS:                                   # só os arquivos da lista: nada de ../
             raise HTTPException(404, "arquivo desconhecido")
         return FileResponse(ESTATICO / nome, media_type=ARQUIVOS[nome],
+                            headers={**SEGURANCA, "Cache-Control": "no-cache"})
+
+    @app.get("/admin/fluxo", response_class=HTMLResponse)
+    def pagina_fluxo():                                            # pública como a /admin: os dados pedem a sessão
+        return HTMLResponse((ESTATICO / "flow_3d.html").read_text(encoding="utf-8"),
                             headers={**SEGURANCA, "Cache-Control": "no-cache"})
 
     @app.post("/admin/entrar")

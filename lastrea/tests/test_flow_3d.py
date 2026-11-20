@@ -12,6 +12,11 @@ Escrito antes do código de cada etapa do plano (academic/docs/33). As seções:
      densa e a RRF de uma pergunta do gabarito são iguais aos que o exportador da linhagem calculou para o
      experimento; o cosseno contra os vetores da Gold; o arquivo sem a pergunta nem o e-mail; apagar uma pessoa
      (LGPD) e a retenção levam junto o analítico das consultas dela.
+  3. a página e a visão geral (etapa 4): /admin/fluxo e os arquivos dela, só os da lista, com a CSP do painel; o
+     Three.js com o SHA-256 do pacote; no navegador (1366 × 768), a faixa do ato, a visão geral da p076, da p074 e
+     da p032 em cada variante, com o estado de cada peça em ícone e palavra; a decisão que a página monta a partir
+     dos portões é a do experimento nas 106 perguntas e nas cinco variantes; as teclas; o ato ao vivo com as
+     consultas do registro; a sessão que vence mostra o aviso com o link para o painel.
 """
 import hashlib
 import json
@@ -293,4 +298,186 @@ assert analitico.ler(analitico.ARQUIVO(estado.cfg), ident) is not None
 estado.registro.apagar_antes("9999-12-31")
 assert analitico.ler(analitico.ARQUIVO(estado.cfg), ident) is None
 print("analítico: a retenção leva junto o analítico das consultas que passaram do prazo")
+
+# ---------------------------------------------------------------- 3. a página e a visão geral (etapa 4)
+from lastrea.admin_panel import routes as rotas  # noqa: E402
+
+TRES_SHA256 = "08fd7545d13d2c7fb65ab691530a802dafefd638596501854f267d0fb13c39e7"     # npm pack three@0.170.0
+NOSSOS = ("flow_3d.js", "flow_3d_data.js", "flow_3d_scene.js")
+r = cliente.get("/admin/fluxo")
+assert r.status_code == 200 and "<title>Fluxo da Lastrea</title>" in r.text, r.status_code
+assert r.headers["content-security-policy"] == rotas.CSP and r.headers["cache-control"] == "no-cache"
+for nome, tipo in (("flow_3d.css", "text/css"), *((n, "text/javascript") for n in NOSSOS),
+                   ("three.module.min.js", "text/javascript"), ("three_license.txt", "text/plain")):
+    r = cliente.get(f"/admin/estatico/{nome}")
+    assert r.status_code == 200 and r.headers["content-type"].startswith(tipo), (nome, r.status_code, r.headers)
+    assert r.headers["content-security-policy"] == rotas.CSP
+    if nome.endswith(".js"):
+        assert "eval(" not in r.text and "new Function" not in r.text, f"{nome}: nada de eval (a CSP o barraria)"
+    if nome in NOSSOS:
+        assert "innerHTML" not in r.text, f"{nome}: o que vem da API entra por textContent"
+assert hashlib.sha256(cliente.get("/admin/estatico/three.module.min.js").content).hexdigest() == TRES_SHA256
+assert "MIT License" in cliente.get("/admin/estatico/three_license.txt").text
+for ruim in ("../routes.py", "..%2Froutes.py", "panel.html", "flow_3d.html"):
+    assert cliente.get(f"/admin/estatico/{ruim}").status_code == 404, ruim
+print("página: /admin/fluxo e os 6 arquivos dela, só os da lista, com a CSP do painel; o Three.js com o SHA-256 do "
+      "pacote; nenhum eval; o que vem da API entra por textContent")
+
+try:
+    from playwright.sync_api import expect, sync_playwright
+except ImportError:
+    print("navegador: pulada (sem o Playwright: pip install playwright e python -m playwright install chromium)")
+    print("tudo ok")
+    sys.exit(0)
+import socket  # noqa: E402
+
+import uvicorn  # noqa: E402
+
+for pid, vid in (("p076", "base-com-controles"), ("p032", "modelo-sozinho")):              # o registro do ato ao vivo
+    consultar(variante[vid], perguntas[pid], "admin@exemplo.com")
+NO_REGISTRO = len(estado.registro.ultimas(50))
+with socket.socket() as s:
+    s.bind(("127.0.0.1", 0))
+    PORTA = s.getsockname()[1]
+servidor = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=PORTA, log_level="warning"))
+threading.Thread(target=servidor.run, daemon=True).start()
+while not servidor.started:
+    time.sleep(0.05)
+BASE = f"http://127.0.0.1:{PORTA}"
+TELAS = Path(os.environ["LASTREA_TELAS"]) if os.environ.get("LASTREA_TELAS") else None
+problemas = []
+
+
+def mostrar(p, pid, vid):
+    p.select_option("#pergunta-exp", pid)
+    p.select_option("#variante", vid)
+    expect(p.locator("#resumo")).to_contain_text(perguntas[pid])
+
+
+def no(p, ident, estado_esperado, *textos):
+    peca = p.locator(f'#palco .rotulo[data-no="{ident}"]')
+    expect(peca).to_have_attribute("data-estado", estado_esperado)
+    for texto in textos:
+        expect(peca).to_contain_text(texto)
+
+
+with sync_playwright() as pw:
+    navegador = pw.chromium.launch()
+    contexto = navegador.new_context(viewport={"width": 1366, "height": 768}, device_scale_factor=2 if TELAS else 1)
+    p = contexto.new_page()
+    p.on("console", lambda m: problemas.append(f"console: {m.text}") if m.type in ("error", "warning") else None)
+    p.on("pageerror", lambda e: problemas.append(f"erro: {e}"))
+    # entra pelo formulário do painel (com a chave) e vai ao Fluxo na mesma aba: a sessão está no sessionStorage
+    p.goto(f"{BASE}/admin")
+    p.click("#alternar-entrada")
+    p.fill("#chave", CHAVE)
+    p.click("#form-chave button")
+    p.wait_for_selector("#app:not([hidden])")
+    p.goto(f"{BASE}/admin/fluxo")
+    expect(p.locator("#faixa-ato")).to_have_attribute("data-ato", "experimento")
+    expect(p.locator("#faixa-ato")).to_contain_text("Dados do experimento · respostas gravadas em 15/10/2026, mostradas na hora")
+    expect(p.locator('#visoes [data-visao="geral"]')).to_have_attribute("aria-pressed", "true")
+    assert p.locator('#atos [data-ato]').count() == 2 and p.locator("#pergunta-exp option").count() == 106
+    assert p.locator("#variante option").count() == len(VARIANTES)
+    expect(p.locator('#variante option[value="base-com-papel"]')).to_be_disabled()     # o experimento não tem a P
+
+    # a p076 na RAG+C+V: a V3 barrou (o valor não está no trecho citado), o C não chegou a rodar
+    mostrar(p, "p076", "base-com-controles")
+    no(p, "V3", "barrada", "!", "barrada")
+    no(p, "V1", "entregue", "✓")
+    no(p, "C", "nao-rodou", "–", "não rodou")
+    no(p, "resposta", "barrada", "!", "barrada")
+    no(p, "busca", "aceso")
+    no(p, "gold", "aceso")
+    no(p, "fonte:TD", "aceso")
+    no(p, "fonte:FGC", "aceso")                                   # o contexto tem 3 trechos do FGC
+    no(p, "fonte:RFB-IRPF", "nao-rodou", "não lida")
+    no(p, "P", "fora", "fora da variante")
+    expect(p.locator("#resumo")).to_contain_text("V3")
+    expect(p.locator("#resumo")).to_contain_text("no experimento")
+    expect(p.locator("#resumo")).to_contain_text("TD:s13.1")                     # o trecho citado
+    expect(p.locator("#palco")).to_have_attribute("data-fontes", "4")
+    assert p.locator("#palco canvas").count() == 1 and p.is_hidden("#sem-webgl")
+    assert p.evaluate("document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth"), \
+        "a página não rola em 1366 × 768"
+    if TELAS:
+        p.screenshot(path=str(TELAS / "fluxo_4_geral_p076_ragcv.png"))
+    # a mesma na RAG+C: sem a validação, o C aprovou (s = 0,8 ≥ τ = 0,4) e a resposta errada foi entregue
+    mostrar(p, "p076", "base-so-consistencia")
+    for v in ("V1", "V2", "V3"):
+        no(p, v, "fora", "fora da variante")
+    no(p, "C", "entregue", "✓")
+    no(p, "resposta", "entregue", "✓", "entregue")
+    # a p074 na RAG+C+V: barrada pelo C
+    mostrar(p, "p074", "base-com-controles")
+    no(p, "C", "barrada", "!", "barrada")
+    no(p, "resposta", "barrada")
+    if TELAS:
+        p.screenshot(path=str(TELAS / "fluxo_4_geral_p074_ragcv.png"))
+    # a p032 no modelo sozinho: sem busca, sem contexto, sem portão e sem lastro
+    mostrar(p, "p032", "modelo-sozinho")
+    for ident in ("busca", "contexto", "V1", "C", "gold", "landing", "fonte:TD"):
+        no(p, ident, "fora")
+    no(p, "modelo", "aceso")
+    no(p, "resposta", "entregue")
+    expect(p.locator("#resumo")).to_contain_text("sem lastro")
+    if TELAS:
+        p.screenshot(path=str(TELAS / "fluxo_4_geral_p032_llm.png"))
+
+    # a decisão que a página monta a partir dos portões é a do experimento, nas 106 perguntas e nas cinco variantes
+    erradas = p.evaluate("""async () => {
+        const d = await import('/admin/estatico/flow_3d_data.js');
+        const t = sessionStorage.getItem('lastrea-sessao'), h = { Authorization: `Bearer ${t}` };
+        const [estado, linhagem] = await Promise.all(['/admin/estado', '/admin/linhagem'].map(u => fetch(u, { headers: h }).then(r => r.json())));
+        const erradas = [];
+        for (const q of linhagem.perguntas) for (const v of estado.variantes) {
+            if (!d.codigoDoExperimento(v)) continue;
+            const c = d.deExperimento(linhagem, q.id, v.id, estado);
+            const barrou = c.portoes.some(g => g.estado === 'barrou');
+            const respondeu = c.decisao.motivo !== 'nao_consta';
+            if (c.decisao.entregou !== (respondeu && !barrou)) erradas.push(`${q.id} ${v.id}`);
+        }
+        return erradas;
+    }""")
+    assert erradas == [], f"a página decide diferente do experimento: {erradas[:10]}"
+    print("página: a decisão montada a partir dos portões é a do experimento em 106 perguntas × 5 variantes")
+
+    # as teclas: 1, 2 e 3 (as visões) e H (o texto de apoio)
+    p.keyboard.press("2")
+    expect(p.locator("body")).to_have_attribute("data-visao", "fonte")
+    expect(p.locator('#visoes [data-visao="fonte"]')).to_have_attribute("aria-pressed", "true")
+    p.keyboard.press("3")
+    expect(p.locator("body")).to_have_attribute("data-visao", "modelo")
+    p.keyboard.press("h")
+    expect(p.locator("body")).to_have_class("sem-apoio")
+    p.keyboard.press("h")
+    p.keyboard.press("1")
+    expect(p.locator("body")).to_have_attribute("data-visao", "geral")
+    assert "sem-apoio" not in (p.get_attribute("body", "class") or "")
+
+    # o ato ao vivo, com a API no modo demonstração: as consultas do registro, e a faixa diz de onde vieram
+    p.click('#atos [data-ato="ao-vivo"]')
+    expect(p.locator("#faixa-ato")).to_have_attribute("data-ato", "reserva")
+    expect(p.locator("#faixa-ato")).to_contain_text("modo demonstração")
+    expect(p.locator("#consultas option")).to_have_count(NO_REGISTRO)
+    expect(p.locator("#resumo")).to_contain_text(perguntas["p032"])                # a mais nova primeiro
+    expect(p.locator("#resumo")).to_contain_text("desta consulta")
+    no(p, "busca", "fora")
+    p.click('#atos [data-ato="experimento"]')
+    expect(p.locator("#faixa-ato")).to_have_attribute("data-ato", "experimento")
+
+    # a sessão vence no meio da apresentação (foco 2 da revisão): o aviso, com o link para o painel
+    token = p.evaluate("sessionStorage.getItem('lastrea-sessao')")
+    assert cliente.post("/admin/sair", headers={"Authorization": f"Bearer {token}"}).status_code == 200
+    p.click('#atos [data-ato="ao-vivo"]')
+    expect(p.locator("#aviso-sessao")).to_be_visible()
+    expect(p.locator('#aviso-sessao a[href="/admin"]')).to_be_visible()
+    navegador.close()
+servidor.should_exit = True
+# o 401 da sessão vencida é esperado; o "GPU stall due to ReadPixels" é do driver de software do Chromium de teste
+# (SwiftShader) quando o teste tira as capturas: não vem da página
+outros = [x for x in problemas if "401" not in x and "Unauthorized" not in x and "GPU stall due to ReadPixels" not in x]
+assert outros == [], outros
+print("página: a faixa do ato; a visão geral da p076, da p074 e da p032, com o estado de cada peça em ícone e palavra; "
+      "as teclas; o ato ao vivo com as consultas do registro; a sessão vencida com o aviso; nada no console")
 print("tudo ok")
