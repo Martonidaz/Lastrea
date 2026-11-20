@@ -210,6 +210,17 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 20/11, 15h40 (chat do Claude): o Fluxo 3D, etapa 4, as três buscas e a câmera ortográfica
+
+**As buscas** (pedido do Daniel, 15h07): a peça "Busca" virou três. A **Busca lexical (BM25)** e a **Busca densa
+(vetores)** ficam lado a lado, porque rodam juntas; as duas saem da fila e procuram no índice da Serving. A **Busca
+híbrida (RRF)** fica abaixo e funde as duas listas: cada trecho soma 1/(60 + posição) em cada uma (o `rrf_k` = 60 vem do
+`lineage.json`). O detalhe de cada uma diz em que posição ficou o trecho citado (p076: 1º no BM25, 5º na densa, 2º na
+fundida). **A câmera ortográfica:** com a densa mais à direita, a perspectiva a desenhava mais baixa que a lexical;
+com a projeção ortográfica (a dos desenhos técnicos), cada linha da cena fica reta, e os blocos, girados, ainda
+mostram a lateral. O teste confere: as duas buscas na mesma altura, nenhum rótulo encavalado, as ligações (fila →
+lexical e densa → híbrida → contexto; as duas buscas → Serving) e a fórmula da RRF no detalhe. Doc 31, seção 4.1.
+
 ## Andamento de 20/11, 14h45 (chat do Claude): o Fluxo 3D, etapa 4, dois ajustes pedidos pelo Daniel
 
 **A camada Serving**, que faltava na cena, entrou no topo da coluna das camadas, entre a busca e o contexto. Ela é

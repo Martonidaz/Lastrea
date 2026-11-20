@@ -22,6 +22,7 @@ import hashlib
 import json
 import logging
 import os
+import re
 import sys
 import tempfile
 import threading
@@ -387,17 +388,29 @@ with sync_playwright() as pw:
     no(p, "V1", "entregue", "✓")
     no(p, "C", "nao-rodou", "–", "não rodou")
     no(p, "resposta", "barrada", "!", "barrada")
-    no(p, "busca", "aceso")
-    no(p, "serving", "aceso")                                 # o índice de busca (BM25 + vetores), feito da Gold
-    caixa = {i: p.locator(f'#palco .rotulo[data-no="{i}"]').bounding_box() for i in ("chat", "busca", "contexto", "serving", "gold")}
-    assert abs(caixa["busca"]["x"] - caixa["chat"]["x"]) < 40 and abs(caixa["contexto"]["x"] - caixa["chat"]["x"]) < 40, \
-        "a busca e o contexto ficam no caminho"
-    # a Serving é a única camada de consumo (20/11): a busca procura nela e o contexto sai dela; a Gold só a alimenta
-    assert caixa["serving"]["x"] > caixa["busca"]["x"] + 150 and caixa["busca"]["y"] < caixa["serving"]["y"] < caixa["contexto"]["y"], \
-        "a Serving fica na coluna das camadas, entre a busca e o contexto"
-    assert caixa["gold"]["y"] > caixa["contexto"]["y"], "a Gold vem abaixo da Serving"
+    # as duas buscas lado a lado (rodam em paralelo) e a híbrida (RRF) abaixo, fundindo as duas (20/11)
+    no(p, "bm25", "aceso", "Busca lexical (BM25)")
+    no(p, "densa", "aceso", "Busca densa (vetores)")
+    no(p, "rrf", "aceso", "Busca híbrida (RRF)")
+    expect(p.locator('#palco .rotulo[data-no="busca"]')).to_have_count(0)
+    no(p, "serving", "aceso")
+    caixa = {i: p.locator(f'#palco .rotulo[data-no="{i}"]').bounding_box()
+             for i in ("chat", "bm25", "densa", "rrf", "contexto", "serving", "gold")}
+    assert abs(caixa["densa"]["y"] - caixa["bm25"]["y"]) < 12 and caixa["densa"]["x"] > caixa["bm25"]["x"] + 150, "lado a lado"
+    # nenhum rótulo encavalado: o da lexical termina antes do bloco da densa (o rótulo começa ~30 px depois dele)
+    assert caixa["bm25"]["x"] + caixa["bm25"]["width"] + 16 < caixa["densa"]["x"] - 30, (caixa["bm25"], caixa["densa"])
+    for i in ("bm25", "rrf", "contexto"):
+        assert abs(caixa[i]["x"] - caixa["chat"]["x"]) < 40, f"{i} fica no caminho"
+    assert caixa["bm25"]["y"] < caixa["rrf"]["y"] < caixa["contexto"]["y"]
+    # a Serving é a única camada de consumo (20/11): as buscas procuram nela e o contexto sai dela; a Gold só a alimenta
+    assert caixa["serving"]["x"] > caixa["densa"]["x"] + 150 and caixa["bm25"]["y"] < caixa["serving"]["y"] < caixa["contexto"]["y"], \
+        "a Serving fica na coluna das camadas, entre as buscas e o contexto"
+    assert caixa["gold"]["y"] > caixa["serving"]["y"], "a Gold vem abaixo da Serving"
     ligacoes = set(p.locator("#palco").get_attribute("data-ligacoes").split())
-    assert {"busca>serving", "contexto>serving", "serving>gold"} <= ligacoes and "contexto>gold" not in ligacoes, ligacoes
+    assert {"fila>bm25", "fila>densa", "bm25>rrf", "densa>rrf", "rrf>contexto", "bm25>serving", "densa>serving",
+            "contexto>serving", "serving>gold"} <= ligacoes, ligacoes
+    assert not {"contexto>gold", "bm25>densa", "rrf>serving"} & ligacoes, ligacoes
+    expect(p.locator('#palco .rotulo[data-no="rrf"]')).to_have_attribute("title", re.compile("1/\\(60 \\+ posição\\)"))
     no(p, "gold", "aceso")
     # a barrada em vermelho, o --erro do painel (pedido do Daniel em 20/11), no rótulo e no resumo
     vermelho = p.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--erro').trim()")
@@ -433,7 +446,7 @@ with sync_playwright() as pw:
         p.screenshot(path=str(TELAS / "fluxo_4_geral_p074_ragcv.png"))
     # a p032 no modelo sozinho: sem busca, sem contexto, sem portão e sem lastro
     mostrar(p, "p032", "modelo-sozinho")
-    for ident in ("busca", "contexto", "V1", "C", "serving", "gold", "landing", "fonte:TD"):
+    for ident in ("bm25", "densa", "rrf", "contexto", "V1", "C", "serving", "gold", "landing", "fonte:TD"):
         no(p, ident, "fora")
     no(p, "modelo", "aceso")
     no(p, "resposta", "entregue")
@@ -479,7 +492,7 @@ with sync_playwright() as pw:
     expect(p.locator("#consultas option")).to_have_count(NO_REGISTRO)
     expect(p.locator("#resumo")).to_contain_text(perguntas["p032"])                # a mais nova primeiro
     expect(p.locator("#resumo")).to_contain_text("desta consulta")
-    no(p, "busca", "fora")
+    no(p, "rrf", "fora")
     p.click('#atos [data-ato="experimento"]')
     expect(p.locator("#faixa-ato")).to_have_attribute("data-ato", "experimento")
 
