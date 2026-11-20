@@ -1,0 +1,179 @@
+// A tela do Fluxo da Lastrea (academic/docs/31 e 33, etapa 4): os seletores, os dois atos, as três visões, as teclas
+// e o resumo da visão geral. Os dados vêm da API com a sessão do painel; todo texto entra por textContent.
+import { codigoDoExperimento, deExperimento, deRegistro, ICONE, nomeMotivo, nosDaVisaoGeral, num, SEM_LASTRO } from './flow_3d_data.js';
+import { criarCena } from './flow_3d_scene.js';
+
+const $ = s => document.querySelector(s);
+let TOKEN = null;
+try { TOKEN = sessionStorage.getItem('lastrea-sessao'); } catch (e) { /* sem armazenamento: sem sessão */ }
+const D = { estado: null, linhagem: null, ato: 'experimento', consulta: null, cena: null };
+const FAIXA = {
+  experimento: 'Dados do experimento · respostas gravadas em 15/10/2026, mostradas na hora',
+  reserva: 'Ao vivo, mas o modelo não respondeu: esta resposta veio da gravação do experimento',
+  demonstracao: 'Ao vivo, mas no modo demonstração: as respostas do registro vieram da gravação do experimento, e não do modelo agora',
+  degradada: 'Respondida só com a validação: a fila estava longa',
+};
+const VISAO_PENDENTE = { fonte: 'Da resposta à fonte: esta visão entra na próxima etapa do Fluxo.',
+  modelo: 'Como o modelo responde: esta visão entra numa das próximas etapas do Fluxo.' };
+
+class SemSessao extends Error {}
+async function pedir(url, { aceita404 = false } = {}) {
+  const r = await fetch(url, { headers: TOKEN ? { Authorization: `Bearer ${TOKEN}` } : {} });
+  if (r.status === 401) { $('#aviso-sessao').hidden = false; throw new SemSessao(); }
+  if (aceita404 && r.status === 404) return null;
+  if (!r.ok) throw new Error(`a API respondeu ${r.status} a ${url}`);
+  return r.json();
+}
+
+// "sáb 07/11, 14h31": a data sempre com a hora (doc 31, seção 11)
+function quando(iso) {
+  const d = new Date(iso);
+  const dia = d.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '');
+  const dois = n => String(n).padStart(2, '0');
+  return `${dia} ${dois(d.getDate())}/${dois(d.getMonth() + 1)}, ${d.getHours()}h${dois(d.getMinutes())}`;
+}
+function el(tag, texto, classe) {
+  const e = document.createElement(tag);
+  if (texto != null) e.textContent = texto;
+  if (classe) e.className = classe;
+  return e;
+}
+function faixa(ato, texto) {
+  $('#faixa-ato').dataset.ato = ato;
+  $('#faixa-texto').textContent = texto;
+}
+function falhou(erro) {
+  if (erro instanceof SemSessao) return;
+  $('#resumo').replaceChildren(el('p', `Não deu para carregar: ${erro.message}`, 'fx-erro'));
+}
+
+// --- o resumo da visão geral (doc 31, seção 4.2) ------------------------------------------------------------------
+function resumo(c, nos) {
+  const r = $('#resumo');
+  const origem = c.ato === 'experimento' ? `no experimento, ${quando(c.em)}` : `desta consulta, nº ${c.id}, ${quando(c.em)}`;
+  const dl = el('dl', null, 'fx-ficha');
+  const linha = (rotulo, valor, classe) => { dl.append(el('dt', rotulo), el('dd', valor, classe)); };
+  const d = c.decisao;
+  const est = d.entregou ? 'entregue' : d.motivo === 'nao_consta' ? 'aceso' : d.motivo === 'falha_tecnica' ? 'erro' : 'barrada';
+  linha('Variante', c.variante.nome);
+  linha('Decisão', `${ICONE[est]} ${d.entregou ? 'entregue' : d.motivo === 'nao_consta' ? 'o modelo se absteve' : est === 'erro' ? 'erro' : 'barrada'}`, `fx-estado-${est}`);
+  if (d.valor != null) linha(d.entregou ? 'Valor' : 'Valor barrado', d.valor);
+  if (d.motivo) linha('Motivo', nomeMotivo(d.motivo));
+  if (d.explicacao && d.explicacao !== nomeMotivo(d.motivo) && d.explicacao !== SEM_LASTRO) linha('Por quê', d.explicacao);
+  if (c.variante.busca == null) linha('Fonte', `nenhuma: ${SEM_LASTRO}`);
+  else if (c.citacao) {
+    const posicoes = [c.citacao.pos != null && `posição ${c.citacao.pos} na busca`,
+      c.citacao.pos_bm25 != null && `${c.citacao.pos_bm25} no BM25`, c.citacao.pos_densa != null && `${c.citacao.pos_densa} na densa`].filter(Boolean);
+    linha('Trecho citado', `${c.citacao.rotulo} · ${c.citacao.id}${posicoes.length ? ` (${posicoes.join(', ')})` : ''}`);
+  }
+  linha('Chamadas ao modelo', num(c.nChamadas));
+  linha('Origem dos números', origem);
+  const lista = el('ol', null, 'fx-nos');
+  for (const n of nos) {
+    const li = el('li', null, `fx-estado-${n.estado}`);
+    li.append(el('span', `${ICONE[n.estado]} ${n.palavra}`, 'fx-est'), el('span', n.titulo, 'fx-nome'));
+    if (n.detalhe) li.title = n.detalhe;
+    lista.append(li);
+  }
+  r.replaceChildren(el('h2', 'A consulta'), el('p', `${c.ato === 'experimento' ? `${c.id} · ` : ''}${c.pergunta}`, 'fx-pergunta'),
+    dl, el('h3', 'As peças'), lista);
+}
+
+function mostrar() {
+  const c = D.consulta;
+  if (!c) return;
+  const nos = nosDaVisaoGeral(c, D.estado);
+  D.cena.mostrarGeral(nos);
+  resumo(c, nos);
+}
+
+// --- o ato 1: a pergunta do gabarito e a variante, escolhidas aqui -------------------------------------------------
+function mostrarExperimento() {
+  D.consulta = deExperimento(D.linhagem, $('#pergunta-exp').value, $('#variante').value, D.estado);
+  faixa('experimento', FAIXA.experimento);
+  mostrar();
+}
+
+// --- o ato 2: as consultas do registro, a mais nova primeiro -------------------------------------------------------
+async function carregarAoVivo() {
+  const { consultas } = await pedir('/admin/consultas?n=50');
+  const nomes = Object.fromEntries(D.estado.variantes.map(v => [v.id, v.nome]));
+  $('#consultas').replaceChildren(...consultas.map(q => {
+    const o = el('option', `nº ${q.id} · ${quando(q.em)} · ${nomes[q.variante] || q.variante} · ${q.pergunta}`);
+    o.value = String(q.id);
+    return o;
+  }));
+  if (!consultas.length) {
+    D.consulta = null;
+    $('#resumo').replaceChildren(el('h2', 'A consulta'), el('p', 'Nenhuma consulta no registro ainda: pergunte no chat, e ela aparece aqui.'));
+    faixa(D.estado.modo === 'ao vivo' ? 'ao-vivo' : 'reserva', textoAoVivo(null));
+    return;
+  }
+  await mostrarRegistro(consultas[0].id);
+}
+function textoAoVivo(c) {
+  if (c?.execucao?.reserva) return FAIXA.reserva;
+  if (c?.execucao?.degradada) return FAIXA.degradada;
+  return D.estado.modo === 'ao vivo' ? `Ao vivo · o ${D.estado.parametros.modelo} está respondendo agora, neste computador` : FAIXA.demonstracao;
+}
+async function mostrarRegistro(id) {
+  const [d, a] = await Promise.all([pedir(`/admin/consultas/${id}`), pedir(`/admin/fluxo/analitico?consulta=${id}`, { aceita404: true })]);
+  D.consulta = deRegistro(d, a?.analitico || null, D.estado);
+  const ato = D.consulta.execucao?.degradada ? 'degradada' : D.consulta.execucao?.reserva || D.estado.modo !== 'ao vivo' ? 'reserva' : 'ao-vivo';
+  faixa(ato, textoAoVivo(D.consulta));
+  mostrar();
+}
+
+function trocarAto(ato) {
+  D.ato = ato;
+  for (const b of document.querySelectorAll('#atos [data-ato]')) b.setAttribute('aria-pressed', String(b.dataset.ato === ato));
+  for (const s of document.querySelectorAll('[data-so-ato]')) s.hidden = s.dataset.soAto !== ato;
+  (ato === 'experimento' ? Promise.resolve(mostrarExperimento()) : carregarAoVivo()).catch(falhou);
+}
+
+// --- as visões e o texto de apoio ---------------------------------------------------------------------------------
+function trocarVisao(visao) {
+  document.body.dataset.visao = visao;
+  for (const b of document.querySelectorAll('#visoes [data-visao]')) b.setAttribute('aria-pressed', String(b.dataset.visao === visao));
+  $('#resumo').hidden = visao !== 'geral';
+  $('#apoio').hidden = visao === 'geral';
+  if (visao !== 'geral') $('#apoio').replaceChildren(el('p', VISAO_PENDENTE[visao]));
+}
+function alternarApoio() {
+  const sem = document.body.classList.toggle('sem-apoio');
+  $('#alternar-apoio').setAttribute('aria-pressed', String(!sem));
+  $('#alternar-apoio').textContent = sem ? 'Texto ◂' : 'Texto ▸';
+  D.cena?.redimensionar();
+}
+document.addEventListener('keydown', e => {
+  if (e.altKey || e.ctrlKey || e.metaKey || ['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
+  const visao = { 1: 'geral', 2: 'fonte', 3: 'modelo' }[e.key];
+  if (visao) { e.preventDefault(); trocarVisao(visao); } else if (e.key === 'h' || e.key === 'H') { e.preventDefault(); alternarApoio(); }
+});
+
+async function iniciar() {
+  for (const b of document.querySelectorAll('#atos [data-ato]')) b.addEventListener('click', () => trocarAto(b.dataset.ato));
+  for (const b of document.querySelectorAll('#visoes [data-visao]')) b.addEventListener('click', () => trocarVisao(b.dataset.visao));
+  $('#alternar-apoio').addEventListener('click', alternarApoio);
+  if (!TOKEN) { $('#aviso-sessao').hidden = false; faixa('experimento', 'Sem a sessão do painel'); return; }
+  [D.estado, D.linhagem] = await Promise.all([pedir('/admin/estado'), pedir('/admin/linhagem')]);
+  D.cena = criarCena($('#palco'), { aoEscolher: () => trocarVisao('modelo') });
+  $('#pergunta-exp').replaceChildren(...D.linhagem.perguntas.map(q => {
+    const o = el('option', `${q.id} · ${q.pergunta}`);
+    o.value = q.id;
+    return o;
+  }));
+  $('#pergunta-exp').value = 'p076';
+  $('#variante').replaceChildren(...D.estado.variantes.map(v => {
+    const o = el('option', codigoDoExperimento(v) ? v.nome : `${v.nome} (sem dados do experimento)`);
+    o.value = v.id;
+    o.disabled = !codigoDoExperimento(v);
+    return o;
+  }));
+  $('#variante').value = 'base-com-controles';
+  $('#pergunta-exp').addEventListener('change', () => { try { mostrarExperimento(); } catch (e) { falhou(e); } });
+  $('#variante').addEventListener('change', () => { try { mostrarExperimento(); } catch (e) { falhou(e); } });
+  $('#consultas').addEventListener('change', () => mostrarRegistro($('#consultas').value).catch(falhou));
+  mostrarExperimento();
+}
+iniciar().catch(falhou);

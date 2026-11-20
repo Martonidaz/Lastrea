@@ -257,6 +257,12 @@ Decisões 1 A e 3.
 
 Decisão 2 A.
 
+**Feita em qui 19/11.** Os nomes dos arquivos seguem a regra de 18/11 (en-us, snake_case; doc 37), escrita depois
+deste plano: `flow_3d.html`, `flow_3d.css`, `flow_3d.js` (a tela), `flow_3d_data.js` (os dados) e `flow_3d_scene.js`
+(a cena), mais `three_license.txt`. As rotas continuam em português (`/admin/fluxo`). Os identificadores da tela e
+as funções são os deste contrato. No ato ao vivo com a API no modo demonstração, a faixa fica em `reserva`, com o
+texto "Ao vivo, mas no modo demonstração: …": a faixa "Ao vivo · o modelo está respondendo agora" seria falsa.
+
 **Arquivos:**
 - Modificar: `lastrea/admin_panel/routes.py` (`ARQUIVOS`, linha 70; `GET /admin/fluxo`, depois da rota dos estáticos)
 - Criar: `lastrea/admin_panel/static/fluxo.html`, `fluxo.css`, `fluxo.js`, `fluxo-dados.js`, `fluxo-cena.js`

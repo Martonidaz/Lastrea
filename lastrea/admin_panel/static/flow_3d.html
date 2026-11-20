@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fluxo da Lastrea</title>
+<!-- A identidade do painel (academic/docs/31, seção 11): o panel.css e, por cima, o flow_3d.css (só var(--…) e fx-) -->
+<link rel="stylesheet" href="/admin/estatico/panel.css">
+<link rel="stylesheet" href="/admin/estatico/flow_3d.css">
+<script type="module" src="/admin/estatico/flow_3d.js"></script>
+</head>
+<body data-visao="geral" data-passo="0">
+<!-- A página abre sem dado nenhum: o flow_3d.js pede à API, com a sessão do painel, e escreve tudo por textContent. -->
+<div class="fx-pagina">
+  <p id="faixa-ato" class="fx-faixa" data-ato="experimento" role="status"><span class="fx-ponto" aria-hidden="true"></span><span id="faixa-texto">Carregando…</span></p>
+
+  <p id="aviso-sessao" class="fx-aviso" role="alert" hidden>A sessão do painel terminou. <a href="/admin">Entre de novo pelo painel</a> e volte a esta página.</p>
+
+  <header class="fx-topo">
+    <a class="fx-marca" href="/admin" title="Voltar ao painel"><svg class="medalha" viewBox="0 0 30 30" aria-hidden="true"><circle class="m-disco" cx="15" cy="15" r="14"/><circle class="m-anel" cx="15" cy="15" r="10.2"/><path class="m-l" d="M11.5 9.5v11h8"/></svg>Lastrea · Fluxo</a>
+    <div id="atos" class="fx-grupo" role="group" aria-label="O ato">
+      <button type="button" data-ato="experimento" aria-pressed="true">Experimento</button>
+      <button type="button" data-ato="ao-vivo" aria-pressed="false">Ao vivo</button>
+    </div>
+    <span class="fx-escolha" data-so-ato="experimento">
+      <label>Pergunta <select id="pergunta-exp"></select></label>
+      <label>Variante <select id="variante"></select></label>
+    </span>
+    <span class="fx-escolha" data-so-ato="ao-vivo" hidden>
+      <label>Consulta <select id="consultas"></select></label>
+      <button type="button" id="consulta-nova" class="b" hidden>Mostrar a consulta nova</button>
+    </span>
+    <div id="visoes" class="fx-grupo" role="group" aria-label="A visão">
+      <button type="button" data-visao="geral" aria-pressed="true" title="Tecla 1">Visão geral</button>
+      <button type="button" data-visao="fonte" aria-pressed="false" title="Tecla 2">Da resposta à fonte</button>
+      <button type="button" data-visao="modelo" aria-pressed="false" title="Tecla 3">Como o modelo responde</button>
+    </div>
+    <button type="button" id="alternar-apoio" class="fx-alternar" aria-pressed="true" title="Tecla H">Texto ▸</button>
+  </header>
+
+  <main class="fx-meio">
+    <div id="palco" class="fx-palco" data-pecas="0" data-fontes="0" data-animando="0">
+      <p id="sem-webgl" class="fx-sem-webgl" hidden>Este navegador não desenha em 3D (sem WebGL). O resumo e o texto continuam valendo.</p>
+    </div>
+    <aside class="fx-lado">
+      <section id="resumo" class="fx-resumo" aria-live="polite"></section>
+      <section id="apoio" class="fx-apoio" hidden></section>
+    </aside>
+  </main>
+
+  <nav class="fx-player" aria-label="Os passos" hidden>
+    <button type="button" id="voltar" class="fx-seta" title="Seta para a esquerda" aria-label="Passo anterior">◀</button>
+    <ol id="capitulos" class="fx-capitulos"></ol>
+    <ol id="passos" class="fx-passos"></ol>
+    <button type="button" id="avancar" class="fx-seta" title="Seta para a direita" aria-label="Próximo passo">▶</button>
+  </nav>
+</div>
+</body>
+</html>

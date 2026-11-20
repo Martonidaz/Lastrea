@@ -1,0 +1,174 @@
+// Os dados do Fluxo da Lastrea (academic/docs/31 e 33, etapa 4), sem tocar na página: monta a consulta, do
+// experimento (lineage.json) ou do registro, e as peças da visão geral. Tudo aqui é cálculo; nada desenha.
+
+// Cada controle vira os portões que a tela mostra; um controle novo entra com o próprio nome (doc 31, seção 10).
+export const PORTOES = { validacao: ['V1', 'V2', 'V3'], consistencia: ['C'], papel: ['P'] };
+const PRECISA_AMOSTRAS = new Set(['consistencia']);       // a ordem do respond.py: estes rodam por último
+export const ICONE = { aceso: '●', entregue: '✓', barrada: '!', erro: '✕', fora: '–', 'nao-rodou': '–' };
+export const PALAVRA = { aceso: 'passou', entregue: 'entregue', barrada: 'barrada', erro: 'erro', fora: 'fora da variante', 'nao-rodou': 'não rodou' };
+const TITULO = {
+  chat: 'Chat (Open WebUI)', api: 'API da Lastrea', fila: 'Fila', busca: 'Busca', contexto: 'Contexto', modelo: 'Modelo',
+  V1: 'V1 · formato do valor', V2: 'V2 · a citação existe', V3: 'V3 · o valor no trecho citado', C: 'C · consistência', P: 'P · papel do valor',
+  resposta: 'Resposta', registro: 'Registro', gold: 'Gold', silver: 'Silver', bronze: 'Bronze', landing: 'Landing',
+};
+// O motivo, como o painel escreve (panel.js, MOTIVO): o que aconteceu e em que portão.
+const MOTIVO = {
+  nao_consta: 'Sem base: o modelo não achou a resposta nos trechos', falha_tecnica: 'Falha técnica: a resposta veio cortada ou fora do formato',
+  'validacao:formato': 'Barrada na validação (V1): o valor não está no formato pedido',
+  'validacao:citacao_inexistente': 'Barrada na validação (V2): citou um trecho que não existe',
+  'validacao:sem_ancoragem': 'Barrada na validação (V3): o valor não está no trecho citado',
+  'validacao:nao_conferida': 'Barrada na validação (V3): não deu para conferir o valor no trecho',
+  consistencia: 'Barrada na consistência (C): as amostras discordaram da resposta',
+};
+const MOTIVO_V = { V1: 'formato', V2: 'citacao_inexistente', V3: 'sem_ancoragem' };
+export const SEM_LASTRO = 'resposta sem lastro: o modelo respondeu com o que sabe, e nada a liga a uma fonte';
+
+export function nomeMotivo(m) {
+  if (!m) return '';
+  if (MOTIVO[m]) return MOTIVO[m];
+  if (m.startsWith('papel')) return 'Barrada no papel do valor (P)' + (m.includes(':') ? `: ${m.split(':')[1].replace(/_/g, ' ')}` : '');
+  return m;
+}
+
+// A combinação do experimento que cada variante do chat repete (lastrea/tests/test_system.py, CONJUNTOS): B0 é o
+// modelo sozinho; G0, a RAG; G1, a RAG+V; A1, a RAG+C; A3, a RAG+C+V. A RAG+C+V+P não existe no experimento.
+export function codigoDoExperimento(v) {
+  if (v.busca == null) return 'B0';
+  if (v.busca !== 'hibrida') return null;
+  return { '': 'G0', validacao: 'G1', consistencia: 'A1', 'consistencia+validacao': 'A3' }[[...v.controles].sort().join('+')] || null;
+}
+
+function emOrdem(controles) {        // como o respond.py roda: os sem amostras, depois os com amostras
+  return [...controles.filter(c => !PRECISA_AMOSTRAS.has(c)), ...controles.filter(c => PRECISA_AMOSTRAS.has(c))];
+}
+const fonteDe = id => String(id).split(':')[0];          // "TD:s13.1" é da fonte "TD"
+
+// Os portões da variante, na ordem em que rodam, com o resultado de cada um. Depois de um que barrou, os seguintes
+// não rodam; numa abstenção do modelo, nenhum roda. `ler(controle, nome)` devolve {estado, medida, limiar}.
+function portoes(v, respondeu, ler) {
+  const lista = [];
+  let parou = !respondeu;
+  for (const controle of emOrdem(v.controles)) {
+    for (const nome of PORTOES[controle] || [controle]) {
+      const g = parou ? { estado: 'nao-rodou' } : ler(controle, nome);
+      lista.push({ nome, controle, ...g });
+      if (g.estado === 'barrou') parou = true;
+    }
+  }
+  return lista;
+}
+
+// --- o ato 1: o experimento -------------------------------------------------------------------------------------
+export function deExperimento(linhagem, perguntaId, varianteId, estado) {
+  const q = linhagem.perguntas.find(x => x.id === perguntaId);
+  const v = estado.variantes.find(x => x.id === varianteId);
+  const codigo = codigoDoExperimento(v);
+  const tau = linhagem.parametros.tau;
+  const sozinho = codigo === 'B0';
+  const chamadas = q.chamadas.filter(c => sozinho ? c.execucao === 'sem_base'
+    : c.execucao === 'rag' && (c.amostra < 0 || v.controles.includes('consistencia')));
+  const primeira = chamadas.find(c => c.amostra < 0);
+  const respondeu = primeira.status === 'RESPONDE';
+  const lista = sozinho ? [] : portoes(v, respondeu, (controle, nome) => {
+    if (controle === 'validacao') {
+      const r = q.validacao[nome];
+      const est = r === 'ok' ? 'aprovou' : r === 'falhou' ? 'barrou' : r === 'nao_se_aplica' ? 'nao-se-aplica' : 'nao-rodou';
+      return { estado: est, medida: nome === 'V3' ? (q.validacao.valores_no_citado || []).join(', ') : null };
+    }
+    if (controle === 'consistencia') return { estado: q.consistencia.s >= tau ? 'aprovou' : 'barrou', medida: q.consistencia.s, limiar: tau };
+    return { estado: 'nao-rodou', medida: 'não registrado no experimento' };
+  });
+  const barrou = lista.find(g => g.estado === 'barrou');
+  const motivo = !respondeu ? 'nao_consta' : barrou ? (barrou.controle === 'validacao' ? `validacao:${MOTIVO_V[barrou.nome]}` : barrou.controle) : null;
+  const citado = !sozinho && respondeu && q.validacao.citado ? q.validacao.citado : null;
+  const naBusca = citado && q.busca.hibrida.find(h => h.id === citado.id);
+  return {
+    ato: 'experimento', id: q.id, em: primeira.em,
+    pergunta: q.pergunta, tipo: q.tipo,
+    variante: { id: v.id, nome: v.nome, busca: v.busca, controles: v.controles },
+    decisao: {
+      entregou: codigo ? q.decisao.entrega[codigo] : null,
+      valor: respondeu ? primeira.resposta : null, motivo,
+      explicacao: sozinho && respondeu ? SEM_LASTRO : nomeMotivo(motivo),
+    },
+    busca: sozinho ? null : { termos: q.busca.termos, bm25: q.busca.bm25, densa: q.busca.densa, hibrida: q.busca.hibrida },
+    contexto: sozinho ? [] : q.contexto.map(t => ({ id: t.id, rotulo: t.rotulo, papel: t.papel, fonte: fonteDe(t.id) })),
+    chamadas, nChamadas: chamadas.length,
+    portoes: lista,
+    citacao: citado ? { id: citado.id, rotulo: citado.rotulo, fonte: fonteDe(citado.id), pos: naBusca?.pos ?? null,
+      pos_bm25: naBusca?.pos_bm25 ?? null, pos_densa: naBusca?.pos_densa ?? null } : null,
+    execucao: null,
+  };
+}
+
+// --- o ato 2: uma consulta do registro (GET /admin/consultas/{id}) e o analítico dela (ou null) ----------------
+export function deRegistro(d, analitico, estado) {
+  const v = estado.variantes.find(x => x.id === d.variante)
+    || { id: d.variante, nome: d.variante, busca: (d.busca || []).length ? 'hibrida' : null, controles: Object.keys(d.controles || {}) };
+  const respondeu = !['nao_consta', 'falha_tecnica'].includes(d.motivo);
+  const lista = v.busca == null ? [] : portoes(v, respondeu, (controle, nome) => {
+    const r = (d.controles || {})[controle];
+    if (!r) return { estado: 'nao-rodou' };
+    if (controle === 'validacao' && !r.aprovou) {           // a regra que falhou barra; as de antes aprovaram
+      const falhou = (r.violacoes || [])[0]?.regra || 'V3';
+      return { estado: nome === falhou ? 'barrou' : nome < falhou ? 'aprovou' : 'nao-rodou' };
+    }
+    return { estado: r.aprovou ? 'aprovou' : 'barrou', medida: r.s ?? null, limiar: controle === 'consistencia' ? estado.parametros.tau : null };
+  });
+  const c = d.citado;
+  return {
+    ato: 'ao-vivo', id: d.id, em: d.em,
+    pergunta: d.pergunta, tipo: d.tipo,
+    variante: { id: v.id, nome: v.nome, busca: v.busca, controles: v.controles },
+    decisao: { entregou: !!d.entregou, valor: d.resposta ?? d.barrado ?? null, motivo: d.motivo,
+      explicacao: v.busca == null && d.entregou ? SEM_LASTRO : d.explicacao || nomeMotivo(d.motivo) },
+    busca: analitico && analitico.hibrida ? { termos: analitico.termos, bm25: analitico.bm25, densa: analitico.densa, hibrida: analitico.hibrida }
+      : (d.busca || []).length ? { hibrida: d.busca.map((id, i) => ({ id, pos: i + 1 })) } : null,
+    contexto: (d.contexto || []).map(t => ({ id: t.id, rotulo: t.rotulo, papel: t.papel, fonte: t.fonte || fonteDe(t.id) })),
+    chamadas: analitico ? analitico.chamadas || [] : [], nChamadas: d.chamadas,
+    portoes: lista,
+    citacao: c ? { id: c.id, rotulo: c.rotulo, fonte: c.fonte || fonteDe(c.id), pos: c.pos_busca ?? null } : null,
+    execucao: d.execucao || null,
+  };
+}
+
+// --- a visão geral: uma peça por passo do caminho e por camada da linhagem (doc 31, seções 4.1 e 4.2) -----------
+// No = {id, titulo, camada, estado, detalhe, origem, palavra}; o estado é um de ICONE.
+export function nosDaVisaoGeral(c, estado) {
+  const origem = c.ato === 'experimento' ? 'no experimento' : 'desta consulta';
+  const comBusca = c.variante.busca != null;
+  const nos = [];
+  const no = (id, camada, est, detalhe, palavra) => nos.push({ id, titulo: TITULO[id] || id, camada, estado: est, detalhe, origem, palavra: palavra || PALAVRA[est] });
+  no('chat', 'chat', 'aceso', c.ato === 'experimento' ? 'pergunta do gabarito, feita ao modelo em 15/10/2026' : 'a mensagem que chegou do Open WebUI');
+  no('api', 'api', 'aceso', `a variante ${c.variante.nome}`);
+  if (c.ato === 'experimento') no('fila', 'api', 'nao-rodou', 'o experimento não passou pela fila', 'sem fila no experimento');
+  else no('fila', 'api', 'aceso', c.execucao?.fila_s != null ? `espera estimada de ${c.execucao.fila_s} s` : 'a consulta entrou na vez dela');
+  no('busca', 'serving', comBusca ? 'aceso' : 'fora', comBusca ? `${c.variante.busca === 'hibrida' ? 'BM25 + densa, fundidas pela RRF' : c.variante.busca}` : 'o modelo sozinho não busca');
+  no('contexto', 'serving', comBusca ? 'aceso' : 'fora', comBusca ? `${c.contexto.length} trechos (${c.contexto.map(t => t.rotulo).join(', ')})` : 'nenhum trecho');
+  no('modelo', 'modelo', 'aceso', c.decisao.motivo === 'nao_consta' ? 'o modelo disse que não consta nos trechos' : `${c.nChamadas} chamada${c.nChamadas === 1 ? '' : 's'} ao modelo`);
+  const daVariante = new Map(c.portoes.map(g => [g.nome, g]));
+  const todos = [...new Set(estado.variantes.flatMap(v => v.controles.flatMap(ct => PORTOES[ct] || [ct])))];
+  for (const nome of todos) {
+    const g = daVariante.get(nome);
+    if (!g) { no(nome, 'portao', 'fora', 'a variante não usa este portão'); continue; }
+    const est = { aprovou: 'entregue', barrou: 'barrada', 'nao-se-aplica': 'nao-rodou' }[g.estado] || 'nao-rodou';
+    const palavra = { aprovou: 'aprovou', 'nao-se-aplica': 'não se aplica' }[g.estado];
+    const medida = g.limiar != null ? `s = ${num(g.medida)} e τ = ${num(g.limiar)}` : g.medida ? String(g.medida) : '';
+    no(nome, 'portao', est, medida, palavra);
+  }
+  const d = c.decisao;
+  const estResposta = d.entregou ? 'entregue' : d.motivo === 'nao_consta' ? 'aceso' : d.motivo === 'falha_tecnica' ? 'erro' : 'barrada';
+  no('resposta', 'entrega', estResposta, d.entregou ? (comBusca ? `entregou ${d.valor}` : `entregou ${d.valor}: ${SEM_LASTRO}`) : nomeMotivo(d.motivo),
+    estResposta === 'aceso' ? 'absteve-se' : null);
+  no('registro', 'entrega', 'aceso', c.ato === 'experimento' ? 'gravada no lineage.json' : `consulta nº ${c.id}`);
+  for (const camada of ['gold', 'silver', 'bronze', 'landing']) no(camada, camada, comBusca ? 'aceso' : 'fora', comBusca ? '' : 'sem lastro');
+  const lidas = new Set(c.contexto.map(t => t.fonte));
+  for (const f of estado.fontes) {
+    const est = !comBusca ? 'fora' : lidas.has(f.fonte) ? 'aceso' : 'nao-rodou';
+    const detalhe = c.citacao?.fonte === f.fonte ? `${f.nome}: o trecho citado vem daqui` : f.nome;
+    nos.push({ id: `fonte:${f.fonte}`, titulo: f.fonte, camada: 'fonte', estado: est, detalhe, origem, palavra: est === 'nao-rodou' ? 'não lida' : PALAVRA[est] });
+  }
+  return nos;
+}
+
+export const num = x => (typeof x === 'number' ? x.toLocaleString('pt-BR', { maximumFractionDigits: 4 }) : String(x ?? ''));
