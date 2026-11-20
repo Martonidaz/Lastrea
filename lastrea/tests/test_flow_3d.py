@@ -384,32 +384,54 @@ with sync_playwright() as pw:
 
     # a p076 na RAG+C+V: a V3 barrou (o valor não está no trecho citado), o C não chegou a rodar
     mostrar(p, "p076", "base-com-controles")
-    no(p, "V3", "barrada", "!", "barrada")
-    no(p, "V1", "entregue", "✓")
+    # um verbo para cada peça (decisão do Daniel, 20/11): o que ela fez nesta consulta; as camadas, no particípio,
+    # porque já estavam prontas (o índice da Serving é feito uma vez, quando as fontes mudam; a consulta só o lê)
+    no(p, "V3", "barrada", "!", "barrou")
+    no(p, "V1", "entregue", "✓", "aprovou")
     no(p, "C", "nao-rodou", "–", "não rodou")
     no(p, "resposta", "barrada", "!", "barrada")
-    # as duas buscas lado a lado (rodam em paralelo) e a híbrida (RRF) abaixo, fundindo as duas (20/11)
+    for ident, verbo in (("chat", "recebeu"), ("api", "conferiu"), ("bm25", "buscou"), ("densa", "buscou"), ("rrf", "fundiu"),
+                         ("contexto", "montou"), ("modelo", "respondeu"), ("registro", "gravou"), ("serving", "consultada"),
+                         ("gold", "consolidada"), ("silver", "padronizada"), ("bronze", "convertida"), ("landing", "extraída")):
+        no(p, ident, "aceso", verbo)
+    expect(p.locator('#palco .rotulo[data-no="serving"]')).to_have_attribute("title", re.compile("feita antes, uma vez"))
     no(p, "bm25", "aceso", "Busca lexical (BM25)")
     no(p, "densa", "aceso", "Busca densa (vetores)")
     no(p, "rrf", "aceso", "Busca híbrida (RRF)")
     expect(p.locator('#palco .rotulo[data-no="busca"]')).to_have_count(0)
-    no(p, "serving", "aceso")
+    # as buscas numa moldura, com a Serving entre as duas (cada busca liga a ela); uma linha só sai da moldura para a
+    # híbrida (a fusão), e a híbrida alimenta o contexto; nenhuma linha se cruza (pedido do Daniel, 20/11)
+    moldura = p.locator('#palco .fx-moldura[data-no="buscas"]')
+    expect(moldura).to_contain_text("Busca")
+    expect(moldura).to_contain_text("a consulta só lê o índice")
     caixa = {i: p.locator(f'#palco .rotulo[data-no="{i}"]').bounding_box()
              for i in ("chat", "bm25", "densa", "rrf", "contexto", "serving", "gold")}
-    assert abs(caixa["densa"]["y"] - caixa["bm25"]["y"]) < 12 and caixa["densa"]["x"] > caixa["bm25"]["x"] + 150, "lado a lado"
-    # nenhum rótulo encavalado: o da lexical termina antes do bloco da densa (o rótulo começa ~30 px depois dele)
-    assert caixa["bm25"]["x"] + caixa["bm25"]["width"] + 16 < caixa["densa"]["x"] - 30, (caixa["bm25"], caixa["densa"])
+    m = moldura.bounding_box()
+    for i in ("bm25", "serving", "densa"):
+        b = caixa[i]
+        assert m["x"] < b["x"] and b["x"] + b["width"] < m["x"] + m["width"] and m["y"] < b["y"] < m["y"] + m["height"], (i, b, m)
+    assert abs(caixa["densa"]["y"] - caixa["bm25"]["y"]) < 12 and abs(caixa["serving"]["y"] - caixa["bm25"]["y"]) < 12, "na mesma altura"
+    assert caixa["bm25"]["x"] < caixa["serving"]["x"] < caixa["densa"]["x"], "a Serving entre as duas buscas"
     for i in ("bm25", "rrf", "contexto"):
         assert abs(caixa[i]["x"] - caixa["chat"]["x"]) < 40, f"{i} fica no caminho"
     assert caixa["bm25"]["y"] < caixa["rrf"]["y"] < caixa["contexto"]["y"]
-    # a Serving é a única camada de consumo (20/11): as buscas procuram nela e o contexto sai dela; a Gold só a alimenta
-    assert caixa["serving"]["x"] > caixa["densa"]["x"] + 150 and caixa["bm25"]["y"] < caixa["serving"]["y"] < caixa["contexto"]["y"], \
-        "a Serving fica na coluna das camadas, entre as buscas e o contexto"
-    assert caixa["gold"]["y"] > caixa["serving"]["y"], "a Gold vem abaixo da Serving"
+    assert abs(caixa["gold"]["x"] - caixa["serving"]["x"]) < 40 and caixa["gold"]["y"] > m["y"] + m["height"], "a Gold abaixo da Serving"
     ligacoes = set(p.locator("#palco").get_attribute("data-ligacoes").split())
-    assert {"fila>bm25", "fila>densa", "bm25>rrf", "densa>rrf", "rrf>contexto", "bm25>serving", "densa>serving",
-            "contexto>serving", "serving>gold"} <= ligacoes, ligacoes
-    assert not {"contexto>gold", "bm25>densa", "rrf>serving"} & ligacoes, ligacoes
+    assert {"fila>buscas", "buscas>rrf", "rrf>contexto", "bm25>serving", "densa>serving", "serving>gold"} <= ligacoes, ligacoes
+    assert not {"contexto>serving", "contexto>gold", "bm25>rrf", "densa>rrf", "fila>bm25", "fila>densa", "bm25>densa"} & ligacoes, ligacoes
+
+    def sem_encavalar():
+        """Nenhum rótulo cobre outro rótulo nem o bloco de outra peça (o bloco fica logo à esquerda do rótulo)."""
+        todos = p.evaluate("[...document.querySelectorAll('#palco .rotulo')].map(e => { const r = e.getBoundingClientRect(); "
+                           "return [e.dataset.no, r.left, r.top, r.right, r.bottom]; })")
+        bloco = {n: (x0 - 40, y0, x0, y1) for n, x0, y0, x1, y1 in todos}
+        for a, *ra in todos:
+            for b, *rb in todos:
+                if a != b:
+                    for caixa_b in (rb, bloco[b]):
+                        assert ra[2] <= caixa_b[0] or caixa_b[2] <= ra[0] or ra[3] <= caixa_b[1] or caixa_b[3] <= ra[1], \
+                            f"o rótulo de {a} cobre {b}"
+    sem_encavalar()
     expect(p.locator('#palco .rotulo[data-no="rrf"]')).to_have_attribute("title", re.compile("1/\\(60 \\+ posição\\)"))
     no(p, "gold", "aceso")
     # a barrada em vermelho, o --erro do painel (pedido do Daniel em 20/11), no rótulo e no resumo
@@ -422,7 +444,7 @@ with sync_playwright() as pw:
     no(p, "fonte:TD", "aceso")
     no(p, "fonte:FGC", "aceso")                                   # o contexto tem 3 trechos do FGC
     no(p, "fonte:RFB-IRPF", "nao-rodou", "não lida")
-    no(p, "P", "fora", "fora da variante")
+    no(p, "P", "fora", "– fora")
     expect(p.locator("#resumo")).to_contain_text("V3")
     expect(p.locator("#resumo")).to_contain_text("no experimento")
     expect(p.locator("#resumo")).to_contain_text("TD:s13.1")                     # o trecho citado
@@ -435,12 +457,12 @@ with sync_playwright() as pw:
     # a mesma na RAG+C: sem a validação, o C aprovou (s = 0,8 ≥ τ = 0,4) e a resposta errada foi entregue
     mostrar(p, "p076", "base-so-consistencia")
     for v in ("V1", "V2", "V3"):
-        no(p, v, "fora", "fora da variante")
-    no(p, "C", "entregue", "✓")
+        no(p, v, "fora", "– fora")
+    no(p, "C", "entregue", "✓", "aprovou")
     no(p, "resposta", "entregue", "✓", "entregue")
     # a p074 na RAG+C+V: barrada pelo C
     mostrar(p, "p074", "base-com-controles")
-    no(p, "C", "barrada", "!", "barrada")
+    no(p, "C", "barrada", "!", "barrou")
     no(p, "resposta", "barrada")
     if TELAS:
         p.screenshot(path=str(TELAS / "fluxo_4_geral_p074_ragcv.png"))
@@ -448,8 +470,10 @@ with sync_playwright() as pw:
     mostrar(p, "p032", "modelo-sozinho")
     for ident in ("bm25", "densa", "rrf", "contexto", "V1", "C", "serving", "gold", "landing", "fonte:TD"):
         no(p, ident, "fora")
-    no(p, "modelo", "aceso")
+    no(p, "modelo", "aceso", "respondeu")
     no(p, "resposta", "entregue")
+    expect(p.locator('#palco .rotulo[data-no="V1"]')).to_have_attribute("title", re.compile("fora da variante"))
+    sem_encavalar()
     expect(p.locator("#resumo")).to_contain_text("sem lastro")
     if TELAS:
         p.screenshot(path=str(TELAS / "fluxo_4_geral_p032_llm.png"))

@@ -210,6 +210,24 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 20/11, 16h30 (chat do Claude): o Fluxo 3D, etapa 4, as linhas das buscas, os verbos e a pergunta do RAG
+
+**As linhas das buscas** (pedido do Daniel, 15h44): as duas buscas ficam numa moldura "Busca", com a **Serving entre
+elas**; cada busca tem uma linha até a Serving, uma linha só sai da moldura para a híbrida (a fusão), e a híbrida
+alimenta o contexto. Saiu a ligação do contexto com a Serving. Com a Serving de fora (à direita da densa), alguma linha
+sempre cruzava outra; com ela entre as buscas, nenhuma cruza. **Um verbo para cada peça** (opção 2 do Daniel): o
+chat recebeu, a API conferiu, as buscas buscaram, a híbrida fundiu, o contexto montou, o modelo respondeu (ou
+absteve-se), o portão aprovou ou barrou, o registro gravou; as camadas no particípio (consultada, consolidada,
+padronizada, convertida, extraída), porque já estavam prontas. **A pergunta do Daniel** ("a Serving é criada a cada
+consulta, um RAG dinâmico, adaptativo ou agêntico?"): não. O índice da Serving é feito uma vez, quando as fontes mudam;
+cada consulta só o lê, por um caminho fixo (as duas buscas, a fusão, o contexto, uma resposta e os portões). Um RAG
+adaptativo escolhe a estratégia de busca pela pergunta, e um agêntico planeja e busca de novo; a Lastrea é um RAG com
+recuperação híbrida e verificação depois da resposta, e o caminho fixo é o que torna o experimento reproduzível. Para a
+cena não sugerir o contrário, a moldura diz "o índice da Serving é feito antes, uma vez; a consulta só lê o índice", e
+a dica de cada camada, "feita antes, uma vez, quando as fontes mudam". **Um defeito pego na captura:** os rótulos
+"fora da variante" cobriam os blocos da coluna ao lado; no rótulo ficou "fora" (inteiro na dica e no resumo), e o
+teste confere que nenhum rótulo cobre outro rótulo nem o bloco de outra peça. `verify.py`: tudo ok.
+
 ## Andamento de 20/11, 15h40 (chat do Claude): o Fluxo 3D, etapa 4, as três buscas e a câmera ortográfica
 
 **As buscas** (pedido do Daniel, 15h07): a peça "Busca" virou três. A **Busca lexical (BM25)** e a **Busca densa
