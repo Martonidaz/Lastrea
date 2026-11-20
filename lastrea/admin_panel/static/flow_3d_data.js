@@ -5,6 +5,13 @@
 export const PORTOES = { validacao: ['V1', 'V2', 'V3'], consistencia: ['C'], papel: ['P'] };
 const PRECISA_AMOSTRAS = new Set(['consistencia']);       // a ordem do respond.py: estes rodam por último
 export const ICONE = { aceso: '●', entregue: '✓', barrada: '!', erro: '✕', fora: '–', 'nao-rodou': '–' };
+// O verbo de cada peça acesa (decisão do Daniel, 20/11): o que ela fez nesta consulta. As camadas vão no particípio:
+// já estavam prontas, feitas uma vez quando as fontes mudam; a consulta só lê o índice da Serving.
+const VERBO = { chat: 'recebeu', api: 'conferiu', fila: 'esperou', bm25: 'buscou', densa: 'buscou', rrf: 'fundiu', contexto: 'montou',
+  modelo: 'respondeu', registro: 'gravou', serving: 'consultada', gold: 'consolidada', silver: 'padronizada', bronze: 'convertida',
+  landing: 'extraída' };
+const FUNCAO = { serving: 'o índice de busca', gold: 'os trechos aprovados', silver: 'os trechos padronizados', bronze: 'o texto e a procedência',
+  landing: 'os arquivos originais' };      // como o painel as descreve (panel.js, CAMADAS)
 export const PALAVRA = { aceso: 'passou', entregue: 'entregue', barrada: 'barrada', erro: 'erro', fora: 'fora da variante', 'nao-rodou': 'não rodou' };
 const TITULO = {
   chat: 'Chat (Open WebUI)', api: 'API da Lastrea', fila: 'Fila', bm25: 'Busca lexical (BM25)', densa: 'Busca densa (vetores)',
@@ -140,7 +147,8 @@ export function nosDaVisaoGeral(c, estado) {
   const origem = c.ato === 'experimento' ? 'no experimento' : 'desta consulta';
   const comBusca = c.variante.busca != null;
   const nos = [];
-  const no = (id, camada, est, detalhe, palavra) => nos.push({ id, titulo: TITULO[id] || id, camada, estado: est, detalhe, origem, palavra: palavra || PALAVRA[est] });
+  const no = (id, camada, est, detalhe, palavra) => nos.push({ id, titulo: TITULO[id] || id, camada, estado: est, detalhe, origem,
+    palavra: palavra || (est === 'aceso' && VERBO[id]) || PALAVRA[est] });
   no('chat', 'chat', 'aceso', c.ato === 'experimento' ? 'pergunta do gabarito, feita ao modelo em 15/10/2026' : 'a mensagem que chegou do Open WebUI');
   no('api', 'api', 'aceso', `a variante ${c.variante.nome}`);
   if (c.ato === 'experimento') no('fila', 'api', 'nao-rodou', 'o experimento não passou pela fila', 'sem fila no experimento');
@@ -154,14 +162,16 @@ export function nosDaVisaoGeral(c, estado) {
   no('rrf', 'busca', c.variante.busca === 'hibrida' ? 'aceso' : 'fora', c.variante.busca === 'hibrida'
     ? `funde as duas listas: cada trecho soma 1/(${k != null ? k : 'k'} + posição) em cada uma${naLista(cit?.pos, 'na lista fundida')}` : 'esta variante não funde buscas');
   no('contexto', 'busca', comBusca ? 'aceso' : 'fora', comBusca ? `${c.contexto.length} trechos (${c.contexto.map(t => t.rotulo).join(', ')})` : 'nenhum trecho');
-  no('modelo', 'modelo', 'aceso', c.decisao.motivo === 'nao_consta' ? 'o modelo disse que não consta nos trechos' : `${c.nChamadas} chamada${c.nChamadas === 1 ? '' : 's'} ao modelo`);
+  const absteve = c.decisao.motivo === 'nao_consta';
+  no('modelo', 'modelo', 'aceso', absteve ? 'o modelo disse que não consta nos trechos' : `${c.nChamadas} chamada${c.nChamadas === 1 ? '' : 's'} ao modelo`,
+    absteve ? 'absteve-se' : null);
   const daVariante = new Map(c.portoes.map(g => [g.nome, g]));
   const todos = [...new Set(estado.variantes.flatMap(v => v.controles.flatMap(ct => PORTOES[ct] || [ct])))];
   for (const nome of todos) {
     const g = daVariante.get(nome);
     if (!g) { no(nome, 'portao', 'fora', 'a variante não usa este portão'); continue; }
     const est = { aprovou: 'entregue', barrou: 'barrada', 'nao-se-aplica': 'nao-rodou' }[g.estado] || 'nao-rodou';
-    const palavra = { aprovou: 'aprovou', 'nao-se-aplica': 'não se aplica' }[g.estado];
+    const palavra = { aprovou: 'aprovou', barrou: 'barrou', 'nao-se-aplica': 'não se aplica' }[g.estado];
     const medida = g.limiar != null ? `s = ${num(g.medida)} e τ = ${num(g.limiar)}` : g.medida ? String(g.medida) : '';
     no(nome, 'portao', est, medida, palavra);
   }
@@ -172,13 +182,15 @@ export function nosDaVisaoGeral(c, estado) {
   no('registro', 'entrega', 'aceso', c.ato === 'experimento' ? 'gravada no lineage.json' : `consulta nº ${c.id}`);
   // a linhagem, de cima para baixo: a Serving, a única camada de consumo (a busca procura nela e o contexto sai dela;
   // é feita da Gold), até a Landing
-  no('serving', 'serving', comBusca ? 'aceso' : 'fora', comBusca ? `a camada de consumo: os trechos publicados da Gold e o índice de busca (BM25 e vetores do ${estado.parametros.embeddings})` : 'sem lastro');
-  for (const camada of ['gold', 'silver', 'bronze', 'landing']) no(camada, camada, comBusca ? 'aceso' : 'fora', comBusca ? '' : 'sem lastro');
+  const antes = 'feita antes, uma vez, quando as fontes mudam';
+  no('serving', 'serving', comBusca ? 'aceso' : 'fora', comBusca ? `a camada de consumo: ${FUNCAO.serving} (BM25 e vetores do ${estado.parametros.embeddings}), ${antes}; a consulta só lê o índice` : 'sem lastro');
+  for (const camada of ['gold', 'silver', 'bronze', 'landing']) no(camada, camada, comBusca ? 'aceso' : 'fora', comBusca ? `${FUNCAO[camada]}, ${antes}` : 'sem lastro');
   const lidas = new Set(c.contexto.map(t => t.fonte));
   for (const f of estado.fontes) {
     const est = !comBusca ? 'fora' : lidas.has(f.fonte) ? 'aceso' : 'nao-rodou';
     const detalhe = c.citacao?.fonte === f.fonte ? `${f.nome}: o trecho citado vem daqui` : f.nome;
-    nos.push({ id: `fonte:${f.fonte}`, titulo: f.fonte, camada: 'fonte', estado: est, detalhe, origem, palavra: est === 'nao-rodou' ? 'não lida' : PALAVRA[est] });
+    nos.push({ id: `fonte:${f.fonte}`, titulo: f.fonte, camada: 'fonte', estado: est, detalhe, origem,
+      palavra: { 'nao-rodou': 'não lida', aceso: 'lida' }[est] || PALAVRA[est] });
   }
   return nos;
 }

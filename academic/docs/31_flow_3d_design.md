@@ -67,12 +67,15 @@ a consistência: **"Respondida só com a validação: a fila estava longa"**.
 
 ### 4.1 O caminho, de cima para baixo
 
-Chat (Open WebUI) → API da Lastrea (chave, e-mail virando pseudônimo, variante) → fila → as buscas lexical (BM25) e densa
-(vetores), lado a lado, que procuram na Serving → a busca híbrida (RRF), que funde as duas (20/11) → contexto, que sai
-da Serving →
+Chat (Open WebUI) → API da Lastrea (chave, e-mail virando pseudônimo, variante) → fila → a moldura "Busca": as buscas
+lexical (BM25) e densa (vetores), lado a lado, com a Serving entre elas (cada busca procura no índice dela) → uma linha
+só, a fusão → a busca híbrida (RRF) → contexto (20/11; nenhuma linha se cruza) →
 modelo → portões da entrega → resposta (entregue ou quarentena da resposta) → registro. Descendo pela linhagem: Serving
-(a única camada de consumo: a busca procura nela e o contexto sai dela; é feita da Gold; incluída em 20/11) → Gold →
-Silver → Bronze → Landing → fonte. A fila saiu do texto do TCC 24, mas está no caminho ao vivo (`app.py`, linhas 287
+(a única camada de consumo, feita da Gold uma vez, quando as fontes mudam: a consulta só lê o índice; incluída em
+20/11) → Gold → Silver → Bronze → Landing → fonte. Cada peça acesa diz, num verbo, o que fez nesta consulta (o chat
+recebeu, a API conferiu, as buscas buscaram, a híbrida fundiu, o contexto montou, o modelo respondeu, o portão aprovou
+ou barrou, o registro gravou); as camadas, no particípio, porque já estavam prontas (consultada, consolidada,
+padronizada, convertida, extraída). No rótulo, "fora"; "fora da variante" inteiro na dica e no resumo. A fila saiu do texto do TCC 24, mas está no caminho ao vivo (`app.py`, linhas 287
 a 308). Na cena, ela mostra a espera estimada, a posição e se a consulta foi degradada.
 
 ### 4.2 Visão geral (abre por padrão)
