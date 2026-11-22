@@ -35,18 +35,20 @@ def da_consulta(linha: dict, detalhe: dict) -> dict:
     controles = d.get("controles") or {}
     entidades, atividades, agentes, relacoes = [], [], [], []
     ent = lambda i, rotulo, detalhe="", **extra: entidades.append({"id": i, "rotulo": rotulo, "detalhe": detalhe, **extra})  # noqa: E731
-    ati = lambda i, rotulo, detalhe="": atividades.append({"id": i, "rotulo": rotulo, "detalhe": detalhe})  # noqa: E731
-    age = lambda i, rotulo, detalhe="": agentes.append({"id": i, "rotulo": rotulo, "detalhe": detalhe})  # noqa: E731
+    ati = lambda i, rotulo, detalhe="", **extra: atividades.append({"id": i, "rotulo": rotulo, "detalhe": detalhe, **extra})  # noqa: E731
+    age = lambda i, rotulo, detalhe="", **extra: agentes.append({"id": i, "rotulo": rotulo, "detalhe": detalhe, **extra})  # noqa: E731
     r = lambda tipo, de, para: relacoes.append({"tipo": tipo, "de": de, "para": para})  # noqa: E731
 
     # os agentes
     quem = pseudonimo(linha.get("usuario")) if linha.get("usuario") else None
-    age("pessoa", quem or "anônimo", "quem perguntou (o chat sem login não diz quem)" if not quem else "quem perguntou, em pseudônimo")
+    # na tela, "quem perguntou": o pseudônimo (pessoa:xxxx) fica num campo à parte, para quem administra (22/11)
+    age("pessoa", "quem perguntou" if quem else "quem perguntou (anônimo)",
+        "a identidade fica protegida (um pseudônimo)" if quem else "o chat sem login não diz quem", pseudonimo=quem)
     age("lastrea", "API da Lastrea", f"a variante {v.nome if v else linha['variante']}")
     age("modelo", ex.get("modelo") or "o modelo", "o modelo de linguagem, neste computador")
 
     # a pergunta e a recepção
-    ent("pergunta", linha["pergunta"], "a mensagem que chegou do chat")
+    ent("pergunta", "a pergunta", linha["pergunta"])               # o texto inteiro aparece uma vez, no começo da história
     r("wasAttributedTo", "pergunta", "pessoa")
     ati("recepcao", "Recepção", "a API conferiu a chave e pôs a pergunta na fila")
     r("used", "recepcao", "pergunta")
@@ -56,7 +58,7 @@ def da_consulta(linha: dict, detalhe: dict) -> dict:
     contexto = detalhe.get("contexto") or []
     if detalhe.get("busca"):
         age("embeddings", ex.get("embed") or "o modelo de vetores", "transforma a pergunta e os trechos em vetores (a busca densa)")
-        ent("indice", "Índice da Serving", "a busca por palavras (BM25) e por significado (vetores), feito antes, uma vez")
+        ent("indice", "o índice da base", "a camada Serving: a busca por palavras e por significado, feita antes, uma vez")
         ati("busca", "Busca", f"as duas buscas e a fusão; os {len(contexto)} trechos do contexto")
         r("used", "busca", "pergunta")
         r("used", "busca", "indice")
@@ -69,7 +71,9 @@ def da_consulta(linha: dict, detalhe: dict) -> dict:
         for t in contexto:
             if t.get("ausente"):
                 continue
-            ent(f"trecho:{t['id']}", f"{t['rotulo']} · {t['id']}", t.get("titulo") or "", fonte=t["fonte"])
+            # o rótulo em palavras ("trecho T2, de Regras do Tesouro Direto, Horários"); o identificador fica no detalhe
+            ent(f"trecho:{t['id']}", f"trecho {t['rotulo']}, de {t.get('nome_fonte') or t['fonte']}"
+                + (f": {t['titulo']}" if t.get("titulo") else ""), f"o trecho {t['id']} da base", fonte=t["fonte"])
             r("wasDerivedFrom", "contexto", f"trecho:{t['id']}")
             fontes.setdefault(t["fonte"], t.get("nome_fonte") or t["fonte"])
             r("wasDerivedFrom", f"trecho:{t['id']}", f"fonte:{t['fonte']}")
@@ -108,7 +112,7 @@ def da_consulta(linha: dict, detalhe: dict) -> dict:
         r("wasAssociatedWith", nome, "lastrea")
 
     # a entrega: a resposta, ou a abstenção com o motivo (sem o valor barrado)
-    ati("entrega", "Entrega", f"registrada como a consulta nº {linha['id']}, em {linha['em']}")
+    ati("entrega", "Entrega", f"registrada como a consulta nº {linha['id']}", quando=linha["em"])
     r("used", "entrega", "gulosa")
     r("wasAssociatedWith", "entrega", "lastrea")
     if linha["entregou"]:
