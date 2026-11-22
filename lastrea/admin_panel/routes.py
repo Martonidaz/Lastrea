@@ -62,6 +62,7 @@ from pathlib import Path
 from fastapi import Depends, Header, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 
+from lastrea.chat.open_webui import CONTA_SEM_LOGIN
 from lastrea.governance.access import password as contas_do_chat
 from lastrea.governance.access.api_key import confere
 from lastrea.layers import ArmazenamentoLocal
@@ -334,6 +335,11 @@ def registrar(app, estado, exigir_chave) -> None:
                 return sessoes.criar({"nome": "chave da API", "email": None, "como": "chave"})
             sessoes.errou(quem_tenta)
             return JSONResponse({"erro": "chave errada (é a OPENAI_API_KEY de lastrea/chat/.env)"}, 401)
+        if str(corpo.get("email", "")).strip().lower() == CONTA_SEM_LOGIN:   # a senha dela é pública (open_webui.py)
+            sessoes.errou(quem_tenta)
+            estado.registro.auditar(CONTA_SEM_LOGIN, "entrada_recusada", None, {"motivo": "a conta automática do chat sem login"})
+            return JSONResponse({"erro": "o chat está sem login, e a conta automática dele não entra no painel: entre pelo "
+                                         "link que o start.py abre ou com a chave da API"}, 403)
         if not estado.cfg.webui_db.exists():
             return JSONResponse({"erro": f"o banco do chat não está em {estado.cfg.webui_db} (o chat nunca foi aberto "
                                          "neste computador, ou roda no Docker): entre com a chave da API"}, 503)

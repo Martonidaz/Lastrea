@@ -14,17 +14,19 @@
   <div class="cartao-entrada painel">
     <p class="chapeu"><svg class="medalha" viewBox="0 0 30 30" aria-hidden="true"><circle class="m-disco" cx="15" cy="15" r="14"/><circle class="m-anel" cx="15" cy="15" r="10.2"/><path class="m-l" d="M11.5 9.5v11h8"/></svg>Lastrea</p>
     <h1>Painel do administrador</h1>
-    <form id="form-conta" class="formulario" novalidate>
+    <!-- 21/11: o chat é sem login, então a entrada abre na chave da API (ou chega pelo link do start.py, que entra
+         sozinho); a conta de administrador do chat fica como alternativa, para quando o login for religado -->
+    <form id="form-chave" class="formulario" novalidate>
+      <label>Chave da API <input id="chave" type="password" autocomplete="off" spellcheck="false"></label>
+      <button type="submit" class="b principal">Entrar com a chave</button>
+    </form>
+    <form id="form-conta" class="formulario" hidden novalidate>
       <label>E-mail <input id="email" type="email" autocomplete="username" spellcheck="false"></label>
       <label>Senha <input id="senha" type="password" autocomplete="current-password"></label>
       <button type="submit" class="b principal">Entrar</button>
     </form>
-    <form id="form-chave" class="formulario" hidden novalidate>
-      <label>Chave da API <input id="chave" type="password" autocomplete="off" spellcheck="false"></label>
-      <button type="submit" class="b principal">Entrar com a chave</button>
-    </form>
     <p class="erro" id="erro-entrada" role="alert"></p>
-    <p><button type="button" class="link" id="alternar-entrada">Entrar com a chave da API</button></p>
+    <p><button type="button" class="link" id="alternar-entrada">Entrar com uma conta do chat</button></p>
     <details class="ajuda-entrada">
       <summary>Esqueci a senha</summary>
       <p>A senha é redefinida no servidor da Lastrea, por quem administra o servidor.</p>
@@ -315,7 +317,7 @@ python start.py --share                                  # o mesmo, e este paine
 python -m lastrea.governance.access.password             # esqueci a senha do chat
 python -m lastrea.governance verificar                   # as verificações de dados, no terminal
 python lastrea/tests/verify.py                           # tudo em execução? (termina em "tudo ok")</div>
-          <p>Para entrar no painel, a conta de administrador do chat. Sem o chat, a chave da API (<code>OPENAI_API_KEY</code> em <code>lastrea/chat/.env</code>).</p>
+          <p>Para entrar no painel, o link que o <code>python start.py</code> abre (entra sozinho) ou a chave da API (<code>OPENAI_API_KEY</code> em <code>lastrea/chat/.env</code>). O chat é sem login; com <code>WEBUI_AUTH=true</code> no <code>.env</code> do chat, as contas voltam, e a de administrador também entra aqui.</p>
         </div></div>
       </div>
       <div class="painel"><h3>Onde está cada coisa</h3><div class="corpo rolagem"><table>

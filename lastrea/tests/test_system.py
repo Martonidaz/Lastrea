@@ -31,6 +31,7 @@ import json
 import logging
 import os
 import shutil
+import sqlite3
 import sys
 import tempfile
 import time
@@ -263,12 +264,32 @@ assert "DEFAULT_PROMPT_SUGGESTIONS" not in "\n".join(
     l for l in (RAIZ / "lastrea/chat/.env.example").read_text(encoding="utf-8").splitlines() if not l.startswith("#"))
 assert all(len(x["title"]) == 2 for x in json.loads(amb["DEFAULT_PROMPT_SUGGESTIONS"]))   # o formato do Open WebUI
 assert json.loads(amb["WEBUI_BANNERS"])[0]["id"] == "lastrea-escopo" and "Não encontrei" in amb["WEBUI_BANNERS"]
+# o chat sem login (21/11, decisão do Daniel): o Open WebUI entra sozinho com a conta automática dele (CONTA_SEM_LOGIN);
+# quem quiser o login de volta põe WEBUI_AUTH=true no .env, e o .env vence
+assert amb["WEBUI_AUTH"] == "False" and open_webui.CONTA_SEM_LOGIN == "admin@localhost"
+(TMP / "chat-com-login.env").write_text("WEBUI_AUTH=true\n", encoding="utf-8")
+assert open_webui.ambiente(TMP / "chat-com-login.env")["WEBUI_AUTH"] == "true"
+# o Open WebUI recusa o modo sem login se o banco já tem contas: as de antes vão para uma cópia, e o chat começa do zero
+def banco_do_chat(pasta, emails):
+    pasta.mkdir(parents=True, exist_ok=True)
+    with contextlib.closing(sqlite3.connect(pasta / "webui.db")) as con, con:
+        con.execute('CREATE TABLE "user" (id VARCHAR, email VARCHAR, role VARCHAR)')
+        con.executemany('INSERT INTO "user" VALUES (?,?,?)', [(e, e, "admin") for e in emails])
+assert open_webui.arquivar_contas(TMP / "sem-chat" / "dados") is None                  # o chat nunca abriu: nada a fazer
+banco_do_chat(TMP / "so-automatica" / "dados", ["admin@localhost"])
+assert open_webui.arquivar_contas(TMP / "so-automatica" / "dados") is None             # já está sem login: fica
+banco_do_chat(TMP / "com-contas" / "dados", ["daniel@exemplo.com", "usuaria@exemplo.com"])
+copia = open_webui.arquivar_contas(TMP / "com-contas" / "dados")
+assert copia.parent == TMP / "com-contas" and copia.name.startswith("dados-com-login-") and (copia / "webui.db").exists()
+assert not (TMP / "com-contas" / "dados").exists()                                      # o chat começa do zero
+banco_do_chat(TMP / "login-ligado" / "dados", ["daniel@exemplo.com"])
+assert open_webui.arquivar_contas(TMP / "login-ligado" / "dados", sem_login=False) is None   # com o login, nada muda
 del os.environ["OPENAI_API_KEY"]
 if local_antes is None:
     del os.environ["LOCALAPPDATA"]
 else:
     os.environ["LOCALAPPDATA"] = local_antes
-print("open_webui: o .env vence o terminal; os padrões (com o aviso do escopo e os 4 casos da demonstração) e a pasta de dados fora do repositório")
+print("open_webui: o .env vence o terminal; os padrões (com o aviso do escopo e os 4 casos da demonstração) e a pasta de dados fora do repositório; o chat sem login, com as contas de antes numa cópia")
 
 # ---------------------------------------------------------------- 4. a API
 try:
@@ -493,6 +514,17 @@ else:
     S = {"Authorization": f"Bearer {r.json()['token']}"}
     assert cliente.get("/admin/estado", headers=S).json()["quem"] == {"nome": "Daniel", "email": "admin@exemplo.com", "como": "conta do chat", "papel": "admin"}
     assert entrar({"email": "usuaria@exemplo.com", "senha": "senha-da-usuaria"}).status_code == 403
+    # a conta automática do chat sem login tem a senha "admin", escrita no código do Open WebUI: nunca entra no painel
+    with contextlib.closing(sqlite3.connect(cfg.webui_db)) as con, con:
+        con.execute('INSERT INTO "user" VALUES (?,?,?,?,?,?)', ("u0", "User", "admin@localhost", "admin", 1, 1))
+        con.execute("INSERT INTO auth VALUES (?,?,?,1,NULL,?)",
+                    ("u0", "admin@localhost", bcrypt.hashpw(b"admin", bcrypt.gensalt(rounds=4)).decode(), "carimbo-u0"))
+    r = entrar({"email": "admin@localhost", "senha": "admin"})
+    assert r.status_code == 403 and "link" in r.json()["erro"] and "chave" in r.json()["erro"], r.text
+    with contextlib.closing(sqlite3.connect(cfg.webui_db)) as con, con:      # fora, para os testes de contas abaixo
+        con.execute('DELETE FROM "user" WHERE id = ?', ("u0",)); con.execute("DELETE FROM auth WHERE id = ?", ("u0",))
+    # e a consulta de quem usa o chat sem login fica anônima no registro (o Open WebUI repassa o e-mail da conta automática)
+    assert modulo_app.email_do_cabecalho("admin@localhost") is None and modulo_app.email_do_cabecalho("A@b.com") == "a@b.com"
     assert entrar({"chave": "errada"}).status_code == 401
     assert entrar({"link": "nao-existe"}).status_code == 401
     assert entrar({"email": "x", "senha": "y"}).status_code == 401              # erros em outras contas não travam esta
