@@ -1517,13 +1517,6 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-retencao]')) { confirmandoRetencao = true; desenharGovernanca(); return; }
   if (e.target.closest('[data-retencao-nao]')) { confirmandoRetencao = false; desenharGovernanca(); return; }
   if (e.target.closest('[data-retencao-sim]')) { confirmandoRetencao = false; aplicarRetencao(); return; }
-  if (e.target.closest('#ver-metricas')) {
-    const pre = $('#metricas-texto');
-    if (!pre.hidden) { pre.hidden = true; return; }
-    fetch('/metrics', { headers: { Authorization: 'Bearer ' + TOKEN }, cache: 'no-store' }).then(r => r.text())
-      .then(t => { pre.textContent = t; pre.hidden = false; }, err => aviso(err.message));
-    return;
-  }
   if (EXP && EXP.clique(e)) return;
 });
 

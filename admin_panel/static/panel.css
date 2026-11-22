@@ -404,7 +404,6 @@ th .sub { display: block; font-weight: 400; font-size: 11.5px; color: var(--suav
 .titular { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
 .titular label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--suave); flex: 1 1 220px; }
 .titular input { height: 34px; border: 1px solid var(--borda); border-radius: 6px; padding: 0 9px; background: var(--superficie); color: var(--texto); font: inherit; }
-#metricas-texto { max-height: 320px; overflow: auto; }
 
 /* O celular (no fim do arquivo, para valer sobre as regras de cima): os indicadores e os componentes em duas colunas. */
 @media (max-width: 860px) {

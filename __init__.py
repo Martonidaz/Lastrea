@@ -15,7 +15,7 @@ Um comando sobe tudo (API, chat e painel): python start.py   (o passo a passo: R
   camadas.py       a leitura das camadas do medalhão (bronze, silver, gold) e o catálogo das fontes
   registry.py      o registro das consultas e a trilha de auditoria (SQLite em lastrea/data/, fora do Git)
   governanca.py    a ficha das fontes, as verificações de dados por camada, a retenção e a LGPD
-  observabilidade.py  o log estruturado, o tempo por etapa, as métricas (Prometheus) e os alertas
+  observabilidade.py  o log estruturado, o tempo por etapa e os alertas
   feedback.py       as avaliações 👍 e 👎 do chat, ligadas à consulta
   data_policy.json  as regras de dados, como dado (o dono e o prazo das fontes, a retenção, os alertas)
   api/             a API no padrão da OpenAI, que o chat entende, e o texto que o usuário lê

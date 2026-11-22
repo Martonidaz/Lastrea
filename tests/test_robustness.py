@@ -4,7 +4,7 @@
 
 Escrito ANTES das correções (M18): cada bloco reproduz um achado da revisão de 27/10 e diz o que se espera.
 
-  A9   dados corrompidos (gold cortada, vetores apagados): a Governança e o /metrics respondem 200, com a
+  A9   dados corrompidos (gold cortada, vetores apagados): a Governança responde 200, com a
        verificação em ok=False e um alerta crítico, em vez de cair com erro 500
   A10  apagar os dados de uma pessoa: nenhum arquivo da pasta de dados guarda mais o e-mail dela (o banco passa
        pelo VACUUM; o log não leva a pergunta nem o e-mail); só ficam as 3 cópias mais novas do banco do chat
@@ -13,7 +13,7 @@ Escrito ANTES das correções (M18): cada bloco reproduz um achado da revisão d
        quem desistiu na fila não gasta o modelo; o painel mostra "ocupada desde"
   M3   o base.py carregado é o congelado (o SHA-256 do lastrea/tests/freeze.json); se não for, alerta crítico
   M6   o 👍/👎 vai para a consulta certa quando dois textos lidos são iguais (o e-mail desempata; senão, ambígua)
-  M7   as métricas do Prometheus que podem diminuir são gauge, sem o sufixo _total
+  M7   (até 22/11) as métricas do Prometheus eram gauge; o /metrics saiu: hoje, 404
   M8   a frase de um bloqueio da validação é a do controle congelado (uma frase só)
   M10  exportar, apagar e reter: as mesmas funções no terminal e no painel
   B25  um Host estranho (DNS rebinding) recebe 400; os erros de uma conta não travam a entrada das outras
@@ -130,7 +130,6 @@ r = entrar({"chave": CHAVE})                                              # a ch
 assert r.status_code == 200
 S = {"Authorization": f"Bearer {r.json()['token']}"}
 assert cliente.get("/admin/estado", headers=S).status_code == 200
-assert cliente.get("/metrics", headers=H).status_code == 200              # o Prometheus lê com a chave (só contagens)
 r = cliente.post("/admin/usuarios/senha-provisoria", headers=S, json={"email": "admin@exemplo.com"})
 assert r.status_code == 403 and "terminal" in r.json()["erro"], r.text
 assert contas_do_chat.conferir(cfg.webui_db, "admin@exemplo.com", "senha-do-admin")    # a senha do admin não mudou
@@ -290,11 +289,9 @@ assert retorno.ligar([], "a@exemplo.com", "2999-01-01T00:00:00+00:00") == (None,
 print("M6: com textos iguais, o e-mail de quem avaliou escolhe a consulta; se ainda sobrar mais de uma, a mais "
       "recente antes da avaliação, marcada como ambígua")
 
-# ----------------------------------------------------------------------------------------- M7: gauge
-texto = observabilidade.prometheus([{"variante": "v", "entregou": 1, "chamadas": 6, "segundos": 2.0, "motivo": None}],
-                                   avaliacoes=[{"variante": "v", "nota": 1}])
-assert "_total" not in texto and "# TYPE lastrea_consultas gauge" in texto and "counter" not in texto, texto
-print("M7: as contagens do registro (que a retenção e a eliminação diminuem) são gauge, sem _total")
+# ----------------------------------------------------------------------------------------- M7 (22/11): sem o /metrics
+assert not hasattr(observabilidade, "prometheus") and cliente.get("/metrics", headers=S).status_code == 404
+print("M7: o /metrics (o texto para o Prometheus) saiu em 22/11, com as séries gauge dele")
 
 # ------------------------------------------------- A10 e M10: apagar uma pessoa não deixa o e-mail nos arquivos
 for pid in ("p016", "p074", "p001"):
@@ -356,13 +353,12 @@ g = r.json()
 falhas = {v["nome"]: v for v in g["verificacoes"] if not v["ok"]}
 assert any("hash dos ids" in n for n in falhas) and any("vetor" in n for n in falhas), falhas
 assert any(a["nivel"] == "crítico" and "verificação" in a["titulo"] for a in g["alertas"]), g["alertas"]
-assert cliente.get("/metrics", headers=S).status_code == 200
 v = governanca.verificacoes(governanca.ArmazenamentoLocal(DADOS))
 assert not all(x["ok"] for x in v) and all(set(x) == {"camada", "nome", "ok", "detalhe"} for x in v)
 gold.write_text("{ isto não é JSON\n", encoding="utf-8")                      # a gold ilegível
 v = governanca.verificacoes(governanca.ArmazenamentoLocal(DADOS))
 assert any(not x["ok"] and x["camada"] == "Gold" for x in v), v
-print("A9: com a gold cortada ou ilegível e os vetores apagados, a Governança e o /metrics respondem 200, as "
+print("A9: com a gold cortada ou ilegível e os vetores apagados, a Governança responde 200, as "
       "verificações mostram ok=False e sai um alerta crítico")
 
 logging.getLogger("lastrea").removeHandler(manipulador)

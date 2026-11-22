@@ -906,11 +906,10 @@ with sync_playwright() as pw:
     sem_referencia_ao_texto(p.inner_text("#parte-auditoria"), "a auditoria")
     assert p.locator("#parte-governanca, #alertas-gov").count() == 0, "a governança virou três sub-abas"
 
-    # 5d. Operação › Serviços: os componentes de pé e as métricas para o monitoramento
+    # 5d. Operação › Serviços: os componentes de pé (o cartão do /metrics saiu em 22/11, com o endereço)
     ir(p, "operacao", "servicos")
     expect(p.locator("#parte-servicos #componentes .componente")).to_have_count(5)
-    p.click("#ver-metricas")
-    expect(p.locator("#metricas-texto")).to_contain_text('lastrea_componente_de_pe{componente="chat"} 0')
+    assert p.locator("#ver-metricas, #metricas-texto").count() == 0 and "Prometheus" not in p.inner_text("#parte-servicos")
     sem_referencia_ao_texto(p.inner_text("#parte-servicos"), "os serviços")
     assert "experimento" not in p.inner_text("#parte-servicos").lower(), "os serviços falam do produto, não do experimento"
     # 08/11: sem "de pé"; o endereço com o rótulo e honesto (http, só nesta máquina; o https vira uma etapa própria);
@@ -1004,8 +1003,8 @@ with sync_playwright() as pw:
     p.click("#sair")
     p.wait_for_selector("#entrada:not([hidden])")
 
-    # 13/11 (P4): nenhum termo de dentro em parte alguma do painel (regra 10 do academic/docs/28). Fica de fora só o texto bruto
-    # do /metrics, que é para o Prometheus ler, com os nomes internos das etapas como rótulos
+    # 13/11 (P4): nenhum termo de dentro em parte alguma do painel (regra 10 do academic/docs/28). Os blocos <pre> ficam de
+    # fora (o JSON bruto que o painel mostra para quem quer conferir)
     for sec in p.locator("section.parte").all():
         txt = sec.evaluate("s => { const c = s.cloneNode(true); c.querySelectorAll('pre').forEach(x => x.remove()); return c.textContent; }")
         achados = re.findall(r"[^.\n]{0,50}\b(?:artefato|gulosa|gabarito)\b[^.\n]{0,30}", txt, re.I)
