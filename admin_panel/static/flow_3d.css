@@ -144,10 +144,25 @@ body.sem-apoio .fx-lado-topo h2 { display: none; }
   border-radius: 7px; font-size: 12.5px; color: var(--texto-2); }
 .fx-botao-baixar:hover { background: var(--elevado); color: var(--texto); }
 .fx-botao-baixar:focus-visible { outline: 2px solid var(--acento); outline-offset: 1px; }
-/* o tempo de uma pergunta: a barra em três partes */
-.fx-parte-leitura { fill: var(--acento); }
-.fx-parte-geracao { fill: var(--tipo-percentual); }
-.fx-parte-outros { fill: var(--apagado); }
+/* os gráficos de barras do Analytics (22/11, terceira rodada): as cores das séries, a referência (τ) e os números
+   recolhidos */
+.fx-figura { margin: 6px 0 4px; }
+.fx-barra { cursor: help; }
+.fx-serie-0 { fill: var(--acento); color: var(--acento); }
+.fx-serie-1 { fill: var(--tipo-percentual); color: var(--tipo-percentual); }
+.fx-serie-2 { fill: var(--tipo-prazo); color: var(--tipo-prazo); }
+.fx-serie-3 { fill: var(--apagado); color: var(--suave); }
+.fx-serie-4 { fill: var(--certo); color: var(--certo); }
+.fx-serie-5 { fill: var(--erro); color: var(--erro); }
+.fx-legenda-linha { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.fx-legenda-linha i { border-top-width: 8px !important; border-top-style: solid !important; width: 12px; }
+.fx-grafico .fx-categoria { fill: var(--texto-2); }
+.fx-grafico .fx-valor { fill: var(--texto); }
+.fx-marca { stroke: var(--atencao); stroke-width: 2; stroke-dasharray: 3 2; }
+.fx-grafico .fx-marca-nome { fill: var(--atencao); }
+.fx-numeros { margin: 2px 0 10px; font-size: 13px; }
+.fx-numeros summary { cursor: pointer; color: var(--suave); padding: 4px 0; }
+.fx-numeros summary:hover { color: var(--texto); }
 /* as equações: o nome, a fórmula e o que ela quer dizer */
 .fx-equacoes { margin: 6px 0 0; display: grid; gap: 2px 0; font-size: 13.5px; }
 .fx-equacoes dt { color: var(--texto); font-weight: 600; margin-top: 8px; }

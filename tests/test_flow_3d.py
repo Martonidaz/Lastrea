@@ -690,24 +690,33 @@ with sync_playwright() as pw:
     expect(p.locator("#medidas-seletiva")).to_contain_text("AURC* = 0,093")
     expect(p.locator("#medidas-seletiva")).to_contain_text("G = 0,046")
     expect(p.locator("#medidas-seletiva")).to_contain_text("−0,229 a 0,340")           # o IC 95% de G
-    # 22/11, segunda rodada (Daniel): o Analytics, para o engenheiro. As explicações em palavras simples ficam no texto
-    # do cartão, na mesma letra, sem os quadros à parte nem o exemplo de 4 respostas
+    # 22/11 (Daniel): o Analytics, para o engenheiro. Terceira rodada: gráficos no lugar do texto; o número exato fica na
+    # dica de cada barra e em "Ver os números" (recolhido); sem os quadros "em palavras simples" nem o exemplo de 4
     assert p.locator("#medidas .fx-simples, #exemplo-aurc").count() == 0
-    seletiva_txt = p.locator("#medidas-seletiva .fx-texto")
-    for texto in ("Imagine as 41 numa fila", "Como ler o gráfico", "a altura média da linha",
-                  "G = (0,390 − 0,377) ÷ (0,390 − 0,093) = 0,046", "não dá para dizer que a nota s ordena melhor que o acaso"):
-        expect(seletiva_txt.filter(has_text=texto)).to_have_count(1)
-    for texto in ("Precisão: das respostas entregues", "Revocação: das perguntas que tinham resposta", "como tirar bolas de uma urna",
-                  "a chance de ver uma diferença desse tamanho só por acaso"):
-        expect(p.locator("#medidas-entrega .fx-texto").filter(has_text=texto)).to_have_count(1)
-    assert p.evaluate("getComputedStyle(document.querySelector('#medidas-seletiva .fx-texto')).fontFamily") == \
-        p.evaluate("getComputedStyle(document.querySelector('#medidas-seletiva .fx-ficha dd')).fontFamily"), "a mesma letra"
+    assert p.locator("#medidas-seletiva .fx-texto, #medidas-entrega .fx-texto").count() == 0, "os parágrafos viraram gráficos"
+    expect(p.locator("#grafico-amostras rect.fx-barra")).to_have_count(1)          # a p074: as 5 amostras disseram "2"
+    expect(p.locator("#grafico-amostras rect.fx-barra")).to_have_attribute("data-categoria", '"2", fora do formato pedido')
+    expect(p.locator("#grafico-s .fx-marca-nome")).to_have_text("τ = 0,4")
+    expect(p.locator("#grafico-aurc rect.fx-barra")).to_have_count(4)
+    expect(p.locator("#medidas-seletiva")).to_contain_text("G = (0,390 − 0,377) ÷ (0,390 − 0,093) = 0,046")
+    expect(p.locator("#grafico-prf rect.fx-barra")).to_have_count(15)              # P, R e F1 das cinco configurações
+    expect(p.locator('#grafico-prf rect[data-serie="P, precisão"][data-categoria="RAG+C+V"] title')).to_contain_text("IC 95%")
+    expect(p.locator("#grafico-recall rect.fx-barra")).to_have_count(12)           # 3 buscas × recall@1, 3, 5 e 10
+    expect(p.locator("#grafico-custo rect.fx-barra")).to_have_count(5)
+    expect(p.locator("#medidas-entrega details.fx-numeros")).to_have_count(3)      # P/R/F1, o custo e o recall@k
     # os 143 s, medidos: a média do experimento, a barra e as 7 chamadas da pergunta, com os tokens e os segundos
     tempo_c = p.locator("#medidas-tempo")
-    for texto in ("142,6 s", "81,1 s lendo o pedido", "35,0 s escrevendo", "26,5 s em outras coisas", "25,9 s",
+    for texto in ("142,6 s por pergunta", "lendo o pedido 81,1 s", "escrevendo 35,0 s", "outros 26,5 s, 25,9 s de conexão",
                   "81,1 ÷ 142,6 = 57%"):
         expect(tempo_c).to_contain_text(texto)
     expect(p.locator("#barra-tempo [data-parte]")).to_have_count(3)
+    expect(p.locator("#grafico-chamadas rect[data-parte]")).to_have_count(21)    # 7 chamadas × leitura, escrita e outros
+    # cada parte com o seu número: a resposta da p074 leu 1.874 tokens em 75,2 s e levou 84,9 s ao todo
+    resposta = p.locator('#grafico-chamadas rect[data-categoria="a resposta"]')
+    expect(resposta.and_(p.locator('[data-parte="leitura"]')).locator("title")).to_contain_text("75,2 s")
+    expect(p.locator('#grafico-chamadas text.fx-valor').first).to_have_text("84,9 s")
+    primeira = p.locator("#tempo-chamadas tr").nth(1).locator("th, td").all_text_contents()     # recolhida: o texto, não o visível
+    assert primeira == ["a resposta", "0", "2026", "1.874", "75,24", "33", "5,50", "84,89"], primeira
     expect(p.locator("#tempo-chamadas tr")).to_have_count(8)                  # o cabeçalho e as 7 chamadas da p074
     expect(p.locator("#tempo-chamadas")).to_contain_text("amostra 5")
     expect(tempo_c).to_contain_text("tokens por segundo")
