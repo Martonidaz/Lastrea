@@ -134,13 +134,25 @@ body.sem-apoio .fx-lado-topo h2 { display: none; }
 .fx-amostras tr.fx-nao-repete td:last-child { color: var(--erro); }
 .fx-conta { font-size: 13.5px; line-height: 1.6; color: var(--texto); font-variant-numeric: tabular-nums; }
 
-/* em palavras simples (22/11): o bloco de explicação no começo de cada cartão das medidas */
-.fx-simples { background: var(--elevado); border-radius: 10px; padding: 10px 14px; margin: 8px 0 12px; }
-.fx-simples h3 { margin-top: 0 !important; }
+/* o Analytics (22/11, segunda rodada): as explicações no texto do cartão, na mesma letra, sem quadro à parte */
+.fx-texto { font-size: 14px; line-height: 1.6; color: var(--texto-2); margin: 6px 0 8px; }
 .fx-rolagem-tabela { overflow-x: auto; max-width: 100%; }
-.fx-fila-quadros { display: block; letter-spacing: 2px; color: var(--texto); }
-.fx-fila-nome-ex { display: block; font-weight: 400; font-size: 11.5px; color: var(--suave); }
-.fx-simples p { font-size: 13.5px; line-height: 1.6; color: var(--texto-2); margin: 0 0 8px; }
+/* baixar cada gráfico: CSV, XLSX ou PDF */
+.fx-baixar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 10px; }
+.fx-baixar-rotulo { font-size: 12.5px; color: var(--suave); margin-right: 2px; }
+.fx-botao-baixar { all: unset; box-sizing: border-box; cursor: pointer; min-height: 28px; padding: 3px 10px; border: 1px solid var(--borda-controle);
+  border-radius: 7px; font-size: 12.5px; color: var(--texto-2); }
+.fx-botao-baixar:hover { background: var(--elevado); color: var(--texto); }
+.fx-botao-baixar:focus-visible { outline: 2px solid var(--acento); outline-offset: 1px; }
+/* o tempo de uma pergunta: a barra em três partes */
+.fx-parte-leitura { fill: var(--acento); }
+.fx-parte-geracao { fill: var(--tipo-percentual); }
+.fx-parte-outros { fill: var(--apagado); }
+/* as equações: o nome, a fórmula e o que ela quer dizer */
+.fx-equacoes { margin: 6px 0 0; display: grid; gap: 2px 0; font-size: 13.5px; }
+.fx-equacoes dt { color: var(--texto); font-weight: 600; margin-top: 8px; }
+.fx-equacoes dd { margin: 0; color: var(--texto-2); line-height: 1.55; }
+.fx-formula { font-variant-numeric: tabular-nums; color: var(--texto); }
 
 /* a 4ª visão, as medidas (22/11): três cartões lado a lado (um embaixo do outro na tela estreita) */
 .fx-medidas { overflow-y: auto; min-height: 0; padding: 16px 24px; display: grid; gap: 16px; align-content: start;
@@ -214,6 +226,7 @@ body[data-visao="medidas"] .fx-coluna-cena { display: none; }
   .fx-escolha select, #variante { flex: 1; min-width: 0; max-width: none; min-height: 44px; }
   .fx-lado { padding: 14px 12px; }
   .fx-medidas { padding: 12px; }
+  .fx-botao-baixar { min-height: 44px; padding: 0 14px; display: inline-flex; align-items: center; }
   .fx-nos li { grid-template-columns: 9em 1fr; }
   .fx-fila { grid-template-columns: 1fr; }
 }

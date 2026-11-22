@@ -690,21 +690,45 @@ with sync_playwright() as pw:
     expect(p.locator("#medidas-seletiva")).to_contain_text("AURC* = 0,093")
     expect(p.locator("#medidas-seletiva")).to_contain_text("G = 0,046")
     expect(p.locator("#medidas-seletiva")).to_contain_text("−0,229 a 0,340")           # o IC 95% de G
-    # 22/11 (pedido do Daniel): AURC e G para quem não é da área: a fila, como ler o gráfico, um exemplo de 4 respostas
-    # calculado na tela, e a conta do G com os números do teste
-    simples = p.locator("#medidas-seletiva .fx-simples")
-    for texto in ("Imagine as 41 respostas numa fila", "Como ler o gráfico", "a altura média da linha",
+    # 22/11, segunda rodada (Daniel): o Analytics, para o engenheiro. As explicações em palavras simples ficam no texto
+    # do cartão, na mesma letra, sem os quadros à parte nem o exemplo de 4 respostas
+    assert p.locator("#medidas .fx-simples, #exemplo-aurc").count() == 0
+    seletiva_txt = p.locator("#medidas-seletiva .fx-texto")
+    for texto in ("Imagine as 41 numa fila", "Como ler o gráfico", "a altura média da linha",
                   "G = (0,390 − 0,377) ÷ (0,390 − 0,093) = 0,046", "não dá para dizer que a nota s ordena melhor que o acaso"):
-        expect(simples).to_contain_text(texto)
-    exemplo = p.locator("#exemplo-aurc tr[data-ordem]")
-    expect(exemplo).to_have_count(3)
-    for ordem, aurc_txt in (("ideal", "0,208"), ("aleatoria", "0,500"), ("invertida", "0,792")):
-        expect(p.locator(f'#exemplo-aurc tr[data-ordem="{ordem}"]')).to_contain_text(aurc_txt)
-    expect(simples).to_contain_text("= −1: pior que o acaso")
-    entrega_simples = p.locator("#medidas-entrega .fx-simples")
+        expect(seletiva_txt.filter(has_text=texto)).to_have_count(1)
     for texto in ("Precisão: das respostas entregues", "Revocação: das perguntas que tinham resposta", "como tirar bolas de uma urna",
                   "a chance de ver uma diferença desse tamanho só por acaso"):
-        expect(entrega_simples).to_contain_text(texto)
+        expect(p.locator("#medidas-entrega .fx-texto").filter(has_text=texto)).to_have_count(1)
+    assert p.evaluate("getComputedStyle(document.querySelector('#medidas-seletiva .fx-texto')).fontFamily") == \
+        p.evaluate("getComputedStyle(document.querySelector('#medidas-seletiva .fx-ficha dd')).fontFamily"), "a mesma letra"
+    # os 143 s, medidos: a média do experimento, a barra e as 7 chamadas da pergunta, com os tokens e os segundos
+    tempo_c = p.locator("#medidas-tempo")
+    for texto in ("142,6 s", "81,1 s lendo o pedido", "35,0 s escrevendo", "26,5 s em outras coisas", "25,9 s",
+                  "81,1 ÷ 142,6 = 57%"):
+        expect(tempo_c).to_contain_text(texto)
+    expect(p.locator("#barra-tempo [data-parte]")).to_have_count(3)
+    expect(p.locator("#tempo-chamadas tr")).to_have_count(8)                  # o cabeçalho e as 7 chamadas da p074
+    expect(p.locator("#tempo-chamadas")).to_contain_text("amostra 5")
+    expect(tempo_c).to_contain_text("tokens por segundo")
+    # as equações e os algoritmos registrados (saíram de Operação › Configuração)
+    for texto in ("H = −Σ p · ln p", "s = amostras que repetem a resposta ÷ 5", "G = (ε − AURC) ÷ (ε − AURC*)", "C = c_FP · FP + c_FN · FN",
+                  "1 ÷ (60 + posição no BM25)"):
+        expect(p.locator("#medidas-equacoes")).to_contain_text(texto)
+    expect(p.locator("#algoritmos-registrados")).to_contain_text("hibrida")
+    # baixar: cada gráfico e cada tabela, em CSV, XLSX e PDF
+    for alvo in ("amostras", "tempo-media", "tempo-chamadas", "curva", "filas", "prf", "ic", "custo", "recall", "algoritmos"):
+        expect(p.locator(f'[data-baixar="{alvo}"] button')).to_have_count(3)
+    with p.expect_download() as baixado:
+        p.click('[data-baixar="curva"] button[data-formato="csv"]')
+    arquivo = baixado.value
+    assert arquivo.suggested_filename == "risco-e-cobertura-das-41-respostas-validadas.csv", arquivo.suggested_filename
+    linhas_csv = Path(arquivo.path()).read_text(encoding="utf-8-sig").splitlines()
+    assert len(linhas_csv) == 42 and linhas_csv[0].startswith("cobertura;risco, ordem pela consistência s"), linhas_csv[:2]
+    for formato, comeco in (("xlsx", b"PK"), ("pdf", b"%PDF")):
+        with p.expect_download() as baixado:
+            p.click(f'[data-baixar="prf"] button[data-formato="{formato}"]')
+        assert Path(baixado.value.path()).read_bytes().startswith(comeco), formato
     expect(p.locator("#ordem-s .fx-quadro")).to_have_count(41)
     expect(p.locator('#ordem-s .fx-quadro[data-esta="true"]')).to_have_count(1)        # a p074, a última da fila
     expect(p.locator("#medidas-entrega")).to_contain_text("10.000")
@@ -878,6 +902,10 @@ with sync_playwright() as pw:
     p.keyboard.press("2")                                          # e as medidas mostram a consulta, não o gabarito
     expect(p.locator("#medidas-pergunta")).to_contain_text(f"Consulta nº {escolhida}")
     expect(p.locator("#medidas-pergunta")).to_contain_text("a validação barrou")
+    # ao vivo, as chamadas da consulta, com as colunas da CPU e da memória (no modo demonstração, não medidas)
+    expect(p.locator("#medidas-tempo")).to_contain_text(f"As chamadas da consulta nº {escolhida}")
+    expect(p.locator("#tempo-chamadas th", has_text="CPU (% da máquina)")).to_have_count(1)
+    expect(p.locator("#medidas-tempo")).to_contain_text("não foram medidas nesta consulta")
     p.keyboard.press("1")
     p.click('#palco .rotulo[data-no="modelo"]')
     expect(p.locator("#cartao")).to_contain_text("9h30")
