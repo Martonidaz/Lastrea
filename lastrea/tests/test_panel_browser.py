@@ -128,15 +128,23 @@ TELAS = Path(os.environ["LASTREA_TELAS"]) if os.environ.get("LASTREA_TELAS") els
 MAPA = {"inicio": ("Início", []),
         "visao": ("Visão geral", []),
         "dados": ("Dados", ["Fontes e frescor", "Camadas", "Portões"]),
-        "consultas": ("Consultas", ["Todas", "Fluxo da consulta", "Linhagem dos dados"]),
+        "consultas": ("Consultas", []),       # 21/11: o Fluxo da consulta e a Linhagem viraram o detalhe do Fluxo 3D
         "operacao": ("Operação", ["Serviços", "Fila e recursos", "Configuração"]),
         "governanca": ("Governança", ["Usuários e acesso", "Dados pessoais", "Auditoria"]),
         "ajuda": ("Ajuda", [])}
 
 
 def ir(p, aba, parte=None):
-    """Abre a aba e, se ela tiver sub-abas, a sub-aba; espera a parte aparecer."""
+    """Abre a aba e, se ela tiver sub-abas, a sub-aba; espera a parte aparecer. O Fluxo da consulta e a Linhagem dos
+    dados (21/11) saíram do menu: abrem pelo endereço, como o Fluxo 3D os abre."""
     p.click(f"#abas button[data-aba={aba}]")
+    if parte in ("fluxo-consulta", "fluxo"):
+        p.evaluate(f"location.hash = '{parte}'")
+        expect(p.locator(f"#parte-{parte}")).to_be_visible()
+        expect(p.locator("#voltar-fluxo")).to_be_hidden()          # não veio do Fluxo 3D: sem o botão de voltar
+        return
+    if parte == aba == "consultas":
+        parte = None
     if parte:
         p.click(f"#subabas button[data-parte={parte}]")
     expect(p.locator(f"#parte-{parte or aba}")).to_be_visible()
@@ -810,7 +818,7 @@ with sync_playwright() as pw:
         p.screenshot(path=str(TELAS / "2_linhagem.png"), full_page=True)
     p.click("#lin-camadas [data-camada=consultas]")                       # o fim da linhagem leva ao Fluxo da consulta
     expect(p.locator("#parte-fluxo-consulta")).to_be_visible()
-    expect(p.locator("#subabas button[data-parte=fluxo-consulta]")).to_have_attribute("aria-current", "true")
+    expect(p.locator("#subabas")).to_be_hidden()
 
     # 4. as consultas: a linha com HTML vira texto; clicar numa linha abre o fluxo
     ir(p, "consultas", "consultas")
@@ -821,7 +829,7 @@ with sync_playwright() as pw:
     p.click("#tabela-consultas tr.linha-c >> nth=0")                             # a mais nova: a do HTML
     # 08/11, 20h47: a linha abre o Fluxo da consulta acompanhando a consulta (barrada na V3: parou nas validações)
     expect(p.locator("#parte-fluxo-consulta")).to_be_visible()
-    expect(p.locator("#subabas button[data-parte=fluxo-consulta]")).to_have_attribute("aria-current", "true")
+    expect(p.locator("#subabas")).to_be_hidden()
     expect(p.locator("#fc-etapas [data-no=validacoes]")).to_have_class(re.compile(r"\bparou\b"))
     p.click("#fc-etapas button[data-ver=retida]")
     expect(p.locator("#fc-lado")).to_contain_text(XSS)

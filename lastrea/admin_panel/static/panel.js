@@ -1316,7 +1316,7 @@ const ABAS = {
   inicio: [['inicio', 'Início']],
   visao: [['visao', 'Visão geral']],
   dados: [['fontes', 'Fontes e frescor'], ['camadas', 'Camadas'], ['portoes', 'Portões']],
-  consultas: [['consultas', 'Todas'], ['fluxo-consulta', 'Fluxo da consulta'], ['fluxo', 'Linhagem dos dados']],
+  consultas: [['consultas', 'Todas']],
   operacao: [['servicos', 'Serviços'], ['fila', 'Fila e recursos'], ['config', 'Configuração']],
   governanca: [['usuarios', 'Usuários e acesso'], ['dados-pessoais', 'Dados pessoais'], ['auditoria', 'Auditoria']],
   ajuda: [['ajuda', 'Ajuda']],
@@ -1326,11 +1326,18 @@ for (const [aba, subs] of Object.entries(ABAS)) {
   const nomeAba = $(`#abas [data-aba="${aba}"]`).title;
   subs.forEach(([p, nome]) => { ABA_DA[p] = aba; NOME_PARTE[p] = subs.length > 1 ? `${nomeAba} › ${nome}` : nome; });
 }
+// 21/11 (decisão do Daniel): o Fluxo da consulta e a Linhagem dos dados saíram do menu, porque o Fluxo 3D mostra o mesmo
+// caminho. Viraram o detalhe das peças dele: o Fluxo 3D abre /admin#fluxo-consulta&... ou /admin#fluxo&..., e o botão
+// "Voltar ao Fluxo" leva de volta ao mesmo lugar. A tabela das consultas e o fim da linhagem ainda abrem o detalhe daqui.
+for (const [p, nome] of [['fluxo-consulta', 'Fluxo da consulta'], ['fluxo', 'Linhagem dos dados']]) {
+  ABA_DA[p] = 'consultas'; NOME_PARTE[p] = `Consultas › ${nome}`;
+}
 const PARTES = Object.keys(ABA_DA);
 const DA_LINHAGEM = new Set(['fontes']);   // as partes que só existem com o lineage.json
 const DA_SAUDE = new Set(['fontes', 'camadas', 'portoes', 'dados-pessoais', 'auditoria']);   // as que leem /admin/saude
 const ultimaSub = lembrar('subabas', {});    // cada aba volta à última sub-aba aberta
 let parte = null;
+let veioDoFluxo = false;                     // o detalhe foi aberto por uma peça do Fluxo 3D (abrirEndereco)
 function irParte(nome, { hash = true } = {}) {
   if (!PARTES.includes(nome)) nome = 'inicio';
   parte = nome;
@@ -1349,6 +1356,7 @@ function irParte(nome, { hash = true } = {}) {
   }
   barra.querySelectorAll('button').forEach(b => b.setAttribute('aria-current', String(b.dataset.parte === nome)));
   if (hash) { try { history.replaceState(null, '', '#' + nome); } catch (e) { /* sem histórico: tudo bem */ } }
+  $('#voltar-fluxo').hidden = !(veioDoFluxo && ['fluxo-consulta', 'fluxo', 'fontes'].includes(nome));
   if (DA_LINHAGEM.has(nome) && !EXP) aviso(erroLinhagem || 'A linhagem ainda está carregando...');
   pintarNomes();
   if (nome === 'inicio') desenharInicio();
@@ -1360,8 +1368,9 @@ function irParte(nome, { hash = true } = {}) {
 $('#abas').addEventListener('click', e => {
   const b = e.target.closest('button[data-aba]');
   if (!b) return;
-  const u = ultimaSub[b.dataset.aba];
-  irParte(ABA_DA[u] === b.dataset.aba ? u : ABAS[b.dataset.aba][0][0]);
+  veioDoFluxo = false;                       // escolheu pelo menu: o detalhe do Fluxo acabou
+  const u = ultimaSub[b.dataset.aba];                            // a última sub-aba do menu (não um detalhe do Fluxo)
+  irParte(ABAS[b.dataset.aba].some(([p]) => p === u) ? u : ABAS[b.dataset.aba][0][0]);
 });
 $('#subabas').addEventListener('click', e => { const b = e.target.closest('button[data-parte]'); if (b) irParte(b.dataset.parte); });
 // Os nomes das abas (doc 27, seção 6.2): no Início, sempre à vista; nas outras partes, só os ícones (o nome fica no
@@ -1498,10 +1507,30 @@ async function abrirPainel() {
   ULTIMA = Math.max(0, ...CONSULTAS.map(q => q.id));
   desenharVisao(); desenharConsultas(); fcPreencher(); desenharLinhagem();
   marcarAtualizado(); atualizarComponentes(); atualizarSaude();
-  const h = (location.hash || '').slice(1);
-  irParte(PARTES.includes(h) ? h : 'inicio', { hash: false });     // depois da entrada, o Início (doc 27, seção 6.2)
+  await abrirEndereco();                                              // sem endereço, o Início (doc 27, seção 6.2)
   carregarLinhagem();
 }
+// O endereço "#parte&chave=valor..." (21/11): o Fluxo 3D abre o detalhe de uma peça com
+//   #fluxo-consulta&no=<etapa>&variante=<id>[&consulta=<nº>]&de=fluxo   ou   #fluxo&camada=<id>&de=fluxo
+// e guarda, na aba, o endereço dele para o botão "Voltar ao Fluxo" (sessionStorage 'lastrea-fluxo').
+async function abrirEndereco() {
+  const [h, ...resto] = (location.hash || '').slice(1).split('&');
+  const q = Object.fromEntries(resto.map(x => x.split('=').map(decodeURIComponent)));
+  let volta = null;
+  try { volta = sessionStorage.getItem('lastrea-fluxo'); } catch (e) { /* sem armazenamento: sem o botão */ }
+  veioDoFluxo = q.de === 'fluxo' && !!volta && volta.startsWith('/admin/fluxo');
+  if (veioDoFluxo) $('#voltar-fluxo').setAttribute('href', volta);
+  if (q.camada && LIN_CAMADAS.some(c => c.id === q.camada)) { linCamada = q.camada; desenharLinhagem(); }
+  if (h === 'fluxo-consulta') {
+    if (q.variante && fcCaminhos().some(v => v.id === q.variante)) fcVariante = q.variante;
+    if (q.consulta) await fcAcompanhar(q.consulta);
+    else if (fcConsulta) { fcConsulta = null; fcPreencher(); }
+    if (q.no) fcNo = q.no;
+  }
+  irParte(PARTES.includes(h) ? h : 'inicio', { hash: !!resto.length });
+  if (h === 'fluxo-consulta') desenharFluxoConsulta();
+}
+window.addEventListener('hashchange', () => { if (TOKEN) abrirEndereco(); });
 (async function iniciar() {
   const link = /(?:^|[#&])entrada=([^&]+)/.exec(location.hash || '');
   const leitura = /(?:^|[#&])leitura=([^&]+)/.exec(location.hash || '');     // o link público, só de leitura

@@ -613,6 +613,41 @@ with sync_playwright() as pw:
     p.click('#atos [data-ato="experimento"]')
     expect(p.locator("#faixa-ato")).to_have_attribute("data-ato", "experimento")
 
+    # 21/11 (decisão do Daniel): o "Fluxo da consulta" e a "Linhagem dos dados" saíram do menu do painel e viraram o
+    # detalhe das peças do Fluxo: clicar numa peça abre o detalhe no painel, e "Voltar ao Fluxo" volta ao mesmo lugar
+    mostrar(p, "p074", "base-so-validacao")
+    p.click('#palco .rotulo[data-no="V3"]')
+    p.wait_for_url(re.compile(r"/admin#fluxo-consulta"))
+    expect(p.locator("#parte-fluxo-consulta")).to_be_visible()
+    expect(p.locator('#fc-etapas button[data-ver="validacoes"]')).to_have_attribute("aria-pressed", "true")
+    expect(p.locator("#subabas")).to_be_hidden()                    # sem sub-aba: é o detalhe do Fluxo, fora do menu
+    expect(p.locator("#voltar-fluxo")).to_be_visible()
+    p.click("#voltar-fluxo")
+    p.wait_for_url(re.compile(r"/admin/fluxo"))
+    expect(p.locator("#pergunta-exp")).to_have_value("p074")
+    expect(p.locator("#variante")).to_have_value("base-so-validacao")
+    expect(p.locator("#resumo")).to_contain_text(perguntas["p074"])
+    p.click('#palco .rotulo[data-no="gold"]')                       # uma camada abre a linhagem dos dados nela
+    expect(p.locator("#parte-fluxo")).to_be_visible()
+    expect(p.locator('#lin-camadas [data-camada="gold"]')).to_have_attribute("aria-pressed", "true")
+    p.click("#voltar-fluxo")
+    p.wait_for_url(re.compile(r"/admin/fluxo"))
+    p.click('#atos [data-ato="ao-vivo"]')                           # ao vivo: o detalhe acompanha a consulta escolhida
+    escolhida = p.evaluate("t => [...document.querySelectorAll('#consultas option')].find(o => o.textContent.includes(t)).value",
+                           perguntas["p076"])
+    p.select_option("#consultas", escolhida)
+    expect(p.locator("#resumo")).to_contain_text(perguntas["p076"])
+    p.click('#palco .rotulo[data-no="gulosa"]')
+    expect(p.locator("#parte-fluxo-consulta")).to_be_visible()
+    expect(p.locator("#fc-consulta")).to_have_value(escolhida)
+    expect(p.locator('#fc-etapas button[data-ver="geracao"]')).to_have_attribute("aria-pressed", "true")
+    p.click("#voltar-fluxo")
+    p.wait_for_url(re.compile(r"/admin/fluxo"))
+    expect(p.locator('#atos [data-ato="ao-vivo"]')).to_have_attribute("aria-pressed", "true")
+    expect(p.locator("#consultas")).to_have_value(escolhida)
+    expect(p.locator("#resumo")).to_contain_text(perguntas["p076"])
+    p.click('#atos [data-ato="experimento"]')
+
     # a sessão vence no meio da apresentação (foco 2 da revisão): o aviso, com o link para o painel
     token = p.evaluate("sessionStorage.getItem('lastrea-sessao')")
     assert cliente.post("/admin/sair", headers={"Authorization": f"Bearer {token}"}).status_code == 200

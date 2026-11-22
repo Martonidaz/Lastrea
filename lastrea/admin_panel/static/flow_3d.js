@@ -93,6 +93,7 @@ function mostrar() {
 // --- o ato 1: a pergunta do gabarito e a variante, escolhidas aqui -------------------------------------------------
 function mostrarExperimento() {
   D.consulta = deExperimento(D.linhagem, $('#pergunta-exp').value, $('#variante').value, D.estado);
+  guardarEndereco();
   faixa('experimento', FAIXA.experimento);
   mostrar();
 }
@@ -111,9 +112,13 @@ async function listarConsultas() {
   if (escolhida && consultas.some(q => String(q.id) === escolhida)) $('#consultas').value = escolhida;   // não perde o lugar
   return consultas.length ? consultas[0].id : 0;
 }
-async function carregarAoVivo() {
+async function carregarAoVivo(escolhida = null) {
   D.maisNova = await listarConsultas();
-  if (D.maisNova) await mostrarRegistro(D.maisNova);
+  const lista = [...$('#consultas').options].map(o => o.value);
+  if (escolhida && lista.includes(String(escolhida))) {             // a volta do detalhe no painel: a mesma consulta
+    $('#consultas').value = String(escolhida);
+    await mostrarRegistro(escolhida);
+  } else if (D.maisNova) await mostrarRegistro(D.maisNova);
   else mostrarEspera();
   await atualizarAoVivo();
   clearInterval(D.relogio);
@@ -177,17 +182,46 @@ async function mostrarRegistro(id) {
   if (Number(id) === D.maisNova) $('#consulta-nova').hidden = true;
   const [d, a] = await Promise.all([pedir(`/admin/consultas/${id}`), pedir(`/admin/fluxo/analitico?consulta=${id}`, { aceita404: true })]);
   D.consulta = deRegistro(d, a?.analitico || null, D.estado);
+  guardarEndereco();
   const ato = D.consulta.execucao?.degradada ? 'degradada' : D.consulta.execucao?.reserva || D.estado.modo !== 'ao vivo' ? 'reserva' : 'ao-vivo';
   faixa(ato, textoAoVivo(D.consulta));
   mostrar();
 }
 
-function trocarAto(ato) {
+function trocarAto(ato, escolhida = null) {
   D.ato = ato;
   for (const b of document.querySelectorAll('#atos [data-ato]')) b.setAttribute('aria-pressed', String(b.dataset.ato === ato));
   for (const s of document.querySelectorAll('[data-so-ato]')) s.hidden = s.dataset.soAto !== ato;
   if (ato === 'experimento') { clearInterval(D.relogio); D.relogio = null; }
-  (ato === 'experimento' ? Promise.resolve(mostrarExperimento()) : carregarAoVivo()).catch(pararAoVivo);
+  (ato === 'experimento' ? Promise.resolve(mostrarExperimento()) : carregarAoVivo(escolhida)).catch(pararAoVivo);
+}
+
+// --- o detalhe de uma peça, no painel (21/11, decisão do Daniel) ---------------------------------------------------
+// O Fluxo da consulta e a Linhagem dos dados saíram do menu do painel e viraram o detalhe das peças daqui: o clique numa
+// peça abre a parte certa do painel, na mesma aba (a sessão vale por aba), e o botão "Voltar ao Fluxo" de lá volta a
+// este endereço, que guarda o ato, a pergunta e a variante, ou a consulta.
+const ETAPA_DO_PAINEL = { chat: 'pergunta', api: 'recepcao', fila: 'fila', bm25: 'recuperacao', densa: 'recuperacao',
+  rrf: 'recuperacao', contexto: 'contextualizacao', gulosa: 'geracao', amostras: 'consistencia', C: 'consistencia',
+  V1: 'validacoes', V2: 'validacoes', V3: 'validacoes', P: 'validacoes' };
+const CAMADAS_DO_PAINEL = new Set(['serving', 'gold', 'silver', 'bronze', 'landing']);
+function guardarEndereco() {
+  const c = D.consulta;
+  const h = D.ato === 'experimento' ? `ato=experimento&pergunta=${encodeURIComponent($('#pergunta-exp').value)}&variante=${encodeURIComponent($('#variante').value)}`
+    : `ato=ao-vivo${c?.id != null ? `&consulta=${c.id}` : ''}`;
+  try { history.replaceState(null, '', `#${h}`); } catch (e) { /* sem histórico: a volta abre o experimento */ }
+}
+function abrirDetalhe(id) {
+  const c = D.consulta;
+  let alvo;
+  if (CAMADAS_DO_PAINEL.has(id)) alvo = `fluxo&camada=${id}`;
+  else if (id.startsWith('fonte:')) alvo = 'fontes';
+  else {
+    const no = ETAPA_DO_PAINEL[id] || (c?.decisao.entregou ? 'liberada' : 'retida');        // a resposta e o registro
+    alvo = `fluxo-consulta&no=${no}${c ? `&variante=${encodeURIComponent(c.variante.id)}` : ''}`
+      + (c?.ato === 'ao-vivo' && c.id != null ? `&consulta=${c.id}` : '');
+  }
+  try { sessionStorage.setItem('lastrea-fluxo', location.pathname + location.hash); } catch (e) { /* sem o botão de volta */ }
+  location.assign(`/admin#${alvo}&de=fluxo`);
 }
 
 // --- as visões e o texto de apoio ---------------------------------------------------------------------------------
@@ -216,7 +250,7 @@ async function iniciar() {
   $('#alternar-apoio').addEventListener('click', alternarApoio);
   if (!TOKEN) { $('#aviso-sessao').hidden = false; faixa('experimento', 'Sem a sessão do painel'); return; }
   [D.estado, D.linhagem] = await Promise.all([pedir('/admin/estado'), pedir('/admin/linhagem')]);
-  D.cena = criarCena($('#palco'), { aoEscolher: () => trocarVisao('modelo') });
+  D.cena = criarCena($('#palco'), { aoEscolher: abrirDetalhe });
   $('#pergunta-exp').replaceChildren(...D.linhagem.perguntas.map(q => {
     const o = el('option', `${q.id} · ${q.pergunta}`);
     o.value = q.id;
@@ -229,7 +263,11 @@ async function iniciar() {
     o.disabled = !codigoDoExperimento(v);
     return o;
   }));
+  // o endereço guardado (a volta do detalhe no painel) ou o começo: a p076 na RAG+C+V
+  const end = Object.fromEntries((location.hash || '').slice(1).split('&').filter(Boolean).map(x => x.split('=').map(decodeURIComponent)));
   $('#variante').value = 'base-com-controles';
+  if (end.pergunta && D.linhagem.perguntas.some(q => q.id === end.pergunta)) $('#pergunta-exp').value = end.pergunta;
+  if (end.variante && D.estado.variantes.some(v => v.id === end.variante && codigoDoExperimento(v))) $('#variante').value = end.variante;
   $('#pergunta-exp').addEventListener('change', () => { try { mostrarExperimento(); } catch (e) { falhou(e); } });
   $('#variante').addEventListener('change', () => { try { mostrarExperimento(); } catch (e) { falhou(e); } });
   $('#consultas').addEventListener('change', () => mostrarRegistro($('#consultas').value).catch(falhou));
@@ -237,6 +275,7 @@ async function iniciar() {
     $('#consultas').value = String(D.maisNova);
     mostrarRegistro(D.maisNova).catch(falhou);
   });
-  mostrarExperimento();
+  if (end.ato === 'ao-vivo') trocarAto('ao-vivo', end.consulta || null);
+  else mostrarExperimento();
 }
 iniciar().catch(falhou);
