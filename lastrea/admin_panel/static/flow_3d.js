@@ -3,13 +3,13 @@
 import { codigoDoExperimento, deExperimento, deRegistro, ICONE, nomeMotivo, nosDaVisaoGeral, nosEmEspera, num, pecasDaCena,
   SEM_LASTRO, situacaoDaPlataforma } from './flow_3d_data.js';
 import { criarCena } from './flow_3d_scene.js';
-import { desenharMedidas } from './flow_3d_measures.js';
+import { amostrasDoExperimento, desenharMedidas } from './flow_3d_measures.js';
 import { desenharCartao } from './flow_3d_card.js';
 
 const $ = s => document.querySelector(s);
 let TOKEN = null;
 try { TOKEN = sessionStorage.getItem('lastrea-sessao'); } catch (e) { /* sem armazenamento: sem sessão */ }
-const D = { estado: null, linhagem: null, ato: 'experimento', consulta: null, cena: null, cartao: null, pecas: [],
+const D = { estado: null, linhagem: null, ato: 'experimento', consulta: null, cena: null, cartao: null, pecas: [], amostras: {}, esperando: {},
   maisNova: 0, chat: false, relogio: null, atualizando: false };   // o ato ao vivo: a consulta mais nova e o chat
 const A_CADA = 3000;                                               // de quanto em quanto o ato ao vivo pergunta à API (ms)
 const FAIXA = {
@@ -232,6 +232,27 @@ const ETAPA_DO_PAINEL = { chat: 'pergunta', api: 'recepcao', busca: 'recuperacao
   modelo: 'geracao', validacao: 'validacoes', consistencia: 'consistencia' };
 const CAMADAS_DO_PAINEL = new Set(['base']);
 // O cartão da peça (22/11, decisão do Daniel): no lugar do resumo, ao lado da cena; o Esc ou "Voltar ao resumo" fecham.
+// As amostras da consistência da consulta mostrada (22/11): no experimento, da linhagem; ao vivo, da rota (uma vez por
+// consulta). undefined: a consistência não rodou aqui, e o cartão diz por quê; null: ainda carregando.
+function amostrasDaConsulta(aoCarregar) {
+  const c = D.consulta;
+  if (!c) return undefined;
+  if (c.ato === 'experimento') {
+    const g = c.portoes.find(x => x.nome === 'C');
+    if (!g || g.estado === 'nao-rodou') return undefined;
+    return amostrasDoExperimento(D.linhagem.perguntas.find(q => q.id === c.id), D.estado.parametros.tau);
+  }
+  if (D.amostras[c.id]) return D.amostras[c.id];
+  const fila = D.esperando[c.id];                    // quem pediu antes da resposta é avisado quando ela chega
+  if (fila) { fila.push(aoCarregar); return null; }
+  D.esperando[c.id] = [aoCarregar];
+  pedir(`/admin/consultas/${c.id}/amostras`).then(a => {
+    D.amostras[c.id] = a;
+    for (const avisar of D.esperando[c.id]) avisar();
+    delete D.esperando[c.id];
+  }).catch(e => { delete D.esperando[c.id]; falhou(e); });
+  return null;
+}
 function abrirCartao(id) {
   const g = D.pecas.find(x => x.id === id);
   if (!g) return;
@@ -239,7 +260,10 @@ function abrirCartao(id) {
   D.cena.marcar(id);
   if (document.body.dataset.visao !== 'geral') trocarVisao('geral');
   if (document.body.classList.contains('sem-apoio')) alternarApoio();
-  desenharCartao($('#cartao'), g, D.consulta, D.estado, { aoFechar: fecharCartao, aoPainel: () => abrirDetalhe(id) });
+  const amostras = id === 'consistencia' ? amostrasDaConsulta(() => {
+    if (D.cartao === 'consistencia' && document.body.dataset.visao === 'geral') abrirCartao('consistencia');
+  }) : undefined;
+  desenharCartao($('#cartao'), g, D.consulta, D.estado, { aoFechar: fecharCartao, aoPainel: () => abrirDetalhe(id), amostras });
   $('#cartao').hidden = false;
   $('#resumo').hidden = true;
   if (matchMedia('(max-width: 1279.98px)').matches) $('#cartao').scrollIntoView({ block: 'start' });   // o texto embaixo da cena
@@ -280,7 +304,13 @@ function perguntaDasMedidas() {
   if (D.ato === 'experimento') return $('#pergunta-exp').value;
   return D.linhagem.perguntas.find(q => q.pergunta === D.consulta?.pergunta)?.id || null;
 }
-function mostrarMedidas() { if (D.linhagem) desenharMedidas($('#medidas'), D.linhagem, perguntaDasMedidas()); }
+function mostrarMedidas() {
+  if (!D.linhagem) return;
+  // ao vivo, a pergunta é a da consulta escolhida, com as amostras dela (22/11, pedido do Daniel)
+  const aoVivo = D.ato === 'ao-vivo' && D.consulta
+    ? { consulta: D.consulta, amostras: amostrasDaConsulta(() => { if (document.body.dataset.visao === 'medidas') mostrarMedidas(); }) ?? null } : null;
+  desenharMedidas($('#medidas'), D.linhagem, perguntaDasMedidas(), aoVivo);
+}
 function trocarVisao(visao) {
   document.body.dataset.visao = visao;
   for (const b of document.querySelectorAll('#visoes [data-visao]')) b.setAttribute('aria-pressed', String(b.dataset.visao === visao));
