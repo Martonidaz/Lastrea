@@ -210,6 +210,28 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 22/11, 03h (chat do Claude): a cena limpa, o cartão da peça, as amostras ao vivo e os textos didáticos
+
+Os pedidos do Daniel de 01h08, com as três decisões dele (agrupar e recolher; cartão no próprio Fluxo; o container
+depois). Um commit por item, testes antes; `verify.py`: tudo ok a cada commit; doc 32, linhas 47 a 51.
+
+1. **A cena limpa** (`3383a47`): 10 peças em vez de 25 (Chat, API, Busca, Contexto, Modelo, Validação, Consistência,
+   Resposta, Registro e a Base de dados ao lado da Busca); o rótulo só com o ícone e o nome. O teste confere que nenhum
+   rótulo cobre outro em 1280 × 600 (o Windows com 150%), 1366 × 768, 1920 × 1080 e de 375 a 1366 px, sem zoom. O
+   resumo mostra cada peça e, embaixo, as peças de dentro, com o estado.
+2. **O cartão da peça** (`c58f5ab`): o clique abre ao lado o que a peça faz, um exemplo do dia a dia e o que
+   aconteceu nesta consulta, com os números; os nomes técnicos numa nota; os detalhes do painel num link.
+3. **As amostras ao vivo** (`9b7b47c`): as 5 amostras de cada consulta (do analítico, gravado nos dois modos), com a
+   semente, o texto, o valor lido e se repete a resposta, e as contas do s e das duas entropias passo a passo. **Sobre
+   o "2 em tudo":** é real; na p074, as 5 amostras disseram "2", sem unidade, e a resposta, "2 dias úteis" (o gabarito
+   é 4): as amostras concordam entre si (entropia 0), nenhuma repete a resposta (s = 0), e a consistência barrou.
+4. **AURC, G e o PROV para quem não é da área** (`ced557a`): "Em palavras simples" com a fila, como ler o gráfico, a
+   conta do G e um exemplo de 4 respostas calculado na tela; o PROV como história, sem identificadores nem inglês à
+   vista.
+
+**Para o próximo lote:** o container (Docker Compose com a API e o painel, o Ollama e o chat), como o Daniel decidiu.
+O executável `.exe` não foi recomendado: o Windows dele bloqueia programas sem assinatura (WinError 4551).
+
 ## Andamento de 22/11, 00h50 (chat do Claude): a Lastrea (automático), o chat sem login, o ao vivo, as medidas, o PROV e o site responsivo
 
 Os pedidos do Daniel depois do primeiro teste ao vivo (21/11, 23h33, e 22/11, até 00h13), um commit por item, cada um
