@@ -210,6 +210,48 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 22/11, 00h50 (chat do Claude): a Lastrea (automático), o chat sem login, o ao vivo, as medidas, o PROV e o site responsivo
+
+Os pedidos do Daniel depois do primeiro teste ao vivo (21/11, 23h33, e 22/11, até 00h13), um commit por item, cada um
+com os testes antes; `verify.py`: tudo ok a cada commit. As linhas 37 a 46 do doc 32 dizem o que mudou em código que já
+existia e como desfazer.
+
+1. **A Lastrea (automático)** (`69d4548`; ADR-0019 revista). No teste, "Como está o clima em Lorena?" saiu na conversa
+   livre como achada na base, com uma fonte do Tesouro sem relação: o modelo escreveu que o clima não estava nos
+   trechos, citou um, e nada conferiu. Agora o modelo padrão do chat é a "Lastrea (automático)": toda pergunta passa
+   pela RAG+C+V. Sem a resposta, "Não encontrei na fonte uma resposta para essa pergunta.": do assunto da base, os links
+   das fontes dos 3 trechos mais próximos e a internet como segunda opção; fora do assunto, só "Quer que eu procure na
+   internet?". A fronteira do assunto é a nota BM25 mais alta ≥ 6, uma heurística medida nas 106 perguntas (a menor,
+   4,76; a mediana, 15,8) e em 16 de fora (de 0 a 6,58); a nota vai para o registro. O aviso diz "analisando se algum
+   deles responde". **Melhoria futura** (pedido do Daniel): um classificador que decide se o Qwen busca na base ou na
+   internet (`lastrea/README.md`, seção 6).
+2. **O chat sem login** (`a684350`). `WEBUI_AUTH=False`: o Open WebUI entra sozinho com uma conta automática
+   (`admin@localhost`, senha `admin` no código dele), que nunca entra no painel e cuja consulta fica anônima. O Open
+   WebUI recusa o modo sem login com contas no banco: na primeira partida, a pasta `dados` vira
+   `dados-com-login-AAAAMMDD-HHMMSS`, sem apagar nada (o `chat/README.md`, seção 4, diz como voltar). A entrada do
+   painel abre na chave da API; o link do `start.py` entra sozinho. **Cuidado:** sem login, o chat só neste computador.
+3. **O ao vivo do Fluxo** (`a0e9c20`). "A plataforma agora": a API e o modo, o modelo, o chat e a internet, a cada 3 s;
+   "O chat está esperando uma pergunta" ou "Respondendo agora: …"; a consulta nova aparece sozinha (ou num botão, para
+   quem olha uma antiga); sem consulta, a cena mostra a plataforma esperando.
+4. **O detalhe das peças** (`d5ea2cb`). O "Fluxo da consulta" e a "Linhagem dos dados" saíram do menu do painel: o
+   clique numa peça do Fluxo abre o detalhe no painel (a etapa, a camada ou as fontes), e "Voltar ao Fluxo" volta ao
+   mesmo lugar. O roteiro da demonstração (doc 16) segue o caminho novo.
+5. **As medidas** (`8a2949f`), a 4ª visão do Fluxo (tecla 4): a pergunta (as entropias de Shannon e semântica, o escore
+   s, o portão C), a predição seletiva das 41 respostas validadas do teste (a curva em quatro ordens: consistência,
+   entropia, aleatória e ideal; AURC 0,377, AURC* 0,093, G 0,046, IC −0,229 a 0,340, p 0,322; a fila com a pergunta
+   marcada) e a entrega (P, R e F1 com IC; Δ 0,078 da H1, p 0,023; os IC num gráfico; B = 10.000; o custo com c_FP e
+   c_FN num controle deslizante; o recall@k). O teste confere que a conta do navegador dá os números do
+   `resultados_teste.json`. **Um desvio, para o Daniel decidir:** a curva é em 2D (SVG), e não em 3D como a opção que
+   ele escolheu dizia: lida pela altura, uma curva em perspectiva perde a precisão.
+6. **O PROV** (`e8538af`), no detalhe da consulta: entidades, atividades e agentes do W3C, com used, wasGeneratedBy,
+   wasDerivedFrom, wasAssociatedWith e wasAttributedTo, montados do registro (`lineage/prov.py`, `test_prov.py`).
+7. **O site responsivo** (`344f591`), de 375 a 1366 px: nenhuma página rola de lado; abaixo de 1280 px, o Fluxo põe o
+   texto embaixo da cena; a cena precisa de 960 × 640 px para os rótulos não se cobrirem, e numa caixa menor rola por
+   dentro; no celular, botões de 44 px.
+
+**Não testado aqui:** o qwen2.5:3b e o DuckDuckGo de verdade, e o Open WebUI sem login no Windows. A primeira prova é no
+computador do Daniel, com `python start.py`.
+
 ## Andamento de 21/11, 23h15 (chat do Claude): o chat bloqueado pelo Windows (WinError 4551)
 
 **No primeiro teste ao vivo do Daniel**, o Ollama ligou pelo painel, mas o chat não: "não abriu: [WinError 4551] Uma
