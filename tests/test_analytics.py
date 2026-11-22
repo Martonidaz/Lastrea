@@ -1,0 +1,105 @@
+"""Testes do Analytics da Linhagem (22/11, pedidos do Daniel): o que o engenheiro vê e baixa.
+
+    python tests/test_analytics.py          (em C:\\Lastrea\\lastrea, a pasta do repositório; ~15 s; sem o Ollama)
+
+  1. a CPU e a memória de cada chamada ao modelo: o `Gravador` do analítico mede os processos do Ollama antes e
+     depois da chamada (psutil). Com um medidor falso: 2 s de CPU numa chamada de 1 s, numa máquina de 4 núcleos, é
+     50% da máquina; sem medidor (psutil ausente, ou o Ollama não achado), os campos ficam None e a resposta passa
+     igual;
+  2. o tempo de uma pergunta no experimento (a seção 3.3 do texto: "143 s em média, 57% deles na leitura do
+     contexto"): das chamadas gravadas (frozen_experiment/dados/bronze/respostas.jsonl, só lido), 142,6 s =
+     81,1 (leitura) + 35,0 (geração) + 26,5 (outros), nas 106 perguntas com as 7 chamadas;
+  3. a exportação de um gráfico em CSV (com ; e vírgula decimal, que o Excel em português abre direto), XLSX e PDF:
+     o mesmo conteúdo nos três; um texto que começa com "=" sai como texto, e não como fórmula (a injeção de fórmulas
+     no Excel); os limites (formato desconhecido, linhas demais) dão 400;
+  4. a rota POST /admin/analytics/exportar: sem a sessão, 401; com ela, o arquivo, com o nome tirado do título.
+Termina em "tudo ok".
+"""
+import csv
+import hashlib
+import io
+import json
+import os
+import sys
+import tempfile
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parents[2]
+TMP = Path(tempfile.mkdtemp(prefix="analytics-"))
+CHAVE = "tcc-chave-so-do-teste-do-analytics"
+os.environ.update({"LASTREA_BANCO": str(TMP / "queries.sqlite"), "LASTREA_EVENTOS": str(TMP / "events.jsonl"),
+                   "LASTREA_WEBUI_DB": str(TMP / "webui.db"), "LASTREA_OLLAMA": "http://127.0.0.1:9",
+                   "LASTREA_LOGS": str(TMP / "data"),
+                   "LASTREA_CHAVE_API_SHA256": hashlib.sha256(CHAVE.encode()).hexdigest()})
+sys.path[:0] = [str(RAIZ)]
+sys.dont_write_bytecode = True
+
+import openpyxl  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
+
+from lastrea.api import app as modulo_app  # noqa: E402
+from lastrea.configuration import carregar  # noqa: E402
+from lastrea.observability import export as exportar  # noqa: E402
+from lastrea.observability import timing as tempos  # noqa: E402
+from lastrea.serving import analytics as analitico  # noqa: E402
+
+# ---------------------------------------------------------------- 1. a CPU e a memória de cada chamada
+leituras = iter([{"cpu_s": 10.0, "memoria_mb": 2000.0, "nucleos": 4}, {"cpu_s": 12.0, "memoria_mb": 2300.0, "nucleos": 4}])
+relogio = iter([100.0, 101.0])
+resposta = {"message": {"content": '{"status": "RESPONDE"}'}, "prompt_eval_count": 1900, "eval_count": 30,
+            "prompt_eval_duration": 700_000_000, "eval_duration": 200_000_000}
+g = analitico.Gravador(lambda *a: resposta, medir=lambda: next(leituras), relogio=lambda: next(relogio))
+assert g("sistema", "usuario", 0.0, 2026) is resposta                     # a resposta passa sem mudança
+c = g.chamadas[0]
+assert c["segundos"] == 1.0 and c["cpu_s"] == 2.0 and c["cpu_pct"] == 50.0 and c["memoria_mb"] == 2300.0, c
+assert c["tokens_lidos"] == 1900 and c["leitura_s"] == 0.7 and c["geracao_s"] == 0.2
+g2 = analitico.Gravador(lambda *a: resposta, medir=lambda: None)           # sem o psutil, ou sem o Ollama achado
+g2("s", "u", 0.7, 2027)
+assert g2.chamadas[0]["cpu_pct"] is None and g2.chamadas[0]["memoria_mb"] is None and g2.chamadas[0]["segundos"] >= 0
+assert analitico.medir_ollama() is None or set(analitico.medir_ollama()) == {"cpu_s", "memoria_mb", "nucleos"}
+print("cpu: a CPU (em % da máquina) e a memória do Ollama em cada chamada; sem o medidor, None, e a resposta igual")
+
+# ---------------------------------------------------------------- 2. o tempo de uma pergunta no experimento
+t = tempos.do_experimento(RAIZ / "lastrea/frozen_experiment/dados/bronze/respostas.jsonl")
+assert t["perguntas"] == 106 and t["chamadas_por_pergunta"] == 7, t
+assert (round(t["media_s"], 1), round(t["leitura_s"], 1), round(t["geracao_s"], 1), round(t["outros_s"], 1)) == (142.6, 81.1, 35.0, 26.5), t
+assert round(t["fracao_leitura"] * 100) == 57 and round(t["ollama_s"], 1) == 116.6 and round(t["conexao_s"], 1) == 25.9, t
+assert abs(t["media_s"] - (t["leitura_s"] + t["geracao_s"] + t["outros_s"])) < 1e-9
+print("tempo: 142,6 s por pergunta = 81,1 (leitura, 57%) + 35,0 (geração) + 26,5 (outros, quase só a conexão: 25,9)")
+
+# ---------------------------------------------------------------- 3. CSV, XLSX e PDF
+colunas = ["cobertura", "risco pela consistência", "nota"]
+linhas = [[0.5, 0.25, "=1+1"], [1.0, 0.375, "certa"]]
+arq, tipo, nome = exportar.exportar("csv", "Risco e cobertura (41 respostas)", colunas, linhas)
+assert tipo.startswith("text/csv") and nome == "risco-e-cobertura-41-respostas.csv" and arq.startswith("\ufeff".encode("utf-8"))
+lido = list(csv.reader(io.StringIO(arq.decode("utf-8-sig")), delimiter=";"))
+assert lido == [colunas, ["0,5", "0,25", "'=1+1"], ["1", "0,375", "certa"]], lido      # sem fórmula
+arq, tipo, nome = exportar.exportar("xlsx", "Risco e cobertura (41 respostas)", colunas, linhas)
+assert nome.endswith(".xlsx") and "spreadsheetml" in tipo
+folha = openpyxl.load_workbook(io.BytesIO(arq)).active
+assert [c.value for c in folha[1]] == colunas and folha["A2"].value == 0.5 and folha["B3"].value == 0.375
+assert folha["C2"].value == "=1+1" and folha["C2"].data_type == "s", (folha["C2"].value, folha["C2"].data_type)  # texto
+arq, tipo, nome = exportar.exportar("pdf", "Risco e cobertura (41 respostas)", colunas, linhas)
+assert arq.startswith(b"%PDF") and tipo == "application/pdf" and nome.endswith(".pdf")
+for errado in (("doc", colunas, linhas), ("csv", [], linhas), ("csv", colunas, [[1, 2, 3]] * 5001), ("csv", colunas, [[1, 2]])):
+    try:
+        exportar.exportar(errado[0], "x", errado[1], errado[2])
+        raise AssertionError(f"aceitou {errado[0]} com {len(errado[1])} colunas e {len(errado[2])} linhas")
+    except ValueError:
+        pass
+print("exportar: CSV (; e vírgula decimal), XLSX e PDF com o mesmo conteúdo; o \"=\" sai como texto; os limites")
+
+# ---------------------------------------------------------------- 4. a rota
+estado = modulo_app.montar_estado(carregar(), reproducao=True)
+cliente = TestClient(modulo_app.criar_app(estado), base_url="http://127.0.0.1:8000")
+corpo = {"formato": "xlsx", "titulo": "O tempo de cada chamada", "colunas": colunas, "linhas": linhas}
+assert cliente.post("/admin/analytics/exportar", json=corpo).status_code == 401
+S = {"Authorization": f"Bearer {cliente.post('/admin/entrar', json={'chave': CHAVE}).json()['token']}"}
+r = cliente.post("/admin/analytics/exportar", json=corpo, headers=S)
+assert r.status_code == 200 and r.content.startswith(b"PK"), r.text[:200]
+assert r.headers["content-disposition"] == 'attachment; filename="o-tempo-de-cada-chamada.xlsx"', r.headers
+assert cliente.post("/admin/analytics/exportar", json={**corpo, "formato": "exe"}, headers=S).status_code == 400
+r = cliente.get("/admin/analytics/tempo", headers=S)
+assert r.status_code == 200 and round(r.json()["media_s"], 1) == 142.6, r.text[:200]
+print("rota: 401 sem a sessão; o arquivo com o nome do título; 400 num formato desconhecido; o tempo do experimento")
+print("tudo ok")

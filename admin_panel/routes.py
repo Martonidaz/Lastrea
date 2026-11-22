@@ -20,6 +20,8 @@ chave fica no .env do chat, e quem a lesse não deve agir como administrador sem
   GET  /admin/linhagem                    a linhagem do experimento (lastrea/lineage/lineage.json)
   GET  /admin/consultas/{id}/prov         o PROV da consulta (22/11): entidades, atividades e agentes (lineage/prov.py)
   GET  /admin/consultas/{id}/amostras     as 5 amostras da consistência e as contas do s e das entropias (lineage/samples.py)
+  GET  /admin/analytics/tempo             o tempo de uma pergunta no experimento, medido (observability/timing.py)
+  POST /admin/analytics/exportar          um gráfico do Analytics em CSV, XLSX ou PDF (observability/export.py)
   GET  /admin/saude                       os alertas, as verificações de dados por camada, a ficha das fontes e a retenção
   GET  /admin/avaliacoes                  as avaliações (👍/👎) dos usuários no chat, ligadas às consultas (feedback.py)
   GET  /admin/auditoria?n=                o que os administradores fizeram (entrar, senha, exportar, apagar, retenção)
@@ -75,7 +77,7 @@ from lastrea.serving.models import ollama
 from lastrea.api.formatting import frase_com_valor
 from lastrea.serving.answer.respond import TEMPERATURA as TEMPERATURA_AMOSTRAS, citado
 from lastrea import diagnostics as diagnostico, governance as governanca, observability as observabilidade
-from lastrea.observability import feedback as retorno
+from lastrea.observability import export as exportacao, feedback as retorno, timing as tempos
 from lastrea.admin_panel import read_only as leitura, metrics as metricas
 from lastrea.admin_panel.sessions import Sessoes
 from lastrea.serving import analytics as analitico
@@ -483,6 +485,32 @@ def registrar(app, estado, exigir_chave) -> None:
         if linha is None:
             raise HTTPException(404, f"não há consulta {ident} no registro")
         return amostras.da_consulta(linha, analitico.ler(analitico.ARQUIVO(estado.cfg), ident), estado.cfg.tau)
+
+    # o Analytics da Linhagem (22/11): o tempo de uma pergunta no experimento, medido (só lê a pasta congelada), e o
+    # download de qualquer gráfico em CSV, XLSX ou PDF (observability/export.py)
+    tempo_do_experimento = {}
+
+    @app.get("/admin/analytics/tempo")
+    def analytics_tempo(_: dict = Depends(exigir_admin)):
+        if "t" not in tempo_do_experimento:
+            tempo_do_experimento["t"] = tempos.do_experimento(Path(estado.cfg.codigo) / "dados" / "bronze" / "respostas.jsonl")
+        return tempo_do_experimento["t"]
+
+    @app.post("/admin/analytics/exportar")
+    async def analytics_exportar(request: Request, _: dict = Depends(exigir_admin)):
+        try:
+            corpo = await request.json()
+        except ValueError:
+            return JSONResponse({"erro": "mande um JSON: {formato, titulo, colunas, linhas}"}, 400)
+        if not isinstance(corpo, dict):
+            return JSONResponse({"erro": "mande um JSON: {formato, titulo, colunas, linhas}"}, 400)
+        try:
+            arquivo, tipo, nome = await asyncio.to_thread(exportacao.exportar, corpo.get("formato"), corpo.get("titulo"),
+                                                          corpo.get("colunas"), corpo.get("linhas"))
+        except ValueError as erro:
+            return JSONResponse({"erro": str(erro)}, 400)
+        return Response(arquivo, media_type=tipo, headers={"Content-Disposition": f'attachment; filename="{nome}"',
+                                                           "Cache-Control": "no-store"})
 
     @app.get("/admin/usuarios")
     def usuarios(resposta: Response, _: dict = Depends(exigir_admin)):
