@@ -81,6 +81,74 @@ export function daPergunta(q) {
     conjunto: q.conjunto, entregaRagV: q.decisao.entrega.G1 };
 }
 
+// --- as amostras, passo a passo (22/11, pedido do Daniel) -------------------------------------------------------------
+// O valor normalizado, como a Lastrea o lê, escrito para gente: "prazo:2:du" é "2 dias úteis"; "?2" é "2", fora do
+// formato pedido (frozen_experiment/base.py, valores e canonico).
+const UNIDADE = { du: ['dia útil', 'dias úteis'], d: ['dia', 'dias'], m: ['mês', 'meses'], a: ['ano', 'anos'], h: ['hora', 'horas'] };
+export function valorLegivel(v) {
+  if (v == null) return '—';
+  const [tipo, ...resto] = String(v).split(':');
+  const n = x => Number(x).toLocaleString('pt-BR');
+  if (tipo === 'pct') return `${n(resto[0])}%`;
+  if (tipo === 'brl') return `R$ ${n(resto[0])}`;
+  if (tipo === 'num') return n(resto[0]);
+  if (tipo === 'bool') return resto[0] === 'nao' ? 'não' : 'sim';
+  if (tipo === 'hora') return `${Number(resto[0])}h${resto[1] === '00' ? '' : resto[1]}`;
+  if (tipo === 'prazo') { const u = UNIDADE[resto[1]] || [resto[1], resto[1]]; return `${resto[0]} ${Number(resto[0]) === 1 ? u[0] : u[1]}`; }
+  if (v === 'abstencao') return 'não consta';
+  if (v === '?falha') return 'resposta cortada';
+  if (String(v).startsWith('?')) return `"${String(v).slice(1)}", fora do formato pedido`;
+  return String(v);
+}
+// O mesmo formato da rota /admin/consultas/{id}/amostras (lineage/samples.py), montado da linhagem do experimento.
+export function amostrasDoExperimento(q, tau) {
+  const rag = q.chamadas.filter(c => c.execucao === 'rag'), g = rag.find(c => c.amostra < 0);
+  const am = rag.filter(c => c.amostra >= 0).sort((a, b) => a.amostra - b.amostra);
+  const texto = c => (c.status === 'RESPONDE' ? c.resposta : 'não consta');
+  const valorG = q.consistencia.gulosa;
+  const amostras = am.map((c, i) => ({ n: i + 1, semente: c.semente, temperatura: c.temperatura, texto: texto(c),
+    valor: q.consistencia.amostras[i], repete: q.consistencia.amostras[i] === valorG }));
+  const grupos = (chaves, textos) => {
+    const conta = new Map(), ex = new Map();
+    chaves.forEach((k, i) => { conta.set(k, (conta.get(k) || 0) + 1); if (!ex.has(k)) ex.set(k, textos[i]); });
+    const m = chaves.length;
+    return [...conta].sort((a, b) => b[1] - a[1]).map(([k, c]) => ({ valor: k, texto: ex.get(k), n: c, p: c / m, termo: c < m ? -(c / m) * Math.log(c / m) : 0 }));
+  };
+  const valores = amostras.map(a => a.valor), textos = amostras.map(a => a.texto), m = amostras.length;
+  const classes = grupos(valores, textos), literais = grupos(textos, textos);
+  const iguais = amostras.filter(a => a.repete).length, s = iguais / m;
+  return { rodou: true, tau, gulosa: { texto: texto(g), valor: valorG, temperatura: 0, semente: g.semente }, amostras, m, iguais, s,
+    minimo: Math.ceil(tau * m - 1e-9), passou: s >= tau - 1e-9, classes, entropia_semantica: classes.reduce((x, c) => x + c.termo, 0),
+    shannon: { grupos: literais, valor: literais.reduce((x, c) => x + c.termo, 0) } };
+}
+// A tabela das amostras e as contas do s e das duas entropias, em frases (o cartão da Consistência e as medidas).
+export function desenharAmostras(d) {
+  if (!d) return [el('p', 'Carregando as amostras…', 'fx-nota')];
+  if (!d.rodou) return [el('p', `A consistência não rodou nesta consulta: ${d.motivo}.`)];
+  if (!d.amostras.length) return [el('p', `O escore s foi ${f(d.s, 1)}, mas ${d.aviso}.`)];
+  const out = [el('p', `A resposta, sem sorteio: «${d.gulosa.texto}». A Lastrea lê o valor: ${valorLegivel(d.gulosa.valor)}.`)];
+  const t = el('table', null, 'fx-tabela fx-amostras');
+  const cab = el('tr');
+  for (const x of ['', 'semente', 'o modelo escreveu', 'a Lastrea leu', 'repete a resposta?']) cab.append(el('th', x));
+  t.append(cab);
+  for (const a of d.amostras) {
+    const tr = el('tr', null, a.repete ? 'fx-repete' : 'fx-nao-repete');
+    tr.append(el('th', `${a.n}ª`), el('td', String(a.semente ?? '—')), el('td', `«${a.texto}»`), el('td', valorLegivel(a.valor)),
+      el('td', a.repete ? '✓ sim' : '✕ não'));
+    t.append(tr);
+  }
+  out.push(el('p', `As ${d.m} amostras: o modelo respondeu de novo, com um pouco de sorteio (temperatura ${f(d.amostras[0].temperatura, 1)}), cada vez com uma semente.`, 'fx-nota'), t);
+  out.push(el('p', `Escore s = amostras que repetem ÷ ${d.m} = ${d.iguais} ÷ ${d.m} = ${f(d.s, 1)}. Para passar, pelo menos ${d.minimo} de ${d.m}: ${d.passou ? 'passou' : 'barrou'}.`, 'fx-conta'));
+  const termos = gs => gs.map(g => `«${g.texto}» ${g.n} de ${d.m}: p = ${f(g.p, 1)} → −${f(g.p, 1)} × ln ${f(g.p, 1)} = ${f(g.termo)}`).join('; ');
+  out.push(el('p', `Entropia semântica (pelo valor): ${termos(d.classes)}. Soma = ${f(d.entropia_semantica)} nat.`, 'fx-conta'),
+    el('p', `Entropia de Shannon (pelo texto literal): ${termos(d.shannon.grupos)}. Soma = ${f(d.shannon.valor)} nat.`, 'fx-conta'));
+  const leitura = d.entropia_semantica === 0 && !d.passou ? 'As amostras concordam entre si (entropia 0), mas não com a resposta (s baixo): o modelo responde uma coisa sem sorteio e outra com sorteio, sinal de que a resposta não é segura.'
+    : d.entropia_semantica === 0 ? 'Entropia 0: as amostras concordam entre si e com a resposta.'
+      : `Entropia acima de 0: as amostras se dividem entre ${d.classes.length} valores.`;
+  out.push(el('p', leitura, 'fx-nota'));
+  return out;
+}
+
 // A entrega: P, R e F1 de cada configuração, das contagens do teste, e o IC oficial.
 export function entrega(lin) {
   const t = lin.resumo.teste, comResposta = t.estratos.A, of = t.oficial;
@@ -255,23 +323,24 @@ function tabelaRecall(rec) {
 }
 
 // Desenha a visão inteira em `alvo` (#medidas), com a pergunta `idEscolhida` (do gabarito) marcada.
-export function desenharMedidas(alvo, lin, idEscolhida) {
+export function desenharMedidas(alvo, lin, idEscolhida, aoVivo = null) {
   const sel = seletiva(lin), ent = entrega(lin), h2 = sel.oficial, tau = lin.parametros.tau;
   const q = lin.perguntas.find(x => x.id === idEscolhida);
 
   const c1 = el('article', null, 'fx-cartao');
   c1.id = 'medidas-pergunta';
   c1.append(el('h2', 'A pergunta'));
-  if (q) {
+  if (aoVivo) {                                     // a consulta do chat: as amostras dela (a rota), não as gravadas
+    c1.append(el('p', `Consulta nº ${aoVivo.consulta.id} · ${aoVivo.consulta.pergunta}`, 'fx-pergunta'), ...desenharAmostras(aoVivo.amostras));
+  } else if (q) {
     const d = daPergunta(q);
     c1.append(el('p', `${d.id} · ${d.pergunta}`, 'fx-pergunta'), ficha([
-      ['As 5 amostras (texto)', d.literais.join(' · ')],
       ['Entropia de Shannon', `${f(d.shannon)} nat, sobre o texto literal (Equação 2)`],
       ['Entropia semântica', `${f(d.semantica)} nat, sobre os valores (Equação 3)`],
-      ['Escore s', `${f(d.s, 1)}: ${Math.round(d.s * 5)} de 5 amostras repetem a gulosa (${d.gulosa ?? '—'})`],
-      ['Portão C (τ = ' + f(tau, 1) + ')', d.s >= tau - 1e-9 ? 'passa: s ≥ τ' : 'barra: s < τ'],
-    ]), el('p', 'A entropia diz quanto as amostras se espalham; o escore s diz se elas confirmam a resposta que seria entregue.', 'fx-nota'));
-  } else c1.append(el('p', 'Escolha uma pergunta do gabarito no ato Experimento.', 'fx-nota'));
+      ['Escore s', `${f(d.s, 1)}: ${Math.round(d.s * 5)} de 5 amostras repetem a resposta`],
+    ]), ...desenharAmostras(amostrasDoExperimento(q, tau)));
+  } else c1.append(el('p', 'Escolha uma pergunta do gabarito no ato Experimento, ou uma consulta no ato Ao vivo.', 'fx-nota'));
+  c1.append(el('p', 'A entropia diz quanto as amostras se espalham entre si; o escore s diz se elas confirmam a resposta que seria entregue.', 'fx-nota'));
 
   const c2 = el('article', null, 'fx-cartao');
   c2.id = 'medidas-seletiva';

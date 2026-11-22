@@ -728,6 +728,21 @@ with sync_playwright() as pw:
     expect(p.locator("#cartao")).to_contain_text("Regulamento do FGC")           # as fontes lidas nesta consulta
     p.click('#palco .rotulo[data-no="busca"]')
     expect(p.locator("#cartao")).to_contain_text("2º lugar")                     # o trecho citado na lista fundida
+    # as amostras, uma a uma, com as contas do s e das entropias (22/11, pedido do Daniel)
+    mostrar(p, "p076", "base-so-consistencia")
+    p.click('#palco .rotulo[data-no="consistencia"]')
+    expect(p.locator("#cartao table.fx-amostras tr.fx-repete")).to_have_count(4)
+    expect(p.locator("#cartao table.fx-amostras tr.fx-nao-repete")).to_have_count(1)
+    for texto in ("«13h do 1º dia útil após»", "4 ÷ 5 = 0,8", "pelo menos 2 de 5: passou", "Entropia semântica (pelo valor)",
+                  "Soma = 0,500 nat", "Entropia de Shannon (pelo texto literal)", "2027"):
+        expect(p.locator("#cartao")).to_contain_text(texto)
+    mostrar(p, "p074", "base-com-controles")                       # o mesmo cartão, com os números da outra pergunta
+    expect(p.locator("#cartao table.fx-amostras tr.fx-nao-repete")).to_have_count(5)
+    for texto in ("«2 dias úteis»", "«2»", '"2", fora do formato pedido', "0 ÷ 5 = 0", "barrou", "não com a resposta"):
+        expect(p.locator("#cartao")).to_contain_text(texto)
+    if TELAS:
+        p.screenshot(path=str(TELAS / "fluxo_cartao_amostras.png"))
+    mostrar(p, "p076", "base-com-controles")
     p.keyboard.press("Escape")                                                    # o Esc fecha o cartão
     expect(p.locator("#cartao")).to_be_hidden()
     expect(p.locator("#resumo")).to_be_visible()
@@ -761,6 +776,12 @@ with sync_playwright() as pw:
                            perguntas["p076"])
     p.select_option("#consultas", escolhida)
     expect(p.locator("#resumo")).to_contain_text(perguntas["p076"])
+    p.click('#palco .rotulo[data-no="consistencia"]')              # ao vivo: a rota diz que a consistência não rodou
+    expect(p.locator("#cartao")).to_contain_text("a validação barrou")
+    p.keyboard.press("4")                                          # e as medidas mostram a consulta, não o gabarito
+    expect(p.locator("#medidas-pergunta")).to_contain_text(f"Consulta nº {escolhida}")
+    expect(p.locator("#medidas-pergunta")).to_contain_text("a validação barrou")
+    p.keyboard.press("1")
     p.click('#palco .rotulo[data-no="modelo"]')
     expect(p.locator("#cartao")).to_contain_text("9h30")
     if TELAS:

@@ -3,6 +3,7 @@
 // nesta consulta, com os números dela. Os nomes técnicos ficam numa nota no fim, e os detalhes, num link para o painel.
 // Todo texto entra por textContent.
 import { ICONE, nomeMotivo, num, PALAVRA } from './flow_3d_data.js';
+import { desenharAmostras } from './flow_3d_measures.js';
 
 const CAMADAS = [
   ['Landing', 'os arquivos originais, exatamente como cada fonte os publicou, com a impressão digital (SHA-256) que prova que não mudaram'],
@@ -56,7 +57,7 @@ function el(tag, texto, classe) {
 const aspas = v => `«${v}»`;
 
 // O que aconteceu nesta consulta, peça por peça: uma lista de frases (ou de itens com estado).
-function nestaConsulta(id, c, estado, grupo) {
+function nestaConsulta(id, c, estado, grupo, amostras) {
   if (!c) return [el('p', 'Ainda não há consulta: pergunte no chat, e esta peça mostra o que aconteceu com a pergunta.')];
   const d = c.decisao, exp = c.ato === 'experimento', semBusca = c.variante.busca == null;
   const p = texto => el('p', texto);
@@ -109,6 +110,7 @@ function nestaConsulta(id, c, estado, grupo) {
     if (!c.variante.controles.includes('consistencia')) return [p('Esta variante não usa a consistência.')];
     if (!g || g.estado === 'nao-rodou') return [p(d.motivo === 'nao_consta' ? 'Não rodou: o modelo não deu valor para conferir.'
       : 'Não chegou a rodar: a validação barrou antes, e as 5 amostras nem foram sorteadas.')];
+    if (amostras !== undefined) return desenharAmostras(amostras);       // amostra por amostra (22/11)
     const iguais = Math.round(g.medida * am.n), minimo = Math.ceil(estado.parametros.tau * am.n - 1e-9);
     return [am.respostas ? p(`As ${am.n} respostas sorteadas: ${am.respostas.map(aspas).join(', ')}.`) : p(`O modelo respondeu de novo ${am.n} vezes, com sorteio.`),
       p(`${iguais} de ${am.n} repetiram a resposta ${aspas(c.gulosa.valor)}; o mínimo para passar é ${minimo} de ${am.n}. ${g.estado === 'aprovou' ? 'Passou.' : 'Barrou.'}`)];
@@ -132,7 +134,7 @@ function nestaConsulta(id, c, estado, grupo) {
 }
 
 // Desenha o cartão da peça `grupo` (de pecasDaCena) em `alvo`.
-export function desenharCartao(alvo, grupo, c, estado, { aoFechar, aoPainel }) {
+export function desenharCartao(alvo, grupo, c, estado, { aoFechar, aoPainel, amostras }) {
   const t = TEXTO[grupo.id];
   const fechar = el('button', '← Voltar ao resumo', 'b fx-cartao-voltar');
   fechar.type = 'button';
@@ -145,6 +147,6 @@ export function desenharCartao(alvo, grupo, c, estado, { aoFechar, aoPainel }) {
   painel.addEventListener('click', aoPainel);
   alvo.replaceChildren(fechar, el('h2', grupo.titulo), estadoP,
     el('h3', 'O que faz'), el('p', t.faz), el('h3', 'Um exemplo'), el('p', t.exemplo, 'fx-cartao-exemplo'),
-    el('h3', 'Nesta consulta'), ...nestaConsulta(grupo.id, c, estado, grupo),
+    el('h3', 'Nesta consulta'), ...nestaConsulta(grupo.id, c, estado, grupo, amostras),
     el('h3', 'Os nomes técnicos', 'fx-cartao-tecnico'), el('p', t.tecnico, 'fx-nota'), painel);
 }

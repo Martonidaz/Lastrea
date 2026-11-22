@@ -112,6 +112,12 @@ body.sem-apoio .fx-lado { display: none; }
 .fx-cartao-voltar, .fx-cartao-painel { min-height: 36px; }
 .fx-cartao-painel { margin-top: 8px; }
 
+/* as amostras, passo a passo (22/11): a linha que repete a resposta em verde; as contas em fonte de números */
+.fx-amostras td, .fx-amostras th { white-space: normal; }
+.fx-amostras tr.fx-repete td:last-child { color: var(--certo); }
+.fx-amostras tr.fx-nao-repete td:last-child { color: var(--erro); }
+.fx-conta { font-size: 13.5px; line-height: 1.6; color: var(--texto); font-variant-numeric: tabular-nums; }
+
 /* a 4ª visão, as medidas (22/11): três cartões lado a lado (um embaixo do outro na tela estreita) */
 .fx-medidas { overflow-y: auto; min-height: 0; padding: 16px 24px; display: grid; gap: 16px; align-content: start;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); align-items: start; }
