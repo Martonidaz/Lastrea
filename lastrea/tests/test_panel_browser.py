@@ -913,13 +913,13 @@ with sync_playwright() as pw:
     cartao("O chat").get_by_role("button", name="Desligar o chat").click()
     expect(cartao("O chat").get_by_role("button", name="Ligar o chat")).to_be_visible(timeout=30000)
     expect(cartao("O chat")).to_contain_text("Último pedido: desligado")
-    # a internet da conversa livre (21/11): desligada por padrão; o botão liga e desliga
-    expect(cartao("O modelo")).to_contain_text("A internet (conversa livre): desligada")
+    # a internet da Lastrea (automático), 21/11: desligada por padrão; o botão liga e desliga
+    expect(cartao("O modelo")).to_contain_text("A internet (Lastrea automático): desligada")
     cartao("O modelo").get_by_role("button", name="Ligar a internet").click()
-    expect(cartao("O modelo")).to_contain_text("A internet (conversa livre): ligada")
+    expect(cartao("O modelo")).to_contain_text("A internet (Lastrea automático): ligada")
     assert estado.internet is True
     cartao("O modelo").get_by_role("button", name="Desligar a internet").click()
-    expect(cartao("O modelo")).to_contain_text("A internet (conversa livre): desligada")
+    expect(cartao("O modelo")).to_contain_text("A internet (Lastrea automático): desligada")
     assert estado.internet is False
     feitas = {a["alvo"] for a in estado.registro.auditoria(50) if a["acao"] == "servico"}
     assert feitas == {"modo/execucao", "ollama/ligar", "chat/ligar", "chat/desligar", "internet/ligar", "internet/desligar"}, feitas

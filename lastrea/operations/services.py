@@ -10,7 +10,7 @@ caminho ou um argumento; os programas estão escritos aqui.
   chat/desligar       fecha o chat, SÓ se foi o painel que o abriu
   modo/execucao       passa a API para o modelo de verdade; exige o Ollama no ar com os dois modelos
   modo/demonstracao   volta para as respostas gravadas pelo experimento (não precisa do Ollama)
-  internet/ligar      deixa a conversa livre buscar na internet (DuckDuckGo) quando a pessoa pede; as 6 variantes do
+  internet/ligar      deixa a Lastrea (automático) buscar na internet (DuckDuckGo) quando a pessoa pede; as 6 variantes do
   internet/desligar   TCC nunca buscam. Começa desligada a cada partida da API (21/11)
 
 Ligar volta na hora ("ligando"): o painel pergunta de novo (GET /admin/componentes) até ver "no ar". Trocar o modo
@@ -30,7 +30,7 @@ import common as comum  # noqa: E402
 from lastrea.serving.models import ollama  # noqa: E402
 
 ACOES = {"ollama": ("ligar", "desligar"), "chat": ("ligar", "desligar"), "modo": ("execucao", "demonstracao"),
-         "internet": ("ligar", "desligar")}       # a internet da conversa livre (21/11): desligada a cada partida
+         "internet": ("ligar", "desligar")}       # a internet da Lastrea (automático), 21/11: desligada a cada partida
 NOME_DO_MODO = {"reprodução": "demonstração", "ao vivo": "execução"}
 # o que muda no estado da API quando o modo troca (o resto, como o registro e as sessões, fica)
 CAMPOS_DO_MODO = ("indice", "recuperadores", "chamar", "modo", "integridade", "conversar")
@@ -124,8 +124,8 @@ class Servicos:
             r = self._trocar_modo(acao == "demonstracao")
         elif nome == "internet":
             self.estado.internet = acao == "ligar"
-            r = {"ok": True, "mensagem": "a conversa livre pode buscar na internet, quando a pessoa pedir"
-                 if self.estado.internet else "a conversa livre não busca na internet"}
+            r = {"ok": True, "mensagem": "a Lastrea (automático) pode buscar na internet, quando a pessoa pedir"
+                 if self.estado.internet else "a Lastrea (automático) não busca na internet"}
         elif acao == "ligar":
             r = self._ligar(nome)
         else:

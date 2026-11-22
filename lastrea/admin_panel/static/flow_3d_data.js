@@ -41,7 +41,7 @@ export function nomeMotivo(m) {
 // A combinação do experimento que cada variante do chat repete (lastrea/tests/test_system.py, CONJUNTOS): B0 é o
 // modelo sozinho; G0, a RAG; G1, a RAG+V; A1, a RAG+C; A3, a RAG+C+V. A RAG+C+V+P não existe no experimento.
 export function codigoDoExperimento(v) {
-  if (v.livre) return null;                   // a conversa livre (21/11) não é do experimento
+  if (v.livre) return null;                   // a Lastrea (automático), 21/11, não é do experimento
   if (v.busca == null) return 'B0';
   if (v.busca !== 'hibrida') return null;
   return { '': 'G0', validacao: 'G1', consistencia: 'A1', 'consistencia+validacao': 'A3' }[[...v.controles].sort().join('+')] || null;

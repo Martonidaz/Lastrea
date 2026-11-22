@@ -138,6 +138,9 @@ def ambiente(arquivo: Path = ENV, rede: str | None = None, publico: str | None =
     # ENABLE_PERSISTENT_CONFIG=false (no .env), o Open WebUI relê estas variáveis a cada partida.
     amb.setdefault("DEFAULT_PROMPT_SUGGESTIONS", json.dumps(SUGESTOES, ensure_ascii=False))
     amb.setdefault("WEBUI_BANNERS", json.dumps([AVISO_DO_ESCOPO], ensure_ascii=False))
+    # o modelo que o chat abre escolhido (21/11, ADR-0019): a Lastrea (automático), com as travas do TCC em toda
+    # pergunta; as outras variantes ficam no seletor, como o modo manual
+    amb.setdefault("DEFAULT_MODELS", "lastrea-automatico")
     amb["DATA_DIR"] = str(caminhos()["dados"])
     if rede or publico:
         endereco = publico.rstrip("/") if publico else f"http://{rede}:{PORTA}"

@@ -34,7 +34,7 @@ class Variante:
     descricao: str
     recuperador: str | None = "hibrida"      # None: sem busca (o modelo sozinho, sem a base; 18/11)
     controles: tuple[str, ...] = ("validacao", "consistencia")
-    livre: bool = False     # a conversa livre (21/11): não é do experimento (serving/answer/conversation.py)
+    livre: bool = False     # a Lastrea (automático) (21/11): não é do experimento (serving/answer/conversation.py)
 
 
 # As três configurações do TCC que fazem sentido mostrar ao usuário, com os nomes do texto (no código do
@@ -64,13 +64,14 @@ VARIANTES = (
     Variante("base-so-consistencia", "Base só com consistência (RAG+C)",
              "A busca e a consistência entre 5 amostras, sem a validação (~2 min na CPU).",
              controles=("consistencia",)),
-    # A conversa livre (21/11, pedido do Daniel): qualquer pergunta ao qwen2.5:3b, para a banca ver que há um LLM de
-    # verdade no computador. Passa pela base primeiro; se ela não tiver a resposta, pergunta se pode procurar na
-    # internet (que o painel liga e desliga). NÃO é do experimento: fica fora do Fluxo do ato 1, da equivalência
-    # com o experimento e da degradação da fila.
-    Variante("conversa-livre", "Conversa livre (qwen2.5:3b)",
-             "Qualquer pergunta ao modelo: primeiro a base da Lastrea; se ela não tiver a resposta, ele pergunta se "
-             "pode procurar na internet. Não é do experimento. Precisa do modo execução.", controles=(), livre=True),
+    # A Lastrea (automático) (21/11, pedidos do Daniel): o modelo padrão do chat. Toda pergunta passa pelo caminho
+    # completo do TCC (RAG+C+V); se a base não entregar, oferece os links das fontes (do assunto) ou a internet (fora
+    # dele), que o painel liga e desliga (ADR-0019). As outras variantes são o modo manual, para comparar. NÃO é uma
+    # configuração do experimento: fica fora do Fluxo do ato 1, da equivalência, da degradação da fila e das métricas.
+    Variante("lastrea-automatico", "Lastrea (automático)",
+             "O caminho completo da Lastrea em toda pergunta (a busca, a validação e a consistência); se a base não "
+             "tiver a resposta, oferece as fontes ou a internet. As outras variantes são o modo manual, para comparar.",
+             livre=True),
 )
 
 

@@ -264,7 +264,7 @@ function linhasServico(s, nome) {
   const x = s[nome], linhas = [];
   if (nome === 'modo') linhas.push(x.estado === 'trocando' ? 'Trocando o modo: espera a consulta em andamento terminar…'
     : botaoServico(x.atual === 'demonstração' ? 'modo/execucao' : 'modo/demonstracao'));
-  else if (nome === 'internet') linhas.push(`A internet (conversa livre): ${esc(x.estado)}`, botaoServico(x.estado === 'ligada' ? 'internet/desligar' : 'internet/ligar'));
+  else if (nome === 'internet') linhas.push(`A internet (Lastrea automático): ${esc(x.estado)}`, botaoServico(x.estado === 'ligada' ? 'internet/desligar' : 'internet/ligar'));
   else if (x.estado === 'ligando') linhas.push(nome === 'chat' ? 'Ligando o chat (na primeira vez, ele se instala: alguns minutos)…' : 'Ligando o Ollama (até 3 minutos)…');
   else if (x.estado === 'desligado') linhas.push(botaoServico(`${nome}/ligar`));
   else linhas.push(x.nosso ? botaoServico(`${nome}/desligar`) : 'Aberto fora do painel: feche-o por onde foi aberto.');
@@ -279,7 +279,7 @@ function desenharComponentes() {
   const olhar = s && ['ollama', 'chat'].some(n => s[n].estado === 'ligando') || (s && s.modo.estado === 'trocando');
   clearTimeout(TIMER_SERVICOS);
   if (olhar) TIMER_SERVICOS = setTimeout(atualizarComponentes, 2000);
-  // a internet da conversa livre (21/11) fica no cartão do modelo: é o modelo que busca, e só quando a pessoa pede
+  // a internet da Lastrea (automático), 21/11, fica no cartão do modelo: é o modelo que busca, e só quando a pessoa pede
   const ollama = s ? [`O Ollama: ${esc(s.ollama.estado)}`, ...linhasServico(s, 'ollama'), ...(s.internet ? linhasServico(s, 'internet') : [])] : [];
   const api = componente('A API', true, 'em execução', [
     demo ? 'Modo: demonstração (as respostas vêm gravadas, sem chamar o modelo)' : 'Modo: execução (o modelo responde cada pergunta)',

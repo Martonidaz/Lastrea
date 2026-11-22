@@ -77,7 +77,7 @@ from lastrea.admin_panel import read_only as leitura, metrics as metricas
 from lastrea.admin_panel.sessions import Sessoes
 from lastrea.serving import analytics as analitico
 
-LIVRES = {v.id for v in VARIANTES if v.livre}          # a conversa livre (21/11): fora das métricas da base
+LIVRES = {v.id for v in VARIANTES if v.livre}          # a Lastrea (automático), 21/11: fora das métricas da base
 
 ESTATICO = Path(__file__).with_name("static")
 ARQUIVOS = {"panel.css": "text/css; charset=utf-8", "panel.js": "text/javascript; charset=utf-8",
@@ -428,7 +428,7 @@ def registrar(app, estado, exigir_chave) -> None:
     def metricas_admin(resposta: Response, desde: str | None = Query(None, max_length=40),
                        fuso: str | None = Query(None, max_length=6), _: dict = Depends(exigir_admin)):
         sem_cache(resposta)
-        # as métricas são da base do TCC: a conversa livre (21/11) fica no registro, mas fora delas (uma resposta da
+        # as métricas são da base do TCC: a Lastrea (automático) (21/11) fica no registro, mas fora delas (uma resposta da
         # internet ou do modelo sozinho contada como "entregue" distorceria o risco e a cobertura)
         linhas = [x for x in estado.registro.todas_com_etapas() if x["variante"] not in LIVRES]
         try:

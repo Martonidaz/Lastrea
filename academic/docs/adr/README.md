@@ -24,4 +24,4 @@ Os nomes seguem o `CONTEXT.md`.
 | [0016](0016_study2_closure.md) | O congelamento do fecho do estudo 2 e o registro do ambiente da rodada | 27/10/2026 |
 | [0017](0017_five_steps_one_per_folder.md) | Subir a Lastrea em cinco passos, um por pasta, no lugar do comando único (substituída pela 0018) | 29/10/2026 |
 | [0018](0018_one_script_and_services_from_the_panel.md) | Um script só, e o painel liga o Ollama, o chat e o modo da API | 18/11/2026 |
-| [0019](0019_free_conversation_and_internet_on_demand.md) | A conversa livre, que passa pela base primeiro, e a internet sob demanda | 21/11/2026 |
+| [0019](0019_free_conversation_and_internet_on_demand.md) | A Lastrea (automático), com as travas do TCC em toda pergunta, e a internet sob demanda | 21/11/2026 |
