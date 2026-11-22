@@ -70,7 +70,6 @@
     <button type="button" data-aba="inicio" aria-label="Início" title="Início"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg><span class="rotulo">Início</span></button>
     <button type="button" data-aba="visao" aria-label="Visão geral" title="Visão geral"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span class="rotulo">Visão geral</span></button>
     <button type="button" data-aba="dados" aria-label="Dados" title="Dados"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span class="rotulo">Dados</span></button>
-    <button type="button" data-aba="consultas" aria-label="Consultas" title="Consultas"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span class="rotulo">Consultas</span></button>
     <button type="button" data-aba="operacao" aria-label="Operação" title="Operação"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg><span class="rotulo">Operação</span></button>
     <button type="button" data-aba="governanca" aria-label="Governança" title="Governança"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span class="rotulo">Governança</span></button>
     <button type="button" data-aba="ajuda" aria-label="Ajuda" title="Ajuda"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7"/><path d="M12 17h.01"/></svg><span class="rotulo">Ajuda</span></button>
@@ -163,22 +162,7 @@
       <div class="painel"><h3>Algoritmos registrados</h3><div class="corpo rolagem" id="algoritmos"></div></div>
     </section>
 
-    <!-- DADOS › CAMADAS E PORTÕES: as camadas da base e as verificações que os dados passam em cada uma -->
-    <section class="parte" id="parte-camadas" hidden>
-      <div class="cabeca-parte"><h2>As camadas dos dados</h2></div>
-      <div class="painel">
-        <div class="titulo-com-acao so-acao"><button type="button" class="b pequeno" id="camadas-todas" aria-pressed="false">Expandir todas</button></div>
-        <div class="corpo" id="camadas"></div>
-      </div>
-    </section>
-
-    <!-- DADOS › PORTÕES: as verificações automáticas de cada camada (uma aba própria desde 08/11) ------>
-    <section class="parte" id="parte-portoes" hidden>
-      <div class="cabeca-parte"><h2>Os portões dos dados</h2></div>
-      <div class="painel"><h3>As verificações automáticas de cada camada</h3><div class="corpo rolagem" id="verificacoes"></div></div>
-    </section>
-
-    <!-- CONSULTAS › FLUXO DA CONSULTA (08/11, 20h47): o fluxograma de uma pergunta, da chegada ao destino. A variante
+    <!-- DADOS › CONSULTAS › FLUXO DA CONSULTA (08/11, 20h47): o fluxograma de uma pergunta, da chegada ao destino. A variante
          acende o caminho; uma consulta do registro pode ser acompanhada etapa por etapa; a explicação fica ao lado. -->
     <section class="parte" id="parte-fluxo-consulta" hidden>
       <div class="cabeca-parte"><h2>O fluxo de uma consulta</h2></div>
@@ -216,9 +200,15 @@
           <aside class="fc-lado lin-lado" id="lin-lado" aria-live="polite"></aside>
         </div>
       </div>
+      <!-- 22/11 (Daniel): as camadas e os portões, que eram sub-abas de Dados, ficam aqui, no detalhe da base -->
+      <div class="painel">
+        <div class="titulo-com-acao"><h3>As camadas, uma a uma</h3><button type="button" class="b pequeno" id="camadas-todas" aria-pressed="false">Expandir todas</button></div>
+        <div class="corpo" id="camadas"></div>
+      </div>
+      <div class="painel"><h3>Os portões: as verificações automáticas de cada camada</h3><div class="corpo rolagem" id="verificacoes"></div></div>
     </section>
 
-    <!-- CONSULTAS › TODAS ------------------------------------------------------------------------------>
+    <!-- DADOS › CONSULTAS ------------------------------------------------------------------------------>
     <section class="parte" id="parte-consultas" hidden>
       <div class="cabeca-parte">
         <h2>Todas as consultas</h2>
@@ -240,19 +230,7 @@
       <div id="aviso-usuarios"></div>
       <div class="painel"><div class="rolagem"><table id="tabela-usuarios"></table></div></div>
       <div id="senha-gerada"></div>
-      <div class="duas">
-        <div class="painel"><h3>Esqueci a senha: três caminhos</h3><div class="corpo explicacao">
-          <p><b>Um usuário comum esqueceu:</b> o botão <b>Gerar senha provisória</b> acima, ou o painel do próprio chat (Painel do administrador › Usuários › editar a conta › Senha).</p>
-          <p><b>O administrador esqueceu</b> (os dois painéis ficam trancados): em um terminal, na raiz do repositório:</p>
-          <div class="formula">python -m lastrea.governance.access.password</div>
-          <p>Nos três caminhos, o banco do chat é copiado antes, a senha nova vira um hash bcrypt e as sessões abertas daquela conta caem. O passo a passo está em <code>lastrea/governance/access/password.py</code>.</p>
-        </div></div>
-        <div class="painel"><h3>Dar acesso a alguém</h3><div class="corpo explicacao">
-          <p>Depois da primeira conta (a do administrador), o chat fecha o cadastro. Para dar acesso: no chat, Painel do administrador › Usuários › <b>+</b>, com uma senha provisória.</p>
-          <p>Quem entra pelo Google ou pela Microsoft chega como <b>pendente</b> e só vê alguma coisa depois que o administrador troca o papel para "user".</p>
-          <p>O chat: <a href="http://127.0.0.1:3000/admin/users" target="_blank" rel="noopener noreferrer">http://127.0.0.1:3000/admin/users</a></p>
-        </div></div>
-      </div>
+      <p class="nota-curta">Esqueceu a senha: <b>Gerar senha provisória</b>, na linha da conta. O administrador que esqueceu a dele: <code>python -m lastrea.governance.access.password</code>, no servidor. Dar acesso a alguém: no chat, Painel do administrador › Usuários › <b>+</b>.</p>
     </section>
 
     <!-- GOVERNANÇA › DADOS PESSOAIS: o que a LGPD pede (o botão "Dados" de uma conta traz o e-mail) -->
@@ -304,35 +282,12 @@
         <h2>Como usar o painel</h2>
         <p>O painel é a janela do administrador para dentro da Lastrea. O usuário comum usa o chat; você usa as duas coisas.</p>
       </div>
-      <div class="duas">
-        <div class="painel"><h3>As partes</h3><div class="corpo explicacao">
-          <p><b>As abas</b>, no alto, vão do geral ao detalhe: <b>Início</b> (o relatório do dia), <b>Visão geral</b> (os números e as consultas por dia), <b>Dados</b> (as fontes e a vigência de cada uma, as camadas e os portões), <b>Consultas</b> (cada pergunta, o fluxo de uma consulta e a linhagem dos dados), <b>Operação</b> (os serviços em execução, a fila e os recursos, a configuração), <b>Governança</b> (as contas, os dados de cada pessoa e a trilha de auditoria) e esta <b>Ajuda</b>. Fora do Início, as abas mostram só os ícones; o botão ao lado delas mostra os nomes. Cada aba volta à última sub-aba aberta.</p>
-          <p>Os números se atualizam sozinhos a cada 8 segundos; a hora da última atualização está na dica da API, no topo. Clicar em um estado do topo (API, Modelo, Chat, Fila) abre <b>Operação › Serviços</b>.</p>
-          <p>Teclado: nas partes com tocador, ← e → andam um passo, espaço reproduz ou pausa, Home e End vão ao início e ao fim.</p>
-        </div></div>
-        <div class="painel"><h3>Os comandos</h3><div class="corpo explicacao">
-          <p>Na raiz do repositório, com o ambiente Python ativo, num terminal só (o Ctrl+C nele fecha tudo):</p>
-          <div class="formula">python start.py                                          # a API (modo demonstração) e este painel; o resto, em Operação › Serviços
-python start.py --share                                  # o mesmo, e este painel só de leitura pela internet
-python -m lastrea.governance.access.password             # esqueci a senha do chat
-python -m lastrea.governance verificar                   # as verificações de dados, no terminal
-python tests/verify.py                           # tudo em execução? (termina em "tudo ok")</div>
-          <p>Para entrar no painel, a conta de administrador do chat, o link que o <code>python start.py</code> abre (entra sozinho) ou a chave da API (<code>OPENAI_API_KEY</code> em <code>lastrea/chat/.env</code>).</p>
-        </div></div>
-      </div>
-      <div class="painel"><h3>Onde está cada coisa</h3><div class="corpo rolagem"><table>
-        <thead><tr><th>Neste painel</th><th>No repositório</th></tr></thead>
-        <tbody>
-          <tr><td>a resposta, caixa por caixa</td><td><code>lastrea/serving/answer/respond.py</code>, com as funções congeladas de <code>lastrea/frozen_experiment/base.py</code></td></tr>
-          <tr><td>as buscas e os controles</td><td><code>lastrea/serving/search/</code> e <code>lastrea/gates/delivery/</code></td></tr>
-          <tr><td>o registro das consultas e a trilha de auditoria</td><td><code>lastrea/data/queries.sqlite</code> (fora do Git: tem e-mails e perguntas)</td></tr>
-          <tr><td>o log estruturado (um evento por consulta)</td><td><code>lastrea/data/events.jsonl</code> (só pseudônimos)</td></tr>
-          <tr><td>a governança, os alertas e as métricas</td><td><code>lastrea/domain/brokerage/data_policy.json</code>, <code>lastrea/governance/__init__.py</code>, <code>lastrea/observability/__init__.py</code></td></tr>
-          <tr><td>as avaliações 👍 e 👎</td><td><code>lastrea/observability/feedback.py</code>, lendo o banco do chat sem mudar nada</td></tr>
-          <tr><td>as contas do chat</td><td><code>%LOCALAPPDATA%\tcc-open-webui\dados\webui.db</code> (o banco do Open WebUI)</td></tr>
-          <tr><td>a linhagem dos arquivos</td><td><code>lastrea/lineage/lineage.json</code>, exportado de <code>lastrea/frozen_experiment/dados</code></td></tr>
-          <tr><td>este painel</td><td><code>lastrea/admin_panel/</code>: <code>routes.py</code> (os dados), <code>static/</code> (a página)</td></tr>
-        </tbody></table></div></div>
+      <div class="painel"><div class="corpo explicacao">
+        <p><b>As abas</b>, à esquerda, vão do geral ao detalhe: <b>Início</b> (o que pede atenção hoje), <b>Visão geral</b> (os números e as consultas por dia), <b>Dados</b> (em Fontes e frescor, a vigência de cada fonte; em Consultas, cada pergunta e o motivo das que não foram entregues), <b>Operação</b> (o que está em execução, a fila e a configuração), <b>Governança</b> (as contas, os dados de cada pessoa e a auditoria) e esta Ajuda.</p>
+        <p><b>A Linhagem</b>, no botão do alto, mostra o caminho de cada consulta, da pergunta à fonte. Clique numa peça para ver o que ela faz; o botão do cartão abre o detalhe aqui no painel, e o <b>Voltar à Linhagem</b> leva de volta. O <b>Analytics</b>, na Linhagem, reúne os números para o engenheiro.</p>
+        <p>Os números se atualizam sozinhos a cada 8 segundos. Os estados no alto (API, Modelo, Chat, Fila) abrem <b>Operação › Serviços</b>.</p>
+        <p>Teclado: Tab anda pelos controles; nos tocadores, ← e → andam um passo, espaço reproduz ou pausa, Home e End vão ao início e ao fim; Esc fecha um cartão.</p>
+      </div></div>
     </section>
   </main>
 </div>

@@ -439,7 +439,7 @@ function duracao(s) {                                       // 112 -> "1 min 52 
   return `${Math.floor(t / 60)} min ${t % 60} s`;
 }
 const vezes = (n, um, varios) => n === 1 ? um : varios.replace('#', num(n));
-const ORDEM_ONDE = ['fontes', 'portoes', 'camadas', 'servicos', 'visao', 'consultas'];   // da origem para a entrega
+const ORDEM_ONDE = ['fontes', 'fluxo', 'servicos', 'visao', 'consultas'];   // da origem para a entrega
 const posicao = onde => { const i = ORDEM_ONDE.indexOf(onde); return i < 0 ? ORDEM_ONDE.length : i; };
 // 13/11 (P3, decisão do Daniel): o livro inteiro na cor da situação, sempre com o ícone e a palavra no pé
 const SITUACAO_LIVRO = { 'em dia': ['em-dia', '✓ em dia até'], 'revisar em breve': ['revisar', '! revisar até'],
@@ -942,7 +942,7 @@ function fcExplica(no, cam, c) {
     recuperacao: { faz: `<p>Duas buscas sobre os ${num(pub)} trechos aprovados:</p><ul><li><b>BM25, por palavras:</b> acha os trechos com as palavras da pergunta e dá mais peso às raras.</li><li><b>Vetores, por significado:</b> transforma a pergunta em uma lista de ${num(dim)} números (o modelo ${esc(emb)}) e acha os trechos de sentido parecido, mesmo escritos com outras palavras.</li></ul><p>A <b>fusão RRF</b> junta as duas listas pela posição de cada trecho, porque as notas das duas buscas não estão na mesma escala:</p><div class="formula">RRF(trecho) = Σ 1 / (60 + posição do trecho em cada lista)</div><p>Ficam os ${k} trechos mais bem colocados.</p>`,
       para: 'Uma busca sozinha erra: a de palavras perde os sinônimos, e a de significado perde números e siglas.', codigo: 'lastrea/serving/search/hybrid_rrf.py (com bm25.py e dense.py)' },
     base: { faz: `<p>Os trechos que a recuperação pode encontrar: os aprovados da camada Gold, cada um com a fonte, a vigência e a procedência. O índice de busca (por palavras e por vetores) é montado sobre eles.</p>${LIN ? `<table><tbody>${LIN.fontes.map(f => `<tr><td>${esc(f.nome)}</td><td class="n">${num(f.unidades.gold)} trechos</td></tr>`).join('')}</tbody></table>` : ''}`,
-      para: 'A busca só enxerga estes trechos: os revogados, ilegíveis, duplicados ou curtos demais ficaram na quarentena.', codigo: 'gold/unidades.jsonl, gold/embeddings.npy e gold/indice.json, lidos por lastrea/layers/', ir: ['camadas', 'ver as camadas em Dados › Camadas'] },
+      para: 'A busca só enxerga estes trechos: os revogados, ilegíveis, duplicados ou curtos demais ficaram na quarentena.', codigo: 'gold/unidades.jsonl, gold/embeddings.npy e gold/indice.json, lidos por lastrea/layers/', ir: ['fluxo', 'ver as camadas e os portões na Linhagem dos dados'] },
     contextualizacao: { faz: `<p>Monta o pedido ao modelo: a instrução (responder só com o que está nos trechos e dizer qual trecho usou), a pergunta e os ${k} trechos achados. Se couber em 6.000 caracteres, entra também o trecho seguinte de cada um, porque a regra costuma continuar no parágrafo seguinte.</p><p>Cada trecho recebe um rótulo curto (T1, T2…), que o modelo usa para citar.</p><p class="desligado-texto"><b>Desligado nesta fase:</b> a base externa, isto é, buscar também em outra base de conhecimento e juntar os trechos dela ao pedido.</p>`,
       para: 'O rótulo permite citar sem erro: um modelo pequeno copia "T2" com segurança.', codigo: 'lastrea/serving/answer/respond.py → base.mensagem' },
     geracao: { faz: `<p>O modelo (${esc(modelo)}, no processador) lê o pedido e responde em um formato fixo (JSON), que o próprio Ollama obriga: o estado (RESPONDE ou NAO_CONSTA), a resposta (até 60 caracteres) e o rótulo do trecho citado.</p><p><b>Temperatura 0:</b> a cada palavra, o modelo escolhe sempre a mais provável. A mesma pergunta dá sempre a mesma resposta (a semente também é fixa).</p><p>Se o modelo diz que a resposta não consta nos trechos, a consulta vai direto para <b>Retida</b> (sem base), sem passar pelas validações; se a saída vem cortada ou fora do formato, também (falha técnica).</p>${cam.semBase ? '<p>No modelo puro, o pedido leva só a pergunta: o modelo responde com o que sabe sozinho, sem trechos para citar.</p>' : ''}`,
@@ -956,7 +956,7 @@ function fcExplica(no, cam, c) {
     liberada: { faz: '<p>A resposta chega ao chat com a fonte: o valor, o link oficial e a frase do trecho em que o valor aparece, para quem perguntou poder conferir.</p><p><b>Registro:</b> gravada no banco do registro (SQLite), na tabela de consultas, como entregue: a resposta, o trecho citado, as chamadas ao modelo e o tempo de cada etapa.</p><p class="nada">Hoje as liberadas e as retidas ficam na mesma tabela, separadas pela coluna <span class="dado">entregou</span>; a separação em duas tabelas está planejada.</p>',
       para: 'É o caminho de sucesso: quem pergunta pode conferir na fonte.', codigo: 'lastrea/api/formatting.py e lastrea/lineage/registry.py' },
     retida: { faz: `<p>O chat recebe "Não encontrei", com o porquê em português simples e onde conferir na fonte, <b>sem</b> a resposta barrada, que poderia ser tomada como resposta.</p><p><b>Registro:</b> gravada no banco do registro (SQLite), na tabela de consultas, como não entregue: o motivo e a resposta barrada, que só este painel mostra.</p><p class="nada">Hoje as liberadas e as retidas ficam na mesma tabela, separadas pela coluna <span class="dado">entregou</span>; a separação em duas tabelas está planejada.</p>`,
-      para: 'Para corrigir depois: o motivo e a resposta barrada mostram o que faltou na base ou no modelo.', codigo: 'lastrea/api/formatting.py e lastrea/lineage/registry.py', ir: ['consultas', 'ver as retidas em Consultas › Todas'] },
+      para: 'Para corrigir depois: o motivo e a resposta barrada mostram o que faltou na base ou no modelo.', codigo: 'lastrea/api/formatting.py e lastrea/lineage/registry.py', ir: ['consultas', 'ver as retidas em Dados › Consultas'] },
   };
   return X[no];
 }
@@ -1375,8 +1375,8 @@ return { clique };
 const ABAS = {
   inicio: [['inicio', 'Início']],
   visao: [['visao', 'Visão geral']],
-  dados: [['fontes', 'Fontes e frescor'], ['camadas', 'Camadas'], ['portoes', 'Portões']],
-  consultas: [['consultas', 'Todas']],
+  // 22/11 (Daniel): Consultas virou sub-aba de Dados; as Camadas e os Portões foram para a Linhagem dos dados
+  dados: [['fontes', 'Fontes e frescor'], ['consultas', 'Consultas']],
   operacao: [['servicos', 'Serviços'], ['fila', 'Fila e recursos'], ['config', 'Configuração']],
   governanca: [['usuarios', 'Usuários e acesso'], ['dados-pessoais', 'Dados pessoais'], ['auditoria', 'Auditoria']],
   ajuda: [['ajuda', 'Ajuda']],
@@ -1390,11 +1390,11 @@ for (const [aba, subs] of Object.entries(ABAS)) {
 // caminho. Viraram o detalhe das peças dele: o Fluxo 3D abre /admin#fluxo-consulta&... ou /admin#fluxo&..., e o botão
 // "Voltar ao Fluxo" leva de volta ao mesmo lugar. A tabela das consultas e o fim da linhagem ainda abrem o detalhe daqui.
 for (const [p, nome] of [['fluxo-consulta', 'Fluxo da consulta'], ['fluxo', 'Linhagem dos dados']]) {
-  ABA_DA[p] = 'consultas'; NOME_PARTE[p] = `Consultas › ${nome}`;
+  ABA_DA[p] = 'dados'; NOME_PARTE[p] = `Dados › ${nome}`;
 }
 const PARTES = Object.keys(ABA_DA);
 const DA_LINHAGEM = new Set(['fontes']);   // as partes que só existem com o lineage.json
-const DA_SAUDE = new Set(['fontes', 'camadas', 'portoes', 'dados-pessoais', 'auditoria']);   // as que leem /admin/saude
+const DA_SAUDE = new Set(['fontes', 'fluxo', 'dados-pessoais', 'auditoria']);   // as que leem /admin/saude
 const ultimaSub = lembrar('subabas', {});    // cada aba volta à última sub-aba aberta
 let parte = null;
 let veioDoFluxo = false;                     // o detalhe foi aberto por uma peça do Fluxo 3D (abrirEndereco)
@@ -1423,7 +1423,7 @@ function irParte(nome, { hash = true } = {}) {
   if (nome === 'usuarios') carregarUsuarios();
   if (DA_SAUDE.has(nome)) atualizarSaude();
   if (nome === 'auditoria') carregarAuditoria();
-  if (['visao', 'camadas', 'config', 'consultas', 'fila', 'fluxo-consulta'].includes(nome)) desenharVisao();   // os gráficos pegam a largura da caixa, que só existe visível
+  if (['visao', 'fluxo', 'config', 'consultas', 'fila', 'fluxo-consulta'].includes(nome)) desenharVisao();   // os gráficos pegam a largura da caixa, que só existe visível
 }
 $('#abas').addEventListener('click', e => {
   const b = e.target.closest('button[data-aba]');

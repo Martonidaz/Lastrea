@@ -754,3 +754,5 @@ details.secao > summary:focus-visible { outline: 2px solid var(--acento); outlin
 .prov-trechos { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 13px; }
 .prov-w3c { margin-top: 12px; font-size: 13px; color: var(--suave); }
 .prov-w3c summary { cursor: pointer; }
+/* 22/11: Usuários e acesso enxuto: no lugar dos dois cartões de explicação, uma nota curta abaixo da tabela */
+.nota-curta { margin: 12px 2px 0; font-size: 14px; line-height: 1.55; color: var(--texto-2); max-width: 75ch; }
