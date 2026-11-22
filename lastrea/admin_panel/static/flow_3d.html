@@ -34,6 +34,7 @@
       <button type="button" data-visao="geral" aria-pressed="true" title="Tecla 1">Visão geral</button>
       <button type="button" data-visao="fonte" aria-pressed="false" title="Tecla 2">Da resposta à fonte</button>
       <button type="button" data-visao="modelo" aria-pressed="false" title="Tecla 3">Como o modelo responde</button>
+      <button type="button" data-visao="medidas" aria-pressed="false" title="Tecla 4">As medidas</button>
     </div>
     <button type="button" id="alternar-apoio" class="fx-alternar" aria-pressed="true" title="Tecla H">Texto ▸</button>
   </header>
@@ -42,6 +43,8 @@
     <div id="palco" class="fx-palco" data-pecas="0" data-fontes="0" data-animando="0">
       <p id="sem-webgl" class="fx-sem-webgl" hidden>Este navegador não desenha em 3D (sem WebGL). O resumo e o texto continuam valendo.</p>
     </div>
+    <!-- a 4ª visão (22/11): os números com que o experimento julgou a Lastrea (flow_3d_measures.js) -->
+    <section id="medidas" class="fx-medidas" aria-label="As medidas" hidden></section>
     <aside class="fx-lado">
       <!-- o ato ao vivo (21/11): a plataforma agora, perguntada à API a cada 3 s pelo flow_3d.js -->
       <section id="plataforma" class="fx-plataforma" data-so-ato="ao-vivo" hidden>

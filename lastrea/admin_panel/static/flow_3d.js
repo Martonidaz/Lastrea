@@ -3,6 +3,7 @@
 import { codigoDoExperimento, deExperimento, deRegistro, ICONE, nomeMotivo, nosDaVisaoGeral, nosEmEspera, num, SEM_LASTRO,
   situacaoDaPlataforma } from './flow_3d_data.js';
 import { criarCena } from './flow_3d_scene.js';
+import { desenharMedidas } from './flow_3d_measures.js';
 
 const $ = s => document.querySelector(s);
 let TOKEN = null;
@@ -17,7 +18,10 @@ const FAIXA = {
   degradada: 'Respondida só com a validação: a fila estava longa',
 };
 const VISAO_PENDENTE = { fonte: 'Da resposta à fonte: esta visão entra na próxima etapa do Fluxo.',
-  modelo: 'Como o modelo responde: esta visão entra numa das próximas etapas do Fluxo.' };
+  modelo: 'Como o modelo responde: esta visão entra numa das próximas etapas do Fluxo.',
+  medidas: 'Os números com que o experimento julgou a Lastrea, nas perguntas do teste: a pergunta escolhida (as duas '
+    + 'entropias e o escore s), a predição seletiva (as 41 respostas que passaram na validação, em quatro ordens) e a entrega '
+    + '(precisão, revocação, F1, a diferença da H1, o custo e a busca). Passe o mouse num ponto ou num quadrado para ver o número.' };
 
 class SemSessao extends Error {}
 async function pedir(url, { aceita404 = false } = {}) {
@@ -84,6 +88,7 @@ function resumo(c, nos) {
 
 function mostrar() {
   const c = D.consulta;
+  if (document.body.dataset.visao === 'medidas') mostrarMedidas();
   if (!c) return;
   const nos = nosDaVisaoGeral(c, D.estado);
   D.cena.mostrarGeral(nos);
@@ -225,12 +230,22 @@ function abrirDetalhe(id) {
 }
 
 // --- as visões e o texto de apoio ---------------------------------------------------------------------------------
+// A pergunta do gabarito das medidas: a escolhida no experimento ou, ao vivo, a do gabarito com o mesmo texto.
+function perguntaDasMedidas() {
+  if (D.ato === 'experimento') return $('#pergunta-exp').value;
+  return D.linhagem.perguntas.find(q => q.pergunta === D.consulta?.pergunta)?.id || null;
+}
+function mostrarMedidas() { if (D.linhagem) desenharMedidas($('#medidas'), D.linhagem, perguntaDasMedidas()); }
 function trocarVisao(visao) {
   document.body.dataset.visao = visao;
   for (const b of document.querySelectorAll('#visoes [data-visao]')) b.setAttribute('aria-pressed', String(b.dataset.visao === visao));
   $('#resumo').hidden = visao !== 'geral';
   $('#apoio').hidden = visao === 'geral';
   if (visao !== 'geral') $('#apoio').replaceChildren(el('p', VISAO_PENDENTE[visao]));
+  $('#medidas').hidden = visao !== 'medidas';
+  $('#palco').hidden = visao === 'medidas';
+  if (visao === 'medidas') mostrarMedidas();
+  else D.cena?.redimensionar();
 }
 function alternarApoio() {
   const sem = document.body.classList.toggle('sem-apoio');
@@ -240,7 +255,7 @@ function alternarApoio() {
 }
 document.addEventListener('keydown', e => {
   if (e.altKey || e.ctrlKey || e.metaKey || ['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
-  const visao = { 1: 'geral', 2: 'fonte', 3: 'modelo' }[e.key];
+  const visao = { 1: 'geral', 2: 'fonte', 3: 'modelo', 4: 'medidas' }[e.key];
   if (visao) { e.preventDefault(); trocarVisao(visao); } else if (e.key === 'h' || e.key === 'H') { e.preventDefault(); alternarApoio(); }
 });
 

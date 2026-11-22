@@ -86,7 +86,7 @@ ARQUIVOS = {"panel.css": "text/css; charset=utf-8", "panel.js": "text/javascript
             "newsreader.woff2": "font/woff2", "public_sans.woff2": "font/woff2", "fonts_ofl.txt": "text/plain; charset=utf-8",
             # o Fluxo da Lastrea em 3D (academic/docs/31 e 33, etapa 4): a página e o Three.js 0.170.0 (licença MIT)
             "flow_3d.css": "text/css; charset=utf-8", "flow_3d.js": "text/javascript; charset=utf-8",
-            "flow_3d_data.js": "text/javascript; charset=utf-8", "flow_3d_scene.js": "text/javascript; charset=utf-8",
+            "flow_3d_data.js": "text/javascript; charset=utf-8", "flow_3d_scene.js": "text/javascript; charset=utf-8", "flow_3d_measures.js": "text/javascript; charset=utf-8",
             "three.module.min.js": "text/javascript; charset=utf-8", "three_license.txt": "text/plain; charset=utf-8"}
 CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; "
        "img-src 'self' data:; connect-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; "
