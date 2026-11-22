@@ -152,7 +152,8 @@ body.sem-apoio .fx-lado-topo h2 { display: none; }
 .fx-equacoes { margin: 6px 0 0; display: grid; gap: 2px 0; font-size: 13.5px; }
 .fx-equacoes dt { color: var(--texto); font-weight: 600; margin-top: 8px; }
 .fx-equacoes dd { margin: 0; color: var(--texto-2); line-height: 1.55; }
-.fx-formula { font-variant-numeric: tabular-nums; color: var(--texto); }
+.fx-formula { display: block; font-variant-numeric: tabular-nums; color: var(--texto); }
+.fx-nota-eq { display: block; color: var(--suave); font-size: 13px; }
 
 /* a 4ª visão, as medidas (22/11): três cartões lado a lado (um embaixo do outro na tela estreita) */
 .fx-medidas { overflow-y: auto; min-height: 0; padding: 16px 24px; display: grid; gap: 16px; align-content: start;

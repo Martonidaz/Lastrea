@@ -356,13 +356,15 @@ function linhasDasChamadas(chamadas, aoVivo) {
   let amostra = 0;
   return chamadas.map(c => {
     const nome = aoVivo ? (c.instrucao === 'sem_base' ? 'o modelo sozinho' : c.temperatura === 0 ? 'a resposta' : `amostra ${++amostra}`) : NOME_CHAMADA(c);
-    const base = [nome, c.temperatura, c.semente, c.tokens_lidos ?? null, arred(c.leitura_s, 2), c.tokens_gerados ?? null,
+    const base = [nome, c.temperatura, c.semente == null ? null : String(c.semente), c.tokens_lidos ?? null,   // a semente é um rótulo arred(c.leitura_s, 2), c.tokens_gerados ?? null,
       arred(c.geracao_s, 2), arred(c.segundos, 2)];
     return aoVivo ? [...base, c.cpu_pct ?? null, c.memoria_mb ?? null] : base;
   });
 }
 const COLUNAS_CHAMADAS = ['chamada', 'temperatura', 'semente', 'tokens lidos', 'leitura (s)', 'tokens gerados', 'geração (s)', 'total (s)'];
-function tabela(colunas, linhas, id, formatar = x => (typeof x === 'number' ? x.toLocaleString('pt-BR') : x ?? '—')) {
+// os inteiros com o ponto do milhar (1.874 tokens); os outros números com duas casas (0,27 s e 75,24 s, alinhados)
+const NUMERO = x => (Number.isInteger(x) ? x.toLocaleString('pt-BR') : x.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+function tabela(colunas, linhas, id, formatar = x => (typeof x === 'number' ? NUMERO(x) : x ?? '—')) {
   const t = el('table', null, 'fx-tabela');
   if (id) t.id = id;
   const cab = el('tr');
@@ -378,7 +380,7 @@ function tabela(colunas, linhas, id, formatar = x => (typeof x === 'number' ? x.
   return rolagem;
 }
 function barraDoTempo(t) {
-  const L = 440, A = 34, partes = [['leitura', 'lendo o pedido', t.leitura_s], ['geracao', 'escrevendo', t.geracao_s], ['outros', 'outros (a conexão)', t.outros_s]];
+  const L = 440, A = 34, partes = [['leitura', 'lendo o pedido', t.leitura_s], ['geracao', 'escrevendo', t.geracao_s], ['outros', 'outros', t.outros_s]];
   const g = sv('svg', { id: 'barra-tempo', viewBox: `0 0 ${L} ${A}`, role: 'img', class: 'fx-grafico',
     'aria-label': `Uma pergunta: ${f(t.media_s, 1)} s, ${f(t.leitura_s, 1)} lendo, ${f(t.geracao_s, 1)} escrevendo e ${f(t.outros_s, 1)} em outros` });
   let x = 0;
@@ -444,7 +446,7 @@ function cartaoEquacoes(lin) {
   const lista = el('dl', null, 'fx-equacoes');
   for (const [nome, formula, nota] of eqs) {
     const dd = el('dd');
-    dd.append(el('span', formula, 'fx-formula'), el('span', ` ${nota}`, 'fx-nota-eq'));
+    dd.append(el('span', formula, 'fx-formula'), el('span', nota, 'fx-nota-eq'));
     lista.append(el('dt', nome), dd);
   }
   c.append(el('h2', 'As equações'), lista);
