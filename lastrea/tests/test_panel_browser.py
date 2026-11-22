@@ -697,6 +697,7 @@ with sync_playwright() as pw:
     if TELAS:
         p.screenshot(path=str(TELAS / "1e_fluxo_acompanhando.png"), full_page=True)
     p.click("#fc-parar")
+    expect(p.locator("#fc-prov")).to_be_hidden()                                 # sem consulta, sem PROV
     expect(p.locator("#fc-etapas .parou")).to_have_count(0)
     sem_referencia_ao_texto(p.inner_text("#parte-fluxo-consulta"), "o fluxo da consulta")
     assert not re.search(r"de pé|\bnuma?\b|gulosa|gabarito|artefato", p.inner_text("#parte-fluxo-consulta")), "termos de dentro no fluxo"
@@ -834,6 +835,18 @@ with sync_playwright() as pw:
     p.click("#fc-etapas button[data-ver=retida]")
     expect(p.locator("#fc-lado")).to_contain_text(XSS)
     assert p.locator("img[src=x]").count() == 0
+    # 22/11 (decisão do Daniel): o PROV da consulta acompanhada, com os nomes do W3C entre parênteses
+    expect(p.locator("#fc-prov")).to_be_visible()
+    expect(p.locator("#fc-prov h3")).to_have_text("A proveniência (PROV)")
+    expect(p.locator("#fc-prov .prov-atividade").first).to_be_visible()
+    for termo in ("usou (used)", "gerou (wasGeneratedBy)", "feita por (wasAssociatedWith)", "Entidade", "Atividade", "Agente"):
+        expect(p.locator("#fc-prov")).to_contain_text(termo)
+    expect(p.locator("#fc-prov")).to_contain_text(XSS)                           # a pergunta com HTML, como texto
+    assert p.locator("img[src=x]").count() == 0 and p.locator("#fc-prov b[onmouseover]").count() == 0
+    sem_referencia_ao_texto(p.inner_text("#fc-prov"), "o PROV")
+    assert not re.search(r"\bgulosa\b|\bnuma?\b|gabarito|artefato", p.inner_text("#fc-prov")), "termos de dentro no PROV"
+    if TELAS:
+        p.locator("#fc-prov").screenshot(path=str(TELAS / "1f_prov.png"))
     p.click("#fc-parar")
 
     # 5. os usuários: o nome com HTML vira texto; a senha provisória pede confirmação e aparece uma vez
