@@ -77,7 +77,12 @@ assert {a["id"] for a in g["agentes"]} >= {"pessoa", "lastrea", "modelo", "embed
 modelo = next(a for a in g["agentes"] if a["id"] == "modelo")
 assert modelo["rotulo"] == estado.cfg.modelo == "qwen2.5:3b", modelo
 pessoa = next(a for a in g["agentes"] if a["id"] == "pessoa")
-assert "usuaria@exemplo.com" not in json.dumps(g) and pessoa["rotulo"].startswith("pessoa:"), pessoa     # pseudônimo
+assert "usuaria@exemplo.com" not in json.dumps(g) and pessoa["pseudonimo"].startswith("pessoa:"), pessoa     # pseudônimo
+assert pessoa["rotulo"] == "quem perguntou"                         # na tela, sem o código do pseudônimo (22/11)
+trecho = next(e for e in g["entidades"] if e["id"].startswith("trecho:"))
+assert trecho["rotulo"].startswith("trecho T") and ":" not in trecho["rotulo"].split(",")[0][len("trecho T1"):], trecho
+assert next(a for a in g["atividades"] if a["id"] == "entrega")["quando"] == next(
+    x for x in estado.registro.ultimas(3) if x["id"] == ids[P["p016"]])["em"]
 assert [a["id"] for a in g["atividades"]] == ["recepcao", "busca", "chamada", "validacao", "amostragem", "consistencia", "entrega"]
 assert rel(g, "wasAttributedTo", "pergunta", "pessoa")
 assert rel(g, "used", "busca", "pergunta") and rel(g, "used", "busca", "indice")
@@ -103,7 +108,7 @@ coerente(g)
 assert [a["id"] for a in g["atividades"]] == ["recepcao", "busca", "chamada", "validacao", "entrega"]   # a C não rodou
 resposta = next(e for e in g["entidades"] if e["id"] == "resposta")
 assert "Não encontrei" in resposta["rotulo"] and "V3" in resposta["detalhe"] and "9h30" not in json.dumps(resposta)
-assert next(a for a in g["agentes"] if a["id"] == "pessoa")["rotulo"] == "anônimo"
+assert next(a for a in g["agentes"] if a["id"] == "pessoa")["rotulo"] == "quem perguntou (anônimo)"
 assert rel(g, "used", "entrega", "gulosa") and not rel(g, "wasDerivedFrom", "resposta", "gulosa")
 print("PROV: a p076 barrada na V3: a validação rodou e a consistência não; a resposta é a abstenção, com o motivo, "
       "sem o valor barrado; quem perguntou pelo chat sem login, anônimo")

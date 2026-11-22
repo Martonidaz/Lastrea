@@ -608,6 +608,21 @@ with sync_playwright() as pw:
     expect(p.locator("#medidas-seletiva")).to_contain_text("AURC* = 0,093")
     expect(p.locator("#medidas-seletiva")).to_contain_text("G = 0,046")
     expect(p.locator("#medidas-seletiva")).to_contain_text("−0,229 a 0,340")           # o IC 95% de G
+    # 22/11 (pedido do Daniel): AURC e G para quem não é da área: a fila, como ler o gráfico, um exemplo de 4 respostas
+    # calculado na tela, e a conta do G com os números do teste
+    simples = p.locator("#medidas-seletiva .fx-simples")
+    for texto in ("Imagine as 41 respostas numa fila", "Como ler o gráfico", "a altura média da linha",
+                  "G = (0,390 − 0,377) ÷ (0,390 − 0,093) = 0,046", "não dá para dizer que a nota s ordena melhor que o acaso"):
+        expect(simples).to_contain_text(texto)
+    exemplo = p.locator("#exemplo-aurc tr[data-ordem]")
+    expect(exemplo).to_have_count(3)
+    for ordem, aurc_txt in (("ideal", "0,208"), ("aleatoria", "0,500"), ("invertida", "0,792")):
+        expect(p.locator(f'#exemplo-aurc tr[data-ordem="{ordem}"]')).to_contain_text(aurc_txt)
+    expect(simples).to_contain_text("= −1: pior que o acaso")
+    entrega_simples = p.locator("#medidas-entrega .fx-simples")
+    for texto in ("Precisão: das respostas entregues", "Revocação: das perguntas que tinham resposta", "como tirar bolas de uma urna",
+                  "a chance de ver uma diferença desse tamanho só por acaso"):
+        expect(entrega_simples).to_contain_text(texto)
     expect(p.locator("#ordem-s .fx-quadro")).to_have_count(41)
     expect(p.locator('#ordem-s .fx-quadro[data-esta="true"]')).to_have_count(1)        # a p074, a última da fila
     expect(p.locator("#medidas-entrega")).to_contain_text("10.000")
@@ -790,6 +805,10 @@ with sync_playwright() as pw:
     expect(p.locator("#parte-fluxo-consulta")).to_be_visible()
     expect(p.locator("#fc-consulta")).to_have_value(escolhida)
     expect(p.locator('#fc-etapas button[data-ver="geracao"]')).to_have_attribute("aria-pressed", "true")
+    expect(p.locator("#fc-prov .prov-cadeia")).to_contain_text("não foi entregue")     # a p076 barrada na V3
+    expect(p.locator("#fc-prov")).to_contain_text("trecho T2, de")
+    if TELAS:
+        p.locator("#fc-prov").screenshot(path=str(TELAS / "prov_p076.png"))
     p.click("#voltar-fluxo")
     p.wait_for_url(re.compile(r"/admin/fluxo"))
     expect(p.locator('#atos [data-ato="ao-vivo"]')).to_have_attribute("aria-pressed", "true")

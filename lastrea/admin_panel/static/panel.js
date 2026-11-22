@@ -1053,9 +1053,10 @@ async function fcAcompanhar(id) {
 }
 function fcParar() { fcConsulta = null; fcPreencher(); desenharFluxoConsulta(); fcCarregarProv(); }
 
-// O PROV da consulta acompanhada (22/11, decisão do Daniel; lastrea/lineage/prov.py): a entidade é uma coisa (oval),
-// a atividade é uma ação (retângulo) e o agente é quem responde por ela (pentágono), como no W3C. Uma linha por
-// atividade: o que ela usou, o que gerou e quem a fez; embaixo, de onde vem cada coisa e de quem ela é.
+// O PROV da consulta acompanhada (22/11, decisões do Daniel; lastrea/lineage/prov.py), contado como uma história para
+// quem não é da área: a entidade é uma coisa (oval), a atividade é uma ação (retângulo) e o agente é quem responde por
+// ela (pentágono), como no W3C. Um passo por atividade (quem fez, o que usou e o que gerou) e a cadeia da resposta até
+// a fonte; os nomes em inglês do padrão ficam num bloco fechado, no fim.
 let fcProv = null;                         // { id, g } ou { id, erro }
 async function fcCarregarProv() {
   const id = fcConsulta ? fcConsulta.d.id : null;
@@ -1069,25 +1070,47 @@ function desenharProv() {
   const caixa = $('#fc-prov');
   if (!fcConsulta || !fcProv || fcProv.id !== fcConsulta.d.id) { caixa.hidden = true; caixa.innerHTML = ''; return; }
   caixa.hidden = false;
-  if (fcProv.erro) { caixa.innerHTML = `<h3>A proveniência (PROV)</h3><p class="erro">${esc(fcProv.erro)}</p>`; return; }
+  const titulo = '<h3>A proveniência: a história desta resposta</h3>';
+  if (fcProv.erro) { caixa.innerHTML = `${titulo}<p class="erro">${esc(fcProv.erro)}</p>`; return; }
   const g = fcProv.g, nome = {};
   g.entidades.forEach(x => { nome[x.id] = ['entidade', x]; });
   g.atividades.forEach(x => { nome[x.id] = ['atividade', x]; });
   g.agentes.forEach(x => { nome[x.id] = ['agente', x]; });
   const chip = id => { const [tipo, x] = nome[id]; return `<span class="prov-${tipo}" title="${esc(x.detalhe || '')}">${esc(x.rotulo)}</span>`; };
-  const de = (tipo, id, lado) => g.relacoes.filter(r => r.tipo === tipo && r[lado] === id);
-  const linhas = g.atividades.map(a => `<tr><td>${de('used', a.id, 'de').map(r => chip(r.para)).join('')}</td>
-    <td>${chip(a.id)}<span class="prov-nota">${esc(a.detalhe || '')}</span></td>
-    <td>${g.relacoes.filter(r => r.tipo === 'wasGeneratedBy' && r.para === a.id).map(r => chip(r.de)).join('')}</td>
-    <td>${de('wasAssociatedWith', a.id, 'de').map(r => chip(r.para)).join('')}</td></tr>`).join('');
-  const origem = g.relacoes.filter(r => r.tipo === 'wasDerivedFrom' || r.tipo === 'wasAttributedTo')
-    .map(r => `<li>${chip(r.de)}<span class="prov-rel">${r.tipo === 'wasDerivedFrom' ? 'veio de (wasDerivedFrom)' : 'é de (wasAttributedTo)'}</span>${chip(r.para)}</li>`).join('');
-  caixa.innerHTML = `<h3>A proveniência (PROV)</h3>
-    <p class="prov-legenda"><span class="prov-entidade">Entidade</span> uma coisa <span class="prov-atividade">Atividade</span> uma ação
-      <span class="prov-agente">Agente</span> quem responde por ela · o modelo do W3C</p>
-    <div class="prov-rolagem"><table class="prov-tabela"><thead><tr><th>usou (used)</th><th>atividade</th><th>gerou (wasGeneratedBy)</th><th>feita por (wasAssociatedWith)</th></tr></thead>
-    <tbody>${linhas}</tbody></table></div>
-    <h4>De onde vem cada coisa</h4><ul class="prov-origem">${origem}</ul>`;
+  const lista = ids => ids.map(chip).join(ids.length > 2 ? ' ' : ' e ');
+  const rel = (tipo, de, para) => g.relacoes.filter(r => r.tipo === tipo && (de == null || r.de === de) && (para == null || r.para === para));
+  const passos = g.atividades.map(a => {
+    const por = rel('wasAssociatedWith', a.id).map(r => r.para), usou = rel('used', a.id).map(r => r.para);
+    const gerou = rel('wasGeneratedBy', null, a.id).map(r => r.de);
+    const quando = a.quando ? `, ${esc(diaHora(a.quando))}` : '';
+    return `<li class="prov-passo">${chip(a.id)} <span class="prov-frase">feita por ${lista(por)}${usou.length ? `; usou ${lista(usou)}` : ''}${gerou.length ? `; gerou ${lista(gerou)}` : ''}.</span>
+      <span class="prov-nota">${esc(a.detalhe || '')}${quando}</span></li>`;
+  }).join('');
+  // a cadeia: da resposta, de "veio de" em "veio de", até a fonte (seguindo o trecho citado)
+  const cadeia = ['resposta'];
+  for (let atual = 'resposta'; ;) {
+    const prox = rel('wasDerivedFrom', atual).map(r => r.para).find(x => !cadeia.includes(x) && x !== 'contexto');
+    if (!prox) break;
+    cadeia.push(prox);
+    atual = prox;
+  }
+  const textoCadeia = cadeia.length > 1
+    ? `<p class="prov-cadeia">${cadeia.map(chip).join(' <span class="prov-rel">veio de</span> ')}</p>`
+    : `<p class="prov-cadeia">${chip('resposta')} <span class="prov-rel">não foi entregue: não há cadeia até uma fonte.</span></p>`;
+  // os trechos que o modelo leu, cada um com o documento de onde veio
+  const trechos = rel('wasDerivedFrom', 'contexto').map(r => r.para);
+  const textoTrechos = trechos.length ? `<h4>Os trechos que o modelo leu</h4><ul class="prov-trechos">${trechos.map(tr =>
+    `<li>${chip(tr)} <span class="prov-rel">veio de</span> ${lista(rel('wasDerivedFrom', tr).map(r => r.para))}</li>`).join('')}</ul>` : '';
+  const quem = rel('wasAttributedTo', 'pergunta').map(r => r.para);
+  caixa.innerHTML = `${titulo}
+    <p class="prov-legenda">Três tipos de peça, como no padrão de proveniência do W3C: <span class="prov-entidade">Entidade</span> uma coisa
+      <span class="prov-atividade">Atividade</span> uma ação <span class="prov-agente">Agente</span> quem responde por ela.
+      </p><p class="prov-pergunta">${chip('pergunta')}: «${esc(nome.pergunta[1].detalhe)}», de ${lista(quem)}.</p>
+    <ol class="prov-passos">${passos}</ol>
+    ${textoTrechos}<h4>A cadeia da resposta</h4>${textoCadeia}
+    <details class="prov-w3c"><summary>Os nomes do padrão W3C</summary>
+      <p>No modelo PROV, as ligações têm nomes em inglês: usou é <i>used</i>; gerou, <i>wasGeneratedBy</i>; veio de, <i>wasDerivedFrom</i>;
+        feita por, <i>wasAssociatedWith</i>; é de, <i>wasAttributedTo</i>.</p></details>`;
 }
 $('#fc-consulta').addEventListener('change', e => { if (e.target.value) fcAcompanhar(e.target.value); else fcParar(); });
 $('#fc-parar').addEventListener('click', fcParar);

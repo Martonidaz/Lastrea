@@ -322,6 +322,41 @@ function tabelaRecall(rec) {
   return t;
 }
 
+// --- em palavras simples (22/11, pedido do Daniel: "para quem não é da área") --------------------------------------
+function simples(...paragrafos) {
+  const caixa = el('div', null, 'fx-simples');
+  caixa.append(el('h3', 'Em palavras simples'), ...paragrafos.map(x => (typeof x === 'string' ? el('p', x) : x)));
+  return caixa;
+}
+// O exemplo do texto, calculado aqui: 4 respostas, 2 certas e 2 erradas, em três filas; o risco depois de cada entrega
+// e a média (o AURC). Os números saem das mesmas funções da curva.
+function exemploAurc() {
+  const filas = [['ideal', 'as certas primeiro', [0, 0, 1, 1]], ['aleatoria', 'sorteada (o acaso, em média)', null],
+    ['invertida', 'as erradas primeiro', [1, 1, 0, 0]]];
+  const eps = 0.5, ideal = aurcIdeal([0, 0, 1, 1]);
+  const t = el('table', null, 'fx-tabela');
+  t.id = 'exemplo-aurc';
+  const cab = el('tr');
+  for (const x of ['a fila', 'risco com 1', 'com 2', 'com 3', 'com 4', 'AURC']) cab.append(el('th', x));
+  t.append(cab);
+  let invertida = null;
+  for (const [id, nome, e] of filas) {
+    const r = e ? curvaEsperada([0, 1, 2, 3], e) : [eps, eps, eps, eps], a = aurc(r);
+    if (id === 'invertida') invertida = a;
+    const tr = el('tr');
+    tr.dataset.ordem = id;
+    const fila = el('th');
+    fila.append(el('span', e ? e.map(x => (x ? '✕' : '✓')).join(' ') : '? ? ? ?', 'fx-fila-quadros'), el('span', nome, 'fx-fila-nome-ex'));
+    tr.append(fila, ...r.map(x => el('td', f(x, 2))), el('td', f(a)));
+    t.append(tr);
+  }
+  const caixa = el('div'), rolagem = el('div', null, 'fx-rolagem-tabela');
+  rolagem.append(t);
+  caixa.append(el('p', 'Um exemplo pequeno: 4 respostas, 2 certas (✓) e 2 erradas (✕). O risco é a fração das entregues que estão erradas; o AURC, a média dos riscos.'), rolagem,
+    el('p', `Com as erradas primeiro, G = (${f(eps)} − ${f(invertida)}) ÷ (${f(eps)} − ${f(ideal)}) = ${f(ganho(invertida, eps, ideal), 0)}: pior que o acaso.`.replace('= -1', '= −1')));
+  return caixa;
+}
+
 // Desenha a visão inteira em `alvo` (#medidas), com a pergunta `idEscolhida` (do gabarito) marcada.
 export function desenharMedidas(alvo, lin, idEscolhida, aoVivo = null) {
   const sel = seletiva(lin), ent = entrega(lin), h2 = sel.oficial, tau = lin.parametros.tau;
@@ -347,7 +382,14 @@ export function desenharMedidas(alvo, lin, idEscolhida, aoVivo = null) {
   const pos = naOrdem(sel, idEscolhida);
   const onde = !q ? '' : pos ? `A ${idEscolhida} é a ${pos.posicao}ª de ${pos.de} na fila pela consistência (marcada).`
     : `A ${idEscolhida} não está entre as ${sel.n}: ${q.conjunto !== 'teste' ? `é do conjunto de ${q.conjunto === 'validacao' ? 'validação' : q.conjunto}` : 'a validação a barrou (ou o modelo se absteve)'}.`;
+  const S = sel.ordens.s, A0 = sel.ordens.aleatoria, I0 = sel.ordens.ideal;
   c2.append(el('h2', 'Predição seletiva'),
+    simples(
+      `A pergunta: a nota s da consistência separa as respostas certas das erradas? Imagine as ${sel.n} respostas numa fila, da mais confiável (nota alta) para a menos, como os aprovados de um vestibular. A Lastrea entrega só as primeiras da fila. Se a nota é boa, as erradas ficam no fim, e quem é entregue quase não erra.`,
+      'Como ler o gráfico: embaixo, quanto da fila foi entregue (de 0 a 100%); à esquerda, quantas das entregues estão erradas (o risco). Linha baixa é bom: entrega muito e erra pouco. A linha verde é a fila ideal (todas as certas na frente), o melhor possível; a cinza é a fila sorteada, o que daria o acaso; a azul é a fila pela nota s.',
+      `O AURC é a altura média da linha: o risco médio, somando todos os tamanhos de fila. Quanto menor, melhor. Pela nota s, ${f(S.aurc)}; pelo acaso, ${f(A0.aurc)}; na fila ideal, ${f(I0.aurc)}.`,
+      `O ganho G diz onde a nota fica entre o acaso (0) e o ideal (1): G = (${f(A0.aurc)} − ${f(S.aurc)}) ÷ (${f(A0.aurc)} − ${f(I0.aurc)}) = ${f(S.G)}. Quase zero; e, com a margem de incerteza (de ${f(h2.G_ic95[0])} a ${f(h2.G_ic95[1])}) e o p = ${f(h2.p_permutacao)}, não dá para dizer que a nota s ordena melhor que o acaso nesta base.`,
+      exemploAurc()),
     el('p', `As ${sel.n} respostas do teste que passaram na validação, ordenadas da mais confiável para a menos; entregam-se só as k primeiras.`, 'fx-nota'),
     curva(sel), legenda(sel),
     ficha([['Taxa de erro ε', `${f(sel.eps)}: o AURC da ordem aleatória`], ['AURC', `AURC = ${f(sel.ordens.s.aurc)} (pela consistência)`],
@@ -360,6 +402,11 @@ export function desenharMedidas(alvo, lin, idEscolhida, aoVivo = null) {
   c3.id = 'medidas-entrega';
   const h1 = ent.h1.P;
   c3.append(el('h2', 'A entrega'),
+    simples(
+      'Precisão: das respostas entregues, quantas estavam certas. Revocação: das perguntas que tinham resposta na base, quantas receberam a resposta certa. F1: uma média que equilibra as duas; ela cai se uma delas cai.',
+      `O IC 95% é a margem de incerteza: com só ${ent.n} perguntas, o número poderia sair um pouco diferente com outras. Ele vem do bootstrap: sortear ${ent.n} perguntas do teste com reposição, como tirar bolas de uma urna e devolvê-las, recalcular a medida e repetir ${B.toLocaleString('pt-BR')} vezes; o IC fica entre os 2,5% menores e os 2,5% maiores resultados.`,
+      `O Δ (delta) é a diferença entre duas configurações, pergunta a pergunta: com os portões, a precisão subiu ${f(ent.h1.P.delta * 100, 1)} pontos. O p é a chance de ver uma diferença desse tamanho só por acaso, se os portões não fizessem nada: abaixo de 0,05 conta como evidência.`,
+      'O custo da decisão de entregar põe na balança os dois erros: entregar uma resposta errada (c_FP) e deixar de entregar uma certa (c_FN). Mexa no controle e veja qual configuração sai mais barata.'),
     el('p', `As ${ent.n} perguntas do teste, ${ent.comResposta} com resposta na base. P = certas ÷ entregues; R = certas ÷ ${ent.comResposta}; F1 = 2PR ÷ (P + R).`, 'fx-nota'),
     tabelaPRF(ent),
     ficha([['H1: RAG+C+V contra RAG', `Δ = ${f(h1.delta)} na precisão (IC 95%: ${f(h1.ic95[0])} a ${f(h1.ic95[1])}; p = ${f(h1.p_unilateral)}, unilateral)`],

@@ -835,12 +835,21 @@ with sync_playwright() as pw:
     p.click("#fc-etapas button[data-ver=retida]")
     expect(p.locator("#fc-lado")).to_contain_text(XSS)
     assert p.locator("img[src=x]").count() == 0
-    # 22/11 (decisão do Daniel): o PROV da consulta acompanhada, com os nomes do W3C entre parênteses
+    # 22/11 (decisões do Daniel): o PROV da consulta acompanhada, contado como uma história, para quem não é da área:
+    # um passo por atividade (quem fez, o que usou e o que gerou), a cadeia da resposta até a fonte, e os nomes do
+    # padrão W3C só num bloco fechado, no fim; nenhum identificador nem nome em inglês à vista
     expect(p.locator("#fc-prov")).to_be_visible()
-    expect(p.locator("#fc-prov h3")).to_have_text("A proveniência (PROV)")
-    expect(p.locator("#fc-prov .prov-atividade").first).to_be_visible()
-    for termo in ("usou (used)", "gerou (wasGeneratedBy)", "feita por (wasAssociatedWith)", "Entidade", "Atividade", "Agente"):
+    expect(p.locator("#fc-prov h3").first).to_have_text("A proveniência: a história desta resposta")
+    expect(p.locator("#fc-prov .prov-passo").first).to_be_visible()
+    assert p.locator("#fc-prov .prov-passo").count() >= 3
+    for termo in ("feita por", "usou", "Entidade", "Atividade", "Agente", "quem perguntou"):
         expect(p.locator("#fc-prov")).to_contain_text(termo)
+    expect(p.locator("#fc-prov .prov-cadeia")).to_have_count(1)
+    expect(p.locator("#fc-prov details.prov-w3c")).to_have_count(1)
+    visivel = p.inner_text("#fc-prov")
+    assert not re.search(r"\bused\b|wasGeneratedBy|wasDerivedFrom|wasAssociatedWith|wasAttributedTo|pessoa:|T\d{2}:\d{2}:\d{2}", visivel), visivel
+    p.click("#fc-prov details.prov-w3c summary")                                 # quem quiser, abre os nomes do padrão
+    expect(p.locator("#fc-prov details.prov-w3c")).to_contain_text("wasGeneratedBy")
     expect(p.locator("#fc-prov")).to_contain_text(XSS)                           # a pergunta com HTML, como texto
     assert p.locator("img[src=x]").count() == 0 and p.locator("#fc-prov b[onmouseover]").count() == 0
     sem_referencia_ao_texto(p.inner_text("#fc-prov"), "o PROV")
