@@ -210,6 +210,17 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 21/11, 23h15 (chat do Claude): o chat bloqueado pelo Windows (WinError 4551)
+
+**No primeiro teste ao vivo do Daniel**, o Ollama ligou pelo painel, mas o chat não: "não abriu: [WinError 4551] Uma
+política de Controle de Aplicativo bloqueou este arquivo". O Controle Inteligente de Aplicativos do Windows 11 bloqueia
+executáveis sem assinatura digital. O ambiente do chat (criado em 19/10 pelo uv, com o Python 3.12 que o uv baixou)
+abria até 21/10 pelo atalho `Scripts\open-webui.exe` que o pip gera, e esse atalho foi bloqueado. O Daniel conferiu no
+PowerShell que o `python.exe` do ambiente e o do uv abrem. **A correção:** o chat abre pelo `python.exe` do ambiente,
+com o ponto de entrada do Open WebUI (`python -c "from open_webui import app; app()" serve ...`, o mesmo `open_webui:app`
+que o atalho chamava; o Open WebUI não tem `__main__.py`). O `test_system.py` confere o comando; o `chat/README.md` tem
+o erro na lista dos problemas comuns. `verify.py`: tudo ok.
+
 ## Andamento de 21/11, 23h30 (chat do Claude): o botão do Fluxo no painel e a conversa livre com o LLM (ADR-0019)
 
 **O botão "Fluxo 3D"** no cabeçalho do painel (pedido do Daniel antes do teste ao vivo) leva ao `/admin/fluxo` na mesma
