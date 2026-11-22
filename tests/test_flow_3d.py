@@ -382,7 +382,8 @@ with sync_playwright() as pw:
     p.on("pageerror", lambda e: problemas.append(f"erro: {e}"))
     # entra pelo formulário do painel (com a chave) e vai ao Fluxo na mesma aba: a sessão está no sessionStorage
     p.goto(f"{BASE}/admin")
-    p.fill("#chave", CHAVE)                                   # a chave é a primeira opção da entrada (21/11)
+    p.click("#alternar-entrada")                              # a conta do chat abre primeiro (22/11): a chave é a alternativa
+    p.fill("#chave", CHAVE)
     p.click("#form-chave button")
     p.wait_for_selector("#app:not([hidden])")
     # o botão do cabeçalho do painel leva ao Fluxo na mesma aba (21/11): a sessão vale por aba e vai junto

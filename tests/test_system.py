@@ -264,32 +264,18 @@ assert "DEFAULT_PROMPT_SUGGESTIONS" not in "\n".join(
     l for l in (RAIZ / "lastrea/chat/.env.example").read_text(encoding="utf-8").splitlines() if not l.startswith("#"))
 assert all(len(x["title"]) == 2 for x in json.loads(amb["DEFAULT_PROMPT_SUGGESTIONS"]))   # o formato do Open WebUI
 assert json.loads(amb["WEBUI_BANNERS"])[0]["id"] == "lastrea-escopo" and "Não encontrei" in amb["WEBUI_BANNERS"]
-# o chat sem login (21/11, decisão do Daniel): o Open WebUI entra sozinho com a conta automática dele (CONTA_SEM_LOGIN);
-# quem quiser o login de volta põe WEBUI_AUTH=true no .env, e o .env vence
-assert amb["WEBUI_AUTH"] == "False" and open_webui.CONTA_SEM_LOGIN == "admin@localhost"
-(TMP / "chat-com-login.env").write_text("WEBUI_AUTH=true\n", encoding="utf-8")
-assert open_webui.ambiente(TMP / "chat-com-login.env")["WEBUI_AUTH"] == "true"
-# o Open WebUI recusa o modo sem login se o banco já tem contas: as de antes vão para uma cópia, e o chat começa do zero
-def banco_do_chat(pasta, emails):
-    pasta.mkdir(parents=True, exist_ok=True)
-    with contextlib.closing(sqlite3.connect(pasta / "webui.db")) as con, con:
-        con.execute('CREATE TABLE "user" (id VARCHAR, email VARCHAR, role VARCHAR)')
-        con.executemany('INSERT INTO "user" VALUES (?,?,?)', [(e, e, "admin") for e in emails])
-assert open_webui.arquivar_contas(TMP / "sem-chat" / "dados") is None                  # o chat nunca abriu: nada a fazer
-banco_do_chat(TMP / "so-automatica" / "dados", ["admin@localhost"])
-assert open_webui.arquivar_contas(TMP / "so-automatica" / "dados") is None             # já está sem login: fica
-banco_do_chat(TMP / "com-contas" / "dados", ["daniel@exemplo.com", "usuaria@exemplo.com"])
-copia = open_webui.arquivar_contas(TMP / "com-contas" / "dados")
-assert copia.parent == TMP / "com-contas" and copia.name.startswith("dados-com-login-") and (copia / "webui.db").exists()
-assert not (TMP / "com-contas" / "dados").exists()                                      # o chat começa do zero
-banco_do_chat(TMP / "login-ligado" / "dados", ["daniel@exemplo.com"])
-assert open_webui.arquivar_contas(TMP / "login-ligado" / "dados", sem_login=False) is None   # com o login, nada muda
+# 22/11 (decisão do Daniel): o login voltou, o padrão do Open WebUI. O sem login (21/11) deixava o cookie de uma conta
+# guardada dar 401 no /api/config ("Backend Open WebUI necessário"); agora o open_webui.py não mexe no WEBUI_AUTH
+assert "WEBUI_AUTH" not in amb and not hasattr(open_webui, "arquivar_contas"), amb.get("WEBUI_AUTH")
+(TMP / "chat-sem-login.env").write_text("WEBUI_AUTH=False\n", encoding="utf-8")
+assert open_webui.ambiente(TMP / "chat-sem-login.env")["WEBUI_AUTH"] == "False"     # o .env ainda decide, se alguém quiser
+assert "WEBUI_AUTH" not in (RAIZ / "lastrea/chat/.env.example").read_text(encoding="utf-8")
 del os.environ["OPENAI_API_KEY"]
 if local_antes is None:
     del os.environ["LOCALAPPDATA"]
 else:
     os.environ["LOCALAPPDATA"] = local_antes
-print("open_webui: o .env vence o terminal; os padrões (com o aviso do escopo e os 4 casos da demonstração) e a pasta de dados fora do repositório; o chat sem login, com as contas de antes numa cópia")
+print("open_webui: o .env vence o terminal; os padrões (com o aviso do escopo e os 4 casos da demonstração) e a pasta de dados fora do repositório; o login, o padrão do Open WebUI")
 
 # ---------------------------------------------------------------- 4. a API
 try:

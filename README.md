@@ -17,7 +17,7 @@ FGC, Tesouro Direto e B3); nenhum dado de empresa entra aqui.
 |---|---|
 | O texto e a documentação | **entregues** à banca em 06/11/2026, às 23h55: o TCC 24, `academic/text/tcc_24.pdf` (30 páginas, sem glossário), com a errata e a revisão ao lado |
 | O foco agora | a defesa: a Lastrea rodando ao vivo, o Fluxo 3D e o painel do administrador |
-| A plataforma | o chat sem login, com a **Lastrea (automático)** como modelo padrão (as travas do TCC em toda pergunta; sem a resposta, as fontes ou a internet, se você ligar); o **Fluxo 3D** (o caminho de cada consulta em 10 peças, o cartão de cada peça em linguagem simples, as medidas, o ao vivo); o **PROV** de cada consulta; o site de 375 a 1920 px |
+| A plataforma | o chat (com login), com a **Lastrea (automático)** como modelo padrão (as travas do TCC em toda pergunta; sem a resposta, as fontes ou a internet, se você ligar); o **Fluxo 3D** (o caminho de cada consulta em 10 peças, o cartão de cada peça em linguagem simples, as medidas, o ao vivo); o **PROV** de cada consulta; o site de 375 a 1920 px |
 | O estudo 2 (o portão do papel do valor em perguntas novas) | **trabalho futuro** (decisão de 06/11): o protocolo está aprovado e as perguntas geradas, mas a rodada não acontece antes da defesa |
 | Os ramos | `main`: o que foi entregue; `tcc18-plataforma`: o ramo de trabalho, que chega ao `main` por *pull request*; `tcc16-objetividade`: guardado, é onde o estudo 2 rodaria |
 
@@ -80,7 +80,7 @@ Ficam **fora do Git**, e por isso não aparecem no GitHub: os segredos (`.env` e
 | `frozen_experiment\` | o código e os dados que produziram os resultados do TCC; a plataforma importa as funções dele e lê a Gold e a gravação | não: só se lê (o `verify` roda o autoteste dele) | a seção 7 deste arquivo |
 | `domain\brokerage\` | a política de dados (donos, recortes, vigências, retenção, limites dos alertas) e a Selic pela API do Banco Central | `python domain\brokerage\selic\selic.py atualizar` | `domain\brokerage\README.md` |
 | `operations\` | o que o `start.py` usa: a preparação, os serviços que o painel liga e o compartilhamento | não: `python start.py` | `operations\README.md` |
-| `chat\` | o Open WebUI: o ambiente próprio, o chat sem login e os casos da demonstração | não: o painel liga | `chat\README.md` |
+| `chat\` | o Open WebUI: o ambiente próprio, as contas e os casos da demonstração | não: o painel liga | `chat\README.md` |
 | `tests\` | as conferências, do congelamento ao painel | `python tests\verify.py` | `tests\README.md` |
 | `academic\text\` | o documento entregue, a errata, a revisão e a fonte | `python build.py`, na `academic\text\source` | `academic\text\README.md` |
 | `academic\docs\` | o diário (doc 11), as notas do texto (12), onde estamos (13), o Fluxo 3D (31 a 33, e o 32 com cada mudança), as decisões (`adr\`) | não | `academic\docs\README.md` |
@@ -156,8 +156,8 @@ python start.py --share                           # o mesmo, e o painel só de l
 python -m lastrea.governance.access.password      # "esqueci a senha" (só com o login do chat ligado)
 ```
 
-O chat abre **sem login** (desde 21/11; `chat\README.md`, seção 4). O painel entra pelo link que o `start.py` abre ou
-pela chave da API (`OPENAI_API_KEY`, no `chat\.env`).
+O chat pede login: **a primeira conta criada é a do administrador**, e é você quem a cria (`chat\README.md`, seção 4).
+O painel entra com essa conta, pelo link que o `start.py` abre ou pela chave da API (`OPENAI_API_KEY`, no `chat\.env`).
 
 ## 4. Cada seção do TCC 24 no repositório
 

@@ -341,8 +341,8 @@ def registrar(app, estado, exigir_chave) -> None:
         if str(corpo.get("email", "")).strip().lower() == CONTA_SEM_LOGIN:   # a senha dela é pública (open_webui.py)
             sessoes.errou(quem_tenta)
             estado.registro.auditar(CONTA_SEM_LOGIN, "entrada_recusada", None, {"motivo": "a conta automática do chat sem login"})
-            return JSONResponse({"erro": "o chat está sem login, e a conta automática dele não entra no painel: entre pelo "
-                                         "link que o start.py abre ou com a chave da API"}, 403)
+            return JSONResponse({"erro": "a conta automática do chat sem login (senha pública) não entra no painel: entre "
+                                         "com a conta de administrador do chat, o link que o start.py abre ou a chave da API"}, 403)
         if not estado.cfg.webui_db.exists():
             return JSONResponse({"erro": f"o banco do chat não está em {estado.cfg.webui_db} (o chat nunca foi aberto "
                                          "neste computador, ou roda no Docker): entre com a chave da API"}, 503)
