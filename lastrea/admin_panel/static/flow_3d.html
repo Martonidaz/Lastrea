@@ -40,8 +40,11 @@
   </header>
 
   <main class="fx-meio">
-    <div id="palco" class="fx-palco" data-pecas="0" data-fontes="0" data-animando="0">
-      <p id="sem-webgl" class="fx-sem-webgl" hidden>Este navegador não desenha em 3D (sem WebGL). O resumo e o texto continuam valendo.</p>
+    <!-- a caixa da cena (22/11): no computador, só a moldura; no celular, rola de lado por dentro (flow_3d.css) -->
+    <div class="fx-rolagem-palco">
+      <div id="palco" class="fx-palco" data-pecas="0" data-fontes="0" data-animando="0">
+        <p id="sem-webgl" class="fx-sem-webgl" hidden>Este navegador não desenha em 3D (sem WebGL). O resumo e o texto continuam valendo.</p>
+      </div>
     </div>
     <!-- a 4ª visão (22/11): os números com que o experimento julgou a Lastrea (flow_3d_measures.js) -->
     <section id="medidas" class="fx-medidas" aria-label="As medidas" hidden></section>

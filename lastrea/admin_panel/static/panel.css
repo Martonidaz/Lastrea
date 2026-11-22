@@ -741,3 +741,9 @@ details.secao > summary:focus-visible { outline: 2px solid var(--acento); outlin
 .prov-origem { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 13px; }
 .prov-origem li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .prov-rel { color: var(--suave); font-size: 12px; margin: 0 4px; }
+
+/* 22/11: o celular mais estreito (375 px, o --vp-narrow): a cápsula do topo continua numa linha só, com menos espaço
+   entre o ponto, o ícone e o nome (a letra fica em 12,5 px, acima do mínimo de 12) */
+@media (max-width: 400px) {
+  .estado { padding: 6px 5px; gap: 4px; font-size: 12.5px; }
+}
