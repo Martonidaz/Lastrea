@@ -304,7 +304,7 @@ print("analítico: a retenção leva junto o analítico das consultas que passar
 from lastrea.admin_panel import routes as rotas  # noqa: E402
 
 TRES_SHA256 = "08fd7545d13d2c7fb65ab691530a802dafefd638596501854f267d0fb13c39e7"     # npm pack three@0.170.0
-NOSSOS = ("flow_3d.js", "flow_3d_data.js", "flow_3d_scene.js", "flow_3d_measures.js")
+NOSSOS = ("flow_3d.js", "flow_3d_data.js", "flow_3d_scene.js", "flow_3d_measures.js", "flow_3d_card.js")
 r = cliente.get("/admin/fluxo")
 assert r.status_code == 200 and "<title>Fluxo da Lastrea</title>" in r.text, r.status_code
 assert r.headers["content-security-policy"] == rotas.CSP and r.headers["cache-control"] == "no-cache"
@@ -323,7 +323,7 @@ from lastrea.serving.answer import respond  # noqa: E402
 assert cliente.get("/admin/estado", headers=S).json()["parametros"]["temperatura_amostras"] == respond.TEMPERATURA == 0.7
 for ruim in ("../routes.py", "..%2Froutes.py", "panel.html", "flow_3d.html"):
     assert cliente.get(f"/admin/estatico/{ruim}").status_code == 404, ruim
-print("página: /admin/fluxo e os 7 arquivos dela, só os da lista, com a CSP do painel; o Three.js com o SHA-256 do "
+print("página: /admin/fluxo e os 8 arquivos dela, só os da lista, com a CSP do painel; o Three.js com o SHA-256 do "
       "pacote; nenhum eval; o que vem da API entra por textContent")
 
 try:
@@ -699,10 +699,46 @@ with sync_playwright() as pw:
     p.click('#atos [data-ato="experimento"]')
     expect(p.locator("#faixa-ato")).to_have_attribute("data-ato", "experimento")
 
-    # 21/11 (decisão do Daniel): o "Fluxo da consulta" e a "Linhagem dos dados" saíram do menu do painel e viraram o
-    # detalhe das peças do Fluxo: clicar numa peça abre o detalhe no painel, e "Voltar ao Fluxo" volta ao mesmo lugar
+    # 22/11 (decisão do Daniel, "Cartão no próprio Fluxo"): o clique numa peça abre ao lado um cartão em linguagem
+    # simples (o que ela faz, um exemplo, o que aconteceu nesta consulta); os detalhes técnicos ficam num link para o
+    # painel (o "Fluxo da consulta" e a "Linhagem dos dados", fora do menu desde 21/11), com "Voltar ao Fluxo"
+    NOSSOS_CARTOES = ("chat", "api", "busca", "contexto", "modelo", "validacao", "consistencia", "resposta", "registro", "base")
+    mostrar(p, "p076", "base-com-controles")
+    for ident in NOSSOS_CARTOES:                                   # todo cartão abre, com as três partes, sem jargão
+        p.click(f'#palco .rotulo[data-no="{ident}"]')
+        cartao = p.locator("#cartao")
+        expect(cartao).to_be_visible()
+        expect(p.locator("#resumo")).to_be_hidden()
+        expect(p.locator(f'#palco .rotulo[data-no="{ident}"]')).to_have_attribute("aria-pressed", "true")
+        for parte in ("O que faz", "Um exemplo", "Nesta consulta"):
+            expect(cartao.locator("h3", has_text=parte)).to_have_count(1)
+        texto = cartao.inner_text()
+        assert not re.search(r"\bgulosa\b|\bT = 0\b|\bRRF\b|\bBM25\b|\bτ\b|undefined|null|NaN", texto.split("Os nomes técnicos")[0]), (ident, texto)
+    p.click('#palco .rotulo[data-no="validacao"]')
+    cartao = p.locator("#cartao")
+    expect(cartao.locator("h2")).to_have_text("Validação")
+    expect(cartao).to_contain_text("barrou")
+    expect(cartao.locator('li[data-no="V3"]')).to_contain_text("o valor da resposta (9h30) não aparece no trecho que ela cita")
+    expect(cartao.locator('li[data-no="V1"]')).to_contain_text("passou")
+    p.click('#palco .rotulo[data-no="consistencia"]')
+    expect(p.locator("#cartao")).to_contain_text("Não chegou a rodar: a validação barrou antes")
+    p.click('#palco .rotulo[data-no="base"]')
+    for camada in ("Landing", "Bronze", "Silver", "Gold", "Serving"):
+        expect(p.locator("#cartao")).to_contain_text(camada)
+    expect(p.locator("#cartao")).to_contain_text("Regulamento do FGC")           # as fontes lidas nesta consulta
+    p.click('#palco .rotulo[data-no="busca"]')
+    expect(p.locator("#cartao")).to_contain_text("2º lugar")                     # o trecho citado na lista fundida
+    p.keyboard.press("Escape")                                                    # o Esc fecha o cartão
+    expect(p.locator("#cartao")).to_be_hidden()
+    expect(p.locator("#resumo")).to_be_visible()
+    expect(p.locator('#palco .rotulo[aria-pressed="true"]')).to_have_count(0)
+    p.click('#palco .rotulo[data-no="modelo"]')
+    p.click("#cartao-fechar")
+    expect(p.locator("#cartao")).to_be_hidden()
+    # os detalhes técnicos: o link do cartão abre o painel no lugar certo, e "Voltar ao Fluxo" volta ao mesmo ponto
     mostrar(p, "p074", "base-so-validacao")
     p.click('#palco .rotulo[data-no="validacao"]')
+    p.click("#cartao-painel")
     p.wait_for_url(re.compile(r"/admin#fluxo-consulta"))
     expect(p.locator("#parte-fluxo-consulta")).to_be_visible()
     expect(p.locator('#fc-etapas button[data-ver="validacoes"]')).to_have_attribute("aria-pressed", "true")
@@ -714,6 +750,7 @@ with sync_playwright() as pw:
     expect(p.locator("#variante")).to_have_value("base-so-validacao")
     expect(p.locator("#resumo")).to_contain_text(perguntas["p074"])
     p.click('#palco .rotulo[data-no="base"]')                       # a base abre a linhagem dos dados, na Serving
+    p.click("#cartao-painel")
     expect(p.locator("#parte-fluxo")).to_be_visible()
     expect(p.locator('#lin-camadas [data-camada="serving"]')).to_have_attribute("aria-pressed", "true")
     p.click("#voltar-fluxo")
@@ -725,6 +762,10 @@ with sync_playwright() as pw:
     p.select_option("#consultas", escolhida)
     expect(p.locator("#resumo")).to_contain_text(perguntas["p076"])
     p.click('#palco .rotulo[data-no="modelo"]')
+    expect(p.locator("#cartao")).to_contain_text("9h30")
+    if TELAS:
+        p.screenshot(path=str(TELAS / "fluxo_cartao_modelo.png"))
+    p.click("#cartao-painel")
     expect(p.locator("#parte-fluxo-consulta")).to_be_visible()
     expect(p.locator("#fc-consulta")).to_have_value(escolhida)
     expect(p.locator('#fc-etapas button[data-ver="geracao"]')).to_have_attribute("aria-pressed", "true")
