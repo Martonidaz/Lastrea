@@ -1,12 +1,15 @@
 // A tela do Fluxo da Lastrea (academic/docs/31 e 33, etapa 4): os seletores, os dois atos, as três visões, as teclas
 // e o resumo da visão geral. Os dados vêm da API com a sessão do painel; todo texto entra por textContent.
-import { codigoDoExperimento, deExperimento, deRegistro, ICONE, nomeMotivo, nosDaVisaoGeral, num, SEM_LASTRO } from './flow_3d_data.js';
+import { codigoDoExperimento, deExperimento, deRegistro, ICONE, nomeMotivo, nosDaVisaoGeral, nosEmEspera, num, SEM_LASTRO,
+  situacaoDaPlataforma } from './flow_3d_data.js';
 import { criarCena } from './flow_3d_scene.js';
 
 const $ = s => document.querySelector(s);
 let TOKEN = null;
 try { TOKEN = sessionStorage.getItem('lastrea-sessao'); } catch (e) { /* sem armazenamento: sem sessão */ }
-const D = { estado: null, linhagem: null, ato: 'experimento', consulta: null, cena: null };
+const D = { estado: null, linhagem: null, ato: 'experimento', consulta: null, cena: null,
+  maisNova: 0, chat: false, relogio: null, atualizando: false };   // o ato ao vivo: a consulta mais nova e o chat
+const A_CADA = 3000;                                               // de quanto em quanto o ato ao vivo pergunta à API (ms)
 const FAIXA = {
   experimento: 'Dados do experimento · respostas gravadas em 15/10/2026, mostradas na hora',
   reserva: 'Ao vivo, mas o modelo não respondeu: esta resposta veio da gravação do experimento',
@@ -95,21 +98,75 @@ function mostrarExperimento() {
 }
 
 // --- o ato 2: as consultas do registro, a mais nova primeiro -------------------------------------------------------
-async function carregarAoVivo() {
+// A lista do registro; devolve o número da mais nova (0 se o registro está vazio).
+async function listarConsultas() {
   const { consultas } = await pedir('/admin/consultas?n=50');
   const nomes = Object.fromEntries(D.estado.variantes.map(v => [v.id, v.nome]));
+  const escolhida = $('#consultas').value;
   $('#consultas').replaceChildren(...consultas.map(q => {
     const o = el('option', `nº ${q.id} · ${quando(q.em)} · ${nomes[q.variante] || q.variante} · ${q.pergunta}`);
     o.value = String(q.id);
     return o;
   }));
-  if (!consultas.length) {
-    D.consulta = null;
-    $('#resumo').replaceChildren(el('h2', 'A consulta'), el('p', 'Nenhuma consulta no registro ainda: pergunte no chat, e ela aparece aqui.'));
-    faixa(D.estado.modo === 'ao vivo' ? 'ao-vivo' : 'reserva', textoAoVivo(null));
-    return;
-  }
-  await mostrarRegistro(consultas[0].id);
+  if (escolhida && consultas.some(q => String(q.id) === escolhida)) $('#consultas').value = escolhida;   // não perde o lugar
+  return consultas.length ? consultas[0].id : 0;
+}
+async function carregarAoVivo() {
+  D.maisNova = await listarConsultas();
+  if (D.maisNova) await mostrarRegistro(D.maisNova);
+  else mostrarEspera();
+  await atualizarAoVivo();
+  clearInterval(D.relogio);
+  D.relogio = setInterval(() => atualizarAoVivo().catch(pararAoVivo), A_CADA);
+}
+function pararAoVivo(erro) {
+  clearInterval(D.relogio);
+  D.relogio = null;
+  falhou(erro);
+}
+// Sem consulta no registro: a plataforma esperando (as camadas prontas, o chat esperando ou desligado).
+function mostrarEspera() {
+  D.consulta = null;
+  D.cena.mostrarGeral(nosEmEspera(D.estado, { chat: D.chat }));
+  $('#resumo').replaceChildren(el('h2', 'A consulta'), el('p', 'Nenhuma consulta no registro ainda: pergunte no chat, e ela aparece aqui.'));
+  faixa(D.estado.modo === 'ao vivo' ? 'ao-vivo' : 'reserva', textoAoVivo(null));
+}
+// A cada A_CADA ms, no ato ao vivo: a plataforma agora (a API e o modo, o modelo, o chat, a internet; a pergunta que o
+// modelo está respondendo) e, se uma consulta nova entrou no registro, ela: sozinha, para quem olhava a mais nova;
+// num botão, para quem escolheu uma antiga.
+async function atualizarAoVivo() {
+  if (D.ato !== 'ao-vivo' || D.atualizando) return;
+  D.atualizando = true;
+  try {
+    const [comp, andamento] = await Promise.all([pedir('/admin/componentes'), pedir('/admin/fluxo/andamento')]);
+    if (D.ato !== 'ao-vivo') return;
+    D.estado.modo = comp.api.modo;                 // o modo pode ter mudado no painel desde que a página abriu
+    desenharPlataforma(situacaoDaPlataforma(comp, andamento));
+    if (andamento.ultima != null && andamento.ultima > D.maisNova) {
+      const seguindo = !D.consulta || D.consulta.id === D.maisNova;
+      D.maisNova = await listarConsultas();
+      if (seguindo) {
+        $('#consultas').value = String(D.maisNova);
+        await mostrarRegistro(D.maisNova);
+      } else $('#consulta-nova').hidden = false;
+    } else if (!D.consulta) mostrarEspera();     // o chat pode ter ligado ou desligado
+  } finally { D.atualizando = false; }
+}
+function desenharPlataforma(s) {
+  D.chat = s.chat;
+  const itens = s.itens.map(i => {
+    const est = i.ok == null ? 'fora' : i.ok ? 'entregue' : 'erro';
+    const li = el('li', null, `fx-estado-${est}`);
+    li.dataset.componente = i.id;
+    li.append(el('span', `${ICONE[est]} ${i.nome}`, 'fx-est'), el('span', i.texto));
+    return li;
+  });
+  const chave = JSON.stringify(s);              // só reescreve o que mudou: o leitor de tela não repete a cada 3 s
+  if ($('#plataforma').dataset.chave === chave) return;
+  $('#plataforma').dataset.chave = chave;
+  $('#plataforma-itens').replaceChildren(...itens);
+  $('#agora').textContent = s.agora;
+  $('#agora').dataset.respondendo = String(s.respondendo);
 }
 function textoAoVivo(c) {
   if (c?.execucao?.reserva) return FAIXA.reserva;
@@ -117,6 +174,7 @@ function textoAoVivo(c) {
   return D.estado.modo === 'ao vivo' ? `Ao vivo · o ${D.estado.parametros.modelo} está respondendo agora, neste computador` : FAIXA.demonstracao;
 }
 async function mostrarRegistro(id) {
+  if (Number(id) === D.maisNova) $('#consulta-nova').hidden = true;
   const [d, a] = await Promise.all([pedir(`/admin/consultas/${id}`), pedir(`/admin/fluxo/analitico?consulta=${id}`, { aceita404: true })]);
   D.consulta = deRegistro(d, a?.analitico || null, D.estado);
   const ato = D.consulta.execucao?.degradada ? 'degradada' : D.consulta.execucao?.reserva || D.estado.modo !== 'ao vivo' ? 'reserva' : 'ao-vivo';
@@ -128,7 +186,8 @@ function trocarAto(ato) {
   D.ato = ato;
   for (const b of document.querySelectorAll('#atos [data-ato]')) b.setAttribute('aria-pressed', String(b.dataset.ato === ato));
   for (const s of document.querySelectorAll('[data-so-ato]')) s.hidden = s.dataset.soAto !== ato;
-  (ato === 'experimento' ? Promise.resolve(mostrarExperimento()) : carregarAoVivo()).catch(falhou);
+  if (ato === 'experimento') { clearInterval(D.relogio); D.relogio = null; }
+  (ato === 'experimento' ? Promise.resolve(mostrarExperimento()) : carregarAoVivo()).catch(pararAoVivo);
 }
 
 // --- as visões e o texto de apoio ---------------------------------------------------------------------------------
@@ -174,6 +233,10 @@ async function iniciar() {
   $('#pergunta-exp').addEventListener('change', () => { try { mostrarExperimento(); } catch (e) { falhou(e); } });
   $('#variante').addEventListener('change', () => { try { mostrarExperimento(); } catch (e) { falhou(e); } });
   $('#consultas').addEventListener('change', () => mostrarRegistro($('#consultas').value).catch(falhou));
+  $('#consulta-nova').addEventListener('click', () => {
+    $('#consultas').value = String(D.maisNova);
+    mostrarRegistro(D.maisNova).catch(falhou);
+  });
   mostrarExperimento();
 }
 iniciar().catch(falhou);

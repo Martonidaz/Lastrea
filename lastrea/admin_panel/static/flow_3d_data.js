@@ -234,4 +234,45 @@ export function nosDaVisaoGeral(c, estado) {
   return nos;
 }
 
+// --- o ato ao vivo sem consulta (21/11, pedido do Daniel): a plataforma agora -----------------------------------
+// `comp` é o GET /admin/componentes; `andamento`, o GET /admin/fluxo/andamento (ou null). Devolve a linha de cada
+// peça da plataforma ({id, nome, ok, texto}; ok null = não se aplica) e a frase do momento.
+export function situacaoDaPlataforma(comp, andamento) {
+  const demo = comp.api.modo === 'reprodução';
+  const internet = comp.servicos?.internet?.estado === 'ligada';
+  const itens = [
+    { id: 'api', nome: 'API', ok: true, texto: demo ? 'no ar, no modo demonstração (as respostas gravadas do experimento)' : 'no ar, no modo execução' },
+    { id: 'modelo', nome: 'Modelo', ok: demo ? null : !!comp.modelo.ok,
+      texto: demo ? 'não é chamado no modo demonstração' : comp.modelo.ok ? `${comp.modelo.nomes?.[0] || 'o modelo'} pronto, neste computador` : 'fora do ar' },
+    { id: 'chat', nome: 'Chat', ok: !!comp.chat.ok, texto: comp.chat.ok ? 'no ar' : 'desligado' },
+    { id: 'internet', nome: 'Internet', ok: internet, texto: internet ? 'ligada (só quando a pessoa pede)' : 'desligada' },
+  ];
+  const a = andamento?.andamento;
+  const fila = andamento?.na_fila ? ` · ${andamento.na_fila} na fila` : '';
+  const agora = a ? `Respondendo agora: “${a.pergunta}”${a.etapas?.length ? ` (${a.etapas.at(-1).frase})` : ''}${fila}`
+    : comp.chat.ok ? 'O chat está esperando uma pergunta.' : 'O chat está desligado: ligue no painel (Operação › Serviços).';
+  return { itens, agora, respondendo: !!a, chat: !!comp.chat.ok };
+}
+
+// As peças quando nenhuma consulta foi feita ainda: o caminho da variante padrão do chat, todo esperando; as camadas
+// e as fontes, prontas (feitas antes, uma vez); o chat esperando ou desligado (`chat`).
+export function nosEmEspera(estado, { chat }) {
+  const v = estado.variantes.find(x => x.livre) || estado.variantes.find(x => x.busca === 'hibrida') || estado.variantes[0];
+  const usa = new Set(v.controles.flatMap(c => PORTOES[c] || [c]));
+  const vazia = { ato: 'ao-vivo', id: null, variante: { id: v.id, nome: v.nome, busca: v.busca, controles: v.controles },
+    decisao: { entregou: false, valor: null, motivo: null }, busca: null, contexto: [], citacao: null, execucao: null,
+    gulosa: { valor: null, temperatura: 0, semente: null },
+    amostras: { n: estado.parametros.amostras, temperatura: estado.parametros.temperatura_amostras, respostas: null }, portoes: [] };
+  const origem = 'a plataforma agora';
+  return nosDaVisaoGeral(vazia, estado).map(n => {
+    if (n.id === 'chat') return { ...n, origem, estado: chat ? 'aceso' : 'fora', palavra: chat ? 'esperando' : 'desligado',
+      detalhe: chat ? 'o chat está esperando uma pergunta' : 'o chat está desligado: ligue no painel (Operação › Serviços)' };
+    if (n.id === 'api') return { ...n, origem, estado: 'aceso', palavra: 'no ar', detalhe: 'a API está no ar, esperando o chat' };
+    if (n.camada === 'fonte' || ['serving', 'gold', 'silver', 'bronze', 'landing'].includes(n.camada))
+      return { ...n, origem, estado: 'aceso', palavra: n.camada === 'fonte' ? 'publicada' : 'pronta' };
+    if (n.camada === 'portao' && !usa.has(n.id)) return { ...n, origem };
+    return { ...n, origem, estado: 'nao-rodou', palavra: 'esperando', detalhe: 'nenhuma pergunta em andamento' };
+  });
+}
+
 export const num = x => (typeof x === 'number' ? x.toLocaleString('pt-BR', { maximumFractionDigits: 4 }) : String(x ?? ''));
