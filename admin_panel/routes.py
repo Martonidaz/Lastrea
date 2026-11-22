@@ -2,7 +2,7 @@
 
 A página (estatico/panel.html, panel.css e panel.js) abre sem dado nenhum; ela pede a entrada e só então
 busca os dados nas rotas abaixo, com o número da sessão no cabeçalho Authorization. A chave da API só serve para
-ENTRAR (POST /admin/entrar, que abre uma sessão e fica na auditoria) e para o /metrics, que só tem contagens: a
+ENTRAR (POST /admin/entrar, que abre uma sessão e fica na auditoria) e para avisar que uma fonte foi revisada: a
 chave fica no .env do chat, e quem a lesse não deve agir como administrador sem deixar rastro (doc 21, M1).
 
   POST /admin/entrar                      a entrada: conta de administrador do chat, chave da API, link ou o código de
@@ -26,7 +26,6 @@ chave fica no .env do chat, e quem a lesse não deve agir como administrador sem
   POST /admin/usuarios/exportar           as consultas de uma pessoa, em JSON (LGPD, direito de acesso)
   POST /admin/usuarios/apagar             apaga as consultas de uma pessoa (LGPD, eliminação), com confirmação
   POST /admin/retencao                    conta ou apaga as consultas que passaram do prazo da política de dados
-  GET  /metrics                           as métricas no formato do Prometheus (observabilidade.py)
   POST /admin/servicos/{nome}/{acao}      liga ou desliga o Ollama e o chat e troca o modo da API (lista fechada;
                                           só com `python -m lastrea.api --servicos`, o que o start.py faz; ADR-0018)
   GET  /admin/fluxo                       a página do Fluxo da Lastrea em 3D (academic/docs/31); os dados vêm das rotas abaixo
@@ -259,7 +258,7 @@ def registrar(app, estado, exigir_chave) -> None:
         return quem
 
     def exigir_admin_ou_chave(authorization: str | None = Header(default=None)) -> dict:
-        """O /metrics: uma sessão ou a chave da API (um coletor do Prometheus não entra no painel). Só contagens."""
+        """Uma sessão ou a chave da API (um programa de fora não entra no painel): o aviso de fonte revisada."""
         esquema, _, token = (authorization or "").partition(" ")
         if esquema.lower() == "bearer" and confere(token.strip(), estado.cfg.chave_api_sha256):
             return {"nome": "chave da API", "email": None, "como": "chave"}
@@ -607,12 +606,3 @@ def registrar(app, estado, exigir_chave) -> None:
         _, corpo = await email_do_pedido(request)
         return await asyncio.to_thread(governanca.aplicar_retencao, estado.registro, governanca.politica(),
                                        ator(quem), corpo.get("aplicar") is True)
-
-    @app.get("/metrics")
-    async def metricas_prometheus(_: dict = Depends(exigir_admin_ou_chave)):
-        dados = await asyncio.to_thread(dados_verificados)
-        comp = await asyncio.to_thread(componentes, estado)
-        linhas = await asyncio.to_thread(estado.registro.todas_com_etapas)
-        texto = observabilidade.prometheus(linhas, comp, dados["ficha"], await asyncio.to_thread(avaliacoes))
-        return Response(texto, media_type="text/plain; version=0.0.4; charset=utf-8",
-                        headers={"Cache-Control": "no-store"})

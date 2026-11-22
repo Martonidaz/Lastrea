@@ -1,15 +1,12 @@
 """Observabilidade da Lastrea em uso: saber, sem abrir o código, o que o sistema está fazendo, quanto demora cada
 parte e quando algo foge do normal.
 
-Três peças, cada uma para uma pergunta:
+Duas peças, cada uma para uma pergunta (o /metrics, para o Prometheus, saiu em 22/11: nada no TCC o usava):
 
   eventos     "o que aconteceu?"  Uma linha JSON por consulta em lastrea/data/events.jsonl (o log estruturado):
               quando, o número da consulta no registro, a variante, a decisão, o motivo, as chamadas ao modelo, o
               tempo de cada etapa e a execução (modo, modelo, τ). A pessoa aparece só por um pseudônimo, e a pergunta
               não aparece: um log costuma ser copiado para outros lugares, e não deve levar dados pessoais.
-  metricas    "quanto?"  Os números no formato de texto do Prometheus (GET /metrics), que qualquer ferramenta de
-              monitoramento lê: consultas por variante e decisão, motivos, chamadas, tempo por etapa, componentes de
-              pé, vigência das fontes e avaliações dos usuários.
   alertas     "o que precisa de atenção agora?"  Regras simples sobre as últimas consultas e os componentes, com os
               limites em lastrea/domain/brokerage/data_policy.json ("alertas"): o modelo fora do ar, falhas técnicas, "Não
               encontrei" demais, lentidão, fonte vencida, verificação de dados falhando, avaliações negativas.
@@ -18,11 +15,6 @@ Por que esses limites. "Não encontrei" acima de 60% nas últimas 20: no teste d
 74 perguntas (46%), com 27% delas sem resposta na base; bem acima disso, as perguntas provavelmente saíram do que a
 base cobre. O p90 do artefato acima de 240 s: no experimento, a média foi de 134 s (estudo 07). São pontos de
 partida, para ajustar com o uso; o importante é que estejam escritos, e não na cabeça de alguém.
-
-Por que gauge, e não counter (doc 21, M7). No Prometheus, um counter só cresce; se diminui, a ferramenta entende
-que o programa reiniciou e soma errado. Aqui as contagens vêm do registro, que diminui quando a retenção ou a
-eliminação (LGPD) apagam consultas. Então todas são gauge ("o valor agora"), sem o sufixo _total, que no
-Prometheus é reservado aos counters.
 
 Nada aqui muda uma decisão: só lê o registro e os componentes."""
 import json
@@ -80,60 +72,6 @@ def tempos_por_etapa(linhas: list[dict]) -> dict:
                                "fracao": round(sum(v) / total, 3)}
                            for e, v in etapas.items()}
     return saida
-
-
-def _rotulos(**r) -> str:
-    def limpo(v) -> str:
-        return str(v).replace("\\", "\\\\").replace('"', '\\"').replace("\n", " ")
-    return "{" + ",".join(f'{k}="{limpo(v)}"' for k, v in r.items()) + "}"
-
-
-def prometheus(linhas: list[dict], componentes: dict | None = None, ficha: list[dict] | None = None,
-               avaliacoes: list[dict] | None = None) -> str:
-    """As métricas no formato de texto do Prometheus (versão 0.0.4): # HELP, # TYPE e uma linha por série."""
-    saida = []
-
-    def metrica(nome: str, tipo: str, ajuda: str, series: list[tuple[dict, float]]) -> None:
-        saida.append(f"# HELP {nome} {ajuda}")
-        saida.append(f"# TYPE {nome} {tipo}")
-        for rotulos, valor in series:
-            saida.append(f"{nome}{_rotulos(**rotulos) if rotulos else ''} {valor}")
-
-    contagem, chamadas, segundos = defaultdict(int), defaultdict(int), defaultdict(float)
-    motivos, etapas = defaultdict(int), defaultdict(float)
-    for r in linhas:
-        contagem[(r["variante"], "entregue" if r["entregou"] else "nao_encontrei")] += 1
-        chamadas[r["variante"]] += r["chamadas"]
-        segundos[r["variante"]] += r["segundos"]
-        if not r["entregou"]:
-            motivos[r["motivo"] or "?"] += 1
-        for e, s in (r.get("etapas") or {}).items():
-            etapas[(r["variante"], e)] += s
-    metrica("lastrea_consultas", "gauge", "Consultas no registro, por variante e decisão.",
-            [({"variante": v, "decisao": d}, n) for (v, d), n in sorted(contagem.items())])
-    metrica("lastrea_nao_encontrei", "gauge", "Consultas sem resposta entregue, por motivo.",
-            [({"motivo": m}, n) for m, n in sorted(motivos.items())])
-    metrica("lastrea_chamadas_modelo", "gauge", "Chamadas ao LLM das consultas no registro, por variante.",
-            [({"variante": v}, n) for v, n in sorted(chamadas.items())])
-    metrica("lastrea_consulta_segundos_soma", "gauge", "Soma do tempo das consultas, por variante (dividida por "
-            "lastrea_consultas, dá o tempo médio).", [({"variante": v}, round(s, 3)) for v, s in sorted(segundos.items())])
-    metrica("lastrea_etapa_segundos_soma", "gauge", "Soma do tempo de cada etapa (busca, gulosa, amostras, controles).",
-            [({"variante": v, "etapa": e}, round(s, 3)) for (v, e), s in sorted(etapas.items())])
-    if componentes is not None:
-        metrica("lastrea_componente_de_pe", "gauge", "1 se o componente responde, 0 se não.",
-                [({"componente": c}, int(bool(x.get("ok")))) for c, x in sorted(componentes.items())
-                 if isinstance(x, dict) and "ok" in x])        # os serviços (ADR-0018) não são um componente
-    if ficha is not None:
-        metrica("lastrea_fonte_dias_para_revisar", "gauge", "Dias até a vigência da fonte precisar ser conferida de "
-                "novo (negativo: vencida).", [({"fonte": f["fonte"]}, f["faltam_dias"]) for f in ficha
-                                              if f["faltam_dias"] is not None])
-    if avaliacoes is not None:
-        notas = defaultdict(int)
-        for a in avaliacoes:
-            notas[(a.get("variante") or "?", "positiva" if a["nota"] > 0 else "negativa")] += 1
-        metrica("lastrea_avaliacoes", "gauge", "Avaliações (👍/👎) que os usuários deram no chat.",
-                [({"variante": v, "nota": n}, c) for (v, n), c in sorted(notas.items())])
-    return "\n".join(saida) + "\n"
 
 
 def alertas(linhas: list[dict], componentes: dict, ficha: list[dict], verificacoes: list[dict],

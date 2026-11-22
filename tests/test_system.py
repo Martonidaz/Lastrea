@@ -628,11 +628,8 @@ else:
     m = cliente.get("/admin/metricas", headers=S).json()
     assert m["etapas"]["base-com-controles"]["gulosa"]["n"] >= 1
     assert abs(sum(e["fracao"] for e in m["etapas"]["base-com-controles"].values()) - 1) < 0.01
-    r = cliente.get("/metrics", headers=S)
-    assert r.status_code == 200 and r.headers["content-type"].startswith("text/plain")
-    assert 'lastrea_consultas{variante="base-com-papel",decisao="nao_encontrei"} 1' in r.text, r.text     # gauge (M7)
-    assert 'lastrea_componente_de_pe{componente="api"} 1' in r.text and 'lastrea_fonte_dias_para_revisar{fonte="FGC"}' in r.text
-    assert cliente.get("/metrics").status_code == 401
+    # 22/11 (decisão do Daniel): o /metrics (o texto para o Prometheus) saiu: nada no TCC o usava
+    assert cliente.get("/metrics", headers=S).status_code == 404 and not hasattr(observabilidade, "prometheus")
 
     # o retorno dos usuários: uma avaliação 👎 no banco do chat, ligada à consulta pelo texto que o usuário leu
     texto_lido = d["texto"]
@@ -650,9 +647,8 @@ else:
     assert av["total"] == 1 and av["por_variante"] == {"base-com-controles": {"positivas": 0, "negativas": 1}}, av
     assert av["ultimas"][0]["consulta"] == entregue["id"] and av["ultimas"][0]["email"] == "admin@exemplo.com"
     assert av["ultimas"][0]["ambigua"] is False
-    assert 'lastrea_avaliacoes{variante="base-com-controles",nota="negativa"} 1' in cliente.get("/metrics", headers=S).text
     print("observabilidade: o tempo de cada etapa e a execução de cada consulta no registro; o log estruturado, uma linha "
-          "por consulta, sem e-mail nem pergunta; /metrics no formato do Prometheus; a avaliação 👎 do chat ligada à consulta")
+          "por consulta, sem e-mail nem pergunta; a avaliação 👎 do chat ligada à consulta")
 
     # ----------------------------------------------------------------- governança (23/10)
     g = cliente.get("/admin/saude", headers=S).json()

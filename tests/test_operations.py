@@ -240,9 +240,6 @@ sem_servicos = TestClient(modulo_app.criar_app(estado_sem), base_url="http://127
 T = {"Authorization": f"Bearer {sem_servicos.post('/admin/entrar', json={'chave': CHAVE}).json()['token']}"}
 assert sem_servicos.post("/admin/servicos/ollama/ligar", headers=T).status_code == 404
 assert sem_servicos.get("/admin/componentes", headers=T).json()["servicos"] is None
-for c, cab in ((cliente, S), (sem_servicos, T)):                         # o /metrics não conta os serviços como componente
-    metricas = c.get("/metrics", headers=cab)
-    assert metricas.status_code == 200 and 'componente="servicos"' not in metricas.text, metricas.text[:300]
 print("rota: 401 sem sessão, 403 só de leitura, 404 fora da lista e sem --servicos; o /admin/componentes mostra os serviços")
 s.desligar_tudo()
 

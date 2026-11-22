@@ -7,7 +7,7 @@ e a API (127.0.0.1:8000), que deixa passar SÓ o que o painel de leitura usa:
   POST /admin/entrar  com {"leitura": código}       a entrada, e SÓ com o código de leitura
   POST /admin/sair                                  a saída
 
-Todo o resto recebe 404: a API do chat (/v1), o /perguntar, o /metrics, e as ações do administrador (senha,
+Todo o resto recebe 404: a API do chat (/v1), o /perguntar e as ações do administrador (senha,
 exportar, apagar, retenção). Mesmo quem soubesse a senha do administrador ou a chave da API não entraria por aqui:
 a vitrine recusa qualquer entrada que não seja o código de leitura. É a segunda trava; a primeira é a própria API,
 que dá à sessão de leitura o papel "leitor" e recusa as ações com 403 (defesa em profundidade).
