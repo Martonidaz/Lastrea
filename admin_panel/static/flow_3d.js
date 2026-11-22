@@ -1,5 +1,5 @@
-// A tela do Fluxo da Lastrea (academic/docs/31 e 33, etapa 4): os seletores, os dois atos, as três visões, as teclas
-// e o resumo da visão geral. Os dados vêm da API com a sessão do painel; todo texto entra por textContent.
+// A tela da Linhagem da Lastrea (o Fluxo 3D até 22/11; academic/docs/31 e 33): os seletores, os dois atos, as duas
+// visões (a geral e o Analytics), as teclas, os controles da cena e a Observabilidade ao lado. Os dados vêm da API com a sessão do painel; todo texto entra por textContent.
 import { codigoDoExperimento, deExperimento, deRegistro, ICONE, nomeMotivo, nosDaVisaoGeral, nosEmEspera, num, pecasDaCena,
   SEM_LASTRO, situacaoDaPlataforma } from './flow_3d_data.js';
 import { criarCena } from './flow_3d_scene.js';
@@ -18,8 +18,8 @@ const FAIXA = {
   demonstracao: 'Ao vivo, mas no modo demonstração: as respostas do registro vieram da gravação do experimento, e não do modelo agora',
   degradada: 'Respondida só com a validação: a fila estava longa',
 };
-const VISAO_PENDENTE = { fonte: 'Da resposta à fonte: esta visão entra na próxima etapa do Fluxo.',
-  modelo: 'Como o modelo responde: esta visão entra numa das próximas etapas do Fluxo.',
+// 22/11 (Daniel): as visões "Da resposta à fonte" e "Como o modelo responde" saíram (repetiam a visão geral)
+const VISAO_PENDENTE = {
   medidas: 'Os números com que o experimento julgou a Lastrea, nas perguntas do teste: a pergunta escolhida (as duas '
     + 'entropias e o escore s), a predição seletiva (as 41 respostas que passaram na validação, em quatro ordens) e a entrega '
     + '(precisão, revocação, F1, a diferença da H1, o custo e a busca). Passe o mouse num ponto ou num quadrado para ver o número.' };
@@ -226,7 +226,7 @@ function trocarAto(ato, escolhida = null) {
 
 // --- o detalhe de uma peça, no painel (21/11, decisão do Daniel) ---------------------------------------------------
 // O Fluxo da consulta e a Linhagem dos dados saíram do menu do painel e viraram o detalhe das peças daqui: o clique numa
-// peça abre a parte certa do painel, na mesma aba (a sessão vale por aba), e o botão "Voltar ao Fluxo" de lá volta a
+// peça abre a parte certa do painel, na mesma aba (a sessão vale por aba), e o botão "Voltar à Linhagem" de lá volta a
 // este endereço, que guarda o ato, a pergunta e a variante, ou a consulta.
 const ETAPA_DO_PAINEL = { chat: 'pergunta', api: 'recepcao', busca: 'recuperacao', contexto: 'contextualizacao',
   modelo: 'geracao', validacao: 'validacoes', consistencia: 'consistencia' };
@@ -258,6 +258,7 @@ function abrirCartao(id) {
   if (!g) return;
   D.cartao = id;
   D.cena.marcar(id);
+  D.cena.abrir(id);                                  // a peça se abre nas peças dela, na cena (22/11)
   if (document.body.dataset.visao !== 'geral') trocarVisao('geral');
   if (document.body.classList.contains('sem-apoio')) alternarApoio();
   const amostras = id === 'consistencia' ? amostrasDaConsulta(() => {
@@ -273,6 +274,7 @@ function fecharCartao() {
   const voltar = D.cartao;
   D.cartao = null;
   D.cena.marcar(null);
+  D.cena.abrir(null);
   $('#cartao').hidden = true;
   $('#resumo').hidden = document.body.dataset.visao !== 'geral';
   document.querySelector(`#palco .rotulo[data-no="${voltar}"]`)?.focus();      // o foco volta à peça
@@ -323,25 +325,41 @@ function trocarVisao(visao) {
   if (visao === 'medidas') mostrarMedidas();
   else D.cena?.redimensionar();
 }
+// a Observabilidade recolhe e expande (22/11, no lugar do botão Texto): recolhida, fica só o botão, e a cena ocupa o resto
 function alternarApoio() {
   const sem = document.body.classList.toggle('sem-apoio');
-  $('#alternar-apoio').setAttribute('aria-pressed', String(!sem));
-  $('#alternar-apoio').textContent = sem ? 'Texto ◂' : 'Texto ▸';
+  const b = $('#alternar-lado');
+  b.setAttribute('aria-expanded', String(!sem));
+  b.setAttribute('aria-label', sem ? 'Expandir a Observabilidade' : 'Recolher a Observabilidade');
+  b.title = sem ? 'Expandir (tecla H)' : 'Recolher (tecla H)';
+  b.textContent = sem ? '⟨' : '⟩';
+  $('#lado-corpo').hidden = sem;
   D.cena?.redimensionar();
 }
+// o duplo clique numa peça: a cena começa nela, e o botão devolve o caminho todo (22/11)
+function focar(id) {
+  D.cena.focar(id);
+  $('#cena-tudo').hidden = !id;
+}
 document.addEventListener('keydown', e => {
-  if (e.altKey || e.ctrlKey || e.metaKey || ['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
-  const visao = { 1: 'geral', 2: 'fonte', 3: 'modelo', 4: 'medidas' }[e.key];
+  if (e.altKey || e.ctrlKey || e.metaKey || ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
+  const visao = { 1: 'geral', 2: 'medidas' }[e.key];
+  const zoom = { '+': 1.25, '=': 1.25, '-': 0.8 }[e.key];
   if (visao) { e.preventDefault(); trocarVisao(visao); } else if (e.key === 'h' || e.key === 'H') { e.preventDefault(); alternarApoio(); }
+  else if (zoom && D.cena) { e.preventDefault(); D.cena.aproximar(zoom); } else if (e.key === '0' && D.cena) { e.preventDefault(); D.cena.centralizar(); }
 });
 
 async function iniciar() {
   for (const b of document.querySelectorAll('#atos [data-ato]')) b.addEventListener('click', () => trocarAto(b.dataset.ato));
   for (const b of document.querySelectorAll('#visoes [data-visao]')) b.addEventListener('click', () => trocarVisao(b.dataset.visao));
-  $('#alternar-apoio').addEventListener('click', alternarApoio);
+  $('#alternar-lado').addEventListener('click', alternarApoio);
+  $('#cena-mais').addEventListener('click', () => D.cena?.aproximar(1.25));
+  $('#cena-menos').addEventListener('click', () => D.cena?.aproximar(1 / 1.25));
+  $('#cena-centro').addEventListener('click', () => D.cena?.centralizar());
+  $('#cena-tudo').addEventListener('click', () => focar(null));
   if (!TOKEN) { $('#aviso-sessao').hidden = false; faixa('experimento', 'Sem a sessão do painel'); return; }
   [D.estado, D.linhagem] = await Promise.all([pedir('/admin/estado'), pedir('/admin/linhagem')]);
-  D.cena = criarCena($('#palco'), { aoEscolher: abrirCartao });
+  D.cena = criarCena($('#palco'), { aoEscolher: abrirCartao, aoFocar: focar });
   $('#pergunta-exp').replaceChildren(...D.linhagem.perguntas.map(q => {
     const o = el('option', `${q.id} · ${q.pergunta}`);
     o.value = q.id;
