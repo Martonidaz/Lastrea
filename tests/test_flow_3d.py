@@ -306,7 +306,7 @@ from lastrea.admin_panel import routes as rotas  # noqa: E402
 TRES_SHA256 = "08fd7545d13d2c7fb65ab691530a802dafefd638596501854f267d0fb13c39e7"     # npm pack three@0.170.0
 NOSSOS = ("flow_3d.js", "flow_3d_data.js", "flow_3d_scene.js", "flow_3d_measures.js", "flow_3d_card.js")
 r = cliente.get("/admin/fluxo")
-assert r.status_code == 200 and "<title>Fluxo da Lastrea</title>" in r.text, r.status_code
+assert r.status_code == 200 and "<title>Linhagem da Lastrea</title>" in r.text, r.status_code
 assert r.headers["content-security-policy"] == rotas.CSP and r.headers["cache-control"] == "no-cache"
 for nome, tipo in (("flow_3d.css", "text/css"), *((n, "text/javascript") for n in NOSSOS),
                    ("three.module.min.js", "text/javascript"), ("three_license.txt", "text/plain")):
@@ -388,8 +388,18 @@ with sync_playwright() as pw:
     p.wait_for_selector("#app:not([hidden])")
     # o botão do cabeçalho do painel leva ao Fluxo na mesma aba (21/11): a sessão vale por aba e vai junto
     expect(p.locator("#ir-fluxo")).to_have_attribute("href", "/admin/fluxo")
+    expect(p.locator("#ir-fluxo")).to_have_text("Linhagem")                   # 22/11 (Daniel): o Fluxo 3D virou Linhagem
     p.click("#ir-fluxo")
     expect(p).to_have_url(f"{BASE}/admin/fluxo")
+    expect(p).to_have_title("Linhagem da Lastrea")
+    expect(p.locator(".fx-marca")).to_have_text("Lastrea · Linhagem")
+    # 22/11 (Daniel): só duas visões, a geral e o Analytics; o botão Texto saiu: a coluna da direita é a Observabilidade,
+    # que recolhe e expande pelo botão do título dela
+    assert p.locator("#visoes [data-visao]").evaluate_all("bs => bs.map(b => [b.dataset.visao, b.textContent.trim()])") == [
+        ["geral", "Visão geral"], ["medidas", "Analytics"]]
+    assert p.locator("#alternar-apoio").count() == 0
+    expect(p.locator(".fx-lado h2").first).to_have_text("Observabilidade")
+    expect(p.locator("#alternar-lado")).to_have_attribute("aria-expanded", "true")
     expect(p.locator("#faixa-ato")).to_have_attribute("data-ato", "experimento")
     expect(p.locator("#faixa-ato")).to_contain_text("Dados do experimento · respostas gravadas em 15/10/2026, mostradas na hora")
     expect(p.locator('#visoes [data-visao="geral"]')).to_have_attribute("aria-pressed", "true")
@@ -455,7 +465,7 @@ with sync_playwright() as pw:
     def sem_encavalar():
         """Nenhum rótulo cobre outro rótulo nem o bloco de outra peça (o bloco fica logo à esquerda do rótulo)."""
         todos = p.evaluate("[...document.querySelectorAll('#palco .rotulo')].map(e => { const r = e.getBoundingClientRect(); "
-                           "return [e.dataset.no, r.left, r.top, r.right, r.bottom]; })")
+                           "return [e.dataset.no || 'membro:' + e.dataset.membro, r.left, r.top, r.right, r.bottom]; })")
         bloco = {n: (x0 - 40, y0, x0, y1) for n, x0, y0, x1, y1 in todos}
         for a, *ra in todos:
             for b, *rb in todos:
@@ -544,18 +554,89 @@ with sync_playwright() as pw:
     assert erradas == [], f"a página decide diferente do experimento: {erradas[:10]}"
     print("página: a decisão montada a partir dos portões é a do experimento em 106 perguntas × 5 variantes")
 
-    # as teclas: 1, 2 e 3 (as visões) e H (o texto de apoio)
+    # as teclas: 1 e 2 (as visões) e H (recolhe e expande a Observabilidade)
     p.keyboard.press("2")
-    expect(p.locator("body")).to_have_attribute("data-visao", "fonte")
-    expect(p.locator('#visoes [data-visao="fonte"]')).to_have_attribute("aria-pressed", "true")
-    p.keyboard.press("3")
-    expect(p.locator("body")).to_have_attribute("data-visao", "modelo")
-    p.keyboard.press("h")
-    expect(p.locator("body")).to_have_class("sem-apoio")
-    p.keyboard.press("h")
+    expect(p.locator("body")).to_have_attribute("data-visao", "medidas")
+    expect(p.locator('#visoes [data-visao="medidas"]')).to_have_attribute("aria-pressed", "true")
     p.keyboard.press("1")
     expect(p.locator("body")).to_have_attribute("data-visao", "geral")
+    largura_antes = p.locator("#palco").bounding_box()["width"]
+    p.keyboard.press("h")
+    expect(p.locator("body")).to_have_class("sem-apoio")
+    expect(p.locator("#alternar-lado")).to_have_attribute("aria-expanded", "false")
+    expect(p.locator("#alternar-lado")).to_be_visible()                         # recolhida, o botão continua à vista
+    expect(p.locator("#lado-corpo")).to_be_hidden()
+    p.wait_for_function("w => document.querySelector('#palco').getBoundingClientRect().width > w + 200", arg=largura_antes)
+    p.click("#alternar-lado")
     assert "sem-apoio" not in (p.get_attribute("body", "class") or "")
+    expect(p.locator("#lado-corpo")).to_be_visible()
+
+    # 22/11 (Daniel): aumentar, diminuir e mover as peças; o clique no bloco 3D (e não só no rótulo) abre o cartão; a
+    # peça escolhida se abre nas peças dela (a Busca: as duas buscas e a fusão); o duplo clique tira da tela as peças
+    # anteriores; com mais peças, a cena cresce e rola dentro da caixa dela, sem diminuir as letras
+    mostrar(p, "p076", "base-com-controles")
+    y = lambda i: p.locator(f'#palco .rotulo[data-no="{i}"]').bounding_box()["y"]  # noqa: E731
+    passo = y("api") - y("chat")
+    p.click("#cena-mais")
+    p.wait_for_function("d => { const r = i => document.querySelector(`#palco .rotulo[data-no=${i}]`).getBoundingClientRect().y; "
+                        "return r('api') - r('chat') > d * 1.1; }", arg=passo)
+    p.click("#cena-menos")
+    p.click("#cena-menos")
+    assert y("api") - y("chat") < passo * 0.95
+    p.click("#cena-centro")
+    assert abs((y("api") - y("chat")) - passo) < 2
+    antes = p.locator('#palco .rotulo[data-no="chat"]').bounding_box()
+    canvas = p.locator("#palco canvas").bounding_box()
+    p.mouse.move(canvas["x"] + canvas["width"] * 0.8, canvas["y"] + canvas["height"] * 0.8)
+    p.mouse.down()
+    p.mouse.move(canvas["x"] + canvas["width"] * 0.8 + 60, canvas["y"] + canvas["height"] * 0.8 + 40, steps=5)
+    p.mouse.up()
+    depois = p.locator('#palco .rotulo[data-no="chat"]').bounding_box()
+    assert abs(depois["x"] - antes["x"] - 60) < 6 and abs(depois["y"] - antes["y"] - 40) < 6, (antes, depois)
+    expect(p.locator("#cartao")).to_be_hidden()                                 # arrastar não é clicar
+    p.click("#cena-centro")
+    caixa_m = p.locator('#palco .rotulo[data-no="modelo"]').bounding_box()
+    p.mouse.click(caixa_m["x"] - 14, caixa_m["y"] + caixa_m["height"] / 2)      # no bloco, à esquerda do rótulo
+    expect(p.locator("#cartao")).to_be_visible()
+    expect(p.locator('#palco .rotulo[data-no="modelo"]')).to_have_attribute("aria-pressed", "true")
+    p.click('#palco .rotulo[data-no="busca"]')
+    expect(p.locator("#palco")).to_have_attribute("data-aberto", "busca")
+    membros = p.locator('#palco .rotulo[data-membro-de="busca"]')
+    assert membros.evaluate_all("rs => rs.map(r => r.dataset.membro)") == ["bm25", "densa", "rrf"]
+    expect(membros.nth(0)).to_contain_text("BM25")
+    ym = lambda i: p.locator(f'#palco .rotulo[data-membro="{i}"]').bounding_box()["y"]  # noqa: E731
+    assert y("busca") < ym("bm25") < ym("densa") < ym("rrf") < y("contexto"), "as peças da Busca, entre ela e o Contexto"
+    sem_encavalar()
+    if TELAS:
+        p.screenshot(path=str(TELAS / "linhagem_busca_aberta.png"))
+    p.click('#palco .rotulo[data-membro-de="busca"][data-membro="rrf"]')          # uma peça de dentro abre o cartão do grupo
+    expect(p.locator("#cartao h2")).to_have_text("Busca")
+    p.keyboard.press("Escape")
+    expect(p.locator('#palco .rotulo[data-membro-de]')).to_have_count(0)      # o cartão fechou: o grupo recolhe
+    p.set_viewport_size({"width": 1280, "height": 600})
+    p.click('#palco .rotulo[data-no="base"]')                                 # a Base tem 9 peças: a cena cresce e rola
+    expect(p.locator('#palco .rotulo[data-membro-de="base"]')).to_have_count(9)
+    sem_encavalar()
+    ys = sorted(b["y"] for b in p.locator("#palco .rotulo").evaluate_all("rs => rs.map(r => r.getBoundingClientRect())"))
+    assert p.evaluate("parseFloat(getComputedStyle(document.querySelector('#palco .rotulo')).fontSize)") >= 12.5
+    assert p.evaluate("(e => e.scrollHeight > e.clientHeight)(document.querySelector('.fx-rolagem-palco'))"), "a cena devia rolar"
+    assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    if TELAS:
+        p.screenshot(path=str(TELAS / "linhagem_base_aberta_1280x600.png"))
+    p.keyboard.press("Escape")
+    p.set_viewport_size({"width": 1366, "height": 768})
+    p.dblclick('#palco .rotulo[data-no="modelo"]')                            # o duplo clique: do Modelo em diante
+    expect(p.locator('#palco .rotulo[data-no="modelo"]')).to_be_visible()
+    for antes_dele in ("chat", "api", "busca", "contexto", "base"):
+        expect(p.locator(f'#palco .rotulo[data-no="{antes_dele}"]')).to_have_count(0)
+    expect(p.locator('#palco .rotulo[data-no="registro"]')).to_be_visible()
+    expect(p.locator("#cena-tudo")).to_be_visible()
+    if TELAS:
+        p.screenshot(path=str(TELAS / "linhagem_do_modelo_em_diante.png"))
+    p.click("#cena-tudo")
+    expect(p.locator("#palco .rotulo:not([data-membro-de])")).to_have_count(10)
+    expect(p.locator("#cena-tudo")).to_be_hidden()
+    p.keyboard.press("Escape")
 
     # 22/11 (decisões do Daniel): a 4ª visão, "As medidas" (tecla 4). Os números saem da linhagem e do resultado oficial
     # do teste; a conta da curva feita no navegador tem de dar o mesmo que a do experimento (selecao.py)
@@ -594,7 +675,7 @@ with sync_playwright() as pw:
     assert contas["marca_074"]["posicao"] == 41 and contas["marca_076"] is None, (contas["marca_074"], contas["marca_076"])
     assert "\nB = 10_000" in (RAIZ / "lastrea/frozen_experiment/avaliar.py").read_text(encoding="utf-8")   # o B da tela
     mostrar(p, "p074", "base-com-controles")
-    p.keyboard.press("4")
+    p.keyboard.press("2")
     expect(p.locator("body")).to_have_attribute("data-visao", "medidas")
     expect(p.locator('#visoes [data-visao="medidas"]')).to_have_attribute("aria-pressed", "true")
     expect(p.locator("#medidas")).to_be_visible()
@@ -794,7 +875,7 @@ with sync_playwright() as pw:
     expect(p.locator("#resumo")).to_contain_text(perguntas["p076"])
     p.click('#palco .rotulo[data-no="consistencia"]')              # ao vivo: a rota diz que a consistência não rodou
     expect(p.locator("#cartao")).to_contain_text("a validação barrou")
-    p.keyboard.press("4")                                          # e as medidas mostram a consulta, não o gabarito
+    p.keyboard.press("2")                                          # e as medidas mostram a consulta, não o gabarito
     expect(p.locator("#medidas-pergunta")).to_contain_text(f"Consulta nº {escolhida}")
     expect(p.locator("#medidas-pergunta")).to_contain_text("a validação barrou")
     p.keyboard.press("1")
@@ -845,7 +926,8 @@ with sync_playwright() as pw:
         assert dentro, f"um rótulo sai da cena em {largura} px"
         assert p.evaluate("(e => e.scrollWidth <= e.clientWidth)(document.querySelector('.fx-rolagem-palco'))")
         if largura == 375:
-            for sel in ("#atos button", "#visoes button", "#alternar-apoio", "#pergunta-exp", "#variante"):
+            for sel in ("#atos button", "#visoes button", "#alternar-lado", "#cena-mais", "#cena-menos", "#cena-centro",
+                        "#pergunta-exp", "#variante"):
                 for i in range(p.locator(sel).count()):
                     alto = p.locator(sel).nth(i).bounding_box()["height"]
                     assert alto >= 44, f"{sel} nº {i}: {alto} px de altura no celular (o toque pede 44)"

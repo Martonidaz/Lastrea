@@ -16,8 +16,8 @@ FGC, Tesouro Direto e B3); nenhum dado de empresa entra aqui.
 | O quê | Situação |
 |---|---|
 | O texto e a documentação | **entregues** à banca em 06/11/2026, às 23h55: o TCC 24, `academic/text/tcc_24.pdf` (30 páginas, sem glossário), com a errata e a revisão ao lado |
-| O foco agora | a defesa: a Lastrea rodando ao vivo, o Fluxo 3D e o painel do administrador |
-| A plataforma | o chat (com login), com a **Lastrea (automático)** como modelo padrão (as travas do TCC em toda pergunta; sem a resposta, as fontes ou a internet, se você ligar); o **Fluxo 3D** (o caminho de cada consulta em 10 peças, o cartão de cada peça em linguagem simples, as medidas, o ao vivo); o **PROV** de cada consulta; o site de 375 a 1920 px |
+| O foco agora | a defesa: a Lastrea rodando ao vivo, a Linhagem (o antigo Fluxo 3D) e o painel do administrador |
+| A plataforma | o chat (com login), com a **Lastrea (automático)** como modelo padrão (as travas do TCC em toda pergunta; sem a resposta, as fontes ou a internet, se você ligar); a **Linhagem** (o caminho de cada consulta em 10 peças, que se abrem nas peças de dentro; o cartão de cada peça; aumentar, diminuir e mover; o Analytics; o ao vivo); o **PROV** de cada consulta; o site de 375 a 1920 px |
 | O estudo 2 (o portão do papel do valor em perguntas novas) | **trabalho futuro** (decisão de 06/11): o protocolo está aprovado e as perguntas geradas, mas a rodada não acontece antes da defesa |
 | Os ramos | `main`: o que foi entregue; `tcc18-plataforma`: o ramo de trabalho, que chega ao `main` por *pull request*; `tcc16-objetividade`: guardado, é onde o estudo 2 rodaria |
 
@@ -28,7 +28,7 @@ FGC, Tesouro Direto e B3); nenhum dado de empresa entra aqui.
 | ler o TCC | `academic/text/tcc_24.pdf`; a errata, a revisão e as notas estão ao lado, e o guia do texto, em `academic/text/README.md` |
 | estudar para a defesa | o **Guia de estudo do TCC 24** (no Claude Docs) e as contas em `academic/research/notebooks/equations.md` |
 | instalar e subir a Lastrea | a seção 3 deste arquivo: `python start.py`, e o painel liga o resto |
-| ver o sistema por dentro | o painel, em `http://127.0.0.1:8000/admin`, e o Fluxo 3D, pelo botão "Fluxo 3D" no topo dele |
+| ver o sistema por dentro | o painel, em `http://127.0.0.1:8000/admin`, e a Linhagem, pelo botão "Linhagem" no topo dele |
 | achar no código o que o texto diz | a seção 4 deste arquivo |
 | saber o que está pronto e o que falta | `academic/docs/13_where_we_are.md` e o diário, `academic/docs/11_knowledge_base_pivot.md` (o "Andamento" mais novo no topo) |
 | saber por que cada decisão foi tomada | as decisões de arquitetura, `academic/docs/adr/` |
@@ -108,7 +108,7 @@ O dado anda num sentido só, de cima para baixo. Cada parte lê a de cima e nunc
    tcc_24.pdf                         chat (Open WebUI, porta 3000)            export_lineage.py → lineage.json
    os números vêm de                  → API (porta 8000) → fila                  │
    resultados_teste.json              → busca → modelo → portões                 ├──► academic\research\notebooks\
-                                    painel (/admin) e Fluxo 3D (/admin/fluxo) ◄──┼──► o painel e o Fluxo: o experimento
+                                    painel (/admin) e Linhagem (/admin/fluxo) ◄──┼──► o painel e o Fluxo: o experimento
                                       grava só em data\                         └──► academic\tools\neo4j (o grafo)
 
  tests\  confere tudo isso, do congelamento ao painel: python tests\verify.py → "tudo ok"
@@ -119,7 +119,7 @@ leve primeiro, com envelhecimento); a busca híbrida (BM25 + densa, fundidas pel
 primeiros viram o contexto; o modelo responde (a gulosa, com temperatura 0); a validação confere o formato (V1), se o
 trecho citado existe (V2) e se o valor está nele (V3); se ela aprovou, cinco amostras medem a consistência (C); se tudo
 passou, o usuário recebe o valor com a fonte, e senão "Não encontrei" (com os links das fontes, se a pergunta é do
-assunto da base, e a oferta da internet). Cada passo fica no registro, e o painel e o Fluxo 3D o mostram.
+assunto da base, e a oferta da internet). Cada passo fica no registro, e o painel e a Linhagem o mostram.
 
 ## 3. Instalar e subir (Windows)
 

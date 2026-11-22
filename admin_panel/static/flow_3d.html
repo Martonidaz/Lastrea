@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Fluxo da Lastrea</title>
+<title>Linhagem da Lastrea</title>
 <!-- A identidade do painel (academic/docs/31, seção 11): o panel.css e, por cima, o flow_3d.css (só var(--…) e fx-) -->
 <link rel="stylesheet" href="/admin/estatico/panel.css">
 <link rel="stylesheet" href="/admin/estatico/flow_3d.css">
@@ -17,7 +17,7 @@
   <p id="aviso-sessao" class="fx-aviso" role="alert" hidden>A sessão do painel terminou. <a href="/admin">Entre de novo pelo painel</a> e volte a esta página.</p>
 
   <header class="fx-topo">
-    <a class="fx-marca" href="/admin" title="Voltar ao painel"><svg class="medalha" viewBox="0 0 30 30" aria-hidden="true"><circle class="m-disco" cx="15" cy="15" r="14"/><circle class="m-anel" cx="15" cy="15" r="10.2"/><path class="m-l" d="M11.5 9.5v11h8"/></svg>Lastrea · Fluxo</a>
+    <a class="fx-marca" href="/admin" title="Voltar ao painel"><svg class="medalha" viewBox="0 0 30 30" aria-hidden="true"><circle class="m-disco" cx="15" cy="15" r="14"/><circle class="m-anel" cx="15" cy="15" r="10.2"/><path class="m-l" d="M11.5 9.5v11h8"/></svg>Lastrea · Linhagem</a>
     <div id="atos" class="fx-grupo" role="group" aria-label="O ato">
       <button type="button" data-ato="experimento" aria-pressed="true">Experimento</button>
       <button type="button" data-ato="ao-vivo" aria-pressed="false">Ao vivo</button>
@@ -32,23 +32,37 @@
     </span>
     <div id="visoes" class="fx-grupo" role="group" aria-label="A visão">
       <button type="button" data-visao="geral" aria-pressed="true" title="Tecla 1">Visão geral</button>
-      <button type="button" data-visao="fonte" aria-pressed="false" title="Tecla 2">Da resposta à fonte</button>
-      <button type="button" data-visao="modelo" aria-pressed="false" title="Tecla 3">Como o modelo responde</button>
-      <button type="button" data-visao="medidas" aria-pressed="false" title="Tecla 4">As medidas</button>
+      <button type="button" data-visao="medidas" aria-pressed="false" title="Tecla 2">Analytics</button>
     </div>
-    <button type="button" id="alternar-apoio" class="fx-alternar" aria-pressed="true" title="Tecla H">Texto ▸</button>
   </header>
 
   <main class="fx-meio">
     <!-- a caixa da cena (22/11): no computador, só a moldura; no celular, rola de lado por dentro (flow_3d.css) -->
-    <div class="fx-rolagem-palco">
-      <div id="palco" class="fx-palco" data-pecas="0" data-fontes="0" data-animando="0">
-        <p id="sem-webgl" class="fx-sem-webgl" hidden>Este navegador não desenha em 3D (sem WebGL). O resumo e o texto continuam valendo.</p>
+    <div class="fx-coluna-cena">
+      <div class="fx-rolagem-palco">
+        <div id="palco" class="fx-palco" data-pecas="0" data-fontes="0" data-animando="0">
+          <p id="sem-webgl" class="fx-sem-webgl" hidden>Este navegador não desenha em 3D (sem WebGL). O resumo e o texto continuam valendo.</p>
+        </div>
+      </div>
+      <!-- 22/11 (Daniel): aumentar, diminuir, centralizar e, depois de um duplo clique, voltar ao caminho todo; arrastar
+           o fundo move as peças -->
+      <div class="fx-controles-cena" role="group" aria-label="A cena">
+        <button type="button" id="cena-tudo" class="fx-botao-cena fx-tudo" hidden>Mostrar o caminho todo</button>
+        <button type="button" id="cena-mais" class="fx-botao-cena" aria-label="Aumentar" title="Aumentar (tecla +)">+</button>
+        <button type="button" id="cena-menos" class="fx-botao-cena" aria-label="Diminuir" title="Diminuir (tecla −)">−</button>
+        <button type="button" id="cena-centro" class="fx-botao-cena" aria-label="Centralizar" title="Centralizar (tecla 0)">⌖</button>
       </div>
     </div>
     <!-- a 4ª visão (22/11): os números com que o experimento julgou a Lastrea (flow_3d_measures.js) -->
     <section id="medidas" class="fx-medidas" aria-label="As medidas" hidden></section>
-    <aside class="fx-lado">
+    <aside class="fx-lado" aria-labelledby="t-observabilidade">
+      <!-- 22/11 (Daniel): a coluna se chama Observabilidade e recolhe pelo botão do título (ou a tecla H) -->
+      <div class="fx-lado-topo">
+        <h2 id="t-observabilidade">Observabilidade</h2>
+        <button type="button" id="alternar-lado" class="fx-recolher" aria-expanded="true" aria-controls="lado-corpo"
+          aria-label="Recolher a Observabilidade" title="Recolher (tecla H)">⟩</button>
+      </div>
+      <div id="lado-corpo">
       <!-- o ato ao vivo (21/11): a plataforma agora, perguntada à API a cada 3 s pelo flow_3d.js -->
       <section id="plataforma" class="fx-plataforma" data-so-ato="ao-vivo" hidden>
         <h2>A plataforma agora</h2>
@@ -59,6 +73,7 @@
       <!-- 22/11: o cartão da peça clicada, em linguagem simples (flow_3d_card.js) -->
       <section id="cartao" class="fx-cartao-peca" aria-live="polite" hidden></section>
       <section id="apoio" class="fx-apoio" hidden></section>
+      </div>
     </aside>
   </main>
 
