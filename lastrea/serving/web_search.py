@@ -1,6 +1,6 @@
-"""A busca na internet da conversa livre (21/11/2026): o DuckDuckGo, pela biblioteca `ddgs` (sem chave e sem conta).
+"""A busca na internet da Lastrea (automático) (21/11/2026): o DuckDuckGo, pela biblioteca `ddgs` (sem chave e sem conta).
 
-Só a conversa livre a usa, e só quando a pessoa responde "sim" à pergunta "Quer que eu procure na internet?" com a
+Só a Lastrea (automático) a usa, e só quando a pessoa responde "sim" à pergunta "Quer que eu procure na internet?" com a
 internet ligada no painel (Operação › Serviços; desligada por padrão, e cada ligar e desligar vai para a auditoria).
 As 6 variantes do TCC nunca a usam: o protocolo é sem internet. A pergunta sai do computador para o DuckDuckGo: é o
 preço de buscar na web (LGPD: o e-mail de quem perguntou não vai junto).

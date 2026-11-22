@@ -27,7 +27,7 @@
      lastrea/tests/test_text.py              o texto do TCC: citações, seções, figuras até 16 cm, numeração, glossário e Figura 3
      lastrea/tests/test_metrics.py           as contas do painel por dia, no fuso de quem olha (e UTC sem fuso)
      lastrea/tests/test_script.py            o roteiro da apresentação (academic/docs/16) contra a API, o chat e o painel
-     lastrea/tests/test_conversation.py       a conversa livre: a base primeiro; sem a resposta, pergunta se pode buscar na internet
+     lastrea/tests/test_conversation.py       a Lastrea (automático): as travas do TCC; sem a resposta, as fontes ou a internet
      lastrea/tests/test_flow_3d.py            o Fluxo 3D (academic/docs/33): o andamento, o analítico e a página no navegador
      lastrea/tests/test_panel_browser.py   o painel num Chromium de verdade (opcional: sem o Playwright, é pulado e avisado)
 

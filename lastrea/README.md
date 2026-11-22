@@ -190,6 +190,7 @@ com textos iguais; a saída do modelo escapada no Markdown; o `exportar --saida`
 | Ver, incluir e retirar fontes pelo painel | chamar as etapas `bronze`, `silver` e `gold` do experimento a partir do painel, com uma cópia da base (o experimento continua congelado) |
 | A linhagem em grafo no painel | o Neo4j (`academic/tools/neo4j`) atrás de uma rota do painel |
 | Login do painel por Google ou Microsoft | o OIDC no lugar da senha do chat |
+| Um classificador que decide se o Qwen busca na base ou na internet (pedido do Daniel, 21/11) | hoje a Lastrea (automático) passa toda pergunta pelo caminho do TCC e decide "do assunto ou não" pela nota BM25 mais alta (`serving/answer/conversation.py`, `LIMIAR_ASSUNTO`; ADR-0019). O classificador entra antes da busca, em `conversation.responder_automatico`: um modelo pequeno (ou o próprio embedding da pergunta contra o centroide da base) treinado com as perguntas do registro, que já guarda a `nota_assunto` de cada consulta; medido como os controles, com um gabarito de perguntas do assunto e de fora |
 | Databricks | `camadas.py`: uma classe com os mesmos cinco métodos lendo tabelas Delta no Unity Catalog, num workspace pessoal (Free Edition), nunca no da empresa |
 
 ## 7. Governança e observabilidade (23/10)

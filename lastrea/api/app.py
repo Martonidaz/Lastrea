@@ -105,7 +105,7 @@ class Estado:
     modelo_fora_ate: float = 0.0                       # TCC 20: o disjuntor (time.monotonic)
     andamento: Andamento = field(default_factory=Andamento)   # Fluxo 3D (18/11): a consulta que o modelo responde agora
     servicos: object = None                            # ADR-0018: o Ollama, o chat e o modo, pelo painel (--servicos)
-    # a conversa livre (21/11): o modelo com a conversa inteira, a busca na internet e o botão dela (desligada)
+    # a Lastrea (automático), 21/11: o modelo com a conversa inteira, a busca na internet e o botão dela (desligada)
     conversar: object = None                           # ollama.montar_conversa(cfg), só no modo execução
     buscar_web: object = buscar_duckduckgo
     internet: bool = False
@@ -275,7 +275,7 @@ def criar_app(estado: Estado) -> FastAPI:
         Só se sobrar a validação (18/11, decisão do Daniel): a RAG+C sem a consistência viraria a RAG, sem portão
         nenhum, e o aviso "respondida só com a validação" seria falso."""
         sem_c = tuple(c for c in variante.controles if c != "consistencia")
-        if sem_c == variante.controles or "validacao" not in sem_c:
+        if variante.livre or sem_c == variante.controles or "validacao" not in sem_c:   # a automática não troca
             return None
         return next((v for v in VARIANTES if v.controles == sem_c and v.recuperador == variante.recuperador), None)
 
@@ -314,10 +314,6 @@ def criar_app(estado: Estado) -> FastAPI:
                   mensagens: list | None = None):
         """O `atender` abaixo, com o andamento sempre encerrado (Fluxo 3D, 18/11): se a consulta ganhou a vez na fila e
         parou no meio, por um erro ou sem entrar no registro, o andamento dela não fica preso na tela."""
-        if variante.livre and estado.conversar is None:              # a conversa livre precisa do modelo de verdade
-            return None, ("A conversa livre precisa do modelo de verdade, e a API está no modo demonstração (as respostas "
-                          "gravadas do experimento). No painel do administrador: Operação › Serviços › Ligar o Ollama e "
-                          "Passar para o modo execução.")
         vez = []                                                     # a vez no andamento, se ela chegou a ser atendida
         try:
             return atender(variante, pergunta, usuario, aviso, desistiu, vez, mensagens)
@@ -378,18 +374,19 @@ def criar_app(estado: Estado) -> FastAPI:
             if time.monotonic() < estado.modelo_fora_ate:            # o disjuntor aberto: nem tenta o modelo
                 raise OSError("o disjuntor está aberto: o modelo falhou há menos de "
                               f"{DISJUNTOR} s")
-            if variante.livre:                                       # a conversa livre (21/11): a base, depois a internet
-                r, texto_livre, etapa_livre = conversa.responder_conversa(
-                    mensagens or [{"role": "user", "content": pergunta}], estado.indice,
-                    estado.recuperadores[variante.recuperador], estado.conversar, k=estado.cfg.k,
-                    internet=estado.internet, buscar_web=estado.buscar_web, fontes=estado.fontes, aviso=aviso)
+            if variante.livre:                                       # a Lastrea (automático), 21/11: o TCC, depois a internet
+                r, texto_livre, etapa_livre, extra_livre = conversa.responder_automatico(
+                    mensagens or [{"role": "user", "content": pergunta}],
+                    responder_base=lambda p, av: caminho(estado, variante, p, av, chamar=gravador), indice=estado.indice,
+                    conversar=estado.conversar, internet=estado.internet, buscar_web=estado.buscar_web,
+                    fontes=estado.fontes, aviso=aviso)
             else:
                 r = caminho(estado, variante, pergunta, aviso, chamar=gravador)
         except OSError as erro:                                      # Ollama fechado, modelo ausente, tempo esgotado
             log.error("o Ollama não respondeu: %s", erro)
             if "disjuntor" not in str(erro):
                 estado.modelo_fora_ate = time.monotonic() + DISJUNTOR
-            if variante.livre:                                       # a conversa livre não tem gravação
+            if variante.livre:                                       # a Lastrea (automático) não usa a gravação
                 return None, f"O modelo está fora do ar: o Ollama não respondeu em {estado.cfg.ollama} ({erro})."
             estado.andamento.anotar(vez[0], FRASE_RESERVA)           # só no andamento: o chat recebe o aviso no texto
             try:                                                     # 2º degrau: a gravação do experimento
@@ -416,7 +413,7 @@ def criar_app(estado: Estado) -> FastAPI:
                     "tau": estado.cfg.tau, "m": estado.cfg.m, "k": estado.cfg.k, "controles": list(variante.controles),
                     "fila_s": round(fila, 2), "custo_estimado_s": round(custo, 1),
                     "degradada": {"de": pedida.id, "para": variante.id} if variante is not pedida else None,
-                    "reserva": reserva, **({"conversa": etapa_livre} if variante.livre else {})}
+                    "reserva": reserva, **({"conversa": etapa_livre, **extra_livre} if variante.livre else {})}
         ident = estado.registro.registrar(r, variante.id, usuario, texto, execucao)
         try:                                                         # o analítico (Fluxo 3D): nunca derruba a resposta
             dados = analitico.analisar(pergunta, estado.indice, gravador.chamadas, embedder=estado.indice.embedder,

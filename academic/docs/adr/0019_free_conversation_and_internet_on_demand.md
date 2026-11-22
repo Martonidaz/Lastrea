@@ -1,4 +1,4 @@
-# ADR-0019: A conversa livre, que passa pela base primeiro, e a internet sob demanda
+# ADR-0019: A Lastrea (automático), com as travas do TCC em toda pergunta, e a internet sob demanda
 
 **Status:** aceita · **Data:** 21/11/2026
 
@@ -14,24 +14,33 @@ internet em tempo de execução; ela vale para o experimento e para as 6 variant
 
 ## Decisão
 
-1. **Uma variante a mais no chat, "Conversa livre (qwen2.5:3b)"**, marcada `livre=True` em `lastrea/configuration.py`.
-   Ela não é do experimento: fica fora do Fluxo do ato 1, da equivalência com o experimento, da degradação da fila e
-   das métricas do painel (o risco e a cobertura são da base do TCC). Fica no registro, como toda consulta (auditoria
-   e LGPD), com a etapa em `execucao.conversa`.
+**Revisão de 21/11, 23h33 (o primeiro teste do Daniel):** a primeira versão era uma variante à parte, "Conversa livre",
+com a etapa da base em texto livre e sem portão. No teste, "Como está o clima em Lorena?" saiu como achada na base,
+com uma fonte do Tesouro sem relação: o modelo escreveu que o clima não estava nos trechos, citou um trecho, e nada
+conferiu. E escolher "Conversa livre" no seletor dava a entender que o modelo precisa ser adaptado para conversar. O
+Daniel decidiu pelo modo automático com as travas:
+
+1. **O modelo padrão do chat é a "Lastrea (automático)"** (`DEFAULT_MODELS` do Open WebUI), marcada `livre=True` em
+   `lastrea/configuration.py`. Ela não é uma configuração do experimento: fica fora do Fluxo do ato 1, da equivalência
+   com o experimento, da degradação da fila e das métricas do painel (o risco e a cobertura são da base do TCC). Fica
+   no registro, como toda consulta (auditoria e LGPD), com a etapa e a nota do assunto em `execucao`. As 6 variantes
+   do TCC continuam no seletor, como o modo manual, para comparar na banca.
 2. **Três etapas, decididas pelo histórico** que o Open WebUI manda a cada mensagem (o servidor não guarda estado;
    `lastrea/serving/answer/conversation.py`):
-   - **base:** a busca híbrida, o contexto e o modelo, com o esquema do experimento, mas a resposta em texto livre (até
-     1.500 caracteres, 384 *tokens*); se o modelo diz NAO_CONSTA, ou cita um trecho que não existe, ele não inventa: o
-     chat diz o que buscou e pergunta "Quer que eu procure na internet?";
+   - **base:** o caminho completo do TCC (RAG+C+V), o mesmo da "Base com controles". Entregou: a resposta do TCC, com
+     a fonte. Não entregou: "Não encontrei na fonte uma resposta para essa pergunta." Do assunto da base (a nota BM25
+     mais alta ≥ 6; a calibração está no módulo), os links das fontes dos 3 trechos mais próximos, e a internet como
+     segunda opção; fora do assunto, só "Quer que eu procure na internet?". Se um portão barrou, o porquê, em uma
+     linha (sem o valor barrado);
    - **internet:** "sim" logo depois dessa pergunta busca no DuckDuckGo (`lastrea/serving/web_search.py`, a biblioteca
      `ddgs`, sem chave e sem conta) a pergunta de antes; os 5 primeiros resultados vão no prompt, e a resposta cita os
      links;
    - **modelo:** "só o modelo" responde com o que o modelo sabe, com a conversa até ali, marcado como sem fonte.
+   A internet e o "só o modelo" precisam do modo execução; no modo demonstração, o chat explica o que falta.
 3. **O prompt diz o dia e a hora** de hoje (`conversation.hoje`, o horário do computador).
 4. **A internet começa desligada a cada partida da API** e só o painel a liga (Operação › Serviços, cartão do modelo;
    `internet/ligar` e `internet/desligar` na lista fechada do ADR-0018), com a sessão de administrador e a auditoria.
    Desligada, o "sim" recebe a explicação de onde ligar, e nada sai do computador.
-5. **No modo demonstração**, a conversa livre não roda (não há modelo): o chat diz para passar ao modo execução.
 
 ## Consequências
 
@@ -46,5 +55,6 @@ internet em tempo de execução; ela vale para o experimento e para as 6 variant
 - Em perguntas de investimento, o prompt pede informação e proíbe recomendação de compra ou venda.
 - Não testado aqui: o modelo de verdade e a busca de verdade (os testes usam dublês; `lastrea/tests/test_conversation.py`).
   A primeira prova é no computador do Daniel.
-- O Fluxo 3D ainda mostra uma consulta da conversa livre como uma da base; a etapa de internet ou de "só o modelo" no
-  Fluxo fica para a etapa 7 (o ato ao vivo).
+- A fronteira do assunto é uma heurística (a nota BM25); a melhoria futura é um classificador que decide se o Qwen
+  busca na base ou na internet (pedido do Daniel, 21/11; lastrea/README.md, seção 6).
+- O Fluxo 3D mostra a etapa da base como a da RAG+C+V; a etapa de internet ou de "só o modelo" aparece sem a busca.
