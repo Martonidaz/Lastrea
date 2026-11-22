@@ -18,6 +18,7 @@ chave fica no .env do chat, e quem a lesse não deve agir como administrador sem
   GET  /admin/usuarios                    as contas do chat (só leitura do banco do Open WebUI) e quanto cada uma perguntou
   POST /admin/usuarios/senha-provisoria   gera uma senha provisória para uma conta (acesso/senha.py) e a mostra uma vez
   GET  /admin/linhagem                    a linhagem do experimento (lastrea/lineage/lineage.json)
+  GET  /admin/consultas/{id}/prov         o PROV da consulta (22/11): entidades, atividades e agentes (lineage/prov.py)
   GET  /admin/saude                       os alertas, as verificações de dados por camada, a ficha das fontes e a retenção
   GET  /admin/avaliacoes                  as avaliações (👍/👎) dos usuários no chat, ligadas às consultas (feedback.py)
   GET  /admin/auditoria?n=                o que os administradores fizeram (entrar, senha, exportar, apagar, retenção)
@@ -63,6 +64,7 @@ from fastapi import Depends, Header, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 
 from lastrea.chat.open_webui import CONTA_SEM_LOGIN
+from lastrea.lineage import prov
 from lastrea.governance.access import password as contas_do_chat
 from lastrea.governance.access.api_key import confere
 from lastrea.layers import ArmazenamentoLocal
@@ -463,6 +465,15 @@ def registrar(app, estado, exigir_chave) -> None:
         if linha is None:
             raise HTTPException(404, f"não há consulta {ident} no registro")
         return detalhe(estado, linha)
+
+    @app.get("/admin/consultas/{ident}/prov")
+    def consulta_prov(ident: int, resposta: Response, _: dict = Depends(exigir_admin)):
+        """O PROV da consulta (22/11): entidades, atividades, agentes e as relações do W3C (lineage/prov.py)."""
+        sem_cache(resposta)
+        linha = estado.registro.uma(ident)
+        if linha is None:
+            raise HTTPException(404, f"não há consulta {ident} no registro")
+        return prov.da_consulta(linha, detalhe(estado, linha))
 
     @app.get("/admin/usuarios")
     def usuarios(resposta: Response, _: dict = Depends(exigir_admin)):

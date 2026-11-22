@@ -1048,10 +1048,47 @@ async function fcAcompanhar(id) {
     fcConsulta = { d, P: blocosDaConsulta(d), est: fcPercurso(d) };
     // abre na etapa em que a consulta saiu do caminho (ou no destino, se foi liberada)
     fcNo = Object.keys(fcConsulta.est).find(no => fcConsulta.est[no] === 'parou') || 'liberada';
-    fcPreencher(); desenharFluxoConsulta();
+    fcPreencher(); desenharFluxoConsulta(); fcCarregarProv();
   } catch (e) { if (!(e instanceof NaoAutorizado)) aviso(e.message); }
 }
-function fcParar() { fcConsulta = null; fcPreencher(); desenharFluxoConsulta(); }
+function fcParar() { fcConsulta = null; fcPreencher(); desenharFluxoConsulta(); fcCarregarProv(); }
+
+// O PROV da consulta acompanhada (22/11, decisão do Daniel; lastrea/lineage/prov.py): a entidade é uma coisa (oval),
+// a atividade é uma ação (retângulo) e o agente é quem responde por ela (pentágono), como no W3C. Uma linha por
+// atividade: o que ela usou, o que gerou e quem a fez; embaixo, de onde vem cada coisa e de quem ela é.
+let fcProv = null;                         // { id, g } ou { id, erro }
+async function fcCarregarProv() {
+  const id = fcConsulta ? fcConsulta.d.id : null;
+  if (id != null && (!fcProv || fcProv.id !== id)) {
+    try { fcProv = { id, g: await pedir(`/admin/consultas/${encodeURIComponent(id)}/prov`) }; }
+    catch (e) { if (e instanceof NaoAutorizado) return; fcProv = { id, erro: e.message }; }
+  }
+  desenharProv();
+}
+function desenharProv() {
+  const caixa = $('#fc-prov');
+  if (!fcConsulta || !fcProv || fcProv.id !== fcConsulta.d.id) { caixa.hidden = true; caixa.innerHTML = ''; return; }
+  caixa.hidden = false;
+  if (fcProv.erro) { caixa.innerHTML = `<h3>A proveniência (PROV)</h3><p class="erro">${esc(fcProv.erro)}</p>`; return; }
+  const g = fcProv.g, nome = {};
+  g.entidades.forEach(x => { nome[x.id] = ['entidade', x]; });
+  g.atividades.forEach(x => { nome[x.id] = ['atividade', x]; });
+  g.agentes.forEach(x => { nome[x.id] = ['agente', x]; });
+  const chip = id => { const [tipo, x] = nome[id]; return `<span class="prov-${tipo}" title="${esc(x.detalhe || '')}">${esc(x.rotulo)}</span>`; };
+  const de = (tipo, id, lado) => g.relacoes.filter(r => r.tipo === tipo && r[lado] === id);
+  const linhas = g.atividades.map(a => `<tr><td>${de('used', a.id, 'de').map(r => chip(r.para)).join('')}</td>
+    <td>${chip(a.id)}<span class="prov-nota">${esc(a.detalhe || '')}</span></td>
+    <td>${g.relacoes.filter(r => r.tipo === 'wasGeneratedBy' && r.para === a.id).map(r => chip(r.de)).join('')}</td>
+    <td>${de('wasAssociatedWith', a.id, 'de').map(r => chip(r.para)).join('')}</td></tr>`).join('');
+  const origem = g.relacoes.filter(r => r.tipo === 'wasDerivedFrom' || r.tipo === 'wasAttributedTo')
+    .map(r => `<li>${chip(r.de)}<span class="prov-rel">${r.tipo === 'wasDerivedFrom' ? 'veio de (wasDerivedFrom)' : 'é de (wasAttributedTo)'}</span>${chip(r.para)}</li>`).join('');
+  caixa.innerHTML = `<h3>A proveniência (PROV)</h3>
+    <p class="prov-legenda"><span class="prov-entidade">Entidade</span> uma coisa <span class="prov-atividade">Atividade</span> uma ação
+      <span class="prov-agente">Agente</span> quem responde por ela · o modelo do W3C</p>
+    <div class="prov-rolagem"><table class="prov-tabela"><thead><tr><th>usou (used)</th><th>atividade</th><th>gerou (wasGeneratedBy)</th><th>feita por (wasAssociatedWith)</th></tr></thead>
+    <tbody>${linhas}</tbody></table></div>
+    <h4>De onde vem cada coisa</h4><ul class="prov-origem">${origem}</ul>`;
+}
 $('#fc-consulta').addEventListener('change', e => { if (e.target.value) fcAcompanhar(e.target.value); else fcParar(); });
 $('#fc-parar').addEventListener('click', fcParar);
 $('#parte-fluxo-consulta').addEventListener('click', e => {

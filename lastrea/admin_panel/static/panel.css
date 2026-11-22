@@ -721,3 +721,23 @@ details.secao > summary:focus-visible { outline: 2px solid var(--acento); outlin
 /* 21/11: o botão de volta do detalhe aberto pelo Fluxo 3D (panel.js, abrirEndereco) */
 .voltar-fluxo { display: inline-flex; margin: 0 0 12px; text-decoration: none; }
 .voltar-fluxo[hidden] { display: none; }
+
+/* 22/11: o PROV da consulta (panel.js, desenharProv): a entidade oval, a atividade retângulo, o agente pentágono */
+.prov { margin-top: 18px; border-top: 1px solid var(--borda-topo); padding-top: 14px; }
+.prov h3 { margin-bottom: 6px; }
+.prov h4 { margin: 14px 0 6px; font-size: 14px; }
+.prov-legenda { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 13px; color: var(--suave); }
+.prov-rolagem { overflow-x: auto; }
+.prov-tabela { width: 100%; border-collapse: collapse; font-size: 13px; }
+.prov-tabela th { text-align: left; color: var(--suave); font-weight: 600; padding: 4px 6px; border-bottom: 1px solid var(--borda-topo); }
+.prov-tabela td { vertical-align: top; padding: 6px; border-bottom: 1px solid var(--borda-topo); }
+.prov-entidade, .prov-atividade, .prov-agente { display: inline-block; margin: 2px 4px 2px 0; padding: 2px 10px; font-size: 12.5px;
+  color: var(--texto); overflow-wrap: anywhere; max-width: 100%; }
+.prov-entidade { border-radius: 999px; background: color-mix(in srgb, var(--atencao) 22%, transparent); border: 1px solid var(--atencao); }
+.prov-atividade { border-radius: 3px; background: color-mix(in srgb, var(--acento) 20%, transparent); border: 1px solid var(--acento); }
+.prov-agente { padding-right: 16px; background: color-mix(in srgb, var(--erro) 18%, transparent);
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%); }
+.prov-nota { display: block; color: var(--suave); font-size: 12px; margin-top: 2px; }
+.prov-origem { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 13px; }
+.prov-origem li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.prov-rel { color: var(--suave); font-size: 12px; margin: 0 4px; }
