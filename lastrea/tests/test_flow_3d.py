@@ -359,10 +359,19 @@ def mostrar(p, pid, vid):
 
 
 def no(p, ident, estado_esperado, *textos):
-    peca = p.locator(f'#palco .rotulo[data-no="{ident}"]')
+    """O estado de uma peça no resumo: as 10 da cena e, dentro delas, cada busca, portão e camada (22/11)."""
+    peca = p.locator(f'#resumo li[data-no="{ident}"]')
     expect(peca).to_have_attribute("data-estado", estado_esperado)
     for texto in textos:
         expect(peca).to_contain_text(texto)
+
+
+def cena(p, ident, estado_esperado):
+    """O estado de uma das 10 peças da cena (o rótulo só tem o ícone e o nome; o estado vai no aria-label)."""
+    expect(p.locator(f'#palco .rotulo[data-no="{ident}"]')).to_have_attribute("data-estado", estado_esperado)
+
+
+GRUPOS = ["chat", "api", "busca", "contexto", "modelo", "validacao", "consistencia", "resposta", "registro", "base"]
 
 
 with sync_playwright() as pw:
@@ -400,31 +409,47 @@ with sync_playwright() as pw:
                          ("contexto", "montou"), ("gulosa", "respondeu"), ("registro", "gravou"), ("serving", "consultada"),
                          ("gold", "consolidada"), ("silver", "padronizada"), ("bronze", "convertida"), ("landing", "extraída")):
         no(p, ident, "aceso", verbo)
-    expect(p.locator('#palco .rotulo[data-no="serving"]')).to_have_attribute("title", re.compile("feita antes, uma vez"))
+    expect(p.locator('#resumo li[data-no="serving"]')).to_have_attribute("title", re.compile("feita antes, uma vez"))
     no(p, "bm25", "aceso", "Busca lexical (BM25)")
     no(p, "densa", "aceso", "Busca densa (vetores)")
     no(p, "rrf", "aceso", "Busca híbrida (RRF)")
-    expect(p.locator('#palco .rotulo[data-no="busca"]')).to_have_count(0)
-    # as buscas numa moldura, com a Serving entre as duas (cada busca liga a ela); uma linha só sai da moldura para a
-    # híbrida (a fusão), e a híbrida alimenta o contexto; nenhuma linha se cruza (pedido do Daniel, 20/11)
-    moldura = p.locator('#palco .fx-moldura[data-no="buscas"]')
-    expect(moldura).to_contain_text("Busca")
-    expect(moldura).to_contain_text("a consulta só lê o índice")
-    caixa = {i: p.locator(f'#palco .rotulo[data-no="{i}"]').bounding_box()
-             for i in ("chat", "bm25", "densa", "rrf", "contexto", "serving", "gold")}
-    m = moldura.bounding_box()
-    for i in ("bm25", "serving", "densa"):
-        b = caixa[i]
-        assert m["x"] < b["x"] and b["x"] + b["width"] < m["x"] + m["width"] and m["y"] < b["y"] < m["y"] + m["height"], (i, b, m)
-    assert abs(caixa["densa"]["y"] - caixa["bm25"]["y"]) < 12 and abs(caixa["serving"]["y"] - caixa["bm25"]["y"]) < 12, "na mesma altura"
-    assert caixa["bm25"]["x"] < caixa["serving"]["x"] < caixa["densa"]["x"], "a Serving entre as duas buscas"
-    for i in ("bm25", "rrf", "contexto"):
-        assert abs(caixa[i]["x"] - caixa["chat"]["x"]) < 40, f"{i} fica no caminho"
-    assert caixa["bm25"]["y"] < caixa["rrf"]["y"] < caixa["contexto"]["y"]
-    assert abs(caixa["gold"]["x"] - caixa["serving"]["x"]) < 40 and caixa["gold"]["y"] > m["y"] + m["height"], "a Gold abaixo da Serving"
+    expect(p.locator('#resumo li[data-no="rrf"]')).to_have_attribute("title", re.compile("1/\\(60 \\+ posição\\)"))
+    no(p, "gulosa", "aceso", "Gulosa (T = 0)", "respondeu")
+    expect(p.locator('#resumo li[data-no="gulosa"]')).to_have_attribute("title", re.compile("a resposta gulosa: 9h30, semente 2026"))
+    no(p, "amostras", "nao-rodou", "5 amostras (T = 0,7)", "não rodou")
+    no(p, "fonte:TD", "aceso")
+    no(p, "fonte:FGC", "aceso")                                   # o contexto tem 3 trechos do FGC
+    no(p, "fonte:RFB-IRPF", "nao-rodou", "não lida")
+    no(p, "P", "fora", "– fora")
+    # 22/11 (decisão do Daniel, "agrupar e recolher"): a cena tem 10 peças, na ordem do caminho, e a Base de dados ao
+    # lado da Busca; o rótulo só com o ícone e o nome
+    rotulos = p.locator("#palco .rotulo")
+    assert rotulos.evaluate_all("rs => rs.map(r => r.dataset.no)") == GRUPOS
+    expect(p.locator("#palco")).to_have_attribute("data-pecas", "10")
+    for ident, estado_g in (("chat", "aceso"), ("busca", "aceso"), ("modelo", "aceso"), ("validacao", "barrada"),
+                            ("consistencia", "nao-rodou"), ("resposta", "barrada"), ("base", "aceso")):
+        cena(p, ident, estado_g)
+    expect(p.locator('#palco .rotulo[data-no="validacao"]')).to_have_text("!Validação")
+    expect(p.locator('#palco .rotulo[data-no="validacao"]')).to_have_attribute("aria-label", "Validação: barrou")
+    caixa = {i: p.locator(f'#palco .rotulo[data-no="{i}"]').bounding_box() for i in GRUPOS}
+    caminho = [i for i in GRUPOS if i != "base"]
+    assert [caixa[i]["y"] for i in caminho] == sorted(caixa[i]["y"] for i in caminho), "o caminho de cima para baixo"
+    assert all(abs(caixa[i]["x"] - caixa["chat"]["x"]) < 4 for i in caminho), "o caminho numa coluna"
+    assert abs(caixa["base"]["y"] - caixa["busca"]["y"]) < 4 and caixa["base"]["x"] > caixa["busca"]["x"] + caixa["busca"]["width"]
     ligacoes = set(p.locator("#palco").get_attribute("data-ligacoes").split())
-    assert {"fila>buscas", "buscas>rrf", "rrf>contexto", "bm25>serving", "densa>serving", "serving>gold"} <= ligacoes, ligacoes
-    assert not {"contexto>serving", "contexto>gold", "bm25>rrf", "densa>rrf", "fila>bm25", "fila>densa", "bm25>densa"} & ligacoes, ligacoes
+    assert ligacoes == {"chat>api", "api>busca", "busca>contexto", "contexto>modelo", "modelo>validacao", "validacao>consistencia",
+                        "consistencia>resposta", "resposta>registro", "busca>base", "base>contexto"}, ligacoes
+    # a chave do RAG, à esquerda do caminho: R (a busca), A (o contexto), G (o modelo)
+    letra = {l: p.locator(f'#palco .fx-rag-letra[data-letra="{l}"]') for l in "RAG"}
+    expect(p.locator("#palco .fx-rag")).to_contain_text("RAG")
+    meio = lambda b: b["y"] + b["height"] / 2  # noqa: E731
+    for l, palavra, ident in (("R", "recuperação", "busca"), ("A", "aumento", "contexto"), ("G", "geração", "modelo")):
+        expect(letra[l]).to_have_attribute("data-estado", "aceso")
+        expect(letra[l]).to_have_attribute("title", re.compile(palavra))
+        assert abs(meio(letra[l].bounding_box()) - meio(caixa[ident])) < 12, l
+    chave = p.locator("#palco .fx-rag").bounding_box()
+    assert chave["y"] + chave["height"] < caixa["validacao"]["y"], "os portões ficam fora do RAG"
+    assert letra["R"].bounding_box()["x"] + 10 < caixa["chat"]["x"] - 30, "a chave fica à esquerda dos blocos do caminho"
 
     def sem_encavalar():
         """Nenhum rótulo cobre outro rótulo nem o bloco de outra peça (o bloco fica logo à esquerda do rótulo)."""
@@ -438,45 +463,25 @@ with sync_playwright() as pw:
                         assert ra[2] <= caixa_b[0] or caixa_b[2] <= ra[0] or ra[3] <= caixa_b[1] or caixa_b[3] <= ra[1], \
                             f"o rótulo de {a} cobre {b}"
     sem_encavalar()
-    expect(p.locator('#palco .rotulo[data-no="rrf"]')).to_have_attribute("title", re.compile("1/\\(60 \\+ posição\\)"))
-    # a gulosa e as amostras (pedido do Daniel, 21/11): a gulosa (T = 0) é a resposta; as 5 amostras (T = 0,7) só são
-    # sorteadas depois que os portões que olham a gulosa (V1, V2, V3 e P) aprovam, logo antes do C, como no respond.py
-    expect(p.locator('#palco .rotulo[data-no="modelo"]')).to_have_count(0)
-    no(p, "gulosa", "aceso", "Gulosa (T = 0)", "respondeu")
-    expect(p.locator('#palco .rotulo[data-no="gulosa"]')).to_have_attribute("title", re.compile("a resposta gulosa: 9h30, semente 2026"))
-    no(p, "amostras", "nao-rodou", "5 amostras (T = 0,7)", "não rodou")
-    ordem = [p.locator(f'#palco .rotulo[data-no="{i}"]').bounding_box()["y"] for i in ("gulosa", "V1", "V2", "V3", "P", "amostras", "C", "resposta")]
-    assert ordem == sorted(ordem), "o caminho na ordem em que roda: gulosa, V1 a V3, P, amostras, C, resposta"
-    # a chave do RAG, à esquerda do caminho: R (as buscas e a híbrida), A (o contexto), G (a gulosa)
-    letra = {l: p.locator(f'#palco .fx-rag-letra[data-letra="{l}"]') for l in "RAG"}
-    expect(p.locator("#palco .fx-rag")).to_contain_text("RAG")
-    for l, palavra in (("R", "recuperação"), ("A", "aumento"), ("G", "geração")):
-        expect(letra[l]).to_have_attribute("data-estado", "aceso")
-        expect(letra[l]).to_have_attribute("title", re.compile(palavra))
-    y = {i: p.locator(f'#palco .rotulo[data-no="{i}"]').bounding_box() for i in ("chat", "bm25", "rrf", "contexto", "gulosa", "V1")}
-    meio = lambda b: b["y"] + b["height"] / 2  # noqa: E731
-    r, a, g = (letra[l].bounding_box() for l in "RAG")
-    assert meio(y["bm25"]) - 12 <= meio(r) <= meio(y["rrf"]) + 12, "o R entre as buscas e a híbrida"
-    assert abs(meio(a) - meio(y["contexto"])) < 12 and abs(meio(g) - meio(y["gulosa"])) < 12, "o A no contexto, o G na gulosa"
-    assert r["x"] + r["width"] < y["chat"]["x"] - 30, "a chave fica à esquerda dos blocos do caminho"
-    chave = p.locator("#palco .fx-rag").bounding_box()
-    assert chave["y"] + chave["height"] < y["V1"]["y"], "os portões ficam fora do RAG"
-    no(p, "gold", "aceso")
+    # sem zoom nas telas comuns: o Windows com 150% (1280 × 600 de página), 1366 × 768 e 1920 × 1080; o rótulo com
+    # 12,5 px de letra (o mínimo legível) e cada um com 24 px de distância do próximo
+    for largura, altura in ((1280, 600), (1920, 1080), (1366, 768)):
+        p.set_viewport_size({"width": largura, "height": altura})
+        p.wait_for_timeout(150)
+        sem_encavalar()
+        ys = sorted(p.locator(f'#palco .rotulo[data-no="{i}"]').bounding_box()["y"] for i in caminho)
+        assert min(b - a for a, b in zip(ys, ys[1:])) >= 24, (largura, altura, ys)
+        assert p.evaluate("parseFloat(getComputedStyle(document.querySelector('#palco .rotulo')).fontSize)") >= 12.5
     # a barrada em vermelho, o --erro do painel (pedido do Daniel em 20/11), no rótulo e no resumo
     vermelho = p.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--erro').trim()")
     cor = "getComputedStyle(document.querySelector(s)).color"
-    for seletor in ('#palco .rotulo[data-no="V3"] .fx-est', "#resumo dd.fx-estado-barrada"):
+    for seletor in ('#palco .rotulo[data-no="validacao"] .fx-est', "#resumo dd.fx-estado-barrada"):
         assert p.evaluate(f"s => {cor}", seletor) == p.evaluate(
             "c => { const e = document.createElement('i'); e.style.color = c; document.body.append(e); "
             "const r = getComputedStyle(e).color; e.remove(); return r; }", vermelho), seletor
-    no(p, "fonte:TD", "aceso")
-    no(p, "fonte:FGC", "aceso")                                   # o contexto tem 3 trechos do FGC
-    no(p, "fonte:RFB-IRPF", "nao-rodou", "não lida")
-    no(p, "P", "fora", "– fora")
     expect(p.locator("#resumo")).to_contain_text("V3")
     expect(p.locator("#resumo")).to_contain_text("no experimento")
     expect(p.locator("#resumo")).to_contain_text("TD:s13.1")                     # o trecho citado
-    expect(p.locator("#palco")).to_have_attribute("data-fontes", "4")
     assert p.locator("#palco canvas").count() == 1 and p.is_hidden("#sem-webgl")
     assert p.evaluate("document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth"), \
         "a página não rola em 1366 × 768"
@@ -486,14 +491,18 @@ with sync_playwright() as pw:
     mostrar(p, "p076", "base-so-consistencia")
     for v in ("V1", "V2", "V3"):
         no(p, v, "fora", "– fora")
+    cena(p, "validacao", "fora")
+    cena(p, "consistencia", "entregue")
     no(p, "C", "entregue", "✓", "aprovou")
     no(p, "amostras", "aceso", "responderam")
-    expect(p.locator('#palco .rotulo[data-no="amostras"]')).to_have_attribute("title", re.compile("9h30 ×4 · 13h do 1º dia útil após ×1"))
-    expect(p.locator('#palco .rotulo[data-no="C"]')).to_have_attribute("title", re.compile("4 de 5 amostras repetem a gulosa"))
+    expect(p.locator('#resumo li[data-no="amostras"]')).to_have_attribute("title", re.compile("9h30 ×4 · 13h do 1º dia útil após ×1"))
+    expect(p.locator('#resumo li[data-no="C"]')).to_have_attribute("title", re.compile("4 de 5 amostras repetem a gulosa"))
     no(p, "resposta", "entregue", "✓", "entregue")
     # a p074 na RAG+C+V: barrada pelo C
     mostrar(p, "p074", "base-com-controles")
     no(p, "C", "barrada", "!", "barrou")
+    cena(p, "consistencia", "barrada")
+    cena(p, "validacao", "entregue")
     no(p, "amostras", "aceso", "responderam")
     no(p, "resposta", "barrada")
     if TELAS:
@@ -502,12 +511,15 @@ with sync_playwright() as pw:
     mostrar(p, "p032", "modelo-sozinho")
     for ident in ("bm25", "densa", "rrf", "contexto", "V1", "C", "serving", "gold", "landing", "fonte:TD"):
         no(p, ident, "fora")
+    for ident in ("busca", "contexto", "validacao", "consistencia", "base"):
+        cena(p, ident, "fora")
     no(p, "gulosa", "aceso", "respondeu")
     no(p, "amostras", "fora")
     for l, estado_letra in (("R", "fora"), ("A", "fora"), ("G", "aceso")):            # sem busca e sem contexto: só o G
         expect(p.locator(f'#palco .fx-rag-letra[data-letra="{l}"]')).to_have_attribute("data-estado", estado_letra)
     no(p, "resposta", "entregue")
-    expect(p.locator('#palco .rotulo[data-no="V1"]')).to_have_attribute("title", re.compile("fora da variante"))
+    no(p, "V1", "fora", "fora da variante")
+    expect(p.locator('#resumo li[data-no="V1"]')).to_have_attribute("title", re.compile("não usa este portão"))
     sem_encavalar()
     expect(p.locator("#resumo")).to_contain_text("sem lastro")
     if TELAS:
@@ -690,7 +702,7 @@ with sync_playwright() as pw:
     # 21/11 (decisão do Daniel): o "Fluxo da consulta" e a "Linhagem dos dados" saíram do menu do painel e viraram o
     # detalhe das peças do Fluxo: clicar numa peça abre o detalhe no painel, e "Voltar ao Fluxo" volta ao mesmo lugar
     mostrar(p, "p074", "base-so-validacao")
-    p.click('#palco .rotulo[data-no="V3"]')
+    p.click('#palco .rotulo[data-no="validacao"]')
     p.wait_for_url(re.compile(r"/admin#fluxo-consulta"))
     expect(p.locator("#parte-fluxo-consulta")).to_be_visible()
     expect(p.locator('#fc-etapas button[data-ver="validacoes"]')).to_have_attribute("aria-pressed", "true")
@@ -701,9 +713,9 @@ with sync_playwright() as pw:
     expect(p.locator("#pergunta-exp")).to_have_value("p074")
     expect(p.locator("#variante")).to_have_value("base-so-validacao")
     expect(p.locator("#resumo")).to_contain_text(perguntas["p074"])
-    p.click('#palco .rotulo[data-no="gold"]')                       # uma camada abre a linhagem dos dados nela
+    p.click('#palco .rotulo[data-no="base"]')                       # a base abre a linhagem dos dados, na Serving
     expect(p.locator("#parte-fluxo")).to_be_visible()
-    expect(p.locator('#lin-camadas [data-camada="gold"]')).to_have_attribute("aria-pressed", "true")
+    expect(p.locator('#lin-camadas [data-camada="serving"]')).to_have_attribute("aria-pressed", "true")
     p.click("#voltar-fluxo")
     p.wait_for_url(re.compile(r"/admin/fluxo"))
     p.click('#atos [data-ato="ao-vivo"]')                           # ao vivo: o detalhe acompanha a consulta escolhida
@@ -712,7 +724,7 @@ with sync_playwright() as pw:
                            perguntas["p076"])
     p.select_option("#consultas", escolhida)
     expect(p.locator("#resumo")).to_contain_text(perguntas["p076"])
-    p.click('#palco .rotulo[data-no="gulosa"]')
+    p.click('#palco .rotulo[data-no="modelo"]')
     expect(p.locator("#parte-fluxo-consulta")).to_be_visible()
     expect(p.locator("#fc-consulta")).to_have_value(escolhida)
     expect(p.locator('#fc-etapas button[data-ver="geracao"]')).to_have_attribute("aria-pressed", "true")
@@ -739,15 +751,17 @@ with sync_playwright() as pw:
         p.goto("about:blank")
         p.goto(f"{BASE}/admin/fluxo#ato=experimento&pergunta=p076&variante=base-com-controles")
         expect(p.locator("#resumo")).to_contain_text(perguntas["p076"])
-        expect(p.locator('#palco .rotulo[data-no="V3"]')).to_be_visible()
+        expect(p.locator('#palco .rotulo[data-no="validacao"]')).to_be_visible()
         caixa = p.locator("#palco").bounding_box()
         assert caixa["width"] >= min(320, largura - 40) and caixa["height"] >= 300, (largura, caixa)
         sem_rolagem_lateral(f"Fluxo, visão geral, {largura} px")
         sem_encavalar()                                # os rótulos não se cobrem em largura nenhuma
-        if largura < 768:                              # no celular, a cena rola de lado dentro da caixa dela, não a página
-            assert p.evaluate("(e => e.scrollWidth > e.clientWidth)(document.querySelector('.fx-rolagem-palco'))")
-            p.locator('#palco .rotulo[data-no="fonte:TD"]').scroll_into_view_if_needed()
-            expect(p.locator('#palco .rotulo[data-no="fonte:TD"]')).to_be_in_viewport()
+        # a cena inteira cabe na caixa dela, sem rolar (22/11: com 10 peças, cabe até no celular)
+        dentro = p.evaluate("(() => { const c = document.querySelector('#palco').getBoundingClientRect(); return [...document"
+                            ".querySelectorAll('#palco .rotulo')].every(r => { const b = r.getBoundingClientRect(); "
+                            "return b.left >= c.left - 1 && b.right <= c.right + 1 && b.top >= c.top - 1 && b.bottom <= c.bottom + 1; }); })()")
+        assert dentro, f"um rótulo sai da cena em {largura} px"
+        assert p.evaluate("(e => e.scrollWidth <= e.clientWidth)(document.querySelector('.fx-rolagem-palco'))")
         if largura == 375:
             for sel in ("#atos button", "#visoes button", "#alternar-apoio", "#pergunta-exp", "#variante"):
                 for i in range(p.locator(sel).count()):

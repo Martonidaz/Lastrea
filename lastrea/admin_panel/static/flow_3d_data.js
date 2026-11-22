@@ -234,6 +234,42 @@ export function nosDaVisaoGeral(c, estado) {
   return nos;
 }
 
+// --- a cena limpa (22/11, decisão do Daniel: "agrupar e recolher") ----------------------------------------------
+// A cena mostra 10 peças em vez de 25: as três buscas numa só, os portões V1 a V3 (e o P) na Validação, as amostras e o
+// C na Consistência, e as camadas e as fontes recolhidas na Base de dados. As peças de cada grupo continuam no resumo
+// e no cartão da peça, cada uma com o estado dela.
+export const GRUPOS = [
+  { id: 'chat', titulo: 'Chat', membros: ['chat'] },
+  { id: 'api', titulo: 'API da Lastrea', membros: ['api', 'fila'] },
+  { id: 'busca', titulo: 'Busca', membros: ['bm25', 'densa', 'rrf'] },
+  { id: 'contexto', titulo: 'Contexto', membros: ['contexto'] },
+  { id: 'modelo', titulo: 'Modelo', membros: ['gulosa'] },
+  { id: 'validacao', titulo: 'Validação', membros: ['V1', 'V2', 'V3', 'P'], portao: true },
+  { id: 'consistencia', titulo: 'Consistência', membros: ['amostras', 'C'], portao: true },
+  { id: 'resposta', titulo: 'Resposta', membros: ['resposta'] },
+  { id: 'registro', titulo: 'Registro', membros: ['registro'] },
+  { id: 'base', titulo: 'Base de dados', membros: ['serving', 'gold', 'silver', 'bronze', 'landing'], base: true },
+];
+export function pecasDaCena(nos) {
+  const de = id => nos.find(n => n.id === id);
+  return GRUPOS.map(g => {
+    const membros = [...g.membros.map(de), ...(g.base ? nos.filter(n => n.camada === 'fonte') : [])].filter(Boolean);
+    let estado, palavra;
+    if (g.portao) {                       // o portão: o pior estado entre os que decidem (as amostras só alimentam o C)
+      const decide = membros.filter(n => n.camada === 'portao');
+      estado = decide.some(n => n.estado === 'barrada') ? 'barrada' : decide.some(n => n.estado === 'entregue') ? 'entregue'
+        : decide.every(n => n.estado === 'fora') ? 'fora' : 'nao-rodou';
+      palavra = { barrada: 'barrou', entregue: 'aprovou', fora: PALAVRA.fora, 'nao-rodou': PALAVRA['nao-rodou'] }[estado];
+    } else if (g.id === 'busca' || g.base) {
+      const principal = g.base ? de('serving') : membros.find(n => n.estado === 'aceso');
+      estado = principal && !['fora', 'nao-rodou'].includes(principal.estado) ? 'aceso' : 'fora';
+      palavra = estado === 'fora' ? (g.base ? 'sem lastro' : PALAVRA.fora) : g.base ? 'consultada' : 'buscou';
+    } else ({ estado, palavra } = membros[0]);
+    const detalhe = membros.map(n => `${n.titulo}: ${n.palavra}`).join(' · ');
+    return { id: g.id, titulo: g.titulo, camada: g.base ? 'base' : 'caminho', estado, palavra, detalhe, origem: membros[0]?.origem, membros };
+  });
+}
+
 // --- o ato ao vivo sem consulta (21/11, pedido do Daniel): a plataforma agora -----------------------------------
 // `comp` é o GET /admin/componentes; `andamento`, o GET /admin/fluxo/andamento (ou null). Devolve a linha de cada
 // peça da plataforma ({id, nome, ok, texto}; ok null = não se aplica) e a frase do momento.

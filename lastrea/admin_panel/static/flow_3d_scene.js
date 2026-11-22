@@ -1,23 +1,17 @@
 // A cena 3D do Fluxo (academic/docs/31, seção 11): Three.js 0.170.0, sem texturas, sem sombras e sem
-// pós-processamento. Cada peça é um bloco; o nome e o estado ficam num rótulo HTML (texto de verdade, por
-// textContent), posicionado pela projeção do bloco na tela. Sem WebGL, os rótulos continuam no lugar.
+// pós-processamento. Cada peça é um bloco; o nome fica num rótulo HTML (texto de verdade, por textContent), posicionado
+// pela projeção do bloco na tela. Sem WebGL, os rótulos continuam no lugar.
+// 22/11 (decisão do Daniel, "agrupar e recolher"): 10 peças (flow_3d_data.js, pecasDaCena), o caminho numa coluna e a
+// Base de dados ao lado da Busca; o rótulo só com o ícone e o nome, o estado por extenso na dica, no resumo e no cartão.
 import * as THREE from './three.module.min.js';
 import { ICONE } from './flow_3d_data.js';
 
 const COR_ESTADO = { aceso: '--acento', entregue: '--certo', barrada: '--erro',     // a barrada em vermelho (20/11)
    erro: '--erro', fora: '--apagado', 'nao-rodou': '--apagado' };
-const CAMADAS = ['serving', 'gold', 'silver', 'bronze', 'landing'];
-const COR_CAMADA = { serving: '--serving', gold: '--gold', silver: '--silver', bronze: '--bronze', landing: '--landing' };
-const COR_FONTE = { 'RFB-IRPF': '--irpf', FGC: '--fgc', TD: '--td', 'B3-TD': '--b3' };     // as do painel
-const PALETA = ['--irpf', '--fgc', '--td', '--b3', '--tipo-valor', '--tipo-percentual', '--tipo-prazo', '--tipo-horario',
-  '--tipo-sim-nao', '--tipo-numero', '--tipo-aberto'];                                      // uma fonte nova: por posição
 const APAGADOS = new Set(['fora', 'nao-rodou']);
-const LINHA = 1.05;          // a distância entre duas linhas da cena
-// as colunas: o caminho; as camadas (a Serving entre as duas buscas); a busca densa; as fontes
-const COLUNA = { caminho: 0, camadas: 7.4, lado: 13, fontes: 13 };
-const AO_LADO = new Set(['densa']);   // na mesma linha da peça anterior: as duas buscas rodam juntas
-const MEIA_MOLDURA = 0.56;            // a moldura das buscas: meia altura, em unidades da cena
-const POR_COLUNA_DE_FONTES = 8;
+const LINHA = 1.05;          // a distância entre duas peças do caminho
+const COLUNA = { caminho: 0, base: 5.2 };
+const ESPACO_DO_ROTULO = 4.4;           // à direita de cada bloco, em unidades da cena
 
 const token = nome => getComputedStyle(document.documentElement).getPropertyValue(nome).trim() || '#888888';
 
@@ -41,16 +35,13 @@ export function criarCena(palco, { aoEscolher } = {}) {
   // a câmera ortográfica (a dos desenhos técnicos): o que fica mais ao fundo não encolhe nem desce, e cada linha da
   // cena continua reta; os blocos, girados, ainda mostram a lateral (20/11)
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 200);
-  let pecas = [];                                // [{no, bloco, rotulo}]
-  let pos = {}, ligacoes = [];                   // onde está cada peça; as ligações desenhadas ("busca>serving")
+  let pecas = [];                                // [{no, malha, rotulo}]
+  let pos = {}, ligacoes = [];                   // onde está cada peça; as ligações desenhadas ("busca>base")
   let limites = null;
-
-  let moldura = null;                            // {div, y, ultimo}: a moldura das buscas (HTML, atrás dos rótulos)
   let rag = null;                                // {div, letras}: a chave R·A·G, à esquerda do caminho (21/11)
+  let escolhida = null;
 
   function limpar() {
-    moldura?.div.remove();
-    moldura = null;
     rag?.div.remove();
     rag?.letras.forEach(l => l.el.remove());
     rag = null;
@@ -63,10 +54,8 @@ export function criarCena(palco, { aoEscolher } = {}) {
     pecas = [];
   }
 
-  function bloco(no, x, y, i) {
-    const corToken = APAGADOS.has(no.estado) ? '--apagado'
-      : no.camada === 'fonte' ? (COR_FONTE[no.titulo] || PALETA[i % PALETA.length])
-        : COR_CAMADA[no.camada] || COR_ESTADO[no.estado];
+  function bloco(no, x, y) {
+    const corToken = APAGADOS.has(no.estado) ? '--apagado' : no.camada === 'base' ? '--serving' : COR_ESTADO[no.estado];
     const material = new THREE.MeshLambertMaterial({ color: new THREE.Color(token(corToken)), transparent: true,
       opacity: APAGADOS.has(no.estado) ? 0.45 : 1 });
     const malha = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.62, 0.62), material);
@@ -78,15 +67,17 @@ export function criarCena(palco, { aoEscolher } = {}) {
     rotulo.dataset.no = no.id;
     rotulo.dataset.estado = no.estado;
     rotulo.dataset.camada = no.camada;
+    rotulo.setAttribute('aria-pressed', String(no.id === escolhida));
     const est = document.createElement('span');
     est.className = 'fx-est';
-    // "fora da variante" é longo e cobriria o bloco da coluna ao lado: no rótulo, só "fora"; inteiro na dica e no resumo
-    est.textContent = `${ICONE[no.estado]} ${no.estado === 'fora' ? 'fora' : no.palavra}`;
+    est.textContent = ICONE[no.estado];
+    est.setAttribute('aria-hidden', 'true');
     const nome = document.createElement('span');
     nome.className = 'fx-nome';
     nome.textContent = no.titulo;
-    rotulo.append(nome, est);
-    rotulo.title = [no.titulo, no.palavra, no.detalhe, no.origem].filter(Boolean).join(' · ');
+    rotulo.append(est, nome);
+    rotulo.title = `${no.titulo}: ${no.palavra}. Clique para ver o que esta peça faz.`;
+    rotulo.setAttribute('aria-label', `${no.titulo}: ${no.palavra}`);
     rotulo.addEventListener('click', () => aoEscolher?.(no.id));
     palco.append(rotulo);
     pecas.push({ no, malha, rotulo });
@@ -103,81 +94,51 @@ export function criarCena(palco, { aoEscolher } = {}) {
     if (pos[de] && pos[para]) linha(`${de}>${para}`, [pos[de], pos[para]], acesa);
   }
 
-  // A visão geral (20/11): o caminho numa coluna, de cima para baixo. As duas buscas ficam lado a lado, numa moldura,
-  // com a Serving entre elas: cada busca procura no índice dela. Uma linha entra na moldura (a fila) e uma sai (a
-  // fusão, para a híbrida), que alimenta o contexto. Abaixo da Serving, as outras camadas; as fontes, à direita da
-  // Landing. Assim nenhuma linha cruza outra.
+  // A visão geral (22/11): o caminho numa coluna, de cima para baixo, e a Base de dados ao lado da Busca: a busca lê a
+  // base, e o contexto sai dela. À esquerda, a chave do RAG.
   function mostrarGeral(nos) {
     limpar();
-    const caminho = nos.filter(n => !CAMADAS.includes(n.camada) && n.camada !== 'fonte');
-    const camadas = nos.filter(n => CAMADAS.includes(n.camada));
-    const fontes = nos.filter(n => n.camada === 'fonte');
+    const caminho = nos.filter(n => n.camada !== 'base'), base = nos.find(n => n.camada === 'base');
     pos = {};
     ligacoes = [];
-    const fileiras = [];                         // o caminho em linhas: uma peça por linha, ou duas lado a lado
-    for (const n of caminho) (AO_LADO.has(n.id) && fileiras.length ? fileiras.at(-1) : fileiras[fileiras.push([]) - 1]).push(n);
-    fileiras.forEach((f, r) => f.forEach((n, j) => { pos[n.id] = bloco(n, j ? COLUNA.lado : COLUNA.caminho, -r * LINHA, r); }));
-    const rBuscas = fileiras.findIndex(f => f.length > 1);
-    const linhaServing = rBuscas >= 0 ? rBuscas : fileiras.findIndex(f => f.some(n => n.id === 'rrf'));
-    camadas.forEach((n, i) => { pos[n.id] = bloco(n, COLUNA.camadas, -(linhaServing + i) * LINHA, i); });
-    const linhaFontes = linhaServing + camadas.length - 1;
-    fontes.forEach((n, i) => {
-      pos[n.id] = bloco(n, COLUNA.fontes + Math.floor(i / POR_COLUNA_DE_FONTES) * 4.2, -(linhaFontes + i % POR_COLUNA_DE_FONTES) * LINHA, i);
-    });
+    caminho.forEach((n, r) => { pos[n.id] = bloco(n, COLUNA.caminho, -r * LINHA); });
+    if (base && pos.busca) pos[base.id] = bloco(base, COLUNA.base, pos.busca.y);
     const aceso = id => !APAGADOS.has(nos.find(n => n.id === id)?.estado);
-    const yBuscas = -rBuscas * LINHA, buscasAcesas = rBuscas >= 0 && fileiras[rBuscas].some(n => aceso(n.id));
-    for (let r = 1; r < fileiras.length; r++) {
-      const [a, b] = [fileiras[r - 1], fileiras[r]];
-      if (b.length > 1) linha(`${a[0].id}>buscas`, [pos[a[0].id], new THREE.Vector3(0, yBuscas + MEIA_MOLDURA, 0)], aceso(a[0].id) && buscasAcesas);
-      else if (a.length > 1) linha(`buscas>${b[0].id}`, [new THREE.Vector3(0, yBuscas - MEIA_MOLDURA, 0), pos[b[0].id]], buscasAcesas && aceso(b[0].id));
-      else ligar(a[0].id, b[0].id, aceso(a[0].id) && aceso(b[0].id));
-    }
-    ligar('bm25', 'serving', aceso('bm25') && aceso('serving'));
-    ligar('densa', 'serving', aceso('densa') && aceso('serving'));
-    if (rBuscas >= 0) {
-      const div = document.createElement('div');
-      div.className = 'fx-moldura';
-      div.dataset.no = 'buscas';
-      div.dataset.estado = buscasAcesas ? 'aceso' : 'fora';
-      div.append(Object.assign(document.createElement('span'), { className: 'fx-moldura-nome', textContent: 'Busca' }),
-        Object.assign(document.createElement('span'), { className: 'fx-moldura-nota',
-          textContent: 'o índice da Serving é feito antes, uma vez; a consulta só lê o índice' }));
-      palco.append(div);
-      moldura = { div, y: yBuscas, ultimo: fileiras[rBuscas].at(-1).id };
-    }
-    // a chave do RAG: R (recuperação: as buscas e a híbrida), A (aumento: o contexto no prompt), G (geração: a gulosa)
-    if (pos.rrf && pos.contexto && pos.gulosa) {
+    for (let r = 1; r < caminho.length; r++) ligar(caminho[r - 1].id, caminho[r].id, aceso(caminho[r - 1].id) && aceso(caminho[r].id));
+    ligar('busca', 'base', aceso('busca') && aceso('base'));
+    ligar('base', 'contexto', aceso('base') && aceso('contexto'));
+    // a chave do RAG: R (recuperação: a busca), A (aumento: o contexto no prompt), G (geração: o modelo)
+    if (pos.busca && pos.contexto && pos.modelo) {
       const div = document.createElement('div');
       div.className = 'fx-rag';
       div.append(Object.assign(document.createElement('span'), { className: 'fx-rag-nome', textContent: 'RAG' }));
       palco.append(div);
-      const letra = (l, dica, ids, y) => {
+      const letra = (l, dica, id) => {
         const el = document.createElement('span');
         el.className = 'fx-rag-letra';
         el.dataset.letra = l;
-        el.dataset.estado = ids.some(aceso) ? 'aceso' : 'fora';
+        el.dataset.estado = aceso(id) ? 'aceso' : 'fora';
         el.textContent = l;
         el.title = dica;
         palco.append(el);
-        return { el, y };
+        return { el, y: pos[id].y };
       };
-      const topo = rBuscas >= 0 ? yBuscas + MEIA_MOLDURA : pos.rrf.y + 0.5;
-      rag = { div, topo, fundo: pos.gulosa.y - 0.4, letras: [
-        letra('R', 'R · recuperação: as buscas acham os trechos na Serving, e a híbrida os ordena', ['bm25', 'densa', 'rrf'],
-          ((rBuscas >= 0 ? yBuscas : pos.rrf.y) + pos.rrf.y) / 2),
-        letra('A', 'A · aumento: os trechos do contexto entram no prompt, junto com a pergunta', ['contexto'], pos.contexto.y),
-        letra('G', 'G · geração: o modelo escreve a resposta gulosa (T = 0)', ['gulosa'], pos.gulosa.y)] };
+      rag = { div, topo: pos.busca.y + 0.45, fundo: pos.modelo.y - 0.4, letras: [
+        letra('R', 'R · recuperação: a busca acha os trechos na base', 'busca'),
+        letra('A', 'A · aumento: os trechos entram no pedido ao modelo, junto com a pergunta', 'contexto'),
+        letra('G', 'G · geração: o modelo escreve a resposta', 'modelo')] };
     }
-    for (let i = 1; i < camadas.length; i++) ligar(camadas[i - 1].id, camadas[i].id, aceso(camadas[i].id));
-    for (const f of fontes) ligar('landing', f.id, aceso(f.id));
-    const linhas = Math.max(fileiras.length, linhaFontes + Math.min(fontes.length, POR_COLUNA_DE_FONTES));
-    const colunasDeFontes = Math.ceil(fontes.length / POR_COLUNA_DE_FONTES);
     // o que a câmera precisa ver: os blocos e, à direita de cada coluna, o espaço do rótulo
-    limites = { x0: rag ? -2.2 : -0.8, x1: Math.max(COLUNA.lado, COLUNA.fontes + (colunasDeFontes - 1) * 4.2) + 4.6, y0: -(linhas - 1) * LINHA - 0.6, y1: 0.6 };
+    limites = { x0: rag ? -2.2 : -0.8, x1: (base ? COLUNA.base : COLUNA.caminho) + ESPACO_DO_ROTULO,
+      y0: -(caminho.length - 1) * LINHA - 0.6, y1: 0.6 };
     palco.dataset.pecas = String(nos.length);
-    palco.dataset.fontes = String(fontes.length);
     palco.dataset.ligacoes = ligacoes.sort().join(' ');
     redimensionar();
+  }
+
+  function marcar(id) {                 // a peça escolhida (o cartão dela está aberto ao lado)
+    escolhida = id;
+    for (const p of pecas) p.rotulo.setAttribute('aria-pressed', String(p.no.id === id));
   }
 
   function redimensionar() {
@@ -205,13 +166,6 @@ export function criarCena(palco, { aoEscolher } = {}) {
       p.rotulo.style.left = `${((v.x + 1) / 2 * w).toFixed(1)}px`;
       p.rotulo.style.top = `${((1 - v.y) / 2 * h).toFixed(1)}px`;
     }
-    if (moldura) {                    // a moldura: do bloco da lexical ao fim do rótulo da densa
-      const tela = (x, y) => { v.set(x, y, 0.31).applyMatrix4(grupo.matrixWorld).project(camera); return [(v.x + 1) / 2 * w, (1 - v.y) / 2 * h]; };
-      const [x0, y0] = tela(-0.75, moldura.y + MEIA_MOLDURA), [, y1] = tela(-0.75, moldura.y - MEIA_MOLDURA);
-      const ultimo = pecas.find(p => p.no.id === moldura.ultimo).rotulo;
-      const x1 = ultimo.offsetLeft + ultimo.offsetWidth + 12;
-      Object.assign(moldura.div.style, { left: `${x0.toFixed(1)}px`, top: `${y0.toFixed(1)}px`, width: `${(x1 - x0).toFixed(1)}px`, height: `${(y1 - y0).toFixed(1)}px` });
-    }
     if (rag) {                        // o colchete, um pouco à esquerda dos blocos, e as letras à esquerda dele
       const tela = (x, y) => { v.set(x, y, 0.31).applyMatrix4(grupo.matrixWorld).project(camera); return [(v.x + 1) / 2 * w, (1 - v.y) / 2 * h]; };
       const [x, y0] = tela(-1.05, rag.topo), [, y1] = tela(-1.05, rag.fundo);
@@ -221,5 +175,5 @@ export function criarCena(palco, { aoEscolher } = {}) {
   }
 
   new ResizeObserver(redimensionar).observe(palco);
-  return { mostrarGeral, redimensionar };
+  return { mostrarGeral, redimensionar, marcar };
 }
