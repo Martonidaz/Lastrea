@@ -70,7 +70,7 @@ Conferido pelo `test_roteiro.py` no modo demonstração.
    - a p076, **barrada nas validações**;
    - a p074, **barrada na consistência**.
 
-   Em **Consultas › Todas**, as quatro aparecem com a decisão.
+   Em **Dados › Consultas**, as quatro aparecem com a decisão.
 3. Ensaie o roteiro inteiro uma vez, cronometrado.
 4. Grave as telas do painel como plano C. No PowerShell, com o ambiente ativo:
    `$env:LASTREA_TELAS = "$PWD\telas"; python lastrea\tests\test_panel_browser.py` (as telas ficam na pasta `telas\`).
@@ -107,7 +107,7 @@ python start.py                                          # a API (modo demonstra
 | 8 | Abra a **Visão geral** e, no quadro "Avaliação dos usuários", clique em "#… no fluxo", ao lado do 👎 | o detalhe da consulta (o Fluxo da consulta, que desde 21/11 abre pelas peças do Fluxo 3D e pelas consultas, fora do menu), acompanhando a p104: ela passou na validação e na consistência e foi liberada | "O 👎 leva à consulta. Aqui se vê que os dois portões passaram: é o erro sistemático do passo 5. Um 👎 conferido na fonte vira pergunta do próximo gabarito." |
 | 9 | Ainda no detalhe da consulta, clique no exemplo "barrada na consistência" | o caminho da p074: passou nas validações e parou na consistência, 0 de 5 amostras iguais | "Cada consulta deixa o caminho registrado: onde passou e onde parou." |
 | 10 | No **Fluxo 3D**, clique na peça Landing; volte com "Voltar ao Fluxo" e clique na Gold (a linhagem dos dados abre no painel, na camada clicada) | os 4 arquivos originais, cada um com o SHA-256 que confere com o original; depois, os 110 trechos aprovados | "Da fonte à resposta: cada trecho que a Lastrea cita vem de um arquivo guardado como a fonte o publicou, com a impressão digital conferida." |
-| 11 | Abra **Dados › Portões** | "10 de 10 verificações aprovadas" e o resumo da quarentena | "Antes de ser servida, cada camada passa por testes automáticos; o que não serve de resposta fica retido, com o motivo." |
+| 11 | Ainda na linhagem dos dados, desça até **Os portões** | "10 de 10 verificações aprovadas" e o resumo da quarentena | "Antes de ser servida, cada camada passa por testes automáticos; o que não serve de resposta fica retido, com o motivo." |
 | 12 | Abra **Governança › Dados pessoais** e depois **Governança › Auditoria** | exportar e apagar as consultas de uma pessoa (LGPD) e a trilha de quem fez o quê | "As regras de dados estão num arquivo; os dados das pessoas têm prazo e podem ser exportados ou apagados." |
 
 **Se o tempo for curto:** os passos 2, 3, 8 e 10 (cerca de 3 min).

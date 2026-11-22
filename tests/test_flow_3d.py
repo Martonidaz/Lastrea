@@ -773,7 +773,7 @@ with sync_playwright() as pw:
     p.wait_for_url(re.compile(r"/admin#fluxo-consulta"))
     expect(p.locator("#parte-fluxo-consulta")).to_be_visible()
     expect(p.locator('#fc-etapas button[data-ver="validacoes"]')).to_have_attribute("aria-pressed", "true")
-    expect(p.locator("#subabas")).to_be_hidden()                    # sem sub-aba: é o detalhe do Fluxo, fora do menu
+    expect(p.locator("#subabas button[aria-current=true]")).to_have_count(0)   # o detalhe, em Dados, mas nenhuma sub-aba (22/11)
     expect(p.locator("#voltar-fluxo")).to_be_visible()
     p.click("#voltar-fluxo")
     p.wait_for_url(re.compile(r"/admin/fluxo"))

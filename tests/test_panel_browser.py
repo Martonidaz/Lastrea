@@ -127,8 +127,8 @@ TELAS = Path(os.environ["LASTREA_TELAS"]) if os.environ.get("LASTREA_TELAS") els
 # as abas e as sub-abas (doc 27, seção 6.4); a "Fila e recursos" entra na etapa 9
 MAPA = {"inicio": ("Início", []),
         "visao": ("Visão geral", []),
-        "dados": ("Dados", ["Fontes e frescor", "Camadas", "Portões"]),
-        "consultas": ("Consultas", []),       # 21/11: o Fluxo da consulta e a Linhagem viraram o detalhe do Fluxo 3D
+        # 22/11 (Daniel): Consultas é uma sub-aba de Dados; as Camadas e os Portões foram para a Linhagem dos dados
+        "dados": ("Dados", ["Fontes e frescor", "Consultas"]),
         "operacao": ("Operação", ["Serviços", "Fila e recursos", "Configuração"]),
         "governanca": ("Governança", ["Usuários e acesso", "Dados pessoais", "Auditoria"]),
         "ajuda": ("Ajuda", [])}
@@ -143,8 +143,6 @@ def ir(p, aba, parte=None):
         expect(p.locator(f"#parte-{parte}")).to_be_visible()
         expect(p.locator("#voltar-fluxo")).to_be_hidden()          # não veio do Fluxo 3D: sem o botão de voltar
         return
-    if parte == aba == "consultas":
-        parte = None
     if parte:
         p.click(f"#subabas button[data-parte={parte}]")
     expect(p.locator(f"#parte-{parte or aba}")).to_be_visible()
@@ -380,13 +378,14 @@ with sync_playwright() as pw:
             expect(p.locator("#subabas")).to_be_hidden()
         assert p.locator("section.parte:visible").count() == 1, aba
     sem_referencia_ao_texto(p.text_content("#abas") + p.text_content("#subabas"), "as abas")
-    ir(p, "dados", "camadas")
+    ir(p, "dados", "consultas")
     expect(p.locator("#parte-fontes")).to_be_hidden()
-    expect(p.locator("#subabas button[data-parte=camadas]")).to_have_attribute("aria-current", "true")
+    expect(p.locator("#subabas button[data-parte=consultas]")).to_have_attribute("aria-current", "true")
     expect(p.locator("#subabas button[data-parte=fontes]")).to_have_attribute("aria-current", "false")
     ir(p, "visao")
     p.click("#abas button[data-aba=dados]")
-    expect(p.locator("#parte-camadas")).to_be_visible()                          # voltou à última sub-aba de Dados
+    expect(p.locator("#parte-consultas")).to_be_visible()                        # voltou à última sub-aba de Dados
+    assert p.locator("#abas button[data-aba=consultas], #parte-camadas, #parte-portoes").count() == 0
     ir(p, "inicio")
     expect(p.locator("#abas .rotulo").first).to_be_visible()                     # no Início, com os nomes
     expect(p.locator("#nomes-abas")).to_be_hidden()
@@ -423,7 +422,7 @@ with sync_playwright() as pw:
     expect(p.locator("#inicio-resumo")).to_contain_text("saíram com a fonte")
     itens = p.locator("#inicio-fazer > li")
     expect(itens).to_have_count(n)
-    ORDEM = ["fontes", "portoes", "camadas", "servicos", "visao", "consultas"]     # da origem para a entrega
+    ORDEM = ["fontes", "fluxo", "servicos", "visao", "consultas"]     # da origem para a entrega
     ondes = itens.evaluate_all("ls => ls.map(l => l.dataset.onde)")
     assert ondes == sorted(ondes, key=ORDEM.index), ondes
     chat = itens.filter(has_text="O chat não responde")
@@ -570,7 +569,7 @@ with sync_playwright() as pw:
     assert consultas_.locator(".r").inner_text() == "Consultas" and consultas_.locator(".nota").count() == 0
     assert p.locator("#parte-visao .painel > h3").all_inner_texts() == ["Consultas por dia", "Avaliação dos usuários"]
     for cartao, parte in (("#motivos", "consultas"), ("#tempos", "fila"), ("#etapas", "fila"), ("#fc-etapas", "fluxo-consulta"),
-                          ("#verificacoes", "portoes"), ("#cartoes-fontes", "fontes")):
+                          ("#verificacoes", "fluxo"), ("#camadas", "fluxo"), ("#cartoes-fontes", "fontes")):
         assert p.locator(f"#parte-{parte} {cartao}").count() == 1, f"{cartao} devia estar em {parte}"
     assert p.locator("#grafico-s, #serving-etapas").count() == 0, "o gráfico da consistência e a lista viraram o fluxograma"
     assert not re.search("[\U0001F44D\U0001F44E]", p.inner_text("#parte-visao")), "emojis na visão geral"
@@ -588,7 +587,7 @@ with sync_playwright() as pw:
 
     # 2a2. Consultas › Todas: por que não foi entregue, com o motivo de cada barrada e não só o nome do portão (antes,
     # "C · consistência entre amostras" parecia dizer que a consistência foi o problema)
-    ir(p, "consultas", "consultas")
+    ir(p, "dados", "consultas")
     expect(p.locator("#parte-consultas .painel > h3", has_text="Por que não foi entregue")).to_have_count(1)
     motivos = p.inner_text("#motivos")
     assert "C · consistência entre amostras" not in motivos and "Barrada na consistência" in motivos, motivos
@@ -620,7 +619,7 @@ with sync_playwright() as pw:
     # 2a4. Consultas › Fluxo da consulta (08/11, 20h47): o fluxograma pedido. Da pergunta ao destino, nesta ordem; a
     # base de conhecimento ao lado da recuperação; o que não existe nesta fase, tracejado e "desligado nesta fase"; as
     # três validações em sequência; o destino em dois, liberada ou retida, cada um com o seu registro
-    ir(p, "consultas", "fluxo-consulta")
+    ir(p, "dados", "fluxo-consulta")
     nos = p.locator("#fc-etapas > li")
     assert nos.evaluate_all("ls => ls.map(l => l.dataset.no)") == [
         "pergunta", "recepcao", "fila", "recuperacao", "contextualizacao", "geracao", "validacoes", "consistencia", "destino"]
@@ -719,9 +718,8 @@ with sync_playwright() as pw:
     # quarentena entre a silver e a gold, explicando 112 − 2 = 110, com as unidades retidas em frases (e não
     # "B3-TD:s04:curta"). Cada camada recolhe e expande sozinha, na ordem do fluxo: começam recolhidas (o nome e o
     # número à vista), o engenheiro abre as que quiser, e "Expandir todas" abre todas. Sem o subtítulo.
-    ir(p, "dados", "camadas")
-    assert p.locator("#parte-camadas .cabeca-parte p").count() == 0, "o subtítulo das camadas saiu"
-    assert p.locator("#parte-camadas .painel h3").count() == 0, "o título do cartão saiu (08/11, 20h47)"
+    # 22/11 (Daniel): as camadas e os portões ficam na Linhagem dos dados, o detalhe da base na Linhagem
+    ir(p, "dados", "fluxo")
     # 08/11, 20h47: a função de cada camada com os nomes pedidos, e os números com o que contam ("trechos", e não
     # "unidades", "publicadas" ou "indexadas")
     assert [t.strip() for t in p.locator("#camadas .etapa-camada .funcao").all_inner_texts()] == [
@@ -749,20 +747,19 @@ with sync_playwright() as pw:
     expect(p.locator("#camadas .retidas")).to_contain_text("Regulamento do FGC, Art. 11")
     expect(p.locator("#camadas .retidas")).to_contain_text("revogado")
     expect(p.locator("#camadas .retidas")).to_contain_text("curto demais")
-    assert "Por fonte" not in p.inner_text("#parte-camadas"), "o \"Por fonte\" foi para Fontes e frescor"
-    assert not re.search(r"de pé|\bnuma?\b", p.inner_text("#parte-camadas")), "termos informais nas camadas"
-    sem_referencia_ao_texto(p.inner_text("#parte-camadas"), "as camadas")
+    assert "Por fonte" not in p.inner_text("#parte-fluxo"), "o \"Por fonte\" foi para Fontes e frescor"
+    assert not re.search(r"de pé|\bnuma?\b", p.inner_text("#camadas")), "termos informais nas camadas"
+    sem_referencia_ao_texto(p.inner_text("#camadas"), "as camadas")
     p.click("#camadas-todas")                                                     # e recolhe todas de novo
     expect(p.locator("#camadas .etapa-camada details[open]")).to_have_count(0)
 
     # 2c2. Dados › Portões (08/11, uma aba própria): as verificações automáticas, com o contexto que as separa da
     # quarentena e o resumo legível da quarentena
-    ir(p, "dados", "portoes")
     expect(p.locator("#verificacoes")).to_contain_text("10 de 10 verificações aprovadas")
     expect(p.locator("#verificacoes")).to_contain_text("diferentes da quarentena")
     expect(p.locator("#verificacoes")).to_contain_text("2 retidas, todas com o motivo: 1 curta, 1 revogada")
-    assert "B3-TD:s04" not in p.inner_text("#parte-portoes") and "São testes dos dados" not in p.inner_text("#parte-portoes")
-    sem_referencia_ao_texto(p.inner_text("#parte-portoes"), "os portões")
+    assert "B3-TD:s04" not in p.inner_text("#verificacoes") and "São testes dos dados" not in p.inner_text("#verificacoes")
+    sem_referencia_ao_texto(p.inner_text("#verificacoes"), "os portões")
     if TELAS:
         p.screenshot(path=str(TELAS / "1c_camadas.png"), full_page=True)
 
@@ -770,7 +767,7 @@ with sync_playwright() as pw:
     # As camadas em fluxo, com a função de cada uma (os nomes de Dados › Camadas); ao clicar numa camada (ou Enter
     # nela), os arquivos dela: o tamanho, o SHA-256, quem o gravou e de onde veio. O passo a passo de uma consulta saiu
     # daqui (está no Fluxo da consulta), e com ele os termos de dentro e os comandos de terminal.
-    ir(p, "consultas", "fluxo")
+    ir(p, "dados", "fluxo")
     camadas = p.locator("#lin-camadas button[data-camada]")
     expect(camadas).to_have_count(7)
     assert camadas.evaluate_all("bs => bs.map(b => b.dataset.camada)") == [
@@ -818,10 +815,12 @@ with sync_playwright() as pw:
         p.screenshot(path=str(TELAS / "2_linhagem.png"), full_page=True)
     p.click("#lin-camadas [data-camada=consultas]")                       # o fim da linhagem leva ao Fluxo da consulta
     expect(p.locator("#parte-fluxo-consulta")).to_be_visible()
-    expect(p.locator("#subabas")).to_be_hidden()
+    # 22/11: o detalhe fica em Dados: as sub-abas aparecem, nenhuma marcada (o detalhe não é uma delas)
+    expect(p.locator("#subabas")).to_be_visible()
+    expect(p.locator("#subabas button[aria-current=true]")).to_have_count(0)
 
     # 4. as consultas: a linha com HTML vira texto; clicar numa linha abre o fluxo
-    ir(p, "consultas", "consultas")
+    ir(p, "dados", "consultas")
     p.wait_for_selector("#tabela-consultas tr.linha-c")
     assert p.locator("#tabela-consultas tr.linha-c").count() == 6
     assert XSS in p.inner_text("#tabela-consultas") and p.locator("img[src=x]").count() == 0
@@ -829,7 +828,7 @@ with sync_playwright() as pw:
     p.click("#tabela-consultas tr.linha-c >> nth=0")                             # a mais nova: a do HTML
     # 08/11, 20h47: a linha abre o Fluxo da consulta acompanhando a consulta (barrada na V3: parou nas validações)
     expect(p.locator("#parte-fluxo-consulta")).to_be_visible()
-    expect(p.locator("#subabas")).to_be_hidden()
+    expect(p.locator("#subabas button[aria-current=true]")).to_have_count(0)      # o detalhe, dentro de Dados (22/11)
     expect(p.locator("#fc-etapas [data-no=validacoes]")).to_have_class(re.compile(r"\bparou\b"))
     p.click("#fc-etapas button[data-ver=retida]")
     expect(p.locator("#fc-lado")).to_contain_text(XSS)
@@ -869,6 +868,8 @@ with sync_playwright() as pw:
     from lastrea.governance.access import password as contas_do_chat
     assert contas_do_chat.conferir(TMP / "webui.db", "mal@exemplo.com", provisoria)
     sem_referencia_ao_texto(p.inner_text("#parte-usuarios"), "os usuários")
+    # 22/11 (Daniel): Usuários e acesso enxuto: a tabela e uma nota curta, sem os dois cartões de explicação
+    assert p.locator("#parte-usuarios .painel h3").count() == 0 and "três caminhos" not in p.inner_text("#parte-usuarios")
     if TELAS:
         p.screenshot(path=str(TELAS / "4_usuarios.png"), full_page=True)
 
@@ -997,7 +998,10 @@ with sync_playwright() as pw:
         assert p.locator(f"#parte-{saiu}").count() == 0 and p.locator(f"button[data-parte={saiu}]").count() == 0, saiu
     assert "experimento" not in (p.text_content("#abas") + p.text_content("#subabas")).lower()
     ir(p, "ajuda")
-    assert "python start.py" in p.inner_text("#parte-ajuda") and "step3_api" not in p.inner_text("#parte-ajuda")
+    # 22/11 (Daniel): a ajuda explica só como usar o painel: saíram "Os comandos" e "Onde está cada coisa"
+    ajuda = p.inner_text("#parte-ajuda")
+    assert "Os comandos" not in ajuda and "Onde está cada coisa" not in ajuda and "python " not in ajuda, ajuda
+    assert "Consultas" in ajuda and "Linhagem" in ajuda and p.locator("#parte-ajuda table").count() == 0
     sem_referencia_ao_texto(p.inner_text("#parte-ajuda"), "a ajuda")
     p.click("#conta")                                                          # o Sair fica no cartão da conta
     p.click("#sair")
@@ -1030,7 +1034,7 @@ with sync_playwright() as pw:
     expect(p.locator("#parte-dados-pessoais")).to_be_visible()
     caixa = p.locator("#abas button[aria-current=true]").bounding_box()
     assert caixa and caixa["x"] >= 0 and caixa["x"] + caixa["width"] <= 390, f"a aba atual fora da tela: {caixa}"
-    ir(p, "consultas", "fluxo-consulta")                      # no celular, a explicação abre logo abaixo da etapa
+    ir(p, "dados", "fluxo-consulta")                      # no celular, a explicação abre logo abaixo da etapa
     p.click("#fc-etapas button[data-ver=geracao]")
     expect(p.locator("#fc-etapas [data-no=geracao] #fc-lado")).to_have_count(1)
     expect(p.locator("#fc-lado")).to_contain_text("Temperatura 0")
@@ -1038,7 +1042,7 @@ with sync_playwright() as pw:
     assert largura <= 390, f"a página rola de lado no celular no fluxo da consulta ({largura} px)"
     if TELAS:
         p.screenshot(path=str(TELAS / "8c_celular_fluxo_da_consulta.png"), full_page=True)
-    ir(p, "consultas", "fluxo")                               # 13/11 (P2): a linhagem no celular, os arquivos abaixo da camada
+    ir(p, "dados", "fluxo")                               # 13/11 (P2): a linhagem no celular, os arquivos abaixo da camada
     p.click("#lin-camadas [data-camada=bronze]")
     expect(p.locator("#lin-camadas [data-camada=bronze] + #lin-lado")).to_have_count(1)
     expect(p.locator("#lin-lado")).to_contain_text("manifesto.jsonl")
