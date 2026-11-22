@@ -66,6 +66,7 @@ from lastrea.governance.access import password as contas_do_chat
 from lastrea.governance.access.api_key import confere
 from lastrea.layers import ArmazenamentoLocal
 from lastrea.configuration import NOME, VARIANTES
+
 from lastrea.frozen import base
 from lastrea.serving.models import ollama
 from lastrea.api.formatting import frase_com_valor
@@ -75,6 +76,8 @@ from lastrea.observability import feedback as retorno
 from lastrea.admin_panel import read_only as leitura, metrics as metricas
 from lastrea.admin_panel.sessions import Sessoes
 from lastrea.serving import analytics as analitico
+
+LIVRES = {v.id for v in VARIANTES if v.livre}          # a conversa livre (21/11): fora das métricas da base
 
 ESTATICO = Path(__file__).with_name("static")
 ARQUIVOS = {"panel.css": "text/css; charset=utf-8", "panel.js": "text/javascript; charset=utf-8",
@@ -106,7 +109,7 @@ def estado_do_sistema(estado) -> dict:
                        "amostras": estado.cfg.m, "trechos": estado.cfg.k, "so_cpu": estado.cfg.so_cpu,
                        "temperatura_amostras": TEMPERATURA_AMOSTRAS},      # o Fluxo 3D a mostra (21/11)
         "variantes": [{"id": v.id, "nome": v.nome, "busca": v.recuperador, "controles": list(v.controles),
-                       "descricao": v.descricao} for v in VARIANTES],
+                       "descricao": v.descricao, "livre": v.livre} for v in VARIANTES],     # livre: a conversa (21/11)
         "buscas": {nome: r.descricao for nome, r in estado.recuperadores.items()},
         "controles": {nome: c.descricao for nome, c in estado.controles.items()},
         "camadas": {"fontes": len(estado.fontes), "unidades": publicadas + len(quarentena),
@@ -425,7 +428,9 @@ def registrar(app, estado, exigir_chave) -> None:
     def metricas_admin(resposta: Response, desde: str | None = Query(None, max_length=40),
                        fuso: str | None = Query(None, max_length=6), _: dict = Depends(exigir_admin)):
         sem_cache(resposta)
-        linhas = estado.registro.todas_com_etapas()
+        # as métricas são da base do TCC: a conversa livre (21/11) fica no registro, mas fora delas (uma resposta da
+        # internet ou do modelo sozinho contada como "entregue" distorceria o risco e a cobertura)
+        linhas = [x for x in estado.registro.todas_com_etapas() if x["variante"] not in LIVRES]
         try:
             if desde:                                              # o "hoje" do Início: a 0h00 no fuso de quem olha
                 linhas = metricas.a_partir(linhas, desde)

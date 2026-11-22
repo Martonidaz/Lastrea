@@ -28,6 +28,8 @@ uvicorn==0.53.0
 httpx==0.28.1
 # o hash das senhas do chat, o mesmo do Open WebUI (lastrea/governance/access/password.py)
 bcrypt>=4.2
+# a busca na internet da conversa livre (lastrea/serving/web_search.py; só com a internet ligada no painel, 21/11)
+ddgs==9.16.1
 # quem cria o ambiente do chat, com o Python 3.12 (lastrea/chat/open_webui.py)
 uv>=0.8
 

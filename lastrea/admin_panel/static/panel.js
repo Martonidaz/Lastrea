@@ -253,7 +253,8 @@ function componente(nome, ok, titulo, linhas) {
 // ADR-0018 (18/11): os botões dos serviços, só quando a API foi subida pelo start.py (c.servicos); a sessão só de
 // leitura não os vê (e a API os recusaria). Ligar volta na hora: o painel pergunta de novo a cada 2 s até ver "no ar".
 const ROTULO_SERVICO = { 'ollama/ligar': 'Ligar o Ollama', 'ollama/desligar': 'Desligar o Ollama', 'chat/ligar': 'Ligar o chat',
-  'chat/desligar': 'Desligar o chat', 'modo/execucao': 'Passar para o modo execução', 'modo/demonstracao': 'Voltar para o modo demonstração' };
+  'chat/desligar': 'Desligar o chat', 'modo/execucao': 'Passar para o modo execução', 'modo/demonstracao': 'Voltar para o modo demonstração',
+  'internet/ligar': 'Ligar a internet', 'internet/desligar': 'Desligar a internet' };
 function botaoServico(chave) {
   const [nome, acao] = chave.split('/');
   return `<button class="b pequeno" type="button" data-servico="${nome}" data-acao="${acao}">${ROTULO_SERVICO[chave]}</button>`;
@@ -263,6 +264,7 @@ function linhasServico(s, nome) {
   const x = s[nome], linhas = [];
   if (nome === 'modo') linhas.push(x.estado === 'trocando' ? 'Trocando o modo: espera a consulta em andamento terminar…'
     : botaoServico(x.atual === 'demonstração' ? 'modo/execucao' : 'modo/demonstracao'));
+  else if (nome === 'internet') linhas.push(`A internet (conversa livre): ${esc(x.estado)}`, botaoServico(x.estado === 'ligada' ? 'internet/desligar' : 'internet/ligar'));
   else if (x.estado === 'ligando') linhas.push(nome === 'chat' ? 'Ligando o chat (na primeira vez, ele se instala: alguns minutos)…' : 'Ligando o Ollama (até 3 minutos)…');
   else if (x.estado === 'desligado') linhas.push(botaoServico(`${nome}/ligar`));
   else linhas.push(x.nosso ? botaoServico(`${nome}/desligar`) : 'Aberto fora do painel: feche-o por onde foi aberto.');
@@ -277,7 +279,8 @@ function desenharComponentes() {
   const olhar = s && ['ollama', 'chat'].some(n => s[n].estado === 'ligando') || (s && s.modo.estado === 'trocando');
   clearTimeout(TIMER_SERVICOS);
   if (olhar) TIMER_SERVICOS = setTimeout(atualizarComponentes, 2000);
-  const ollama = s ? [`O Ollama: ${esc(s.ollama.estado)}`, ...linhasServico(s, 'ollama')] : [];
+  // a internet da conversa livre (21/11) fica no cartão do modelo: é o modelo que busca, e só quando a pessoa pede
+  const ollama = s ? [`O Ollama: ${esc(s.ollama.estado)}`, ...linhasServico(s, 'ollama'), ...(s.internet ? linhasServico(s, 'internet') : [])] : [];
   const api = componente('A API', true, 'em execução', [
     demo ? 'Modo: demonstração (as respostas vêm gravadas, sem chamar o modelo)' : 'Modo: execução (o modelo responde cada pergunta)',
     `Em execução desde ${esc(quando(c.api.desde))}`,

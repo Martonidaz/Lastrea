@@ -10,6 +10,8 @@ caminho ou um argumento; os programas estão escritos aqui.
   chat/desligar       fecha o chat, SÓ se foi o painel que o abriu
   modo/execucao       passa a API para o modelo de verdade; exige o Ollama no ar com os dois modelos
   modo/demonstracao   volta para as respostas gravadas pelo experimento (não precisa do Ollama)
+  internet/ligar      deixa a conversa livre buscar na internet (DuckDuckGo) quando a pessoa pede; as 6 variantes do
+  internet/desligar   TCC nunca buscam. Começa desligada a cada partida da API (21/11)
 
 Ligar volta na hora ("ligando"): o painel pergunta de novo (GET /admin/componentes) até ver "no ar". Trocar o modo
 espera a consulta em andamento terminar: a troca pega a mesma trava das consultas.
@@ -27,10 +29,11 @@ import common as comum  # noqa: E402
 
 from lastrea.serving.models import ollama  # noqa: E402
 
-ACOES = {"ollama": ("ligar", "desligar"), "chat": ("ligar", "desligar"), "modo": ("execucao", "demonstracao")}
+ACOES = {"ollama": ("ligar", "desligar"), "chat": ("ligar", "desligar"), "modo": ("execucao", "demonstracao"),
+         "internet": ("ligar", "desligar")}       # a internet da conversa livre (21/11): desligada a cada partida
 NOME_DO_MODO = {"reprodução": "demonstração", "ao vivo": "execução"}
 # o que muda no estado da API quando o modo troca (o resto, como o registro e as sessões, fica)
-CAMPOS_DO_MODO = ("indice", "recuperadores", "chamar", "modo", "integridade")
+CAMPOS_DO_MODO = ("indice", "recuperadores", "chamar", "modo", "integridade", "conversar")
 
 
 def separado() -> dict:
@@ -86,7 +89,7 @@ class Servicos:
         self.espera = {"ollama": espera_ollama, "chat": espera_chat}
         self.processo: dict[str, subprocess.Popen | None] = {"ollama": None, "chat": None}
         self.ligando: dict[str, bool] = {"ollama": False, "chat": False}
-        self.mensagem: dict[str, str | None] = {"ollama": None, "chat": None, "modo": None}
+        self.mensagem: dict[str, str | None] = {"ollama": None, "chat": None, "modo": None, "internet": None}
         self.trocando = False
         self.trava = threading.Lock()                 # uma ação de cada vez em cada serviço
 
@@ -107,6 +110,7 @@ class Servicos:
 
     def situacao(self) -> dict:
         return {"ollama": self._situacao_de("ollama"), "chat": self._situacao_de("chat"),
+                "internet": {"estado": "ligada" if self.estado.internet else "desligada", "mensagem": self.mensagem["internet"]},
                 "modo": {"atual": NOME_DO_MODO.get(self.estado.modo, self.estado.modo),
                          "estado": "trocando" if self.trocando else "pronto", "mensagem": self.mensagem["modo"]}}
 
@@ -118,6 +122,10 @@ class Servicos:
             raise KeyError(f"{nome}/{acao}")
         if nome == "modo":
             r = self._trocar_modo(acao == "demonstracao")
+        elif nome == "internet":
+            self.estado.internet = acao == "ligar"
+            r = {"ok": True, "mensagem": "a conversa livre pode buscar na internet, quando a pessoa pedir"
+                 if self.estado.internet else "a conversa livre não busca na internet"}
         elif acao == "ligar":
             r = self._ligar(nome)
         else:

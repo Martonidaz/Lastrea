@@ -17,6 +17,23 @@ def montar_embedder(cfg):
     return base.montar_embedder(cfg.embed, cfg.ollama, so_cpu=cfg.so_cpu)
 
 
+def montar_conversa(cfg):
+    """conversar(mensagens, formato, temperatura, semente, num_predict) -> resposta crua do Ollama (dict), para a conversa
+    livre (serving/answer/conversation.py, 21/11): a conversa inteira em `mensagens`, com ou sem o esquema JSON
+    (`formato` None: texto livre). O mesmo modelo, a mesma janela e o mesmo só-CPU do experimento."""
+    def conversar(mensagens: list[dict], formato: dict | None, temperatura: float, semente: int, num_predict: int) -> dict:
+        corpo = {"model": cfg.modelo, "stream": False, "messages": mensagens,
+                 "options": {"temperature": temperatura, "seed": semente, "num_ctx": 4096, "num_predict": num_predict,
+                             **(base.SO_CPU if cfg.so_cpu else {})}}
+        if formato is not None:
+            corpo["format"] = formato
+        req = urllib.request.Request(f"{cfg.ollama}/api/chat", data=json.dumps(corpo).encode("utf-8"),
+                                     headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=1800) as r:
+            return json.loads(r.read())
+    return conversar
+
+
 def situacao(cfg) -> dict:
     """O Ollama responde? Os dois modelos estão baixados? Não levanta erro: a /saude mostra o que achou."""
     try:
