@@ -548,6 +548,20 @@ with sync_playwright() as pw:
     expect(p.locator("#resumo")).to_contain_text(perguntas["p032"])                # a mais nova primeiro
     expect(p.locator("#resumo")).to_contain_text("desta consulta")
     no(p, "rrf", "fora")
+    # uma consulta do registro com portões: a p076 na RAG+C+V, lida do registro (e não do lineage.json)
+    p.select_option("#consultas", index=1)
+    expect(p.locator("#resumo")).to_contain_text(perguntas["p076"])
+    no(p, "V3", "barrada", "barrou")
+    for ident in ("V1", "V2"):
+        no(p, ident, "entregue", "aprovou")
+    no(p, "amostras", "nao-rodou")
+    no(p, "C", "nao-rodou")
+    no(p, "gulosa", "aceso", "respondeu")
+    no(p, "resposta", "barrada")
+    no(p, "fila", "aceso", "esperou")
+    for l in "RAG":
+        expect(p.locator(f'#palco .fx-rag-letra[data-letra="{l}"]')).to_have_attribute("data-estado", "aceso")
+    expect(p.locator("#resumo")).to_contain_text("desta consulta")
     p.click('#atos [data-ato="experimento"]')
     expect(p.locator("#faixa-ato")).to_have_attribute("data-ato", "experimento")
 
