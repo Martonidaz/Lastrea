@@ -94,6 +94,24 @@ body.sem-apoio .fx-lado { display: none; }
 .fx-apoio { font: 400 15px/1.55 var(--t-titulo); color: var(--texto-2); }
 .fx-erro { color: var(--erro); }
 
+/* o cartão da peça (22/11): linguagem simples, o exemplo em destaque e os nomes técnicos no fim */
+.fx-cartao-peca h2 { font: 600 20px/1.3 var(--t-titulo); margin: 12px 0 4px; }
+.fx-cartao-peca h3 { font: 600 14px/1.3 var(--t-titulo); margin: 16px 0 6px; color: var(--texto); }
+.fx-cartao-peca p { font-size: 14px; line-height: 1.55; color: var(--texto-2); margin: 0 0 8px; }
+.fx-cartao-estado { font-weight: 600; }
+.fx-cartao-estado.fx-estado-entregue { color: var(--certo) !important; }
+.fx-cartao-estado.fx-estado-barrada, .fx-cartao-estado.fx-estado-erro { color: var(--erro) !important; }
+.fx-cartao-estado.fx-estado-aceso { color: var(--acento) !important; }
+.fx-cartao-estado.fx-estado-fora, .fx-cartao-estado.fx-estado-nao-rodou { color: var(--suave) !important; }
+.fx-cartao-exemplo { border-left: 3px solid var(--acento); padding-left: 10px; }
+.fx-cartao-lista { margin: 0 0 8px; padding-left: 18px; font-size: 13.5px; line-height: 1.55; color: var(--texto-2); }
+.fx-cartao-lista li.fx-estado-entregue { color: var(--certo); }
+.fx-cartao-lista li.fx-estado-barrada { color: var(--erro); }
+.fx-cartao-lista li.fx-estado-fora, .fx-cartao-lista li.fx-estado-nao-rodou { color: var(--suave); }
+.fx-cartao-tecnico { color: var(--suave) !important; font-size: 13px !important; }
+.fx-cartao-voltar, .fx-cartao-painel { min-height: 36px; }
+.fx-cartao-painel { margin-top: 8px; }
+
 /* a 4ª visão, as medidas (22/11): três cartões lado a lado (um embaixo do outro na tela estreita) */
 .fx-medidas { overflow-y: auto; min-height: 0; padding: 16px 24px; display: grid; gap: 16px; align-content: start;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); align-items: start; }

@@ -4,11 +4,12 @@ import { codigoDoExperimento, deExperimento, deRegistro, ICONE, nomeMotivo, nosD
   SEM_LASTRO, situacaoDaPlataforma } from './flow_3d_data.js';
 import { criarCena } from './flow_3d_scene.js';
 import { desenharMedidas } from './flow_3d_measures.js';
+import { desenharCartao } from './flow_3d_card.js';
 
 const $ = s => document.querySelector(s);
 let TOKEN = null;
 try { TOKEN = sessionStorage.getItem('lastrea-sessao'); } catch (e) { /* sem armazenamento: sem sessão */ }
-const D = { estado: null, linhagem: null, ato: 'experimento', consulta: null, cena: null,
+const D = { estado: null, linhagem: null, ato: 'experimento', consulta: null, cena: null, cartao: null, pecas: [],
   maisNova: 0, chat: false, relogio: null, atualizando: false };   // o ato ao vivo: a consulta mais nova e o chat
 const A_CADA = 3000;                                               // de quanto em quanto o ato ao vivo pergunta à API (ms)
 const FAIXA = {
@@ -108,7 +109,10 @@ function mostrar() {
   if (document.body.dataset.visao === 'medidas') mostrarMedidas();
   if (!c) return;
   const nos = nosDaVisaoGeral(c, D.estado);
-  D.cena.mostrarGeral(pecasDaCena(nos));
+  D.pecas = pecasDaCena(nos);
+  D.cena.mostrarGeral(D.pecas);
+  D.cena.marcar(D.cartao);
+  if (D.cartao) abrirCartao(D.cartao);              // outra consulta: o mesmo cartão, com os números dela
   resumo(c, nos);
 }
 
@@ -154,7 +158,9 @@ function pararAoVivo(erro) {
 // Sem consulta no registro: a plataforma esperando (as camadas prontas, o chat esperando ou desligado).
 function mostrarEspera() {
   D.consulta = null;
-  D.cena.mostrarGeral(pecasDaCena(nosEmEspera(D.estado, { chat: D.chat })));
+  D.pecas = pecasDaCena(nosEmEspera(D.estado, { chat: D.chat }));
+  D.cena.mostrarGeral(D.pecas);
+  D.cena.marcar(D.cartao);
   $('#resumo').replaceChildren(el('h2', 'A consulta'), el('p', 'Nenhuma consulta no registro ainda: pergunte no chat, e ela aparece aqui.'));
   faixa(D.estado.modo === 'ao vivo' ? 'ao-vivo' : 'reserva', textoAoVivo(null));
 }
@@ -225,6 +231,30 @@ function trocarAto(ato, escolhida = null) {
 const ETAPA_DO_PAINEL = { chat: 'pergunta', api: 'recepcao', busca: 'recuperacao', contexto: 'contextualizacao',
   modelo: 'geracao', validacao: 'validacoes', consistencia: 'consistencia' };
 const CAMADAS_DO_PAINEL = new Set(['base']);
+// O cartão da peça (22/11, decisão do Daniel): no lugar do resumo, ao lado da cena; o Esc ou "Voltar ao resumo" fecham.
+function abrirCartao(id) {
+  const g = D.pecas.find(x => x.id === id);
+  if (!g) return;
+  D.cartao = id;
+  D.cena.marcar(id);
+  if (document.body.dataset.visao !== 'geral') trocarVisao('geral');
+  if (document.body.classList.contains('sem-apoio')) alternarApoio();
+  desenharCartao($('#cartao'), g, D.consulta, D.estado, { aoFechar: fecharCartao, aoPainel: () => abrirDetalhe(id) });
+  $('#cartao').hidden = false;
+  $('#resumo').hidden = true;
+  if (matchMedia('(max-width: 1279.98px)').matches) $('#cartao').scrollIntoView({ block: 'start' });   // o texto embaixo da cena
+}
+function fecharCartao() {
+  if (!D.cartao) return;
+  const voltar = D.cartao;
+  D.cartao = null;
+  D.cena.marcar(null);
+  $('#cartao').hidden = true;
+  $('#resumo').hidden = document.body.dataset.visao !== 'geral';
+  document.querySelector(`#palco .rotulo[data-no="${voltar}"]`)?.focus();      // o foco volta à peça
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && D.cartao) { e.preventDefault(); fecharCartao(); } });
+
 function guardarEndereco() {
   const c = D.consulta;
   const h = D.ato === 'experimento' ? `ato=experimento&pergunta=${encodeURIComponent($('#pergunta-exp').value)}&variante=${encodeURIComponent($('#variante').value)}`
@@ -254,7 +284,8 @@ function mostrarMedidas() { if (D.linhagem) desenharMedidas($('#medidas'), D.lin
 function trocarVisao(visao) {
   document.body.dataset.visao = visao;
   for (const b of document.querySelectorAll('#visoes [data-visao]')) b.setAttribute('aria-pressed', String(b.dataset.visao === visao));
-  $('#resumo').hidden = visao !== 'geral';
+  $('#resumo').hidden = visao !== 'geral' || !!D.cartao;
+  $('#cartao').hidden = visao !== 'geral' || !D.cartao;
   $('#apoio').hidden = visao === 'geral';
   if (visao !== 'geral') $('#apoio').replaceChildren(el('p', VISAO_PENDENTE[visao]));
   $('#medidas').hidden = visao !== 'medidas';
@@ -280,7 +311,7 @@ async function iniciar() {
   $('#alternar-apoio').addEventListener('click', alternarApoio);
   if (!TOKEN) { $('#aviso-sessao').hidden = false; faixa('experimento', 'Sem a sessão do painel'); return; }
   [D.estado, D.linhagem] = await Promise.all([pedir('/admin/estado'), pedir('/admin/linhagem')]);
-  D.cena = criarCena($('#palco'), { aoEscolher: abrirDetalhe });
+  D.cena = criarCena($('#palco'), { aoEscolher: abrirCartao });
   $('#pergunta-exp').replaceChildren(...D.linhagem.perguntas.map(q => {
     const o = el('option', `${q.id} · ${q.pergunta}`);
     o.value = q.id;

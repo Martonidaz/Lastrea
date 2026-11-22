@@ -281,7 +281,8 @@ export function situacaoDaPlataforma(comp, andamento) {
     { id: 'modelo', nome: 'Modelo', ok: demo ? null : !!comp.modelo.ok,
       texto: demo ? 'não é chamado no modo demonstração' : comp.modelo.ok ? `${comp.modelo.nomes?.[0] || 'o modelo'} pronto, neste computador` : 'fora do ar' },
     { id: 'chat', nome: 'Chat', ok: !!comp.chat.ok, texto: comp.chat.ok ? 'no ar' : 'desligado' },
-    { id: 'internet', nome: 'Internet', ok: internet, texto: internet ? 'ligada (só quando a pessoa pede)' : 'desligada' },
+    { id: 'internet', nome: 'Internet', ok: internet ? true : null,           // desligada é o padrão, não um erro
+      texto: internet ? 'ligada (só quando a pessoa pede)' : 'desligada (o padrão)' },
   ];
   const a = andamento?.andamento;
   const fila = andamento?.na_fila ? ` · ${andamento.na_fila} na fila` : '';
