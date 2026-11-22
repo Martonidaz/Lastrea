@@ -717,3 +717,7 @@ details.secao > summary:focus-visible { outline: 2px solid var(--acento); outlin
   .fc.lin > li + li::before { top: -58px; height: 50px; }
   .lin-passo { top: -50px; left: 40px; right: 0; }
 }
+
+/* 21/11: o botão de volta do detalhe aberto pelo Fluxo 3D (panel.js, abrirEndereco) */
+.voltar-fluxo { display: inline-flex; margin: 0 0 12px; text-decoration: none; }
+.voltar-fluxo[hidden] { display: none; }
