@@ -8,7 +8,7 @@ como o trabalho evoluiu, e a resposta está aqui (e no doc 11, que conta cada mu
 ```
 historico/
 ├── raiz/              os guias e os scripts que ficavam na raiz até 07/11/2026 (CLAUDE, COMECE_AQUI, COMO_EXECUTAR, CONTEXT, _rodar_estudo2)
-├── textos/            as versões 12, 13 e 14 do TCC (.docx e .pdf) e as fontes que geraram a 12 e a 13
+├── textos/            as versões 12 a 14 do TCC e as fontes da 12 e da 13 (saiu do ramo em 22/11; está no histórico do Git)
 ├── documentos/        os planos e as revisões de 04 a 11/10 (docs 07 a 10, o guia de execução, a revisão do TCC 11)
 ├── codigo/
 │   ├── codigo-referencia/   o código da proposta do TCC 11 (RAG multiagente com LangGraph)
@@ -29,7 +29,6 @@ historico/
 
 ## 2. Cada pasta
 
-**`textos/`**
 
 | Arquivo | O que é |
 |---|---|
@@ -91,3 +90,6 @@ experimento está congelado). Para montá-la de novo, na raiz:
 | `CONTEXT.md` | os nomes e os números do TCC, cada um com a fonte |
 | `_rodar_estudo2*.ps1` e `.log` | os cinco scripts e os cinco logs da preparação do estudo 2 (26/10): a geração das candidatas e o segundo conferente |
 
+
+**22/11/2026 (decisão do Daniel):** a pasta `textos/` (os TCC 12 a 14 e as fontes das versões 12 e 13) saiu do ramo;
+ela continua no histórico do Git.

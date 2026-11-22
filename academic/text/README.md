@@ -8,18 +8,19 @@ Manoel de Almeida). A versão atual é a **24**, de 06/11/2026 (23h49), **entreg
 documento entregue **não tem glossário**: cada termo é definido no próprio texto, na primeira vez em que aparece. O
 `glossary_source.py` e o `build.py --glossario` continuam no repositório, mas não geram mais a entrega.
 
+**22/11/2026 (decisão do Daniel):** a pasta guarda só o TCC 24, a errata e a revisão. As versões 12 a 23 e o
+`.docx` do 24 saíram do ramo; continuam no histórico do Git (e o TCC 15 impresso, na tag `tcc15-impresso`).
+
 | Arquivo | O que é | Para quê |
 |---|---|---|
-| `TCC_24.docx` e `.pdf` | **o documento entregue à banca** (06/11, 23h55): 30 páginas, do título às referências, a última com 74% (no LibreOffice), sem glossário; 57 citações para 57 referências | ler; é a versão que a banca tem |
-| `TCC_21*`, `TCC_22*` e `TCC_23*` | as versões da noite de 06/11, com as correções do Daniel (o registro, na seção 5) | comparar |
-| `TCC_20.docx` e `.pdf` | a versão de 06/11, tarde, com a fila e a simulação | comparar |
-| `TCC_19.docx` e `.pdf` | a versão de 06/11, 1h: a revisão completa, antes da fila, do frescor e das violações | comparar |
-| `TCC_18*`, `TCC_17*`, `TCC_16*` e `TCC_15*` | as versões anteriores; o TCC 15 foi **impresso e entregue aos orientadores em 23/10** (15 páginas; os hashes estão no doc 14) | comparar |
+| `tcc_24.pdf` | **o documento entregue à banca** (06/11, 23h55): 30 páginas, do título às referências, sem glossário; 57 citações para 57 referências | ler; é a versão que a banca tem |
+| `errata_tcc_24.docx` | a errata do TCC 24 (o Daniel, 20/11) | as correções do texto entregue |
+| `revisao_lastrea.docx` | a revisão da Lastrea (o Daniel, 20/11) | a revisão do texto e do sistema |
+| `notas_tcc_revisadas.txt` | as notas revisadas do TCC (20/11) | o roteiro da fala e da revisão |
 | `glossary_reference.md` | definições de termos do trabalho, cada uma com a referência de onde veio, em texto livre | material de apoio; não entra no TCC |
-| `source/` | tudo o que gera os arquivos acima: o texto (`content.txt`), as figuras, as equações e os scripts | `source/README.md` |
+| `source/` | tudo o que gera o texto: o `content.txt`, as figuras, as equações e os scripts | `source/README.md` |
 
-**Nunca edite o `.docx` nem o `.pdf` à mão:** a próxima geração apaga a mudança. Edite só o `fonte/conteudo.txt`.
-As versões 12 a 14 estão em `academic/history/textos/`.
+**Nunca edite o `.pdf` à mão:** a próxima geração apaga a mudança. Edite só o `source/content.txt`.
 
 ## 1. O que o TCC 20 tem
 
