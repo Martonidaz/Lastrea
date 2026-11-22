@@ -416,7 +416,7 @@ th .sub { display: block; font-weight: 400; font-size: 11.5px; color: var(--suav
 /* o link público, só de leitura (lastrea/operations/sharing): os botões que mudam algo somem; a API os recusa de todo jeito */
 .so-leitura [data-senha], .so-leitura [data-titular], .so-leitura [data-retencao], .so-leitura [data-retencao-sim],
 .so-leitura #form-titular, .so-leitura #titular-resultado, .so-leitura #senha-gerada,
-.so-leitura [data-servico] { display: none !important; }
+.so-leitura #componentes [data-servico], .so-leitura #ir-fluxo { display: none !important; }   /* os botões dos serviços (não a saúde do cabeçalho) */
 /* TCC 18: a sugestão do catálogo de diagnóstico (lastrea/diagnostics) */
 .sugestao { display: block; margin-top: 4px; font-size: 0.92em; color: var(--suave); }
 

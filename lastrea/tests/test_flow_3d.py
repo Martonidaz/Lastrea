@@ -376,7 +376,10 @@ with sync_playwright() as pw:
     p.fill("#chave", CHAVE)
     p.click("#form-chave button")
     p.wait_for_selector("#app:not([hidden])")
-    p.goto(f"{BASE}/admin/fluxo")
+    # o botão do cabeçalho do painel leva ao Fluxo na mesma aba (21/11): a sessão vale por aba e vai junto
+    expect(p.locator("#ir-fluxo")).to_have_attribute("href", "/admin/fluxo")
+    p.click("#ir-fluxo")
+    expect(p).to_have_url(f"{BASE}/admin/fluxo")
     expect(p.locator("#faixa-ato")).to_have_attribute("data-ato", "experimento")
     expect(p.locator("#faixa-ato")).to_contain_text("Dados do experimento · respostas gravadas em 15/10/2026, mostradas na hora")
     expect(p.locator('#visoes [data-visao="geral"]')).to_have_attribute("aria-pressed", "true")

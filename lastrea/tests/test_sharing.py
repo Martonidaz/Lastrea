@@ -228,7 +228,10 @@ else:
         pagina.click("#abas button[data-aba=operacao]")                        # Operação › Serviços (ADR-0018)
         pagina.click("#subabas button[data-parte=servicos]")
         expect(pagina.locator("#componentes .componente")).to_have_count(5)
-        assert pagina.locator("[data-servico]").count() > 0 and pagina.locator("[data-servico]:visible").count() == 0
+        botoes = pagina.locator("#componentes [data-servico]")              # os botões dos serviços: escondidos
+        assert botoes.count() > 0 and pagina.locator("#componentes [data-servico]:visible").count() == 0
+        expect(pagina.locator("#saude [data-servico]:visible")).to_have_count(4)     # a saúde no cabeçalho: à vista
+        expect(pagina.locator("#ir-fluxo")).to_be_hidden()
         corpo = pagina.inner_text("body")
         assert not RE_EMAIL.search(corpo), RE_EMAIL.findall(corpo)[:3]
         assert not [e for e in erros if "Content Security Policy" in e], erros
