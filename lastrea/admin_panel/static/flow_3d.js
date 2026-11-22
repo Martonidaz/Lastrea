@@ -1,7 +1,7 @@
 // A tela do Fluxo da Lastrea (academic/docs/31 e 33, etapa 4): os seletores, os dois atos, as três visões, as teclas
 // e o resumo da visão geral. Os dados vêm da API com a sessão do painel; todo texto entra por textContent.
-import { codigoDoExperimento, deExperimento, deRegistro, ICONE, nomeMotivo, nosDaVisaoGeral, nosEmEspera, num, SEM_LASTRO,
-  situacaoDaPlataforma } from './flow_3d_data.js';
+import { codigoDoExperimento, deExperimento, deRegistro, ICONE, nomeMotivo, nosDaVisaoGeral, nosEmEspera, num, pecasDaCena,
+  SEM_LASTRO, situacaoDaPlataforma } from './flow_3d_data.js';
 import { criarCena } from './flow_3d_scene.js';
 import { desenharMedidas } from './flow_3d_measures.js';
 
@@ -75,11 +75,28 @@ function resumo(c, nos) {
   }
   linha('Chamadas ao modelo', num(c.nChamadas));
   linha('Origem dos números', origem);
-  const lista = el('ol', null, 'fx-nos');
-  for (const n of nos) {
-    const li = el('li', null, `fx-estado-${n.estado}`);
+  // as peças da cena (os grupos) e, embaixo de cada uma, as peças dela, cada uma com o estado (22/11)
+  const item = (n, classe) => {
+    const li = el('li', null, `${classe} fx-estado-${n.estado}`);
+    li.dataset[classe === 'fx-grupo-peca' ? 'grupo' : 'no'] = n.id;
+    li.dataset.estado = n.estado;
     li.append(el('span', `${ICONE[n.estado]} ${n.palavra}`, 'fx-est'), el('span', n.titulo, 'fx-nome'));
     if (n.detalhe) li.title = n.detalhe;
+    return li;
+  };
+  const lista = el('ol', null, 'fx-nos');
+  for (const g of pecasDaCena(nos)) {
+    const li = item(g, 'fx-grupo-peca');
+    li.title = '';
+    const membros = el('ol', null, 'fx-membros');
+    for (const m of g.membros) membros.append(item(m, 'fx-membro'));
+    if (g.membros.length > 1) li.append(membros);
+    else if (g.membros.length) {                                      // uma peça só: o grupo é ela
+      const m = g.membros[0];
+      li.dataset.no = m.id;
+      li.title = m.detalhe || '';
+      if (m.titulo !== g.titulo) li.querySelector('.fx-nome').textContent = m.titulo.startsWith(g.titulo) ? m.titulo : `${g.titulo} · ${m.titulo}`;
+    }
     lista.append(li);
   }
   r.replaceChildren(el('h2', 'A consulta'), el('p', `${c.ato === 'experimento' ? `${c.id} · ` : ''}${c.pergunta}`, 'fx-pergunta'),
@@ -91,7 +108,7 @@ function mostrar() {
   if (document.body.dataset.visao === 'medidas') mostrarMedidas();
   if (!c) return;
   const nos = nosDaVisaoGeral(c, D.estado);
-  D.cena.mostrarGeral(nos);
+  D.cena.mostrarGeral(pecasDaCena(nos));
   resumo(c, nos);
 }
 
@@ -137,7 +154,7 @@ function pararAoVivo(erro) {
 // Sem consulta no registro: a plataforma esperando (as camadas prontas, o chat esperando ou desligado).
 function mostrarEspera() {
   D.consulta = null;
-  D.cena.mostrarGeral(nosEmEspera(D.estado, { chat: D.chat }));
+  D.cena.mostrarGeral(pecasDaCena(nosEmEspera(D.estado, { chat: D.chat })));
   $('#resumo').replaceChildren(el('h2', 'A consulta'), el('p', 'Nenhuma consulta no registro ainda: pergunte no chat, e ela aparece aqui.'));
   faixa(D.estado.modo === 'ao vivo' ? 'ao-vivo' : 'reserva', textoAoVivo(null));
 }
@@ -205,10 +222,9 @@ function trocarAto(ato, escolhida = null) {
 // O Fluxo da consulta e a Linhagem dos dados saíram do menu do painel e viraram o detalhe das peças daqui: o clique numa
 // peça abre a parte certa do painel, na mesma aba (a sessão vale por aba), e o botão "Voltar ao Fluxo" de lá volta a
 // este endereço, que guarda o ato, a pergunta e a variante, ou a consulta.
-const ETAPA_DO_PAINEL = { chat: 'pergunta', api: 'recepcao', fila: 'fila', bm25: 'recuperacao', densa: 'recuperacao',
-  rrf: 'recuperacao', contexto: 'contextualizacao', gulosa: 'geracao', amostras: 'consistencia', C: 'consistencia',
-  V1: 'validacoes', V2: 'validacoes', V3: 'validacoes', P: 'validacoes' };
-const CAMADAS_DO_PAINEL = new Set(['serving', 'gold', 'silver', 'bronze', 'landing']);
+const ETAPA_DO_PAINEL = { chat: 'pergunta', api: 'recepcao', busca: 'recuperacao', contexto: 'contextualizacao',
+  modelo: 'geracao', validacao: 'validacoes', consistencia: 'consistencia' };
+const CAMADAS_DO_PAINEL = new Set(['base']);
 function guardarEndereco() {
   const c = D.consulta;
   const h = D.ato === 'experimento' ? `ato=experimento&pergunta=${encodeURIComponent($('#pergunta-exp').value)}&variante=${encodeURIComponent($('#variante').value)}`
@@ -218,8 +234,7 @@ function guardarEndereco() {
 function abrirDetalhe(id) {
   const c = D.consulta;
   let alvo;
-  if (CAMADAS_DO_PAINEL.has(id)) alvo = `fluxo&camada=${id}`;
-  else if (id.startsWith('fonte:')) alvo = 'fontes';
+  if (CAMADAS_DO_PAINEL.has(id)) alvo = 'fluxo&camada=serving';
   else {
     const no = ETAPA_DO_PAINEL[id] || (c?.decisao.entregou ? 'liberada' : 'retida');        // a resposta e o registro
     alvo = `fluxo-consulta&no=${no}${c ? `&variante=${encodeURIComponent(c.variante.id)}` : ''}`
