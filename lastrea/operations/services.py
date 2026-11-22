@@ -64,9 +64,9 @@ def encerrar(p: subprocess.Popen) -> None:
 def comando_do_chat() -> list[str]:
     """O Open WebUI, instalado na 1ª vez (lastrea/chat/open_webui.py), só neste computador (127.0.0.1:3000)."""
     from lastrea.chat import open_webui
-    executavel = open_webui.preparar()
+    python = open_webui.preparar()          # o Python do ambiente do chat (sem o atalho open-webui.exe; 21/11)
     open_webui.caminhos()["dados"].mkdir(parents=True, exist_ok=True)
-    return open_webui.comando(executavel, open_webui.HOST)
+    return open_webui.comando(python, open_webui.HOST)
 
 
 def ambiente_do_chat() -> dict:

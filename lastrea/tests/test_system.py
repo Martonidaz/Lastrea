@@ -250,7 +250,11 @@ os.environ["LOCALAPPDATA"], os.environ["OPENAI_API_KEY"] = str(TMP / "local"), "
 amb = open_webui.ambiente(TMP / "chat.env")
 assert amb["OPENAI_API_KEY"] == "chave-x" and amb["WEBUI_NAME"] == "Outro nome" and amb["RAG_EMBEDDING_ENGINE"] == "ollama"
 assert Path(amb["DATA_DIR"]) == TMP / "local" / "tcc-open-webui" / "dados" == open_webui.caminhos()["dados"]
-assert open_webui.comando(Path("open-webui"))[1:] == ["serve", "--host", "127.0.0.1", "--port", "3000"]
+# o chat abre pelo Python do ambiente dele, sem o atalho open-webui.exe (21/11: o Controle Inteligente de Aplicativos
+# do Windows 11 bloqueia esse atalho sem assinatura, WinError 4551; o python.exe do ambiente abre)
+assert open_webui.comando(Path("python.exe")) == ["python.exe", "-c", "from open_webui import app; app()",
+                                                 "serve", "--host", "127.0.0.1", "--port", "3000"]
+assert "open_webui" not in open_webui.caminhos() and not any("open-webui" in x for x in open_webui.comando(Path("python.exe")))
 _gab = {q["pergunta"]: q["id"] for q in map(json.loads, (RAIZ / "lastrea/frozen_experiment/dados/laboratorio/perguntas.jsonl")
                                              .read_text(encoding="utf-8").splitlines())}
 # as sugestões são os quatro casos da demonstração (chat/README.md, seção 7), e têm uma fonte só: o código

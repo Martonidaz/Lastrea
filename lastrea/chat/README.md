@@ -203,5 +203,10 @@ O `lastrea/tests/test_system.py` cobre a API, não o Open WebUI. O roteiro segui
   está carregando outro modelo ao mesmo tempo.
 - **Porta 3000 ocupada:** o chat já está aberto (pelo painel ou à mão). Se for outro programa, troque `PORTA` no
   `open_webui.py` (ou a porta no `docker-compose.yml`), em `WEBUI_URL`, em `CORS_ALLOW_ORIGIN` e nas URIs do OAuth.
+- **"não abriu: [WinError 4551] Uma política de Controle de Aplicativo bloqueou este arquivo":** o Controle Inteligente
+  de Aplicativos do Windows 11 bloqueia executáveis sem assinatura digital. Até 21/11, o chat abria pelo atalho
+  `Scripts\open-webui.exe` que o pip gera, e ele foi bloqueado; desde então abre pelo `python.exe` do ambiente do chat
+  (`open_webui.py`, `ENTRADA`), que o Windows deixa abrir. Se o erro voltar, é o `python.exe`: veja no PowerShell com
+  `& "$env:LOCALAPPDATA\tcc-open-webui\venv\Scripts\python.exe" --version`.
 - **A instalação do Open WebUI falhou no meio:** clique em "Ligar o chat" de novo; ele refaz só o que falta (o erro fica no `lastrea\data\chat.log`). Se o `uv` não
   conseguir baixar o Python 3.12 (rede da empresa), instale o Python 3.12 do python.org: o `uv` o encontra sozinho.

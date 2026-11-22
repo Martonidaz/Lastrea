@@ -43,8 +43,7 @@ def caminhos() -> dict:
     venv = pasta / "venv"
     scripts = venv / ("Scripts" if os.name == "nt" else "bin")           # no Windows, os executáveis ficam em Scripts
     exe = ".exe" if os.name == "nt" else ""
-    return {"pasta": pasta, "venv": venv, "dados": pasta / "dados", "python": scripts / f"python{exe}",
-            "open_webui": scripts / f"open-webui{exe}"}
+    return {"pasta": pasta, "venv": venv, "dados": pasta / "dados", "python": scripts / f"python{exe}"}
 
 
 def comando_uv() -> list[str]:
@@ -66,19 +65,20 @@ def versao_instalada(python: Path) -> str | None:
 
 
 def preparar() -> Path:
-    """Cria o ambiente do chat e instala o Open WebUI, se ainda não estiverem lá. Devolve o executável."""
+    """Cria o ambiente do chat e instala o Open WebUI, se ainda não estiverem lá. Devolve o Python do ambiente: o chat
+    abre por ele (`comando`), e não pelo atalho do pip (21/11, ver ENTRADA)."""
     c = caminhos()
     c["pasta"].mkdir(parents=True, exist_ok=True)
     if not c["python"].exists():
         print(f"Primeira vez: criando o ambiente do chat, com Python {PYTHON_DO_CHAT}, em {c['venv']} ...")
         subprocess.run([*comando_uv(), "venv", "--python", PYTHON_DO_CHAT, "--seed", str(c["venv"])], check=True)
-    if not c["open_webui"].exists() or versao_instalada(c["python"]) != VERSAO:
+    if versao_instalada(c["python"]) != VERSAO:
         print(f"Instalando o Open WebUI {VERSAO} no ambiente do chat (alguns GB e alguns minutos, uma vez só) ...")
         subprocess.run([*comando_uv(), "pip", "install", "--python", str(c["python"]), f"open-webui=={VERSAO}"],
                        check=True)
-    if not c["open_webui"].exists():
-        raise SystemExit(f"a instalação terminou, mas {c['open_webui']} não existe: veja as mensagens acima")
-    return c["open_webui"]
+    if versao_instalada(c["python"]) != VERSAO:
+        raise SystemExit(f"a instalação terminou, mas o Open WebUI {VERSAO} não está em {c['venv']}: veja as mensagens acima")
+    return c["python"]
 
 
 SUGESTOES = [   # os quatro casos da demonstração (chat/README.md, seção 7): um acerto, dois barrados e um sem resposta
@@ -148,5 +148,13 @@ def ambiente(arquivo: Path = ENV, rede: str | None = None, publico: str | None =
     return amb
 
 
-def comando(executavel: Path, host: str = HOST) -> list[str]:
-    return [str(executavel), "serve", "--host", host, "--port", str(PORTA)]
+# O ponto de entrada do Open WebUI (o `open_webui:app` do entry_points.txt dele, o mesmo que o atalho chama). Desde
+# 21/11, o chat abre pelo python.exe do ambiente com esta linha, e não pelo atalho Scripts\open-webui.exe que o pip gera:
+# o Controle Inteligente de Aplicativos do Windows 11 bloqueou o atalho, que não tem assinatura digital (WinError 4551),
+# e o python.exe do mesmo ambiente abre. O Open WebUI não tem __main__.py, por isso o `-c` em vez do `-m`.
+ENTRADA = "from open_webui import app; app()"
+
+
+def comando(python: Path, host: str = HOST) -> list[str]:
+    """A linha que sobe o Open WebUI: o Python do ambiente do chat, o ponto de entrada e `serve` (o typer lê o resto)."""
+    return [str(python), "-c", ENTRADA, "serve", "--host", host, "--port", str(PORTA)]
