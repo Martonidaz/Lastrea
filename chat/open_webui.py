@@ -21,15 +21,12 @@ banco do chat, com os hashes das senhas, não vai para a nuvem nem para o Git.
 Por que não `pip install open-webui` no ambiente do TCC: além do Python 3.13, o Open WebUI traz centenas de
 dependências com versões fixas, que brigariam com as do TCC (numpy, fastapi...). Ambientes separados não brigam.
 """
-import contextlib
 import json
 import os
 import shutil
 import socket
-import sqlite3
 import subprocess
 import sys
-from datetime import datetime
 from pathlib import Path
 
 from lastrea.configuration import PASTA, ler_env, pasta_do_chat
@@ -39,9 +36,9 @@ PYTHON_DO_CHAT = "3.12"
 HOST, PORTA = "127.0.0.1", 3000
 TODOS = "0.0.0.0"           # todos os endereços do computador: o da rede local também (o antigo passo 4 com --rede; ADR-0018)
 ENV = PASTA / "chat" / ".env"
-# O chat sem login (21/11, decisão do Daniel): com WEBUI_AUTH=False, o Open WebUI entra sozinho com uma conta automática,
-# a deste e-mail e da senha "admin", escritas no código dele (routers/auths.py). Ela nunca entra no painel (a senha é
-# pública), e a consulta de quem usa o chat assim fica anônima no registro (api/app.py, email_do_cabecalho).
+# A conta automática do Open WebUI sem login (WEBUI_AUTH=False): este e-mail e a senha "admin", escritos no código dele
+# (routers/auths.py). Desde 22/11 o chat volta a pedir login (o padrão), mas a defesa fica: essa conta nunca entra no
+# painel (a senha é pública), e a consulta dela fica anônima no registro (api/app.py, email_do_cabecalho).
 CONTA_SEM_LOGIN = "admin@localhost"
 
 
@@ -85,33 +82,7 @@ def preparar() -> Path:
                        check=True)
     if versao_instalada(c["python"]) != VERSAO:
         raise SystemExit(f"a instalação terminou, mas o Open WebUI {VERSAO} não está em {c['venv']}: veja as mensagens acima")
-    copia = arquivar_contas(c["dados"], sem_login=ambiente().get("WEBUI_AUTH", "").lower() != "true")
-    if copia:
-        print(f"O chat agora é sem login: as contas e conversas de antes foram guardadas em {copia}, e o chat começa do zero.")
     return c["python"]
-
-
-def arquivar_contas(dados: Path, sem_login: bool = True) -> Path | None:
-    """Guarda numa cópia a pasta de dados do chat que ainda tem contas de verdade, e devolve onde ficou (ou None).
-
-    O Open WebUI recusa o modo sem login se o banco já tem contas ("You can't turn off authentication because there are
-    existing users"). Então, na primeira partida sem login, a pasta `dados` inteira (o webui.db com as contas, as
-    senhas em hash e as conversas) é renomeada para `dados-com-login-AAAAMMDD-HHMMSS`, ao lado; nada é apagado, e
-    para voltar basta renomear de volta e pôr WEBUI_AUTH=true no .env. Sem o banco, ou só com a conta automática, ou
-    com o login ligado, não faz nada."""
-    banco = dados / "webui.db"
-    if not sem_login or not banco.exists():
-        return None
-    with contextlib.closing(sqlite3.connect(f"file:{banco}?mode=ro", uri=True)) as con:
-        emails = {e for (e,) in con.execute('SELECT email FROM "user"')}
-    if emails <= {CONTA_SEM_LOGIN}:
-        return None
-    copia = dados.with_name(f"dados-com-login-{datetime.now():%Y%m%d-%H%M%S}")
-    try:
-        dados.rename(copia)
-    except OSError as erro:                       # no Windows, o banco aberto pelo chat não deixa renomear
-        raise SystemExit(f"não consegui guardar as contas do chat em {copia} ({erro}): feche o chat e tente de novo")
-    return copia
 
 
 SUGESTOES = [   # os quatro casos da demonstração (chat/README.md, seção 7): um acerto, dois barrados e um sem resposta
@@ -174,9 +145,6 @@ def ambiente(arquivo: Path = ENV, rede: str | None = None, publico: str | None =
     # o modelo que o chat abre escolhido (21/11, ADR-0019): a Lastrea (automático), com as travas do TCC em toda
     # pergunta; as outras variantes ficam no seletor, como o modo manual
     amb.setdefault("DEFAULT_MODELS", "lastrea-automatico")
-    # o chat sem login (21/11, decisão do Daniel): abre direto na conversa; o painel entra pelo link do start.py ou pela
-    # chave da API. Para ter contas de novo: WEBUI_AUTH=true no .env (que vence este padrão)
-    amb.setdefault("WEBUI_AUTH", "False")
     amb["DATA_DIR"] = str(caminhos()["dados"])
     if rede or publico:
         endereco = publico.rstrip("/") if publico else f"http://{rede}:{PORTA}"

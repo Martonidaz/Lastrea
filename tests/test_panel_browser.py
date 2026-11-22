@@ -238,11 +238,10 @@ with sync_playwright() as pw:
         "a entrada não diz de onde vem a conta (08/11)"
     assert p.evaluate("getComputedStyle(document.body).backgroundColor") == "rgb(15, 20, 27)", "a entrada também é escura"
     assert p.locator("#entrada svg.medalha").count() == 1
-    # o chat é sem login (21/11): a entrada abre na chave da API; a conta do chat é a alternativa, se o login voltar
-    expect(p.locator("#form-chave")).to_be_visible()
-    expect(p.locator("#form-conta")).to_be_hidden()
-    expect(p.locator("#chave")).to_be_focused()
-    p.click("#alternar-entrada")
+    # o login do chat voltou (22/11): a entrada abre na conta de administrador do chat; a chave da API é a alternativa
+    expect(p.locator("#form-conta")).to_be_visible()
+    expect(p.locator("#form-chave")).to_be_hidden()
+    expect(p.locator("#email")).to_be_focused()
     expect(p.locator("#alternar-entrada")).to_have_text("Entrar com a chave da API")
     p.fill("#email", "admin@exemplo.com")
     p.fill("#senha", "errada")
