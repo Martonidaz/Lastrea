@@ -311,7 +311,7 @@ function blocoCusto(ent, aoMudar) {        // aoMudar(N): o baixar usa o N que e
   };
   entrada.addEventListener('input', desenhar);
   desenhar();
-  caixa.append(rotulo, tabela, melhor);
+  caixa.append(rotulo, melhor, numeros(tabela));
   return caixa;
 }
 function tabelaRecall(rec) {
@@ -327,6 +327,89 @@ function tabelaRecall(rec) {
   return t;
 }
 
+
+// --- os gráficos do Analytics (22/11, terceira rodada: "substitua o texto por gráficos") -----------------------------
+// Barras horizontais, montadas elemento a elemento em SVG, como a curva. Cada barra tem a dica com o número exato; os
+// números todos ficam também em "Ver os números" (recolhido) e no baixar.
+const L_GRAF = 440;
+function numeros(...filhos) {                    // a tabela recolhida, para quem quer o número exato
+  const d = el('details', null, 'fx-numeros');
+  d.append(el('summary', 'Ver os números'), ...filhos);
+  return d;
+}
+function legendaSeries(series) {
+  const ul = el('ul', null, 'fx-legenda fx-legenda-linha');
+  series.forEach((s, j) => { const li = el('li', null, `fx-serie-${s.cor ?? j}`); li.append(el('i'), el('span', s.nome)); ul.append(li); });
+  return ul;
+}
+// Barras agrupadas: uma linha por categoria e, nela, uma barra por série. `ic`: [inferior, superior] por valor (o traço);
+// `marca`: uma linha vertical de referência ({valor, nome}), como o τ.
+// O nome da categoria cabe na margem da esquerda (~6,5 px por letra); o nome inteiro fica na dica e em data-categoria.
+const caber = (texto, px) => { const n = Math.floor((px - 10) / 6.5); return texto.length > n ? `${texto.slice(0, n - 1)}…` : texto; };
+function barras({ id, rotulo, categorias, series, max = 1, formato = v => f(v, 2), marca = null, esquerda = 118, passos = null }) {
+  const alto = 13, vao = 3, grupo = series.length * (alto + vao) + 9, d0 = 48;
+  const A = categorias.length * grupo + 26;
+  const x = v => esquerda + Math.max(0, Math.min(v, max)) / max * (L_GRAF - esquerda - d0);
+  const g = sv('svg', { id, viewBox: `0 0 ${L_GRAF} ${A}`, role: 'img', class: 'fx-grafico', 'aria-label': rotulo });
+  for (const v of passos || [0, 0.25, 0.5, 0.75, 1].map(p => p * max)) {
+    g.append(sv('line', { x1: x(v), x2: x(v), y1: 0, y2: A - 20, class: 'fx-grade' }),
+      sv('text', { x: x(v), y: A - 6, 'text-anchor': 'middle', class: 'fx-eixo' }, formato(v)));
+  }
+  categorias.forEach((cat, i) => {
+    const y0 = i * grupo + 4;
+    const nome = sv('text', { x: esquerda - 8, y: y0 + (grupo - 9) / 2 + 4, 'text-anchor': 'end', class: 'fx-eixo fx-categoria' }, caber(cat, esquerda));
+    nome.append(sv('title', {}, cat));
+    g.append(nome);
+    series.forEach((s, j) => {
+      const v = s.valores[i];
+      if (v == null) return;
+      const y = y0 + j * (alto + vao);
+      const r = sv('rect', { x: x(0), y, width: Math.max(1, x(v) - x(0)), height: alto, rx: 2, class: `fx-barra fx-serie-${s.cor ?? j}`,
+        'data-serie': s.nome, 'data-categoria': cat });
+      r.append(sv('title', {}, `${cat} · ${s.nome}: ${formato(v)}${s.ic?.[i] ? ` (IC 95%: ${formato(s.ic[i][0])} a ${formato(s.ic[i][1])})` : ''}`));
+      g.append(r);
+      if (s.ic?.[i]) g.append(sv('line', { x1: x(s.ic[i][0]), x2: x(s.ic[i][1]), y1: y + alto / 2, y2: y + alto / 2, class: 'fx-ic' }));
+      g.append(sv('text', { x: Math.max(x(v), s.ic?.[i] ? x(s.ic[i][1]) : 0) + 4, y: y + alto - 2, class: 'fx-eixo fx-valor' }, formato(v)));
+    });
+  });
+  if (marca) {
+    g.append(sv('line', { x1: x(marca.valor), x2: x(marca.valor), y1: 0, y2: A - 20, class: 'fx-marca' }),
+      sv('text', { x: x(marca.valor) + 3, y: 10, class: 'fx-eixo fx-marca-nome' }, marca.nome));
+  }
+  const caixa = el('div', null, 'fx-figura');
+  caixa.append(g);
+  if (series.length > 1) caixa.append(legendaSeries(series));
+  return caixa;
+}
+// Barras empilhadas: uma por categoria, dividida em partes (a leitura, a escrita e o resto de uma chamada).
+function empilhadas({ id, rotulo, categorias, partes, formato = v => `${f(v, 1)} s`, esquerda = 118 }) {
+  const alto = 14, linha = 22, d0 = 56, A = categorias.length * linha + 26;
+  const total = categorias.map((_, i) => partes.reduce((s, p) => s + (p.valores[i] || 0), 0));
+  const max = Math.max(...total, 1e-9);
+  const x = v => esquerda + v / max * (L_GRAF - esquerda - d0);
+  const g = sv('svg', { id, viewBox: `0 0 ${L_GRAF} ${A}`, role: 'img', class: 'fx-grafico', 'aria-label': rotulo });
+  for (const v of [0, 0.5, 1].map(p => p * max)) {
+    g.append(sv('line', { x1: x(v), x2: x(v), y1: 0, y2: A - 20, class: 'fx-grade' }),
+      sv('text', { x: x(v), y: A - 6, 'text-anchor': 'middle', class: 'fx-eixo' }, formato(v)));
+  }
+  categorias.forEach((cat, i) => {
+    const y = i * linha + 4;
+    g.append(sv('text', { x: esquerda - 8, y: y + alto - 3, 'text-anchor': 'end', class: 'fx-eixo fx-categoria' }, cat));
+    let acum = 0;
+    partes.forEach((p, j) => {
+      const v = p.valores[i] || 0;
+      const r = sv('rect', { x: x(acum), y, width: Math.max(0, x(acum + v) - x(acum)), height: alto, class: `fx-barra fx-serie-${p.cor ?? j}`,
+        'data-parte': p.id || p.nome, 'data-categoria': cat });
+      r.append(sv('title', {}, `${cat} · ${p.nome}: ${formato(v)}`));
+      g.append(r);
+      acum += v;
+    });
+    g.append(sv('text', { x: x(acum) + 4, y: y + alto - 3, class: 'fx-eixo fx-valor' }, formato(total[i])));
+  });
+  const caixa = el('div', null, 'fx-figura');
+  caixa.append(g, legendaSeries(partes));
+  return caixa;
+}
 
 // --- baixar (22/11, pedido do Daniel): cada gráfico e cada tabela em CSV, XLSX ou PDF ---------------------------------
 // `dados()` devolve a tabela do que está desenhado ({colunas, linhas}); `exportar(formato, titulo, tabela)` vem da
@@ -356,8 +439,9 @@ function linhasDasChamadas(chamadas, aoVivo) {
   let amostra = 0;
   return chamadas.map(c => {
     const nome = aoVivo ? (c.instrucao === 'sem_base' ? 'o modelo sozinho' : c.temperatura === 0 ? 'a resposta' : `amostra ${++amostra}`) : NOME_CHAMADA(c);
-    const base = [nome, c.temperatura, c.semente == null ? null : String(c.semente), c.tokens_lidos ?? null,   // a semente é um rótulo arred(c.leitura_s, 2), c.tokens_gerados ?? null,
-      arred(c.geracao_s, 2), arred(c.segundos, 2)];
+    // a semente vai como texto: é um rótulo, não uma quantidade (sem o ponto do milhar)
+    const base = [nome, c.temperatura, c.semente == null ? null : String(c.semente), c.tokens_lidos ?? null, arred(c.leitura_s, 2),
+      c.tokens_gerados ?? null, arred(c.geracao_s, 2), arred(c.segundos, 2)];
     return aoVivo ? [...base, c.cpu_pct ?? null, c.memoria_mb ?? null] : base;
   });
 }
@@ -380,27 +464,20 @@ function tabela(colunas, linhas, id, formatar = x => (typeof x === 'number' ? NU
   return rolagem;
 }
 function barraDoTempo(t) {
-  const L = 440, A = 34, partes = [['leitura', 'lendo o pedido', t.leitura_s], ['geracao', 'escrevendo', t.geracao_s], ['outros', 'outros', t.outros_s]];
-  const g = sv('svg', { id: 'barra-tempo', viewBox: `0 0 ${L} ${A}`, role: 'img', class: 'fx-grafico',
-    'aria-label': `Uma pergunta: ${f(t.media_s, 1)} s, ${f(t.leitura_s, 1)} lendo, ${f(t.geracao_s, 1)} escrevendo e ${f(t.outros_s, 1)} em outros` });
-  let x = 0;
-  for (const [id, nome, s] of partes) {
-    const w = s / t.media_s * L;
-    const r = sv('rect', { x, y: 0, width: w, height: 20, class: `fx-parte-${id}`, 'data-parte': id });
-    r.append(sv('title', {}, `${nome}: ${f(s, 1)} s (${pct(s / t.media_s)})`));
-    g.append(r, sv('text', { x: x + 4, y: 32, class: 'fx-eixo' }, `${nome} ${pct(s / t.media_s)}`));
-    x += w;
-  }
-  return g;
+  return empilhadas({ id: 'barra-tempo', rotulo: `Uma pergunta: ${f(t.media_s, 1)} s, ${f(t.leitura_s, 1)} lendo, ${f(t.geracao_s, 1)} escrevendo e ${f(t.outros_s, 1)} em outros`,
+    categorias: ['uma pergunta'], partes: [
+      { id: 'leitura', nome: `lendo o pedido ${f(t.leitura_s, 1)} s (${pct(t.fracao_leitura)})`, valores: [t.leitura_s] },
+      { id: 'geracao', nome: `escrevendo ${f(t.geracao_s, 1)} s (${pct(t.geracao_s / t.media_s)})`, valores: [t.geracao_s] },
+      { id: 'outros', nome: `outros ${f(t.outros_s, 1)} s, ${f(t.conexao_s, 1)} s de conexão (${pct(t.outros_s / t.media_s)})`, valores: [t.outros_s], cor: 3 }] });
 }
 function cartaoTempo(lin, q, aoVivo, tempo, exportar) {
   const c = el('article', null, 'fx-cartao');
   c.id = 'medidas-tempo';
   c.append(el('h2', 'O tempo de cada chamada'));
   if (tempo) {
-    c.append(el('p', `Nas ${tempo.perguntas} perguntas do experimento, cada uma com ${tempo.chamadas_por_pergunta} chamadas ao modelo (o modelo sozinho, a resposta e as 5 amostras), uma pergunta levou em média ${f(tempo.media_s, 1)} s: ${f(tempo.leitura_s, 1)} s lendo o pedido (a instrução, a pergunta e os trechos), ${f(tempo.geracao_s, 1)} s escrevendo a resposta e ${f(tempo.outros_s, 1)} s em outras coisas, quase tudo (${f(tempo.conexao_s, 1)} s) a espera da conexão com o Ollama.`, 'fx-texto'),
-      el('p', `A leitura é ${f(tempo.leitura_s, 1)} ÷ ${f(tempo.media_s, 1)} = ${pct(tempo.fracao_leitura)} do tempo. Medido nas chamadas gravadas: o Ollama mede a leitura (prompt_eval_duration) e a escrita (eval_duration) de cada uma.`, 'fx-conta'),
+    c.append(el('p', `Média das ${tempo.perguntas} perguntas do experimento, ${tempo.chamadas_por_pergunta} chamadas cada: ${f(tempo.media_s, 1)} s por pergunta.`, 'fx-nota'),
       barraDoTempo(tempo),
+      el('p', `Leitura: ${f(tempo.leitura_s, 1)} ÷ ${f(tempo.media_s, 1)} = ${pct(tempo.fracao_leitura)} do tempo.`, 'fx-conta'),
       baixar('tempo-media', 'O tempo médio de uma pergunta no experimento', () => ({ colunas: ['parte', 'segundos por pergunta', 'fração do tempo'],
         linhas: [['leitura do pedido', arred(tempo.leitura_s, 2), arred(tempo.fracao_leitura)], ['escrita da resposta', arred(tempo.geracao_s, 2), arred(tempo.geracao_s / tempo.media_s)],
           ['outros (a conexão)', arred(tempo.outros_s, 2), arred(tempo.outros_s / tempo.media_s)], ['total', arred(tempo.media_s, 2), 1]] }), exportar));
@@ -417,12 +494,25 @@ function cartaoTempo(lin, q, aoVivo, tempo, exportar) {
   if (chamadas?.length) {
     const colunas = vivo ? [...COLUNAS_CHAMADAS, 'CPU (% da máquina)', 'memória do Ollama (MB)'] : COLUNAS_CHAMADAS;
     const linhas = linhasDasChamadas(chamadas, vivo);
-    const soma = j => linhas.reduce((s, l) => s + (Number(l[j]) || 0), 0);
+    const nomes = linhas.map(l => l[0]);
     const r = chamadas.find(x => (x.execucao || x.instrucao) === 'rag' && x.temperatura === 0) || chamadas[0];
-    c.append(el('h3', titulo), tabela(colunas, linhas, 'tempo-chamadas'),
-      el('p', `Somando: ${f(soma(7), 1)} s, ${f(soma(4), 1)} s lendo e ${f(soma(6), 1)} s escrevendo.${r.tokens_lidos && r.leitura_s ? ` Na resposta, ${Number(r.tokens_lidos).toLocaleString('pt-BR')} tokens lidos em ${f(r.leitura_s, 1)} s = ${f(r.tokens_lidos / r.leitura_s, 1)} tokens por segundo.` : ''}`, 'fx-conta'));
-    if (vivo && chamadas.every(x => x.cpu_pct == null)) c.append(el('p', 'A CPU e a memória não foram medidas nesta consulta (o modo demonstração não chama o modelo, ou ela é de antes de 22/11).', 'fx-nota'));
-    c.append(baixar('tempo-chamadas', titulo, () => ({ colunas, linhas }), exportar));
+    c.append(el('h3', titulo), empilhadas({ id: 'grafico-chamadas', rotulo: `${titulo}: os segundos de cada uma`, categorias: nomes, partes: [
+      { id: 'leitura', nome: 'lendo', valores: linhas.map(l => l[4] ?? 0) },
+      { id: 'geracao', nome: 'escrevendo', valores: linhas.map(l => l[6] ?? 0) },
+      { id: 'outros', nome: 'outros', valores: linhas.map(l => Math.max(0, (l[7] ?? 0) - (l[4] ?? 0) - (l[6] ?? 0))), cor: 3 }] }));
+    if (r.tokens_lidos && r.leitura_s) c.append(el('p', `Na resposta: ${Number(r.tokens_lidos).toLocaleString('pt-BR')} tokens lidos ÷ ${f(r.leitura_s, 1)} s = ${f(r.tokens_lidos / r.leitura_s, 1)} tokens por segundo.`, 'fx-conta'));
+    if (vivo) {
+      if (chamadas.every(x => x.cpu_pct == null)) c.append(el('p', 'A CPU e a memória não foram medidas nesta consulta (o modo demonstração não chama o modelo, ou ela é de antes de 22/11).', 'fx-nota'));
+      else {
+        const mem = Math.max(...linhas.map(l => l[9] || 0));
+        c.append(el('h3', 'A CPU e a memória do Ollama'),
+          barras({ id: 'grafico-cpu', rotulo: 'A CPU de cada chamada, em % da máquina', categorias: nomes, max: 100,
+            series: [{ nome: 'CPU (% da máquina)', valores: linhas.map(l => l[8]) }], formato: v => `${f(v, 0)}%` }),
+          barras({ id: 'grafico-memoria', rotulo: 'A memória do Ollama no fim de cada chamada', categorias: nomes, max: Math.max(1, Math.ceil(mem / 1000) * 1000),
+            series: [{ nome: 'memória (MB)', valores: linhas.map(l => l[9]), cor: 2 }], formato: v => `${Math.round(v).toLocaleString('pt-BR')} MB` }));
+      }
+    }
+    c.append(baixar('tempo-chamadas', titulo, () => ({ colunas, linhas }), exportar), numeros(tabela(colunas, linhas, 'tempo-chamadas')));
   }
   return c;
 }
@@ -465,17 +555,19 @@ function cartaoAlgoritmos(estado, exportar) {
 
 // Desenha a visão inteira em `alvo` (#medidas), com a pergunta `idEscolhida` (do gabarito) marcada. `extra`: o estado
 // da API (os algoritmos), o tempo medido do experimento (GET /admin/analytics/tempo) e a função que baixa os arquivos.
+// 22/11, terceira rodada (Daniel): gráficos no lugar do texto; os números exatos na dica de cada barra e em "Ver os números".
 export function desenharMedidas(alvo, lin, idEscolhida, aoVivo = null, { estado = null, tempo = null, exportar = null } = {}) {
   const sel = seletiva(lin), ent = entrega(lin), h2 = sel.oficial, tau = lin.parametros.tau;
   const q = lin.perguntas.find(x => x.id === idEscolhida);
 
+  // 1. a pergunta: o que as 5 amostras disseram e o escore s contra o τ
   const c1 = el('article', null, 'fx-cartao');
   c1.id = 'medidas-pergunta';
   c1.append(el('h2', 'A pergunta'));
   let dAmostras = null;
-  if (aoVivo) {                                     // a consulta do chat: as amostras dela (a rota), não as gravadas
+  if (aoVivo) {
     dAmostras = aoVivo.amostras;
-    c1.append(el('p', `Consulta nº ${aoVivo.consulta.id} · ${aoVivo.consulta.pergunta}`, 'fx-pergunta'), ...desenharAmostras(dAmostras));
+    c1.append(el('p', `Consulta nº ${aoVivo.consulta.id} · ${aoVivo.consulta.pergunta}`, 'fx-pergunta'));
   } else if (q) {
     const d = daPergunta(q);
     dAmostras = amostrasDoExperimento(q, tau);
@@ -483,68 +575,101 @@ export function desenharMedidas(alvo, lin, idEscolhida, aoVivo = null, { estado 
       ['Entropia de Shannon', `${f(d.shannon)} nat, sobre o texto literal (Equação 2)`],
       ['Entropia semântica', `${f(d.semantica)} nat, sobre os valores (Equação 3)`],
       ['Escore s', `${f(d.s, 1)}: ${Math.round(d.s * 5)} de 5 amostras repetem a resposta`],
-    ]), ...desenharAmostras(dAmostras));
+    ]));
   } else c1.append(el('p', 'Escolha uma pergunta do gabarito no ato Experimento, ou uma consulta no ato Ao vivo.', 'fx-nota'));
-  c1.append(el('p', 'A entropia diz quanto as amostras se espalham entre si; o escore s diz se elas confirmam a resposta que seria entregue.', 'fx-nota'));
-  if (dAmostras?.amostras?.length) {
-    c1.append(baixar('amostras', `As amostras da ${aoVivo ? `consulta nº ${aoVivo.consulta.id}` : idEscolhida}`, () => ({
-      colunas: ['amostra', 'semente', 'temperatura', 'o modelo escreveu', 'a Lastrea leu', 'repete a resposta?'],
-      linhas: dAmostras.amostras.map(a => [a.n, a.semente, a.temperatura, a.texto, valorLegivel(a.valor), a.repete ? 'sim' : 'não']) }), exportar));
+  if (dAmostras && !dAmostras.rodou) c1.append(...desenharAmostras(dAmostras));
+  else if (dAmostras === null && aoVivo) c1.append(el('p', 'Carregando as amostras…', 'fx-nota'));
+  else if (dAmostras?.amostras?.length) {
+    const resposta = valorLegivel(dAmostras.gulosa.valor);
+    c1.append(el('h3', `O que as ${dAmostras.m} amostras disseram (a resposta: ${resposta})`),
+      barras({ id: 'grafico-amostras', rotulo: `Quantas das ${dAmostras.m} amostras deram cada valor`, max: dAmostras.m, formato: v => f(v, 0),
+        esquerda: 170, passos: Array.from({ length: dAmostras.m + 1 }, (_, i) => i),
+        categorias: dAmostras.classes.map(x => valorLegivel(x.valor)),
+        series: [{ nome: 'amostras', valores: dAmostras.classes.map(x => x.n) }] }),
+      barras({ id: 'grafico-s', rotulo: `O escore s (${f(dAmostras.s, 1)}) contra o τ (${f(tau, 1)})`, max: 1, formato: v => f(v, 1),
+        categorias: ['escore s'], series: [{ nome: 's', valores: [dAmostras.s], cor: dAmostras.passou ? 4 : 5 }],
+        marca: { valor: tau, nome: `τ = ${f(tau, 1)}` } }),
+      el('p', `s ≥ τ: ${dAmostras.passou ? 'passou' : 'barrou'}.`, 'fx-nota'),
+      baixar('amostras', `As amostras da ${aoVivo ? `consulta nº ${aoVivo.consulta.id}` : idEscolhida}`, () => ({
+        colunas: ['amostra', 'semente', 'temperatura', 'o modelo escreveu', 'a Lastrea leu', 'repete a resposta?'],
+        linhas: dAmostras.amostras.map(a => [a.n, String(a.semente), a.temperatura, a.texto, valorLegivel(a.valor), a.repete ? 'sim' : 'não']) }), exportar),
+      numeros(...desenharAmostras(dAmostras)));
   }
 
+  // 2. a predição seletiva: a curva, o AURC de cada ordem e o G
   const c2 = el('article', null, 'fx-cartao');
   c2.id = 'medidas-seletiva';
   const pos = naOrdem(sel, idEscolhida);
   const onde = !q ? '' : pos ? `A ${idEscolhida} é a ${pos.posicao}ª de ${pos.de} na fila pela consistência (marcada).`
     : `A ${idEscolhida} não está entre as ${sel.n}: ${q.conjunto !== 'teste' ? `é do conjunto de ${q.conjunto === 'validacao' ? 'validação' : q.conjunto}` : 'a validação a barrou (ou o modelo se absteve)'}.`;
   const S = sel.ordens.s, A0 = sel.ordens.aleatoria, I0 = sel.ordens.ideal;
+  const tetoAurc = Math.ceil(Math.max(...Object.values(sel.ordens).map(o => o.aurc)) * 10) / 10;
   c2.append(el('h2', 'Predição seletiva'),
-    el('p', `Cada uma das ${sel.n} respostas do teste que passaram na validação tem uma nota s. Imagine as ${sel.n} numa fila, da nota mais alta para a mais baixa: a Lastrea entrega só as primeiras. Se a nota é boa, as erradas ficam no fim da fila, e quem é entregue quase não erra.`, 'fx-texto'),
-    el('p', 'Como ler o gráfico: embaixo, quanto da fila foi entregue; à esquerda, quantas das entregues estão erradas (o risco). Quanto mais baixa a linha, melhor. Verde: a fila ideal, com as certas na frente; cinza: a fila sorteada (o acaso); azul: a fila pela nota s.', 'fx-texto'),
+    el('p', `As ${sel.n} respostas que passaram na validação, da nota s mais alta para a mais baixa: entregando as k primeiras, quantas erram. Linha mais baixa, melhor.`, 'fx-nota'),
     curva(sel), legenda(sel),
     baixar('curva', `Risco e cobertura das ${sel.n} respostas validadas`, () => ({
       colunas: ['cobertura', ...Object.keys(sel.ordens).map(o => `risco, ordem ${ORDENS[o]}`)],
       linhas: S.r.map((_, i) => [arred((i + 1) / sel.n), ...Object.values(sel.ordens).map(o => arred(o.r[i]))]) }), exportar),
-    el('p', `O AURC é a altura média da linha: o risco médio, somando todos os tamanhos de fila; quanto menor, melhor. Pela nota s, ${f(S.aurc)}; pelo acaso, ${f(A0.aurc)}; na fila ideal, ${f(I0.aurc)}. O ganho G diz onde a nota fica entre o acaso (0) e o ideal (1): G = (${f(A0.aurc)} − ${f(S.aurc)}) ÷ (${f(A0.aurc)} − ${f(I0.aurc)}) = ${f(S.G)}. Com a margem de incerteza (de ${f(h2.G_ic95[0])} a ${f(h2.G_ic95[1])}) e o p = ${f(h2.p_permutacao)}, não dá para dizer que a nota s ordena melhor que o acaso nesta base.`, 'fx-texto'),
+    el('h3', 'O AURC de cada ordem (menor, melhor)'),
+    barras({ id: 'grafico-aurc', rotulo: 'O AURC de cada ordem', max: tetoAurc, formato: v => f(v, 3),
+      categorias: Object.keys(sel.ordens).map(o => ORDENS[o]),
+      series: [{ nome: 'AURC', valores: Object.values(sel.ordens).map(o => o.aurc) }] }),
+    el('p', `G = (${f(A0.aurc)} − ${f(S.aurc)}) ÷ (${f(A0.aurc)} − ${f(I0.aurc)}) = ${f(S.G)}: 0 é o acaso, 1 é a fila ideal.`, 'fx-conta'),
     ficha([['Taxa de erro ε', `${f(sel.eps)}: o AURC da ordem aleatória`], ['AURC', `AURC = ${f(sel.ordens.s.aurc)} (pela consistência)`],
       ['AURC*', `AURC* = ${f(sel.ordens.ideal.aurc)} (a ordem ideal)`],
-      ['Ganho', `G = ${f(sel.ordens.s.G)}: 0 é o acaso, 1 é a ordem ideal (IC 95%: ${f(h2.G_ic95[0])} a ${f(h2.G_ic95[1])}; p = ${f(h2.p_permutacao)}, permutação)`],
+      ['Ganho', `G = ${f(sel.ordens.s.G)} (IC 95%: ${f(h2.G_ic95[0])} a ${f(h2.G_ic95[1])}; p = ${f(h2.p_permutacao)}, permutação)`],
       ['O ponto de τ', `cobertura ${pct(sel.tau.cobertura)}, risco ${pct(sel.tau.risco)}`]]),
     el('p', onde, 'fx-nota'), filas(sel, idEscolhida),
     baixar('filas', `As filas das ${sel.n} respostas`, () => ({ colunas: ['ordem', 'posição', 'pergunta', 's', 'entropia semântica', 'certa?'],
       linhas: ['s', 'entropia', 'ideal'].flatMap(o => filaDe(sel.respostas, o).map((r, i) => [ORDENS[o], i + 1, r.id, r.s, arred(r.entropia), r.errada ? 'não' : 'sim'])) }), exportar));
 
+  // 3. a entrega: P, R e F1 das cinco configurações, os IC, o custo e as três buscas
   const c3 = el('article', null, 'fx-cartao');
   c3.id = 'medidas-entrega';
-  const h1 = ent.h1.P;
+  const h1 = ent.h1.P, cfgs = Object.entries(ent.configuracoes);
   let razao = 1;
+  const graficoCusto = el('div');
+  const desenharCusto = n => {
+    razao = n;
+    const cc = custo(ent, n, 1), max = Math.max(...Object.values(cc.custos));
+    graficoCusto.replaceChildren(barras({ id: 'grafico-custo', rotulo: `O custo de cada configuração, com c_FP = ${n} e c_FN = 1`, max: Math.ceil(max / 10) * 10,
+      formato: v => f(v, 0), categorias: cfgs.map(([k]) => CONFIG[k]), series: [{ nome: 'C', valores: cfgs.map(([k]) => cc.custos[k]), cor: 2 }] }));
+  };
   c3.append(el('h2', 'A entrega: as cinco configurações'),
-    el('p', `Precisão: das respostas entregues, quantas estavam certas. Revocação: das perguntas que tinham resposta na base, quantas receberam a resposta certa. F1 equilibra as duas. As ${ent.n} perguntas do teste, ${ent.comResposta} com resposta na base: P = certas ÷ entregues; R = certas ÷ ${ent.comResposta}; F1 = 2PR ÷ (P + R).`, 'fx-texto'),
-    tabelaPRF(ent),
+    el('p', `As ${ent.n} perguntas do teste, ${ent.comResposta} com resposta na base. O traço é o IC 95% (bootstrap, ${B.toLocaleString('pt-BR')} reamostras).`, 'fx-nota'),
+    barras({ id: 'grafico-prf', rotulo: 'Precisão, revocação e F1 das cinco configurações', max: 1, formato: v => f(v, 2),
+      categorias: cfgs.map(([k]) => CONFIG[k]), series: [
+        { nome: 'P, precisão', valores: cfgs.map(([, c]) => c.P), ic: cfgs.map(([, c]) => [c.ic.P[1], c.ic.P[2]]) },
+        { nome: 'R, revocação', valores: cfgs.map(([, c]) => c.R), ic: cfgs.map(([, c]) => [c.ic.R[1], c.ic.R[2]]), cor: 1 },
+        { nome: 'F1', valores: cfgs.map(([, c]) => c.F1), cor: 2 }] }),
     baixar('prf', 'Precisão, revocação e F1 das cinco configurações', () => ({
       colunas: ['configuração', 'entregues', 'acertos', 'erros', 'P', 'P IC inferior', 'P IC superior', 'R', 'R IC inferior', 'R IC superior', 'F1'],
-      linhas: Object.entries(ent.configuracoes).map(([k, c]) => [CONFIG[k], c.entregues, c.acertos, c.erros, arred(c.P), arred(c.ic.P[1]), arred(c.ic.P[2]), arred(c.R), arred(c.ic.R[1]), arred(c.ic.R[2]), arred(c.F1)]) }), exportar),
-    el('p', `O IC 95% é a margem de incerteza: com só ${ent.n} perguntas, outras perguntas dariam números um pouco diferentes. Ele vem do bootstrap: sortear ${ent.n} perguntas do teste com reposição, como tirar bolas de uma urna e devolvê-las, recalcular e repetir ${B.toLocaleString('pt-BR')} vezes. O Δ é a diferença entre duas configurações, pergunta a pergunta; o p é a chance de ver uma diferença desse tamanho só por acaso, se os portões não fizessem nada.`, 'fx-texto'),
+      linhas: cfgs.map(([k, c]) => [CONFIG[k], c.entregues, c.acertos, c.erros, arred(c.P), arred(c.ic.P[1]), arred(c.ic.P[2]), arred(c.R), arred(c.ic.R[1]), arred(c.ic.R[2]), arred(c.F1)]) }), exportar),
+    numeros(tabelaPRF(ent)),
+    el('h3', 'Os intervalos de confiança (o traço cruzando o zero: sem diferença)'),
     ficha([['H1: RAG+C+V contra RAG', `Δ = ${f(h1.delta)} na precisão (IC 95%: ${f(h1.ic95[0])} a ${f(h1.ic95[1])}; p = ${f(h1.p_unilateral)}, unilateral)`],
       ['Revocação', `Δ = ${f(ent.h1.R.delta)}: o custo dos portões`],
       ['IC 95% e bootstrap', `B = ${B.toLocaleString('pt-BR')} reamostras das ${ent.n} perguntas, com reposição; o IC são os percentis 2,5 e 97,5`]]),
     intervalos(ent, h2),
     baixar('ic', 'Os intervalos de confiança de 95%', () => ({ colunas: ['medida', 'valor', 'IC inferior', 'IC superior'],
-      linhas: [...Object.entries(ent.configuracoes).map(([k, c]) => [`P ${CONFIG[k]}`, arred(c.ic.P[0]), arred(c.ic.P[1]), arred(c.ic.P[2])]),
+      linhas: [...cfgs.map(([k, c]) => [`P ${CONFIG[k]}`, arred(c.ic.P[0]), arred(c.ic.P[1]), arred(c.ic.P[2])]),
         ['Δ P (H1)', arred(ent.h1.P.delta), arred(ent.h1.P.ic95[0]), arred(ent.h1.P.ic95[1])], ['G (H2)', arred(h2.G), arred(h2.G_ic95[0]), arred(h2.G_ic95[1])]] }), exportar),
-    el('h3', 'O custo da decisão de entregar'),
-    el('p', 'Põe na balança os dois erros: entregar uma resposta errada (c_FP) e deixar de entregar uma certa (c_FN). Mexa no controle e veja qual configuração sai mais barata.', 'fx-texto'),
-    blocoCusto(ent, n => { razao = n; }),
+    el('h3', 'O custo da decisão de entregar: C = c_FP · FP + c_FN · FN'),
+    blocoCusto(ent, desenharCusto), graficoCusto,
     baixar('custo', 'O custo da decisão de entregar', () => {
       const cc = custo(ent, razao, 1);
       return { colunas: ['configuração', 'c_FP', 'c_FN', 'FP (erradas)', 'FN (certas perdidas)', 'C'],
-        linhas: Object.entries(ent.configuracoes).map(([k, x]) => [CONFIG[k], razao, 1, x.erros, ent.comResposta - x.acertos, cc.custos[k]]) };
+        linhas: cfgs.map(([k, x]) => [CONFIG[k], razao, 1, x.erros, ent.comResposta - x.acertos, cc.custos[k]]) };
     }, exportar),
-    el('h3', 'As três buscas: recall@k'),
-    el('p', `Em quantas das ${ent.recuperacao.n_perguntas} perguntas com resposta o trecho certo ficou entre os k primeiros; o modelo lê os 5 primeiros (recall@5).`, 'fx-nota'),
-    tabelaRecall(ent.recuperacao),
+    el('h3', 'As três buscas: recall@k (o modelo lê os 5 primeiros)'),
+    barras({ id: 'grafico-recall', rotulo: `Em quantas das ${ent.recuperacao.n_perguntas} perguntas o trecho certo ficou entre os k primeiros`, max: 1,
+      formato: v => pct(v), esquerda: 96,
+      categorias: [['bm25', 'lexical (BM25)'], ['densa', 'densa'], ['hibrida', 'híbrida (RRF)']].map(([, n]) => n),
+      series: ['@1', '@3', '@5', '@10'].map((k, j) => ({ nome: `recall${k}`, cor: j,
+        valores: ['bm25', 'densa', 'hibrida'].map(b => ent.recuperacao[b][k]) })) }),
     baixar('recall', 'O recall@k das três buscas', () => ({ colunas: ['busca', 'recall@1', 'recall@3', 'recall@5', 'recall@10'],
-      linhas: [['bm25', 'lexical (BM25)'], ['densa', 'densa'], ['hibrida', 'híbrida (RRF)']].map(([k, nome]) => [nome, ...['@1', '@3', '@5', '@10'].map(n => arred(ent.recuperacao[k][n]))]) }), exportar));
+      linhas: [['bm25', 'lexical (BM25)'], ['densa', 'densa'], ['hibrida', 'híbrida (RRF)']].map(([k, nome]) => [nome, ...['@1', '@3', '@5', '@10'].map(n => arred(ent.recuperacao[k][n]))]) }), exportar),
+    numeros(tabelaRecall(ent.recuperacao)));
 
   alvo.replaceChildren(c1, cartaoTempo(lin, q, aoVivo, tempo, exportar), c2, c3, cartaoEquacoes(lin), cartaoAlgoritmos(estado, exportar));
 }
