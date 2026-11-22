@@ -210,6 +210,22 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 21/11, 22h (chat do Claude): o Fluxo 3D, etapa 4, a chave do RAG, a gulosa e as amostras
+
+**O pedido do Daniel (21h03):** pôr na visão geral o RAG e a gulosa. As duas escolhas dele: **a chave R·A·G**, um
+colchete à esquerda do caminho, com R nas buscas e na híbrida (recuperação), A no contexto (aumento: os trechos entram
+no prompt) e G na gulosa (geração); os portões ficam fora do RAG. **As amostras na ordem em que rodam:** o "Modelo"
+virou **Gulosa (T = 0)**, a resposta (semente 2026; o modelo escolhe sempre a palavra mais provável), e as **5
+amostras (T = 0,7)** entraram no caminho logo antes do C, depois dos portões que olham só a gulosa (V1, V2, V3 e P),
+porque é assim no `respond.py`: as amostras só são sorteadas se esses aprovaram. Na p076, a V3 barrou, e as amostras e o
+C "não rodaram"; na RAG+C, as amostras responderam "9h30 ×4 · 13h do 1º dia útil após ×1", e o C diz "4 de 5 amostras
+repetem a gulosa: s = 0,8 e τ = 0,4". O desenho com a gulosa e as amostras lado a lado (o primeiro que propus) cruzava a
+coluna das camadas ou encolhia a cena em ~25%; o Daniel escolheu a ordem do sistema. **Uma linha nova na API:**
+`temperatura_amostras` no `/admin/estado`, lida do `respond.TEMPERATURA` (doc 32, linha 27). **Dois ajustes pegos
+pelo teste:** a chave encolheu a cena, e o rótulo da lexical voltou a cobrir a Serving (a coluna das camadas foi para
+7,4); o "Resposta gulosa (T = 0) ● respondeu" cobria a Bronze (o título ficou "Gulosa (T = 0)", e a dica diz "a
+resposta gulosa"). `verify.py`: tudo ok.
+
 ## Andamento de 20/11, 16h30 (chat do Claude): o Fluxo 3D, etapa 4, as linhas das buscas, os verbos e a pergunta do RAG
 
 **As linhas das buscas** (pedido do Daniel, 15h44): as duas buscas ficam numa moldura "Busca", com a **Serving entre

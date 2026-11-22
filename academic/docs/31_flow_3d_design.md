@@ -70,10 +70,13 @@ a consistência: **"Respondida só com a validação: a fila estava longa"**.
 Chat (Open WebUI) → API da Lastrea (chave, e-mail virando pseudônimo, variante) → fila → a moldura "Busca": as buscas
 lexical (BM25) e densa (vetores), lado a lado, com a Serving entre elas (cada busca procura no índice dela) → uma linha
 só, a fusão → a busca híbrida (RRF) → contexto (20/11; nenhuma linha se cruza) →
-modelo → portões da entrega → resposta (entregue ou quarentena da resposta) → registro. Descendo pela linhagem: Serving
+a resposta gulosa (T = 0) → os portões que olham só a gulosa (V1, V2, V3, P) → as 5 amostras (T = 0,7), sorteadas
+só se esses aprovaram → C (21/11: a ordem do `respond.py`; à esquerda, a chave do RAG: R nas buscas e na híbrida, A no
+contexto, G na gulosa; os portões e as amostras ficam fora do RAG, como controles) → resposta (entregue ou quarentena da resposta) → registro. Descendo pela linhagem: Serving
 (a única camada de consumo, feita da Gold uma vez, quando as fontes mudam: a consulta só lê o índice; incluída em
 20/11) → Gold → Silver → Bronze → Landing → fonte. Cada peça acesa diz, num verbo, o que fez nesta consulta (o chat
-recebeu, a API conferiu, as buscas buscaram, a híbrida fundiu, o contexto montou, o modelo respondeu, o portão aprovou
+recebeu, a API conferiu, as buscas buscaram, a híbrida fundiu, o contexto montou, a gulosa respondeu, as amostras
+responderam, o portão aprovou
 ou barrou, o registro gravou); as camadas, no particípio, porque já estavam prontas (consultada, consolidada,
 padronizada, convertida, extraída). No rótulo, "fora"; "fora da variante" inteiro na dica e no resumo. A fila saiu do texto do TCC 24, mas está no caminho ao vivo (`app.py`, linhas 287
 a 308). Na cena, ela mostra a espera estimada, a posição e se a consulta foi degradada.

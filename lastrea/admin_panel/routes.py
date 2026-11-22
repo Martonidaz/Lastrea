@@ -69,7 +69,7 @@ from lastrea.configuration import NOME, VARIANTES
 from lastrea.frozen import base
 from lastrea.serving.models import ollama
 from lastrea.api.formatting import frase_com_valor
-from lastrea.serving.answer.respond import citado
+from lastrea.serving.answer.respond import TEMPERATURA as TEMPERATURA_AMOSTRAS, citado
 from lastrea import diagnostics as diagnostico, governance as governanca, observability as observabilidade
 from lastrea.observability import feedback as retorno
 from lastrea.admin_panel import read_only as leitura, metrics as metricas
@@ -103,7 +103,8 @@ def estado_do_sistema(estado) -> dict:
         "sistema": NOME,
         "modo": estado.modo,
         "parametros": {"modelo": estado.cfg.modelo, "embeddings": estado.cfg.embed, "tau": estado.cfg.tau,
-                       "amostras": estado.cfg.m, "trechos": estado.cfg.k, "so_cpu": estado.cfg.so_cpu},
+                       "amostras": estado.cfg.m, "trechos": estado.cfg.k, "so_cpu": estado.cfg.so_cpu,
+                       "temperatura_amostras": TEMPERATURA_AMOSTRAS},      # o Fluxo 3D a mostra (21/11)
         "variantes": [{"id": v.id, "nome": v.nome, "busca": v.recuperador, "controles": list(v.controles),
                        "descricao": v.descricao} for v in VARIANTES],
         "buscas": {nome: r.descricao for nome, r in estado.recuperadores.items()},

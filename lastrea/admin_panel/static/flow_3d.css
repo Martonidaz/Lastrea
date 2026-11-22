@@ -47,6 +47,11 @@ body.sem-apoio .fx-lado { display: none; }
 .fx-moldura-nome { left: 34px; color: var(--texto-2); font-weight: 600; }
 .fx-moldura-nota { right: 14px; color: var(--suave); }
 .rotulo { z-index: 1; }
+/* a chave do RAG (21/11): um colchete à esquerda do caminho, com R, A e G nas alturas das peças */
+.fx-rag { position: absolute; width: 8px; border: 1px solid var(--borda-controle); border-right: none; border-radius: 6px 0 0 6px; pointer-events: none; }
+.fx-rag-nome { position: absolute; bottom: calc(100% + 4px); left: -6px; font: 600 12px/1 var(--t-texto); color: var(--texto-2); letter-spacing: .08em; }
+.fx-rag-letra { position: absolute; transform: translate(-100%, -50%); font: 600 13px/1 var(--t-titulo); color: var(--acento); cursor: help; }
+.fx-rag-letra[data-estado="fora"] { color: var(--suave); }
 .fx-sem-webgl { position: absolute; left: 24px; bottom: 16px; color: var(--suave); font-size: 13px; }
 
 /* o rótulo de cada peça: o nome e o estado, sempre com o ícone e a palavra (nunca só a cor) */

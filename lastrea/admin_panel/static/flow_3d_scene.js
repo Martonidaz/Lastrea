@@ -14,7 +14,7 @@ const PALETA = ['--irpf', '--fgc', '--td', '--b3', '--tipo-valor', '--tipo-perce
 const APAGADOS = new Set(['fora', 'nao-rodou']);
 const LINHA = 1.05;          // a distância entre duas linhas da cena
 // as colunas: o caminho; as camadas (a Serving entre as duas buscas); a busca densa; as fontes
-const COLUNA = { caminho: 0, camadas: 6.6, lado: 12, fontes: 12 };
+const COLUNA = { caminho: 0, camadas: 7.4, lado: 13, fontes: 13 };
 const AO_LADO = new Set(['densa']);   // na mesma linha da peça anterior: as duas buscas rodam juntas
 const MEIA_MOLDURA = 0.56;            // a moldura das buscas: meia altura, em unidades da cena
 const POR_COLUNA_DE_FONTES = 8;
@@ -46,10 +46,14 @@ export function criarCena(palco, { aoEscolher } = {}) {
   let limites = null;
 
   let moldura = null;                            // {div, y, ultimo}: a moldura das buscas (HTML, atrás dos rótulos)
+  let rag = null;                                // {div, letras}: a chave R·A·G, à esquerda do caminho (21/11)
 
   function limpar() {
     moldura?.div.remove();
     moldura = null;
+    rag?.div.remove();
+    rag?.letras.forEach(l => l.el.remove());
+    rag = null;
     for (const filho of [...grupo.children]) {
       grupo.remove(filho);
       filho.geometry?.dispose();
@@ -141,12 +145,35 @@ export function criarCena(palco, { aoEscolher } = {}) {
       palco.append(div);
       moldura = { div, y: yBuscas, ultimo: fileiras[rBuscas].at(-1).id };
     }
+    // a chave do RAG: R (recuperação: as buscas e a híbrida), A (aumento: o contexto no prompt), G (geração: a gulosa)
+    if (pos.rrf && pos.contexto && pos.gulosa) {
+      const div = document.createElement('div');
+      div.className = 'fx-rag';
+      div.append(Object.assign(document.createElement('span'), { className: 'fx-rag-nome', textContent: 'RAG' }));
+      palco.append(div);
+      const letra = (l, dica, ids, y) => {
+        const el = document.createElement('span');
+        el.className = 'fx-rag-letra';
+        el.dataset.letra = l;
+        el.dataset.estado = ids.some(aceso) ? 'aceso' : 'fora';
+        el.textContent = l;
+        el.title = dica;
+        palco.append(el);
+        return { el, y };
+      };
+      const topo = rBuscas >= 0 ? yBuscas + MEIA_MOLDURA : pos.rrf.y + 0.5;
+      rag = { div, topo, fundo: pos.gulosa.y - 0.4, letras: [
+        letra('R', 'R · recuperação: as buscas acham os trechos na Serving, e a híbrida os ordena', ['bm25', 'densa', 'rrf'],
+          ((rBuscas >= 0 ? yBuscas : pos.rrf.y) + pos.rrf.y) / 2),
+        letra('A', 'A · aumento: os trechos do contexto entram no prompt, junto com a pergunta', ['contexto'], pos.contexto.y),
+        letra('G', 'G · geração: o modelo escreve a resposta gulosa (T = 0)', ['gulosa'], pos.gulosa.y)] };
+    }
     for (let i = 1; i < camadas.length; i++) ligar(camadas[i - 1].id, camadas[i].id, aceso(camadas[i].id));
     for (const f of fontes) ligar('landing', f.id, aceso(f.id));
     const linhas = Math.max(fileiras.length, linhaFontes + Math.min(fontes.length, POR_COLUNA_DE_FONTES));
     const colunasDeFontes = Math.ceil(fontes.length / POR_COLUNA_DE_FONTES);
     // o que a câmera precisa ver: os blocos e, à direita de cada coluna, o espaço do rótulo
-    limites = { x0: -0.8, x1: Math.max(COLUNA.lado, COLUNA.fontes + (colunasDeFontes - 1) * 4.2) + 4.6, y0: -(linhas - 1) * LINHA - 0.6, y1: 0.6 };
+    limites = { x0: rag ? -2.2 : -0.8, x1: Math.max(COLUNA.lado, COLUNA.fontes + (colunasDeFontes - 1) * 4.2) + 4.6, y0: -(linhas - 1) * LINHA - 0.6, y1: 0.6 };
     palco.dataset.pecas = String(nos.length);
     palco.dataset.fontes = String(fontes.length);
     palco.dataset.ligacoes = ligacoes.sort().join(' ');
@@ -184,6 +211,12 @@ export function criarCena(palco, { aoEscolher } = {}) {
       const ultimo = pecas.find(p => p.no.id === moldura.ultimo).rotulo;
       const x1 = ultimo.offsetLeft + ultimo.offsetWidth + 12;
       Object.assign(moldura.div.style, { left: `${x0.toFixed(1)}px`, top: `${y0.toFixed(1)}px`, width: `${(x1 - x0).toFixed(1)}px`, height: `${(y1 - y0).toFixed(1)}px` });
+    }
+    if (rag) {                        // o colchete, um pouco à esquerda dos blocos, e as letras à esquerda dele
+      const tela = (x, y) => { v.set(x, y, 0.31).applyMatrix4(grupo.matrixWorld).project(camera); return [(v.x + 1) / 2 * w, (1 - v.y) / 2 * h]; };
+      const [x, y0] = tela(-1.05, rag.topo), [, y1] = tela(-1.05, rag.fundo);
+      Object.assign(rag.div.style, { left: `${x.toFixed(1)}px`, top: `${y0.toFixed(1)}px`, height: `${(y1 - y0).toFixed(1)}px` });
+      for (const l of rag.letras) Object.assign(l.el.style, { left: `${(x - 6).toFixed(1)}px`, top: `${tela(-1.05, l.y)[1].toFixed(1)}px` });
     }
   }
 
