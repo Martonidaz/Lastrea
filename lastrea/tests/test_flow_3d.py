@@ -723,6 +723,62 @@ with sync_playwright() as pw:
     expect(p.locator("#resumo")).to_contain_text(perguntas["p076"])
     p.click('#atos [data-ato="experimento"]')
 
+    # 22/11 (pedido do Daniel): o site todo responsivo. De 375 px (celular) a 1366 px, nenhuma página rola de lado (só
+    # uma região por dentro, como a barra de abas do painel), e no celular os botões do Fluxo têm 44 px de altura (toque)
+    def sem_rolagem_lateral(onde):
+        # o html e o body: um body que rola sozinho esconderia a rolagem do html
+        larg = p.evaluate("[Math.max(document.documentElement.scrollWidth, document.body.scrollWidth), document.documentElement.clientWidth]")
+        if larg[0] > larg[1]:                     # quem passa da borda: os mais de fora, para o erro dizer onde mexer
+            fora = p.evaluate("""w => [...document.querySelectorAll('body *')].filter(e => e.offsetParent !== null
+              && e.getBoundingClientRect().right > w + 0.5 && e.parentElement.getBoundingClientRect().right <= w + 0.5)
+              .slice(0, 6).map(e => `${e.tagName.toLowerCase()}#${e.id}.${e.className} → ${Math.round(e.getBoundingClientRect().right)}`)""", larg[1])
+            raise AssertionError(f"{onde}: a página rola de lado ({larg[0]} > {larg[1]} px): {fora}")
+
+    for largura in (375, 768, 1024, 1366):
+        p.set_viewport_size({"width": largura, "height": 800})
+        p.goto("about:blank")
+        p.goto(f"{BASE}/admin/fluxo#ato=experimento&pergunta=p076&variante=base-com-controles")
+        expect(p.locator("#resumo")).to_contain_text(perguntas["p076"])
+        expect(p.locator('#palco .rotulo[data-no="V3"]')).to_be_visible()
+        caixa = p.locator("#palco").bounding_box()
+        assert caixa["width"] >= min(320, largura - 40) and caixa["height"] >= 300, (largura, caixa)
+        sem_rolagem_lateral(f"Fluxo, visão geral, {largura} px")
+        sem_encavalar()                                # os rótulos não se cobrem em largura nenhuma
+        if largura < 768:                              # no celular, a cena rola de lado dentro da caixa dela, não a página
+            assert p.evaluate("(e => e.scrollWidth > e.clientWidth)(document.querySelector('.fx-rolagem-palco'))")
+            p.locator('#palco .rotulo[data-no="fonte:TD"]').scroll_into_view_if_needed()
+            expect(p.locator('#palco .rotulo[data-no="fonte:TD"]')).to_be_in_viewport()
+        if largura == 375:
+            for sel in ("#atos button", "#visoes button", "#alternar-apoio", "#pergunta-exp", "#variante"):
+                for i in range(p.locator(sel).count()):
+                    alto = p.locator(sel).nth(i).bounding_box()["height"]
+                    assert alto >= 44, f"{sel} nº {i}: {alto} px de altura no celular (o toque pede 44)"
+        p.click('#visoes [data-visao="medidas"]')
+        expect(p.locator("#medidas-seletiva")).to_be_visible()
+        sem_rolagem_lateral(f"Fluxo, as medidas, {largura} px")
+        p.click('#visoes [data-visao="geral"]')
+        p.click('#atos [data-ato="ao-vivo"]')
+        expect(p.locator("#plataforma")).to_be_visible()
+        sem_rolagem_lateral(f"Fluxo, ao vivo, {largura} px")
+        p.click('#atos [data-ato="experimento"]')
+        p.goto(f"{BASE}/admin")
+        p.wait_for_selector("#app:not([hidden])")
+        for aba in p.locator("#abas button[data-aba]").evaluate_all("bs => bs.map(b => b.dataset.aba)"):
+            p.click(f"#abas button[data-aba={aba}]")
+            sem_rolagem_lateral(f"painel, {aba}, {largura} px")
+        for detalhe in ("fluxo-consulta", "fluxo"):
+            p.evaluate(f"location.hash = '{detalhe}'")
+            expect(p.locator(f"#parte-{detalhe}")).to_be_visible()
+            sem_rolagem_lateral(f"painel, {detalhe}, {largura} px")
+        if TELAS and largura == 375:
+            p.goto(f"{BASE}/admin/fluxo#ato=experimento&pergunta=p076&variante=base-com-controles")
+            expect(p.locator("#resumo")).to_contain_text(perguntas["p076"])
+            p.screenshot(path=str(TELAS / "fluxo_celular.png"))
+    p.set_viewport_size({"width": 1366, "height": 768})
+    p.goto("about:blank")
+    p.goto(f"{BASE}/admin/fluxo")
+    expect(p.locator("#resumo")).to_contain_text("A consulta")
+
     # a sessão vence no meio da apresentação (foco 2 da revisão): o aviso, com o link para o painel
     token = p.evaluate("sessionStorage.getItem('lastrea-sessao')")
     assert cliente.post("/admin/sair", headers={"Authorization": f"Bearer {token}"}).status_code == 200
