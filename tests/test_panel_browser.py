@@ -700,14 +700,15 @@ with sync_playwright() as pw:
     sem_referencia_ao_texto(p.inner_text("#parte-fluxo-consulta"), "o fluxo da consulta")
     assert not re.search(r"de pé|\bnuma?\b|gulosa|gabarito|artefato", p.inner_text("#parte-fluxo-consulta")), "termos de dentro no fluxo"
 
-    # 2b. Operação › Configuração: os parâmetros, as variantes e os algoritmos (as camadas foram para Dados)
+    # 2b. Operação › Configuração: os parâmetros e as variantes (as camadas foram para Dados; os algoritmos, 22/11, para o
+    # Analytics da Linhagem)
     ir(p, "operacao", "config")
     expect(p.locator("#variantes tbody tr")).not_to_have_count(0)
     expect(p.locator("#variantes")).to_contain_text("Base com controles e papel do valor (RAG+C+V+P)")   # 13/11 (P1)
     # 12/11, 22h13 (aprovado pelo Daniel): as descrições das variantes e dos controles sem termos de dentro
     # ("artefato", "gulosa") e sem os nomes antigos dos controles (C1, C2 e C3, que viraram C, V e P em 29/10)
     assert not re.search(r"artefato|gulosa|\bC[123]\b|experimental", p.inner_text("#parte-config"), re.I), p.inner_text("#parte-config")
-    assert "qwen2.5:3b" in p.inner_text("#parametros") and "hibrida" in p.inner_text("#algoritmos")
+    assert "qwen2.5:3b" in p.inner_text("#parametros") and p.locator("#algoritmos").count() == 0
     assert "demonstração" in p.inner_text("#parametros") and "reprodução" not in p.inner_text("#parametros")
     assert p.locator("#parte-visao #parametros").count() == 0 and p.locator("#parte-config #camadas").count() == 0
     sem_referencia_ao_texto(p.inner_text("#parte-config"), "a configuração")

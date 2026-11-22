@@ -403,9 +403,6 @@ function desenharVisao() {
     <tr><td>amostras (M)</td><td>${p.amostras}</td></tr><tr><td>trechos achados (k)</td><td>${p.trechos}</td></tr><tr><td>só CPU</td><td>${p.so_cpu ? 'sim' : 'não'}</td></tr></tbody></table>`;
   $('#variantes').innerHTML = `<table><thead><tr><th>no seletor do chat</th><th>busca</th><th>controles</th></tr></thead><tbody>${e.variantes.map(v =>
     `<tr><td>${esc(v.nome)}<br><span class="nada">${esc(v.descricao)}</span></td><td class="dado">${esc(v.busca)}</td><td>${v.controles.length ? v.controles.map(c => esc(nomeControle(c))).join(', ') : 'nenhum'}</td></tr>`).join('')}</tbody></table>`;
-  $('#algoritmos').innerHTML = `<table><thead><tr><th>tipo</th><th>nome</th><th>o que faz</th></tr></thead><tbody>${[
-    ...Object.entries(e.buscas).map(([n, d]) => ['busca', n, d]), ...Object.entries(e.controles).map(([n, d]) => ['controle', n, d])].map(([t, n, d]) =>
-    `<tr><td>${t}</td><td class="dado">${esc(n)}</td><td>${esc(d)}</td></tr>`).join('')}</tbody></table>`;
 }
 
 // ======================================================================================================

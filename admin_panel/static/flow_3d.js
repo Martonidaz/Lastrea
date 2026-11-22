@@ -10,6 +10,7 @@ const $ = s => document.querySelector(s);
 let TOKEN = null;
 try { TOKEN = sessionStorage.getItem('lastrea-sessao'); } catch (e) { /* sem armazenamento: sem sessão */ }
 const D = { estado: null, linhagem: null, ato: 'experimento', consulta: null, cena: null, cartao: null, pecas: [], amostras: {}, esperando: {},
+  tempo: null, analitico: null,                                   // o Analytics: o tempo do experimento; as chamadas ao vivo
   maisNova: 0, chat: false, relogio: null, atualizando: false };   // o ato ao vivo: a consulta mais nova e o chat
 const A_CADA = 3000;                                               // de quanto em quanto o ato ao vivo pergunta à API (ms)
 const FAIXA = {
@@ -20,9 +21,9 @@ const FAIXA = {
 };
 // 22/11 (Daniel): as visões "Da resposta à fonte" e "Como o modelo responde" saíram (repetiam a visão geral)
 const VISAO_PENDENTE = {
-  medidas: 'Os números com que o experimento julgou a Lastrea, nas perguntas do teste: a pergunta escolhida (as duas '
-    + 'entropias e o escore s), a predição seletiva (as 41 respostas que passaram na validação, em quatro ordens) e a entrega '
-    + '(precisão, revocação, F1, a diferença da H1, o custo e a busca). Passe o mouse num ponto ou num quadrado para ver o número.' };
+  medidas: 'O Analytics: os números de cada pergunta e de cada chamada (as amostras, o tempo, a CPU e a memória) e os com '
+    + 'que o experimento julgou a Lastrea (a predição seletiva, as cinco configurações, as três buscas), com as equações e '
+    + 'os algoritmos. Passe o mouse num ponto ou num quadrado para ver o número; cada gráfico se baixa em CSV, XLSX ou PDF.' };
 
 class SemSessao extends Error {}
 async function pedir(url, { aceita404 = false } = {}) {
@@ -210,6 +211,7 @@ async function mostrarRegistro(id) {
   if (Number(id) === D.maisNova) $('#consulta-nova').hidden = true;
   const [d, a] = await Promise.all([pedir(`/admin/consultas/${id}`), pedir(`/admin/fluxo/analitico?consulta=${id}`, { aceita404: true })]);
   D.consulta = deRegistro(d, a?.analitico || null, D.estado);
+  D.analitico = a?.analitico || null;
   guardarEndereco();
   const ato = D.consulta.execucao?.degradada ? 'degradada' : D.consulta.execucao?.reserva || D.estado.modo !== 'ao vivo' ? 'reserva' : 'ao-vivo';
   faixa(ato, textoAoVivo(D.consulta));
@@ -306,12 +308,35 @@ function perguntaDasMedidas() {
   if (D.ato === 'experimento') return $('#pergunta-exp').value;
   return D.linhagem.perguntas.find(q => q.pergunta === D.consulta?.pergunta)?.id || null;
 }
+// Baixar um gráfico (22/11): a API monta o arquivo (POST /admin/analytics/exportar) e o navegador o salva.
+async function exportar(formato, titulo, { colunas, linhas }) {
+  try {
+    const r = await fetch('/admin/analytics/exportar', { method: 'POST', body: JSON.stringify({ formato, titulo, colunas, linhas }),
+      headers: { 'Content-Type': 'application/json', ...(TOKEN ? { Authorization: `Bearer ${TOKEN}` } : {}) } });
+    if (r.status === 401) { $('#aviso-sessao').hidden = false; return; }
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).erro || `a API respondeu ${r.status}`);
+    const nome = /filename="([^"]+)"/.exec(r.headers.get('Content-Disposition') || '')?.[1] || `grafico.${formato}`;
+    const url = URL.createObjectURL(await r.blob());
+    const a = Object.assign(document.createElement('a'), { href: url, download: nome });
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } catch (e) { $('#apoio').hidden = false; $('#apoio').replaceChildren(el('p', `Não deu para baixar: ${e.message}`, 'fx-erro')); }
+}
 function mostrarMedidas() {
   if (!D.linhagem) return;
-  // ao vivo, a pergunta é a da consulta escolhida, com as amostras dela (22/11, pedido do Daniel)
+  if (!D.tempo) {                                  // o tempo do experimento: pedido uma vez, quando o Analytics abre
+    D.tempo = 'pedindo';
+    pedir('/admin/analytics/tempo').then(t => { D.tempo = t; if (document.body.dataset.visao === 'medidas') mostrarMedidas(); })
+      .catch(e => { D.tempo = null; falhou(e); });
+  }
+  // ao vivo, a pergunta é a da consulta escolhida, com as amostras e as chamadas dela (22/11, pedido do Daniel)
   const aoVivo = D.ato === 'ao-vivo' && D.consulta
-    ? { consulta: D.consulta, amostras: amostrasDaConsulta(() => { if (document.body.dataset.visao === 'medidas') mostrarMedidas(); }) ?? null } : null;
-  desenharMedidas($('#medidas'), D.linhagem, perguntaDasMedidas(), aoVivo);
+    ? { consulta: D.consulta, chamadas: D.analitico?.chamadas || [],
+      amostras: amostrasDaConsulta(() => { if (document.body.dataset.visao === 'medidas') mostrarMedidas(); }) ?? null } : null;
+  desenharMedidas($('#medidas'), D.linhagem, perguntaDasMedidas(), aoVivo,
+    { estado: D.estado, tempo: typeof D.tempo === 'object' ? D.tempo : null, exportar });
 }
 function trocarVisao(visao) {
   document.body.dataset.visao = visao;
