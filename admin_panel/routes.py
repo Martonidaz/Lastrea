@@ -22,6 +22,9 @@ chave fica no .env do chat, e quem a lesse não deve agir como administrador sem
   GET  /admin/consultas/{id}/amostras     as 5 amostras da consistência e as contas do s e das entropias (lineage/samples.py)
   GET  /admin/analytics/tempo             o tempo de uma pergunta no experimento, medido (observability/timing.py)
   POST /admin/analytics/exportar          um gráfico do Analytics em CSV, XLSX ou PDF (observability/export.py)
+  GET  /admin/sql/tabelas                 o console SQL: as tabelas Delta do lakehouse, com as colunas (layers/lakehouse/console.py)
+  POST /admin/sql                         uma consulta (só SELECT e EXPLAIN; sem arquivos do disco; 500 linhas; 10 s)
+  POST /admin/sql/exportar                grava as tabelas Delta de novo (uma versão nova), na trilha de auditoria
   GET  /admin/saude                       os alertas, as verificações de dados por camada, a ficha das fontes e a retenção
   GET  /admin/avaliacoes                  as avaliações (👍/👎) dos usuários no chat, ligadas às consultas (feedback.py)
   GET  /admin/auditoria?n=                o que os administradores fizeram (entrar, senha, exportar, apagar, retenção)
@@ -495,6 +498,50 @@ def registrar(app, estado, exigir_chave) -> None:
         if "t" not in tempo_do_experimento:
             tempo_do_experimento["t"] = tempos.do_experimento(Path(estado.cfg.codigo) / "dados" / "bronze" / "respostas.jsonl")
         return tempo_do_experimento["t"]
+
+    # o console SQL (22/11): as tabelas Delta do lakehouse local, só para consultar (layers/lakehouse/console.py). O
+    # DuckDB é importado só aqui: se ele não carregar (no Windows, o Controle Inteligente de Aplicativos já bloqueou a
+    # DLL de uma versão nova), o console avisa, e o resto da API segue no ar
+    def console_sql():
+        pasta = str(Path(__file__).resolve().parents[1] / "layers" / "lakehouse")
+        if pasta not in sys.path:
+            sys.path.insert(0, pasta)
+        try:
+            import console
+            return console
+        except Exception as erro:  # noqa: BLE001 (ImportError, ou a DLL recusada pelo Windows)
+            raise HTTPException(503, f"o console SQL precisa do DuckDB e do deltalake, que não carregaram: {erro}") from None
+
+    @app.get("/admin/sql/tabelas")
+    def sql_tabelas(_: dict = Depends(exigir_admin)):
+        c = console_sql()
+        return {"tabelas": c.tabelas(*c.pastas())}
+
+    @app.post("/admin/sql")
+    async def sql_consultar(request: Request, _: dict = Depends(exigir_admin)):
+        c = console_sql()
+        try:
+            corpo = await request.json()
+        except ValueError:
+            corpo = None
+        if not isinstance(corpo, dict):
+            return JSONResponse({"erro": "mande um JSON: {consulta, versao}"}, 400)
+        versao = corpo.get("versao")
+        if versao is not None and (not isinstance(versao, int) or isinstance(versao, bool) or versao < 0):
+            return JSONResponse({"erro": "a versão é um número inteiro, a partir de 0"}, 400)
+        try:
+            return await asyncio.to_thread(c.consultar, str(corpo.get("consulta") or ""), *c.pastas(), versao)
+        except c.SemTabelas as erro:
+            return JSONResponse({"erro": str(erro), "sem_tabelas": True}, 409)
+        except c.Recusada as erro:
+            return JSONResponse({"erro": str(erro)}, 400)
+
+    @app.post("/admin/sql/exportar")
+    async def sql_exportar(quem: dict = Depends(exigir_escrita)):
+        c = console_sql()
+        contagens = await asyncio.to_thread(c.lh.exportar, c.pastas()[0])
+        estado.registro.auditar(ator(quem), "exportar_lakehouse", None, {"tabelas": len(contagens)})
+        return {"tabelas": contagens}
 
     @app.post("/admin/analytics/exportar")
     async def analytics_exportar(request: Request, _: dict = Depends(exigir_admin)):

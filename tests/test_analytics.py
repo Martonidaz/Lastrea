@@ -87,6 +87,12 @@ for errado in (("doc", colunas, linhas), ("csv", [], linhas), ("csv", colunas, [
         raise AssertionError(f"aceitou {errado[0]} com {len(errado[1])} colunas e {len(errado[2])} linhas")
     except ValueError:
         pass
+# 22/11: um verdadeiro ou falso (a coluna "piloto" do console SQL) e um texto longo (o de uma fonte) também saem
+arq, _, _ = exportar.exportar("csv", "x", ["piloto", "texto"], [[True, "a" * 4000], [False, None]])
+assert list(csv.reader(io.StringIO(arq.decode("utf-8-sig")), delimiter=";"))[1:] == [["sim", "a" * 4000], ["não", ""]]
+arq, _, _ = exportar.exportar("xlsx", "x", ["piloto"], [[True]])
+assert openpyxl.load_workbook(io.BytesIO(arq)).active["A2"].value is True
+assert exportar.exportar("pdf", "x", ["piloto"], [[True]])[0].startswith(b"%PDF")
 print("exportar: CSV (; e vírgula decimal), XLSX e PDF com o mesmo conteúdo; o \"=\" sai como texto; os limites")
 
 # ---------------------------------------------------------------- 4. a rota

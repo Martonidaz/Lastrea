@@ -1373,7 +1373,7 @@ const ABAS = {
   inicio: [['inicio', 'Início']],
   visao: [['visao', 'Visão geral']],
   // 22/11 (Daniel): Consultas virou sub-aba de Dados; as Camadas e os Portões foram para a Linhagem dos dados
-  dados: [['fontes', 'Fontes e frescor'], ['consultas', 'Consultas']],
+  dados: [['fontes', 'Fontes e frescor'], ['consultas', 'Consultas'], ['sql', 'Console SQL']],
   operacao: [['servicos', 'Serviços'], ['fila', 'Fila e recursos'], ['config', 'Configuração']],
   governanca: [['usuarios', 'Usuários e acesso'], ['dados-pessoais', 'Dados pessoais'], ['auditoria', 'Auditoria']],
   ajuda: [['ajuda', 'Ajuda']],
@@ -1420,6 +1420,7 @@ function irParte(nome, { hash = true } = {}) {
   if (nome === 'usuarios') carregarUsuarios();
   if (DA_SAUDE.has(nome)) atualizarSaude();
   if (nome === 'auditoria') carregarAuditoria();
+  if (nome === 'sql') carregarTabelasSql();
   if (['visao', 'fluxo', 'config', 'consultas', 'fila', 'fluxo-consulta'].includes(nome)) desenharVisao();   // os gráficos pegam a largura da caixa, que só existe visível
 }
 $('#abas').addEventListener('click', e => {
@@ -1520,6 +1521,110 @@ document.addEventListener('click', e => {
 // ======================================================================================================
 // O começo: a entrada (ou o link de uso único que o passo 3 cria e o passo 5 abre) e a primeira carga
 // ======================================================================================================
+// ======================================================================================================
+// Dados › Console SQL (22/11, pedido do Daniel): as tabelas Delta do lakehouse, consultadas pelo DuckDB. A API só
+// aceita consultas (layers/lakehouse/console.py); aqui, a lista das tabelas, o editor e o resultado, tudo por
+// textContent (os textos das tabelas vêm do gabarito e das fontes).
+// ======================================================================================================
+const SQL_EXEMPLOS = [
+  ['as métricas', "SELECT configuracao, risco, revocacao FROM gold_metricas WHERE conjunto = 'teste'"],
+  ['as decisões', 'SELECT * FROM lab_decisoes LIMIT 20'],
+  ['uma tabela', 'DESCRIBE gold_unidades'],
+  ['o resumo', 'SUMMARIZE lab_perguntas'],
+];
+let SQL_RESULTADO = null;
+function elemento(tag, texto, classe) {
+  const e = document.createElement(tag);
+  if (texto != null) e.textContent = texto;
+  if (classe) e.className = classe;
+  return e;
+}
+async function carregarTabelasSql() {
+  const lista = $('#sql-lista');
+  if (!$('#sql-exemplos').childElementCount) {
+    for (const [nome, sql] of SQL_EXEMPLOS) {
+      const b = elemento('button', nome, 'link');
+      b.type = 'button';
+      b.addEventListener('click', () => { $('#sql-consulta').value = sql; rodarSql(); });
+      $('#sql-exemplos').append(b);
+    }
+  }
+  $('#sql-exportar').hidden = ESTADO?.quem?.papel === 'leitor';
+  try {
+    const { tabelas } = await pedir('/admin/sql/tabelas');
+    if (!tabelas.length) {
+      lista.replaceChildren(elemento('p', 'Ainda não há tabelas: use "Exportar as tabelas".', 'nada'));
+      return;
+    }
+    lista.replaceChildren(...tabelas.map(t => {
+      const d = elemento('details', null, 'sql-tabela');
+      d.dataset.tabela = t.nome;
+      const s = elemento('summary');
+      const nome = elemento('button', t.nome, 'link dado');
+      nome.type = 'button';
+      nome.title = `Consultar ${t.nome}`;
+      nome.addEventListener('click', ev => { ev.preventDefault(); $('#sql-consulta').value = `SELECT * FROM ${t.nome} LIMIT 50`; rodarSql(); });
+      s.append(nome, elemento('span', ` ${num(t.linhas)} linhas · versão ${t.versao}${t.pasta === 'history' ? ' · histórico' : ''}`, 'nada'));
+      const ul = elemento('ul', null, 'sql-colunas');
+      for (const c of t.colunas) { const li = elemento('li'); li.append(elemento('span', c.nome, 'dado'), elemento('span', ` ${c.tipo}`, 'nada')); ul.append(li); }
+      d.append(s, ul);
+      return d;
+    }));
+  } catch (e) { if (!(e instanceof NaoAutorizado)) lista.replaceChildren(elemento('p', e.message, 'erro')); }
+}
+async function rodarSql() {
+  const versao = $('#sql-versao').value.trim();
+  $('#sql-erro').textContent = '';
+  $('#sql-info').textContent = 'Rodando…';
+  $('#sql-rodar').disabled = true;
+  try {
+    const r = await pedir('/admin/sql', { metodo: 'POST', corpo: { consulta: $('#sql-consulta').value, versao: versao === '' ? null : Number(versao) } });
+    SQL_RESULTADO = r;
+    const t = $('#sql-resultado');
+    const cab = elemento('tr');
+    for (const c of r.colunas) cab.append(elemento('th', c));
+    t.replaceChildren(cab, ...r.linhas.map(l => {
+      const tr = elemento('tr');
+      for (const v of l) {
+        const td = elemento('td', v === null ? 'NULL' : typeof v === 'object' ? JSON.stringify(v) : String(v), v === null ? 'nada' : typeof v === 'number' ? 'num' : '');
+        if (td.textContent.length > 28) td.title = td.textContent;     // a célula numa linha só; o texto inteiro na dica
+        tr.append(td);
+      }
+      return tr;
+    }));
+    $('#sql-info').textContent = `${num(r.linhas.length)} ${r.linhas.length === 1 ? 'linha' : 'linhas'}${r.truncado ? ' (havia mais: mostro as 500 primeiras)' : ''} em ${num(r.ms)} ms${r.versao != null ? `, na versão ${r.versao}` : ''}.`;
+    $('#sql-baixar').hidden = !r.colunas.length;
+  } catch (e) {
+    if (e instanceof NaoAutorizado) return;
+    $('#sql-info').textContent = '';
+    $('#sql-erro').textContent = e.message;
+  } finally { $('#sql-rodar').disabled = false; }
+}
+async function baixarSql(formato) {
+  if (!SQL_RESULTADO) return;
+  const r = await fetch('/admin/analytics/exportar', { method: 'POST', cache: 'no-store',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + TOKEN },
+    body: JSON.stringify({ formato, titulo: 'Resultado do console SQL', colunas: SQL_RESULTADO.colunas,
+      linhas: SQL_RESULTADO.linhas.map(l => l.map(v => (v !== null && typeof v === 'object' ? JSON.stringify(v) : v))) }) });
+  if (!r.ok) { $('#sql-erro').textContent = (await r.json().catch(() => ({}))).erro || `A API respondeu ${r.status}.`; return; }
+  const url = URL.createObjectURL(await r.blob());
+  const a = Object.assign(document.createElement('a'), { href: url, download: /filename="([^"]+)"/.exec(r.headers.get('Content-Disposition') || '')?.[1] || `resultado.${formato}` });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+$('#sql-rodar').addEventListener('click', rodarSql);
+$('#sql-consulta').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); rodarSql(); } });
+$('#sql-baixar').addEventListener('click', e => { const b = e.target.closest('[data-sql-baixar]'); if (b) baixarSql(b.dataset.sqlBaixar); });
+$('#sql-exportar').addEventListener('click', async () => {
+  $('#sql-exportar').disabled = true;
+  $('#sql-info').textContent = 'Exportando as tabelas (uma versão nova de cada)…';
+  try {
+    const r = await pedir('/admin/sql/exportar', { metodo: 'POST' });
+    $('#sql-info').textContent = `Exportadas ${num(Object.keys(r.tabelas).length)} tabelas.`;
+    await carregarTabelasSql();
+  } catch (e) { if (!(e instanceof NaoAutorizado)) $('#sql-erro').textContent = e.message; } finally { $('#sql-exportar').disabled = false; }
+});
+
 async function carregarLinhagem() {
   try {
     const L = await pedir('/admin/linhagem');

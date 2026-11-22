@@ -11,7 +11,8 @@ três formatos têm o mesmo conteúdo:
   pdf   o gráfico (as colunas de números contra a primeira, se ela for de números; senão, barras da primeira coluna
         de números) e a tabela, em páginas A4 deitadas (matplotlib, sem tela).
 
-Os limites protegem a API de um pedido enorme: até 30 colunas, 5.000 linhas e 500 caracteres por célula."""
+Os limites protegem a API de um pedido enorme: até 30 colunas, 5.000 linhas e 5.000 caracteres por célula (o texto
+de uma fonte cabe). Um verdadeiro ou falso sai como "sim" ou "não" no CSV e no PDF, e como lógico no XLSX."""
 import csv
 import io
 import re
@@ -20,7 +21,7 @@ import unicodedata
 FORMATOS = {"csv": "text/csv; charset=utf-8",
             "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             "pdf": "application/pdf"}
-MAX_COLUNAS, MAX_LINHAS, MAX_CELULA, MAX_TITULO = 30, 5000, 500, 120
+MAX_COLUNAS, MAX_LINHAS, MAX_CELULA, MAX_TITULO = 30, 5000, 5000, 120
 PERIGOSOS = ("=", "+", "-", "@")
 LINHAS_POR_PAGINA = 32
 
@@ -44,8 +45,8 @@ def _conferir(formato, titulo, colunas, linhas) -> None:
         if not isinstance(linha, list) or len(linha) != len(colunas):
             raise ValueError("cada linha tem de ter uma célula por coluna")
         for c in linha:
-            if not (c is None or isinstance(c, (int, float, str))) or isinstance(c, bool) or (isinstance(c, str) and len(c) > MAX_CELULA):
-                raise ValueError("cada célula: um número, um texto de até 500 caracteres ou vazia")
+            if not (c is None or isinstance(c, (bool, int, float, str))) or (isinstance(c, str) and len(c) > MAX_CELULA):
+                raise ValueError("cada célula: um número, sim ou não, um texto de até 5.000 caracteres ou vazia")
 
 
 def _numero_br(x) -> str:
@@ -57,7 +58,7 @@ def _csv(colunas, linhas) -> bytes:
     w = csv.writer(saida, delimiter=";", lineterminator="\r\n")
     w.writerow(colunas)
     for linha in linhas:
-        w.writerow(["" if c is None else _numero_br(c) if isinstance(c, (int, float))
+        w.writerow(["" if c is None else ("sim" if c else "não") if isinstance(c, bool) else _numero_br(c) if isinstance(c, (int, float))
                     else ("'" + c if c.startswith(PERIGOSOS) else c) for c in linha])
     return ("﻿" + saida.getvalue()).encode("utf-8")
 
@@ -87,8 +88,9 @@ def _pdf(titulo, colunas, linhas) -> bytes:
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     from matplotlib.backends.backend_pdf import PdfPages
-    numerica = [j for j in range(len(colunas)) if linhas and all(isinstance(l[j], (int, float)) or l[j] is None for l in linhas)
-                and any(isinstance(l[j], (int, float)) for l in linhas)]
+    e_numero = lambda c: isinstance(c, (int, float)) and not isinstance(c, bool)  # noqa: E731
+    numerica = [j for j in range(len(colunas)) if linhas and all(e_numero(l[j]) or l[j] is None for l in linhas)
+                and any(e_numero(l[j]) for l in linhas)]
     saida = io.BytesIO()
     with PdfPages(saida) as pdf:
         if numerica:
@@ -110,7 +112,9 @@ def _pdf(titulo, colunas, linhas) -> bytes:
             fig.tight_layout()
             pdf.savefig(fig)
             plt.close(fig)
-        texto = [["" if c is None else (f"{c:.4g}".replace(".", ",") if isinstance(c, float) else str(c)) for c in l] for l in linhas]
+        celula = lambda c: ("" if c is None else ("sim" if c else "não") if isinstance(c, bool)  # noqa: E731
+                            else f"{c:.4g}".replace(".", ",") if isinstance(c, float) else str(c)[:120])
+        texto = [[celula(c) for c in l] for l in linhas]
         for inicio in range(0, max(len(texto), 1), LINHAS_POR_PAGINA):
             fig, ax = plt.subplots(figsize=(11.69, 8.27))
             ax.axis("off")
