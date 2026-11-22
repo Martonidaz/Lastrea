@@ -49,6 +49,7 @@ TMP = Path(tempfile.mkdtemp(prefix="painel-navegador-"))
 CHAVE = "tcc-chave-do-teste-do-navegador"
 LINK = "link-de-uso-unico-do-teste"
 os.environ.update({"LASTREA_BANCO": str(TMP / "queries.sqlite"), "LASTREA_WEBUI_DB": str(TMP / "webui.db"),
+                   "LASTREA_LAKEHOUSE_TABELAS": str(TMP / "tables"), "LASTREA_LAKEHOUSE_HISTORICO": str(TMP / "history"),
                    "LASTREA_OLLAMA": "http://127.0.0.1:9", "LASTREA_PAINEL_LINK": LINK,
                    "LASTREA_CHAVE_API_SHA256": hashlib.sha256(CHAVE.encode()).hexdigest()})
 sys.path.insert(0, str(RAIZ))
@@ -128,7 +129,7 @@ TELAS = Path(os.environ["LASTREA_TELAS"]) if os.environ.get("LASTREA_TELAS") els
 MAPA = {"inicio": ("Início", []),
         "visao": ("Visão geral", []),
         # 22/11 (Daniel): Consultas é uma sub-aba de Dados; as Camadas e os Portões foram para a Linhagem dos dados
-        "dados": ("Dados", ["Fontes e frescor", "Consultas"]),
+        "dados": ("Dados", ["Fontes e frescor", "Consultas", "Console SQL"]),
         "operacao": ("Operação", ["Serviços", "Fila e recursos", "Configuração"]),
         "governanca": ("Governança", ["Usuários e acesso", "Dados pessoais", "Auditoria"]),
         "ajuda": ("Ajuda", [])}
@@ -857,6 +858,30 @@ with sync_playwright() as pw:
         p.locator("#fc-prov").screenshot(path=str(TELAS / "1f_prov.png"))
     p.click("#fc-parar")
 
+    # 4b. Dados › Console SQL (22/11, pedido do Daniel): as tabelas Delta, em SQL. Sem as tabelas, o aviso; o botão as
+    # exporta; a consulta mostra o resultado; uma que muda algo é recusada, com o motivo; Ctrl+Enter roda; baixar
+    ir(p, "dados", "sql")
+    expect(p.locator("#sql-lista")).to_contain_text("Ainda não há tabelas")
+    p.click("#sql-exportar")
+    expect(p.locator('#sql-lista details[data-tabela="gold_metricas"]')).to_have_count(1, timeout=60_000)
+    p.click("#sql-rodar")
+    expect(p.locator("#sql-resultado tr")).to_have_count(6)                    # o cabeçalho e as 5 configurações
+    expect(p.locator("#sql-resultado th")).to_have_text(["configuracao", "risco", "revocacao"])
+    expect(p.locator("#sql-info")).to_contain_text("5 linhas")
+    p.fill("#sql-consulta", "DROP TABLE gold_metricas")
+    p.locator("#sql-consulta").press("Control+Enter")
+    expect(p.locator("#sql-erro")).to_contain_text("só consultas")
+    p.click('#sql-exemplos button:has-text("uma tabela")')                    # DESCRIBE gold_unidades
+    expect(p.locator("#sql-resultado")).to_contain_text("texto")
+    p.click('#sql-lista details[data-tabela="lab_perguntas"] summary button')  # o nome da tabela consulta as 50 primeiras
+    expect(p.locator("#sql-resultado tr")).to_have_count(51)
+    with p.expect_download() as baixado:
+        p.click('#sql-baixar [data-sql-baixar="csv"]')
+    assert baixado.value.suggested_filename == "resultado-do-console-sql.csv"
+    sem_referencia_ao_texto(p.inner_text("#parte-sql"), "o console SQL")
+    if TELAS:
+        p.screenshot(path=str(TELAS / "4b_console_sql.png"), full_page=True)
+
     # 5. os usuários: o nome com HTML vira texto; a senha provisória pede confirmação e aparece uma vez
     ir(p, "governanca", "usuarios")
     p.wait_for_selector("#tabela-usuarios button[data-senha]")
@@ -1075,6 +1100,10 @@ with sync_playwright() as pw:
 
 servidor.should_exit = True
 esperados = [x for x in problemas if "401" in x or "Unauthorized" in x]       # o link usado de novo responde 401: esperado
+# o console SQL recusa o DROP com 400 e o motivo (22/11): exatamente um 400, e nenhum outro
+quatrocentos = [x for x in problemas if "status of 400" in x]
+assert len(quatrocentos) == 1, quatrocentos
+esperados += quatrocentos
 outros = [x for x in problemas if x not in esperados]
 assert not outros, "\n".join(outros)
 print("navegador: a página, a entrada (conta e link de uso único), o cabeçalho (API, Modelo, Chat e Fila, com a dica no "

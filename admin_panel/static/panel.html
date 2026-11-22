@@ -275,6 +275,35 @@
       <div class="painel"><details class="secao" id="secao-por-frescor" open><summary><h3>Por frescor</h3></summary><div class="corpo rolagem" id="ficha-fontes"></div></details></div>
     </section>
 
+    <!-- DADOS › CONSOLE SQL (22/11, pedido do Daniel): as tabelas Delta do lakehouse, em SQL, como num notebook -------->
+    <section class="parte" id="parte-sql" hidden>
+      <div class="cabeca-parte">
+        <h2>Console SQL</h2>
+        <p>As camadas e as métricas do experimento como tabelas Delta, consultadas pelo DuckDB. Só consultas (SELECT, DESCRIBE, SHOW, SUMMARIZE e EXPLAIN), até 500 linhas e 10 segundos.</p>
+      </div>
+      <div class="sql-grade">
+        <div class="painel sql-tabelas"><div class="titulo-com-acao"><h3>As tabelas</h3>
+          <button type="button" class="b pequeno" id="sql-exportar">Exportar as tabelas</button></div>
+          <div class="corpo rolagem" id="sql-lista"></div></div>
+        <div class="painel sql-editor"><div class="corpo">
+          <label for="sql-consulta" class="sql-rotulo">A consulta <span class="nada">(Ctrl+Enter roda)</span></label>
+          <textarea id="sql-consulta" class="sql-texto" rows="6" spellcheck="false" autocomplete="off">SELECT configuracao, risco, revocacao FROM gold_metricas WHERE conjunto = 'teste'</textarea>
+          <div class="sql-acoes">
+            <button type="button" class="b principal" id="sql-rodar">Rodar</button>
+            <label class="sql-versao">Versão Delta <input id="sql-versao" type="number" min="0" step="1" inputmode="numeric" placeholder="a última"></label>
+            <span class="sql-exemplos" id="sql-exemplos"></span>
+          </div>
+          <p class="erro" id="sql-erro" role="alert"></p>
+          <p class="nada" id="sql-info" role="status"></p>
+          <div class="sql-baixar" id="sql-baixar" hidden>Baixar o resultado:
+            <button type="button" class="b pequeno" data-sql-baixar="csv">CSV</button>
+            <button type="button" class="b pequeno" data-sql-baixar="xlsx">XLSX</button>
+            <button type="button" class="b pequeno" data-sql-baixar="pdf">PDF</button></div>
+          <div class="rolagem sql-resultado"><table id="sql-resultado"></table></div>
+        </div></div>
+      </div>
+    </section>
+
     <!-- AJUDA ------------------------------------------------------------------------------------->
     <section class="parte" id="parte-ajuda" hidden>
       <div class="cabeca-parte">
@@ -282,7 +311,7 @@
         <p>O painel é a janela do administrador para dentro da Lastrea. O usuário comum usa o chat; você usa as duas coisas.</p>
       </div>
       <div class="painel"><div class="corpo explicacao">
-        <p><b>As abas</b>, à esquerda, vão do geral ao detalhe: <b>Início</b> (o que pede atenção hoje), <b>Visão geral</b> (os números e as consultas por dia), <b>Dados</b> (em Fontes e frescor, a vigência de cada fonte; em Consultas, cada pergunta e o motivo das que não foram entregues), <b>Operação</b> (o que está em execução, a fila e a configuração), <b>Governança</b> (as contas, os dados de cada pessoa e a auditoria) e esta Ajuda.</p>
+        <p><b>As abas</b>, à esquerda, vão do geral ao detalhe: <b>Início</b> (o que pede atenção hoje), <b>Visão geral</b> (os números e as consultas por dia), <b>Dados</b> (em Fontes e frescor, a vigência de cada fonte; em Consultas, cada pergunta e o motivo das que não foram entregues; no Console SQL, as tabelas do lakehouse em SQL), <b>Operação</b> (o que está em execução, a fila e a configuração), <b>Governança</b> (as contas, os dados de cada pessoa e a auditoria) e esta Ajuda.</p>
         <p><b>A Linhagem</b>, no botão do alto, mostra o caminho de cada consulta, da pergunta à fonte. Clique numa peça para ver o que ela faz; o botão do cartão abre o detalhe aqui no painel, e o <b>Voltar à Linhagem</b> leva de volta. O <b>Analytics</b>, na Linhagem, reúne os números para o engenheiro.</p>
         <p>Os números se atualizam sozinhos a cada 8 segundos. Os estados no alto (API, Modelo, Chat, Fila) abrem <b>Operação › Serviços</b>.</p>
         <p>Teclado: Tab anda pelos controles; nos tocadores, ← e → andam um passo, espaço reproduz ou pausa, Home e End vão ao início e ao fim; Esc fecha um cartão.</p>

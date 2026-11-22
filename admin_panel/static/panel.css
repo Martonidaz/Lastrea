@@ -756,3 +756,25 @@ details.secao > summary:focus-visible { outline: 2px solid var(--acento); outlin
 .prov-w3c summary { cursor: pointer; }
 /* 22/11: Usuários e acesso enxuto: no lugar dos dois cartões de explicação, uma nota curta abaixo da tabela */
 .nota-curta { margin: 12px 2px 0; font-size: 14px; line-height: 1.55; color: var(--texto-2); max-width: 75ch; }
+
+/* 22/11: Dados › Console SQL. As tabelas à esquerda, o editor e o resultado à direita (um embaixo do outro no celular) */
+.sql-grade { display: grid; grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); gap: 16px; align-items: start; }
+.sql-tabela summary { cursor: pointer; padding: 4px 0; }
+.sql-colunas { list-style: none; margin: 2px 0 8px 14px; padding: 0; font-size: 13px; }
+.sql-rotulo { display: block; margin-bottom: 6px; color: var(--texto-2); }
+.sql-texto { width: 100%; box-sizing: border-box; min-height: 120px; resize: vertical; font: 400 14px/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace;
+  color: var(--texto); background: var(--tela); border: 1px solid var(--borda-controle); border-radius: 8px; padding: 10px 12px; }
+.sql-texto:focus-visible { outline: 2px solid var(--acento); outline-offset: 1px; }
+.sql-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 10px 0 4px; }
+.sql-versao { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--suave); }
+.sql-versao input { width: 7em; background: var(--tela); color: var(--texto); border: 1px solid var(--borda-controle); border-radius: 6px; padding: 4px 6px; }
+.sql-exemplos { display: inline-flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; }
+.sql-baixar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; color: var(--suave); margin: 6px 0; }
+.sql-resultado { max-height: 60vh; }
+.sql-resultado table { font-size: 13px; }
+.sql-resultado td.num { font-variant-numeric: tabular-nums; text-align: right; }
+.sql-resultado td, .sql-resultado th { white-space: nowrap; max-width: 28ch; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 767.98px) {
+  .sql-grade { grid-template-columns: minmax(0, 1fr); }
+  .sql-acoes .b, .sql-baixar .b, .sql-versao input { min-height: 44px; }
+}
