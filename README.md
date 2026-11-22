@@ -129,8 +129,8 @@ uns 12 GB livres. Opcionais: o VS Code com as extensões Python e Jupyter (os ca
 ```powershell
 git clone -b tcc18-plataforma https://github.com/Martonidaz/Lastrea.git C:\Lastrea\lastrea   # na primeira vez
 cd C:\Lastrea\lastrea
-python -m venv --prompt lastrea venv              # o ambiente Python, dentro da pasta (fora do Git)
-venv\Scripts\Activate.ps1                         # o terminal passa a mostrar (lastrea) no começo da linha
+python -m venv venv                               # o ambiente Python, dentro da pasta (fora do Git)
+venv\Scripts\Activate.ps1                         # o terminal passa a mostrar (venv) no começo da linha
 python -m pip install -r requirements.txt         # tudo: a plataforma, o experimento, os cadernos e o texto
 ollama pull qwen2.5:3b                            # o modelo que responde (~1,9 GB)
 ollama pull bge-m3                                # o modelo da busca densa (~1,2 GB)

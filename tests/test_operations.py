@@ -121,6 +121,12 @@ assert pth == site / "lastrea_repositorio.pth" and pth.read_text(encoding="utf-8
 assert preparar.apontar_o_venv(site, dentro_de_venv=True) is None                 # já aponta: nada a fazer
 assert preparar.apontar_o_venv(TMP / "outro-site", dentro_de_venv=False) is None   # fora de um venv: não mexe no Python
 assert not (TMP / "outro-site").exists()
+# 22/11: o Controle Inteligente de Aplicativos do Windows bloqueou a DLL da duckdb 2.0.1 (nova, sem reputação); a 1.5.6
+# carrega: o requirements.txt põe o teto <2; e o venv do README chama-se só venv (o terminal mostra "(venv)")
+requisitos = (RAIZ / "lastrea" / "requirements.txt").read_text(encoding="utf-8").splitlines()
+assert "duckdb>=1.3,<2" in requisitos, [r for r in requisitos if "duckdb" in r]
+leia = (RAIZ / "lastrea" / "README.md").read_text(encoding="utf-8")
+assert "python -m venv venv" in leia and "--prompt" not in leia
 print("preparação: a biblioteca que falta, as chaves criadas uma vez, os dados da pasta antiga levados para lastrea/data; "
       "o venv aponta para a pasta de cima uma vez (python -m lastrea... de dentro da pasta)")
 
