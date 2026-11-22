@@ -94,13 +94,13 @@ Debian 13); o Ubuntu 22.04, padrão do WSL até 2024, não serve.
   sudo apt install -y python3-venv
   cd "/mnt/c/Lastrea"
   python3 -m venv ~/venv-tcc && ~/venv-tcc/bin/pip install numpy falkordblite
-  PYTHONDONTWRITEBYTECODE=1 ~/venv-tcc/bin/python lastrea/tests/test_tools.py
+  PYTHONDONTWRITEBYTECODE=1 ~/venv-tcc/bin/python tests/test_tools.py
   ```
 
 - No Docker, na raiz do repositório:
 
   ```powershell
-  docker run --rm -v "${PWD}:/tcc" -w /tcc -e PYTHONDONTWRITEBYTECODE=1 python:3.12-slim-trixie sh -c "pip install -q numpy falkordblite && python lastrea/tests/test_tools.py"
+  docker run --rm -v "${PWD}:/tcc" -w /tcc -e PYTHONDONTWRITEBYTECODE=1 python:3.12-slim-trixie sh -c "pip install -q numpy falkordblite && python tests/test_tools.py"
   ```
 
 O `PYTHONDONTWRITEBYTECODE=1` evita que o Python do Linux grave arquivos `.pyc` na sua pasta do OneDrive.

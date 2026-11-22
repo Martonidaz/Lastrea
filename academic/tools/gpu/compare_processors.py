@@ -24,7 +24,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 AQUI = Path(__file__).resolve().parent
-CODIGO = AQUI.parents[2] / "lastrea" / "frozen_experiment"
+CODIGO = AQUI.parents[3] / "lastrea" / "frozen_experiment"
 CONFIGS = ("B0", "G0", "G1", "A1", "A3")
 NOME = {"B0": "LLM", "G0": "RAG", "G1": "RAG+V", "A1": "RAG+C", "A3": "RAG+C+V"}   # os nomes do texto, no relatório
 RE_GPU = re.compile(r"gpu (\d+)%")

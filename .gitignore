@@ -1,9 +1,10 @@
 # Lastrea: o que não vai para o Git (README, seção "O repositório")
+# 22/11/2026: o repositório é a pasta lastrea (C:\Lastrea\lastrea), com o venv dentro dela (venv/, abaixo)
 
 # segredos: a chave da API, o segredo das sessões do chat e o OAuth (os modelos .env.example vão)
 .env
 # o registro das consultas (perguntas e e-mails: LGPD)
-lastrea/data/
+/data/
 # os pacotes para instalar sem internet (COMO_EXECUTAR.md): baixáveis de novo a qualquer hora
 pacotes/
 
@@ -11,7 +12,7 @@ pacotes/
 __pycache__/
 *.pyc
 .ipynb_checkpoints/
-# os gráficos que os cadernos gravam quando rodam fora do Jupyter (lastrea/tests/run_notebook.py)
+# os gráficos que os cadernos gravam quando rodam fora do Jupyter (tests/run_notebook.py)
 fig_*.png
 .venv/
 venv/
@@ -28,7 +29,7 @@ academic/text/source/modelo11/
 academic/text/source/equations/src/
 
 # TCC 20: os validadores do GET condicional da recaptura (ETag e Last-Modified de cada fonte)
-lastrea/layers/recapture/validators.json
+/layers/recapture/validators.json
 
 # as telas do painel gravadas na véspera da apresentação (academic/docs/16): só no computador
 /telas/

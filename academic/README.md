@@ -16,7 +16,7 @@ nenhum byte mudou, e o Git guarda a história de cada arquivo; a tabela completa
 | `history/` | o que não se usa mais; nada foi apagado | `historico/` | `history/README.md` |
 | `captures/` | as capturas das conversas do chat do Claude (`visao/`, `painel/`): **só no computador, fora do Git** (36 MB de imagens) | — | — |
 
-**Por que os testes e o experimento ficam em `lastrea/`:** o `python lastrea/tests/verify.py` é a regra de cada commit, a
+**Por que os testes e o experimento ficam em `lastrea/`:** o `python tests/verify.py` é a regra de cada commit, a
 API lê o `lastrea/tests/freeze.json` na subida (para conferir que o `base.py` carregado é o congelado), e a plataforma
 importa o código do experimento congelado e lê os dados dele.
 

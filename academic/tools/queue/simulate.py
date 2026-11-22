@@ -22,7 +22,7 @@ import statistics as st
 import sys
 from pathlib import Path
 
-RAIZ = Path(__file__).resolve().parents[3]
+RAIZ = Path(__file__).resolve().parents[4]      # a pasta de cima: o repositório é a pasta lastrea (22/11)
 sys.path.insert(0, str(RAIZ))
 from lastrea.serving import queue as F  # noqa: E402
 
