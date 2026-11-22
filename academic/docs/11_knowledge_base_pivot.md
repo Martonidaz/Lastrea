@@ -210,6 +210,25 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 21/11, 23h30 (chat do Claude): o botão do Fluxo no painel e a conversa livre com o LLM (ADR-0019)
+
+**O botão "Fluxo 3D"** no cabeçalho do painel (pedido do Daniel antes do teste ao vivo) leva ao `/admin/fluxo` na mesma
+aba, porque a sessão vale por aba. Ao mexer na regra do link só de leitura, **um defeito de 18/11** apareceu: a regra
+que escondia os botões dos serviços escondia também os quatro indicadores do cabeçalho; corrigido, e o teste separa os
+dois (doc 32, linhas 28 e 29). **A conversa livre** (pedido do Daniel, 21h49: "a ideia é mostrar que de fato tem um LLM
+na máquina"): até aqui, as 6 variantes respondiam sempre no formato do experimento (um valor de até 60 caracteres e a
+citação), e uma pergunta de fora do TCC recebia "não consta". Agora há uma variante a mais no chat, **Conversa livre
+(qwen2.5:3b)**, que passa pela Lastrea inteira, como o Daniel decidiu: a busca híbrida na base e o modelo, que responde
+em texto livre e cita o trecho; se a base não tem a resposta, o modelo não inventa e pergunta "Quer que eu procure na
+internet?"; "sim" busca no DuckDuckGo (com a internet ligada no painel; desligada por padrão, e cada ligar fica na
+auditoria) e a resposta cita os links; "só o modelo" responde sem fonte (para "escreva uma poesia"). O prompt diz o dia
+e a hora de hoje. A conversa livre não é do experimento: fica fora do Fluxo do ato 1, da equivalência e das métricas do
+painel, mas fica no registro. As 6 variantes do TCC não mudam e nunca usam a internet. **Testes:** o
+`test_conversation.py` (o modelo e a busca são dublês: a etapa pelo histórico, a base, a pergunta da internet, o
+"sim" com a internet desligada e ligada, o "só o modelo", a API, o registro e a auditoria); o `test_panel_browser.py`
+clica no botão da internet. **Não testado aqui:** o qwen2.5:3b e o DuckDuckGo de verdade; a primeira prova é no
+computador do Daniel. ADR-0019; doc 32, linhas 30 a 36. `verify.py`: tudo ok.
+
 ## Andamento de 21/11, 22h (chat do Claude): o Fluxo 3D, etapa 4, a chave do RAG, a gulosa e as amostras
 
 **O pedido do Daniel (21h03):** pôr na visão geral o RAG e a gulosa. As duas escolhas dele: **a chave R·A·G**, um

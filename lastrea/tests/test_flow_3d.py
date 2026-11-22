@@ -386,6 +386,7 @@ with sync_playwright() as pw:
     assert p.locator('#atos [data-ato]').count() == 2 and p.locator("#pergunta-exp option").count() == 106
     assert p.locator("#variante option").count() == len(VARIANTES)
     expect(p.locator('#variante option[value="base-com-papel"]')).to_be_disabled()     # o experimento não tem a P
+    expect(p.locator('#variante option[value="conversa-livre"]')).to_be_disabled()     # a conversa livre não é do experimento
 
     # a p076 na RAG+C+V: a V3 barrou (o valor não está no trecho citado), o C não chegou a rodar
     mostrar(p, "p076", "base-com-controles")

@@ -542,7 +542,7 @@ else:
     m = cliente.get("/admin/metricas", headers=S).json()
     assert m["total"] == len(linhas) and m["entregues"] + m["nao_encontrei"] == m["total"] == m["fluxo"]["todas"]["perguntas"]
     assert m["chamadas"] == sum(x["chamadas"] for x in linhas) and sum(m["motivos"].values()) == m["nao_encontrei"]
-    for v in VARIANTES:
+    for v in (v for v in VARIANTES if not v.livre):             # a conversa livre fica fora das métricas (21/11)
         f = m["fluxo"][v.id]
         bv = f["barrou_V1"] + f["barrou_V2"] + f["barrou_V3"]
         assert f["perguntas"] == f["respondeu"] + f["absteve"] + f["falha"] == m["por_variante"][v.id]["n"], (v.id, f)

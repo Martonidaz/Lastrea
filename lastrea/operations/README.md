@@ -26,6 +26,10 @@ O terminal fica aberto com a API. O **Ctrl+C** fecha a API, e a API, ao fechar, 
 | A API | Voltar para o modo demonstração | as respostas gravadas de novo, sem o Ollama |
 | O modelo | Ligar o Ollama / Desligar o Ollama | abre o `ollama serve` sem janela (até 3 min para responder); desligar só fecha o Ollama que o painel abriu |
 | O chat | Ligar o chat / Desligar o chat | abre o Open WebUI em `http://127.0.0.1:3000` (na 1ª vez, instala: alguns minutos); desligar só fecha o chat que o painel abriu |
+| O modelo | Ligar a internet / Desligar a internet | deixa a **conversa livre** buscar no DuckDuckGo quando a pessoa responde *sim* (ADR-0019); desligada a cada partida; as 6 variantes do TCC nunca buscam |
+
+No chat, a variante **Conversa livre (qwen2.5:3b)** aceita qualquer pergunta: primeiro a base; se ela não tiver a
+resposta, o modelo pergunta se pode procurar na internet (ADR-0019). Ela precisa do modo execução.
 
 Para a demonstração com o modelo de verdade: **Ligar o Ollama**, esperar "no ar", **Passar para o modo execução**
 e **Ligar o chat**. Um Ollama aberto como aplicativo (o ícone perto do relógio) é aproveitado e nunca é fechado
