@@ -304,7 +304,7 @@ print("analítico: a retenção leva junto o analítico das consultas que passar
 from lastrea.admin_panel import routes as rotas  # noqa: E402
 
 TRES_SHA256 = "08fd7545d13d2c7fb65ab691530a802dafefd638596501854f267d0fb13c39e7"     # npm pack three@0.170.0
-NOSSOS = ("flow_3d.js", "flow_3d_data.js", "flow_3d_scene.js")
+NOSSOS = ("flow_3d.js", "flow_3d_data.js", "flow_3d_scene.js", "flow_3d_measures.js")
 r = cliente.get("/admin/fluxo")
 assert r.status_code == 200 and "<title>Fluxo da Lastrea</title>" in r.text, r.status_code
 assert r.headers["content-security-policy"] == rotas.CSP and r.headers["cache-control"] == "no-cache"
@@ -323,7 +323,7 @@ from lastrea.serving.answer import respond  # noqa: E402
 assert cliente.get("/admin/estado", headers=S).json()["parametros"]["temperatura_amostras"] == respond.TEMPERATURA == 0.7
 for ruim in ("../routes.py", "..%2Froutes.py", "panel.html", "flow_3d.html"):
     assert cliente.get(f"/admin/estatico/{ruim}").status_code == 404, ruim
-print("página: /admin/fluxo e os 6 arquivos dela, só os da lista, com a CSP do painel; o Three.js com o SHA-256 do "
+print("página: /admin/fluxo e os 7 arquivos dela, só os da lista, com a CSP do painel; o Three.js com o SHA-256 do "
       "pacote; nenhum eval; o que vem da API entra por textContent")
 
 try:
@@ -544,6 +544,80 @@ with sync_playwright() as pw:
     expect(p.locator("body")).to_have_attribute("data-visao", "geral")
     assert "sem-apoio" not in (p.get_attribute("body", "class") or "")
 
+    # 22/11 (decisões do Daniel): a 4ª visão, "As medidas" (tecla 4). Os números saem da linhagem e do resultado oficial
+    # do teste; a conta da curva feita no navegador tem de dar o mesmo que a do experimento (selecao.py)
+    import json as _json
+    LIN = _json.loads((RAIZ / "lastrea/lineage/lineage.json").read_text(encoding="utf-8"))
+    OF = LIN["resumo"]["teste"]["oficial"]
+    contas = p.evaluate("""async () => {
+      const m = await import('/admin/estatico/flow_3d_measures.js');
+      const lin = await (await fetch('/admin/linhagem', { headers: { Authorization: 'Bearer ' + sessionStorage.getItem('lastrea-sessao') } })).json();
+      const s = m.seletiva(lin), e = m.entrega(lin), q = id => m.daPergunta(lin.perguntas.find(x => x.id === id));
+      const exemplo = [0, 0, 1, 1];          // duas certas e duas erradas (o exemplo do texto): a ordem certa e a invertida
+      return { n: s.n, eps: s.eps, aurc_s: s.ordens.s.aurc, g_s: s.ordens.s.G, ideal: s.ordens.ideal.aurc, aurc_ent: s.ordens.entropia.aurc,
+        aleat: s.ordens.aleatoria.aurc, tau: s.tau,
+        exemplo_ideal: m.aurcIdeal(exemplo), exemplo_inverso: m.aurc(m.curvaEsperada([0, 1, 2, 3], [1, 1, 0, 0])),
+        exemplo_g: m.ganho(m.aurc(m.curvaEsperada([0, 1, 2, 3], [1, 1, 0, 0])), 0.5, m.aurcIdeal(exemplo)),
+        prf: Object.fromEntries(Object.entries(e.configuracoes).map(([k, c]) => [k, [c.P, c.R, c.F1]])),
+        custo_1: m.custo(e, 1, 1), custo_10: m.custo(e, 10, 1), p074: q('p074'), p076: q('p076'), p019: q('p019'),
+        marca_076: m.naOrdem(s, 'p076'), marca_074: m.naOrdem(s, 'p074') };
+    }""")
+    H2 = OF["H2_consistencia"]
+    assert contas["n"] == H2["n_respostas"] == 41 and abs(contas["eps"] - H2["taxa_erro"]) < 1e-12
+    assert abs(contas["aurc_s"] - H2["AURC"]) < 1e-12 and abs(contas["ideal"] - H2["AURC_ideal"]) < 1e-12, contas
+    assert abs(contas["aleat"] - H2["AURC_aleatorio"]) < 1e-12 and abs(contas["g_s"] - H2["G"]) < 1e-12, contas
+    assert 0 < contas["aurc_ent"] < 1 and contas["tau"] == {"cobertura": 40 / 41, "risco": 15 / 40}, contas
+    assert round(contas["exemplo_ideal"], 2) == 0.21 and round(contas["exemplo_inverso"], 2) == 0.79 and abs(contas["exemplo_g"] + 1) < 1e-12, (contas["exemplo_ideal"], contas["exemplo_inverso"], contas["exemplo_g"])
+    for k, (P, R, F1) in contas["prf"].items():                       # P, R e F1 das contagens = os do resultado oficial
+        assert all(abs(a - b[0]) < 1e-12 for a, b in ((P, OF["configuracoes"][k]["P"]), (R, OF["configuracoes"][k]["R"]),
+                                                       (F1, OF["configuracoes"][k]["F1"]))), k
+    # o custo (Equação 7, com τ fixo): RAG tem 24 erradas e 25 certas perdidas (54 − 29); RAG+C+V, 15 e 29 (54 − 25)
+    assert contas["custo_1"]["custos"]["G0"] == 49 and contas["custo_1"]["custos"]["A3"] == 44 and contas["custo_1"]["melhor"] == "A3"
+    assert contas["custo_10"]["custos"]["A3"] == 15 * 10 + 29 and contas["custo_10"]["melhor"] == "A3"
+    # as duas entropias: a de Shannon, do texto literal das 5 amostras; a semântica, a gravada (dos valores)
+    assert contas["p076"]["semantica"] == round(LIN["perguntas"][[q["id"] for q in LIN["perguntas"]].index("p076")]["consistencia"]["entropia"], 12)
+    assert abs(contas["p076"]["shannon"] - 0.5004) < 1e-4 and contas["p076"]["s"] == 0.8
+    assert contas["p074"]["shannon"] == 0 and contas["p074"]["s"] == 0       # amostras iguais entre si, e todas contra a gulosa
+    assert contas["marca_074"]["posicao"] == 41 and contas["marca_076"] is None, (contas["marca_074"], contas["marca_076"])
+    assert "\nB = 10_000" in (RAIZ / "lastrea/frozen_experiment/avaliar.py").read_text(encoding="utf-8")   # o B da tela
+    mostrar(p, "p074", "base-com-controles")
+    p.keyboard.press("4")
+    expect(p.locator("body")).to_have_attribute("data-visao", "medidas")
+    expect(p.locator('#visoes [data-visao="medidas"]')).to_have_attribute("aria-pressed", "true")
+    expect(p.locator("#medidas")).to_be_visible()
+    expect(p.locator("#palco")).to_be_hidden()
+    expect(p.locator("#medidas-pergunta")).to_contain_text("Entropia de Shannon")
+    expect(p.locator("#medidas-pergunta")).to_contain_text("Entropia semântica")
+    expect(p.locator("#medidas-pergunta")).to_contain_text("p074")
+    expect(p.locator("#curva-rc [data-ordem]")).to_have_count(4)
+    for ordem in ("s", "entropia", "aleatoria", "ideal"):
+        expect(p.locator(f'#curva-rc [data-ordem="{ordem}"]')).to_have_count(1)
+    expect(p.locator("#medidas-seletiva")).to_contain_text("AURC = 0,377")
+    expect(p.locator("#medidas-seletiva")).to_contain_text("AURC* = 0,093")
+    expect(p.locator("#medidas-seletiva")).to_contain_text("G = 0,046")
+    expect(p.locator("#medidas-seletiva")).to_contain_text("−0,229 a 0,340")           # o IC 95% de G
+    expect(p.locator("#ordem-s .fx-quadro")).to_have_count(41)
+    expect(p.locator('#ordem-s .fx-quadro[data-esta="true"]')).to_have_count(1)        # a p074, a última da fila
+    expect(p.locator("#medidas-entrega")).to_contain_text("10.000")
+    expect(p.locator("#medidas-entrega")).to_contain_text("Δ = 0,078")
+    expect(p.locator("#medidas-entrega")).to_contain_text("p = 0,023")
+    expect(p.locator("#medidas-entrega")).to_contain_text("recall@5")
+    expect(p.locator("#ic-grafico [data-ic]")).to_have_count(7)                         # P das 5, o Δ da H1 e o G
+    p.locator("#custo-razao").fill("10")
+    expect(p.locator("#custo-melhor")).to_contain_text("RAG+C+V")
+    expect(p.locator("#custo-tabela")).to_contain_text("179")
+    if TELAS:
+        p.locator("#medidas").evaluate("e => { e.scrollTop = 0; }")
+        p.screenshot(path=str(TELAS / "fluxo_medidas.png"))
+        p.locator("#medidas").evaluate("e => { e.scrollTop = e.scrollHeight; }")
+        p.screenshot(path=str(TELAS / "fluxo_medidas_fim.png"))
+    mostrar(p, "p076", "base-com-controles")                          # fora das 41: a fila diz por quê
+    expect(p.locator("#medidas-seletiva")).to_contain_text("A p076 não está entre as 41")
+    expect(p.locator('#ordem-s .fx-quadro[data-esta="true"]')).to_have_count(0)
+    p.keyboard.press("1")
+    expect(p.locator("#palco")).to_be_visible()
+    expect(p.locator("#medidas")).to_be_hidden()
+
     # o ato ao vivo, com a API no modo demonstração: as consultas do registro, e a faixa diz de onde vieram
     p.click('#atos [data-ato="ao-vivo"]')
     expect(p.locator("#faixa-ato")).to_have_attribute("data-ato", "reserva")
@@ -633,6 +707,7 @@ with sync_playwright() as pw:
     p.click("#voltar-fluxo")
     p.wait_for_url(re.compile(r"/admin/fluxo"))
     p.click('#atos [data-ato="ao-vivo"]')                           # ao vivo: o detalhe acompanha a consulta escolhida
+    p.wait_for_function("t => [...document.querySelectorAll('#consultas option')].some(o => o.textContent.includes(t))", arg=perguntas["p076"])
     escolhida = p.evaluate("t => [...document.querySelectorAll('#consultas option')].find(o => o.textContent.includes(t)).value",
                            perguntas["p076"])
     p.select_option("#consultas", escolhida)
