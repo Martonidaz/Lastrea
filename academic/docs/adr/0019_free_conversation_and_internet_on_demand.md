@@ -56,5 +56,5 @@ Daniel decidiu pelo modo automático com as travas:
 - Não testado aqui: o modelo de verdade e a busca de verdade (os testes usam dublês; `lastrea/tests/test_conversation.py`).
   A primeira prova é no computador do Daniel.
 - A fronteira do assunto é uma heurística (a nota BM25); a melhoria futura é um classificador que decide se o Qwen
-  busca na base ou na internet (pedido do Daniel, 21/11; lastrea/README.md, seção 6).
+  busca na base ou na internet (pedido do Daniel, 21/11; README.md, seção 6).
 - O Fluxo 3D mostra a etapa da base como a da RAG+C+V; a etapa de internet ou de "só o modelo" aparece sem a busca.
