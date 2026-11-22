@@ -116,7 +116,7 @@ $('#form-chave').addEventListener('submit', ev => { ev.preventDefault(); entrarC
 $('#alternar-entrada').addEventListener('click', () => {
   const comChave = $('#form-chave').hidden;
   $('#form-chave').hidden = !comChave; $('#form-conta').hidden = comChave;
-  $('#alternar-entrada').textContent = comChave ? 'Entrar com a conta do chat' : 'Entrar com a chave da API';
+  $('#alternar-entrada').textContent = comChave ? 'Entrar com uma conta do chat' : 'Entrar com a chave da API';
   $('#erro-entrada').textContent = '';
   (comChave ? $('#chave') : $('#email')).focus();
 });

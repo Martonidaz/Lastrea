@@ -50,6 +50,7 @@ from lastrea.gates import delivery as registro_controles
 from lastrea.governance.access.api_key import confere
 from lastrea.layers import ArmazenamentoLocal, catalogo
 from lastrea.configuration import NOME, PASTA, VARIANTES, Configuracao
+from lastrea.chat.open_webui import CONTA_SEM_LOGIN
 from lastrea.frozen import base
 from lastrea.governance import pseudonimo
 from lastrea.serving.models import ollama
@@ -153,9 +154,10 @@ def integridade(cfg: Configuracao, reproducao: bool, congelamento: Path = CONGEL
 
 
 def email_do_cabecalho(valor: str | None) -> str | None:
-    """O e-mail que o Open WebUI repassa, em minúsculas, se tiver a forma de um e-mail; senão, None."""
+    """O e-mail que o Open WebUI repassa, em minúsculas, se tiver a forma de um e-mail; senão, None. A conta automática
+    do chat sem login (CONTA_SEM_LOGIN) também vira None: a consulta fica anônima, não de um "admin" que ninguém é."""
     valor = (valor or "").strip().lower()
-    return valor if len(valor) <= 254 and RE_EMAIL.fullmatch(valor) else None
+    return valor if len(valor) <= 254 and RE_EMAIL.fullmatch(valor) and valor != CONTA_SEM_LOGIN else None
 
 
 def montar_estado(cfg: Configuracao, reproducao: bool = False) -> Estado:

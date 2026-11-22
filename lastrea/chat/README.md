@@ -58,6 +58,25 @@ na raiz: `python -m lastrea.governance.access` (cria o `.env`) e `python -m last
 
 ## 4. Contas
 
+**Desde 21/11, o chat é sem login** (decisão do Daniel): `WEBUI_AUTH=False`, o padrão do `open_webui.py`. O chat abre
+direto na conversa; o Open WebUI entra sozinho com uma conta automática (`admin@localhost`, com a senha `admin` escrita
+no código dele), que:
+
+- **nunca entra no painel** (a senha é pública): o painel entra pelo link que o `python start.py` abre ou pela chave
+  da API;
+- **não aparece no registro de consultas**: a consulta fica anônima (`api/app.py`, `email_do_cabecalho`).
+
+O Open WebUI recusa o modo sem login se o banco já tem contas. Por isso, na primeira partida sem login, a pasta
+`dados` inteira (contas, senhas em hash e conversas) é renomeada para `dados-com-login-AAAAMMDD-HHMMSS`, ao lado dela,
+e o chat começa do zero (`open_webui.arquivar_contas`). Nada é apagado. **Para voltar às contas:** feche o chat,
+renomeie a cópia de volta para `dados` e ponha `WEBUI_AUTH=true` no `lastrea/chat/.env`. Daí em diante, vale o que
+está abaixo.
+
+**Cuidado:** sem login, quem abre o chat é administrador do Open WebUI. Neste computador (127.0.0.1) isso não importa;
+para abrir o chat na rede ou na internet, ponha `WEBUI_AUTH=true` antes.
+
+Com o login ligado (`WEBUI_AUTH=true`):
+
 - **A primeira conta criada é a do administrador.** Crie-a logo depois de subir o chat. É com ela que você entra
   também no painel da Lastrea (`http://127.0.0.1:8000/admin`).
 - Depois dela, o Open WebUI **fecha o cadastro sozinho**. Para dar acesso a alguém: Painel do administrador ›
@@ -161,9 +180,9 @@ outra pessoa com o mesmo e-mail.
 | O quê | Como |
 |---|---|
 | Senhas | hash bcrypt no banco do Open WebUI; a API da base nunca vê senha |
-| Quem entra | cadastro fechado depois do administrador; OAuth chega pendente; `DEFAULT_USER_ROLE=pending` |
+| Quem entra | sem login desde 21/11 (só neste computador); com `WEBUI_AUTH=true`: cadastro fechado depois do administrador, OAuth chega pendente, `DEFAULT_USER_ROLE=pending` |
 | A API da base | só aceita pedidos com a chave (a API guarda só o hash SHA-256); escuta só em 127.0.0.1 |
-| O painel da Lastrea | só a conta de **administrador** do chat (ou a chave da API) entra; 5 tentativas erradas seguidas travam o login por um minuto; a página só roda o script dela (CSP) |
+| O painel da Lastrea | o link do `start.py`, a chave da API ou, com o login ligado, a conta de **administrador** do chat (a conta automática do chat sem login nunca entra); 5 tentativas erradas seguidas travam o login por um minuto; a página só roda o script dela (CSP) |
 | O chat | escuta só neste computador (127.0.0.1:3000); `CORS_ALLOW_ORIGIN` só para as próprias páginas. Com o antigo passo 4 em `--rede` (29/10 a 18/11; hoje em `academic/history/operations_steps/`), escuta também no endereço da rede local, que entra no `WEBUI_URL` e no `CORS_ALLOW_ORIGIN`; a porta 3000 só abre no firewall em rede privada, e a API e o painel continuam em 127.0.0.1 |
 | Nada sai do computador | sem busca na web, sem compartilhar conversas com a comunidade, sem execução de código, `OFFLINE_MODE` (sem baixar modelos nem buscar atualizações) |
 | Valor barrado | nunca chega ao usuário comum; fica só no registro de consultas, para o administrador |
