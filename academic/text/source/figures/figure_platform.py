@@ -22,7 +22,7 @@ import matplotlib.pyplot as plt                                     # noqa: E402
 from matplotlib.patches import Ellipse, FancyBboxPatch, Polygon    # noqa: E402
 
 AQUI = Path(__file__).resolve().parent
-RAIZ = AQUI.parents[3]
+RAIZ = AQUI.parents[4]                    # a pasta de cima: o repositório é a pasta lastrea (22/11)
 LINHAGEM = RAIZ / "lastrea" / "lineage" / "lineage.json"
 RASTREABILIDADE = RAIZ / "lastrea" / "lineage" / "traceability.json"
 CM = 1 / 2.54

@@ -1,16 +1,17 @@
 r"""Sobe a Lastrea e abre o painel do administrador; pelo painel, você liga o resto (academic/docs/adr/0018).
 
     python start.py             a API no modo demonstração, e o painel aberto no navegador
-    python start.py --share     o mesmo, e também o painel só de leitura pela internet (lastrea/operations/sharing)
+    python start.py --share     o mesmo, e também o painel só de leitura pela internet (operations/sharing)
 
-Na raiz do repositório, com o ambiente do TCC ativo (C:\Lastrea\venv\Scripts\Activate.ps1). FICA ABERTO neste
+Na pasta do repositório, C:\Lastrea\lastrea, com o ambiente do TCC ativo (venv\Scripts\Activate.ps1, o venv dentro
+da pasta, desde 22/11). FICA ABERTO neste
 terminal; o Ctrl+C fecha tudo. O que faz:
-  1. confere as bibliotecas e, na primeira vez, cria as chaves (lastrea/operations/prepare.py);
+  1. confere as bibliotecas e, na primeira vez, cria as chaves (operations/prepare.py);
   2. confere a porta da API (8000) livre;
   3. sobe a API no modo demonstração (as respostas que o experimento gravou: não precisa do Ollama), com os
      serviços ligados: pelo painel, aba Serviços, você liga o Ollama e o chat e passa para o modo execução;
   4. quando a API responde, abre o painel no navegador, já dentro (o link vale uma vez, por 10 minutos).
-Tudo o que a API escreve fica também em lastrea\data\api.log; o Ollama e o chat, em ollama.log e chat.log.
+Tudo o que a API escreve fica também em data\api.log; o Ollama e o chat, em ollama.log e chat.log.
 """
 import argparse
 import os
@@ -20,7 +21,10 @@ import threading
 import webbrowser
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent / "lastrea" / "operations"))
+# 22/11/2026: o repositório é a própria pasta do pacote lastrea; a pasta de cima (C:\Lastrea) entra no caminho do
+# Python, para que "import lastrea" funcione daqui, sem mudar nenhum import do código
+AQUI = Path(__file__).resolve().parent
+sys.path[:0] = [str(AQUI.parent), str(AQUI / "operations")]
 import common as comum  # noqa: E402
 import prepare as preparar  # noqa: E402
 
@@ -31,12 +35,14 @@ def preparar_tudo(cfg) -> None:
     """O que precisa estar pronto antes da API: as bibliotecas, as chaves e a porta livre."""
     faltam = preparar.faltando()
     if faltam:
-        raise SystemExit(f"  faltam bibliotecas ({', '.join(faltam)}). Com o ambiente do TCC ativo, na raiz do "
-                         "repositório: pip install -r requirements.txt")
+        raise SystemExit(f"  faltam bibliotecas ({', '.join(faltam)}). Com o ambiente do TCC ativo, em C:\\Lastrea\\lastrea: "
+                         "pip install -r requirements.txt")
+    if preparar.apontar_o_venv():
+        print("  o venv agora acha o pacote lastrea: python -m lastrea.algo funciona de dentro desta pasta")
     for movido in preparar.migrar_da_pasta_antiga():
         print(f"  da pasta antiga: {movido}")
     if preparar.preparar_chaves():
-        print("  chaves: criadas agora (lastrea\\.env e lastrea\\chat\\.env; não compartilhe esses arquivos)")
+        print("  chaves: criadas agora (.env e chat\\.env; não compartilhe esses arquivos)")
     comum.LOGS.mkdir(parents=True, exist_ok=True)
     if comum.porta_ocupada(cfg.porta):
         raise SystemExit(f"  a porta {cfg.porta} já está ocupada: a Lastrea já está aberta em outro terminal? "

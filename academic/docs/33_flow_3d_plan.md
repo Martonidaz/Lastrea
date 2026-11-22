@@ -55,7 +55,7 @@ copiado (`build/three.module.min.js`, um arquivo só, sem importações e sem `e
 ## Regras gerais (valem para todas as etapas)
 
 - Ramo `tcc18-plataforma`. Um commit por passo que funciona, com a mensagem "Fluxo 3D: …" em português e as duas linhas
-  de atribuição do fim. Antes de cada commit: `python lastrea/tests/verify.py` termina em "tudo ok" e `git status` não tem
+  de atribuição do fim. Antes de cada commit: `python tests/verify.py` termina em "tudo ok" e `git status` não tem
   segredo. `git push` ao fim de cada etapa **aprovada**. Nenhum PR nem merge sem o Daniel pedir.
 - **Não mudam:** `lastrea/frozen_experiment/` (o nível 0 confere o SHA-256); `lastrea/serving/answer/respond.py`; o
   `panel.js` e o `test_panel_browser.py`, salvo pela decisão 1. A CSP (`routes.py`, linhas 73 a 75) não muda.
@@ -144,14 +144,14 @@ Decisões 1 A e 3.
   `modelo-sozinho`, a p032 traz "Fonte: nenhuma" e não traz "Conferido"; na `base-so-consistencia`, a p074 é barrada
   pela regra C (como na RAG+C+V). Na fila: `leve(base-so-consistencia)` é `None` (decisão 3). A conferência da linha
   162 aceita `recuperador is None`.
-- [ ] **Passo 2:** `python lastrea/tests/test_system.py` falha em `ImportError` de `sem_base`.
+- [ ] **Passo 2:** `python tests/test_system.py` falha em `ImportError` de `sem_base`.
 - [ ] **Passo 3:** implementar o `without_base.py`, o `recorded.py`, o `configuration.py`, o `formatting.py` e o `app.py`. No
   `consultar` e no `pela_reserva`: `r = responder_sem_base(...) if variante.recuperador is None else responder(...)`.
   `custo_de` do LLM puro: `custo_estimado(0, False)`. `leve()` só devolve uma variante que ainda tenha a validação.
 - [ ] **Passo 4:** (decisão 1 A) o `fcCaminhos()` e as linhas 613 a 631 do teste do navegador; nas 5 variantes do
   Fluxo da consulta, os caminhos apagados continuam os da linha 616 (o modelo puro apaga a busca, o contexto e os
   portões; a RAG+C apaga as validações), e nenhuma diz "fora do chat".
-- [ ] **Passo 5:** `python lastrea/tests/verify.py` em "tudo ok". O `test_script.py` continua passando (as linhas dele não
+- [ ] **Passo 5:** `python tests/verify.py` em "tudo ok". O `test_script.py` continua passando (as linhas dele não
   mudam).
 - [ ] **Passo 6:** as linhas do doc 32 e **um commit só**, "Fluxo 3D, etapa 1: o LLM puro e a RAG+C no chat (P5)": o
   painel e o teste do navegador vão juntos, porque nenhum dos dois passa no `verificar` sem o outro.
@@ -195,7 +195,7 @@ Decisões 1 A e 3.
     depois `andamento is None` e `ultima` é o id.
 - [ ] **Passo 2:** falha em `ModuleNotFoundError: lastrea.serving.progress`.
 - [ ] **Passo 3:** implementar.
-- [ ] **Passo 4:** `python lastrea/tests/test_flow_3d.py` e `python lastrea/tests/verify.py` em "tudo ok".
+- [ ] **Passo 4:** `python tests/test_flow_3d.py` e `python tests/verify.py` em "tudo ok".
 - [ ] **Passo 5:** doc 32 e commit "Fluxo 3D: a consulta em andamento (GET /admin/fluxo/andamento)".
 
 ## Etapa 3 · O analítico ao vivo (sex 20/11)
@@ -245,7 +245,7 @@ Decisões 1 A e 3.
 - [ ] **Passo 2:** falha em `ModuleNotFoundError: lastrea.serving.analytics`.
 - [ ] **Passo 3:** implementar. O analítico é gravado **depois** do registro e dentro de um `try`: um erro nele vai para
   o log e nunca derruba a resposta.
-- [ ] **Passo 4:** `python lastrea/tests/verify.py` em "tudo ok" (o `test_robustness.py` confere que nenhum arquivo de
+- [ ] **Passo 4:** `python tests/verify.py` em "tudo ok" (o `test_robustness.py` confere que nenhum arquivo de
   `lastrea/data/` guarda o e-mail depois de apagar a pessoa).
 - [ ] **Passo 5:** doc 32, commit "Fluxo 3D: o analítico de cada consulta ao vivo (probabilidades, cosseno, BM25, RRF)"
   e o `git push` depois da aprovação.
@@ -321,7 +321,7 @@ texto "Ao vivo, mas no modo demonstração: …": a faixa "Ao vivo · o modelo e
 - [ ] **Passo 2:** falha em 404 no `/admin/fluxo`.
 - [ ] **Passo 3:** copiar o Three.js e a licença (do `npm pack three@0.170.0`, conferindo o SHA-256). Implementar as
   rotas, o esqueleto, o `fluxo-dados.js` da visão geral, a cena da visão geral e o resumo.
-- [ ] **Passo 4:** `python lastrea/tests/verify.py` em "tudo ok" (o `test_panel_browser.py` também lê a lista
+- [ ] **Passo 4:** `python tests/verify.py` em "tudo ok" (o `test_panel_browser.py` também lê a lista
   `ARQUIVOS`). As capturas da visão geral (p076, p074 e p032), olhadas uma a uma antes de mandar.
 - [ ] **Passo 5:** doc 32 e commit "Fluxo 3D: a página e a visão geral".
 
@@ -352,7 +352,7 @@ texto "Ao vivo, mas no modo demonstração: …": a faixa "Ao vivo · o modelo e
   registrado nesta consulta" onde faltar dado. `problemas == []`.
 - [ ] **Passo 2:** falha em `#passos li` com 0 itens.
 - [ ] **Passo 3:** implementar.
-- [ ] **Passo 4:** `python lastrea/tests/verify.py` em "tudo ok"; as capturas das dez paradas da p076, olhadas.
+- [ ] **Passo 4:** `python tests/verify.py` em "tudo ok"; as capturas das dez paradas da p076, olhadas.
 - [ ] **Passo 5:** commit "Fluxo 3D: da resposta à fonte, parada por parada".
 
 ## Etapa 6 · Como o modelo responde (qua 25/11)
@@ -385,7 +385,7 @@ montagem durante a espera), `fluxo.css`; teste na seção 5.
   probabilidades (foco 5), "não registrado nesta consulta".
 - [ ] **Passo 2:** falha (nenhum `#capitulos li`).
 - [ ] **Passo 3:** implementar. O texto de cada passo usa o vocabulário do TCC 24 e define cada termo na primeira vez.
-- [ ] **Passo 4:** `python lastrea/tests/verify.py` em "tudo ok"; as capturas dos 29 passos da p074, olhadas.
+- [ ] **Passo 4:** `python tests/verify.py` em "tudo ok"; as capturas dos 29 passos da p074, olhadas.
 - [ ] **Passo 5:** commit "Fluxo 3D: como o modelo responde, passo a passo, com as contas".
 
 ## Etapa 7 · Os dois atos, inteiros (qua 25/11)
@@ -407,7 +407,7 @@ montagem durante a espera), `fluxo.css`; teste na seção 5.
     1366 × 768 e 1920 × 1080, com `device_scale_factor` 2.
 - [ ] **Passo 2:** falha nos casos que ainda não existem.
 - [ ] **Passo 3:** implementar o que faltar.
-- [ ] **Passo 4:** `python lastrea/tests/verify.py` em "tudo ok"; **cada captura olhada** (rótulo sobre rótulo, peça fora
+- [ ] **Passo 4:** `python tests/verify.py` em "tudo ok"; **cada captura olhada** (rótulo sobre rótulo, peça fora
   do quadro, texto cortado) antes de mandar.
 - [ ] **Passo 5:** commit "Fluxo 3D: os dois atos, a reserva e a escala".
 
@@ -425,7 +425,7 @@ Decisão 4 (`C:\Lastrea`). Daqui em diante, só correções.
   (a p076 nas três visões); o ato 2 (quantas das cinco variantes ao vivo: as cinco em sequência levam perto de 7
   minutos; a proposta é a p032 no LLM puro e na RAG+C+V, cerca de 2 min 30 s, e as outras três no ato 1); o que fazer
   se o modelo cair (a faixa em `--atencao`; o ato 1). O que o Daniel fala em cada passo.
-- [ ] **Passo 3:** `python lastrea/tests/verify.py` em "tudo ok"; commit "Docs: o Fluxo 3D no roteiro da apresentação".
+- [ ] **Passo 3:** `python tests/verify.py` em "tudo ok"; commit "Docs: o Fluxo 3D no roteiro da apresentação".
 
 ## Etapa 9 · A documentação inteira (qui 26/11)
 
@@ -453,7 +453,7 @@ que a versão do repositório é o `academic/docs/31`), `claude/32_FLUXO_3D_MODI
 
 ## Como conferimos no fim
 
-- `python lastrea/tests/verify.py` em "tudo ok", com o `test_flow_3d.py` no nível 4.
+- `python tests/verify.py` em "tudo ok", com o `test_flow_3d.py` no nível 4.
 - As capturas das três visões, nos dois atos, nas duas resoluções, olhadas uma a uma.
 - O doc 32 com todas as mudanças em código que já existia, cada uma com o "como desfazer".
 - A lista da etapa 9, item por item.

@@ -16,7 +16,7 @@ import subprocess
 from pathlib import Path
 
 AQUI = Path(__file__).resolve().parent
-DADOS = AQUI.parents[3] / "lastrea" / "frozen_experiment" / "dados"
+DADOS = AQUI.parents[4] / "lastrea" / "frozen_experiment" / "dados"
 LARGURA_UTIL_CM = 16.0
 FONTE = "TeX Gyre Termes"
 CABECALHO = f"""  graph [splines=true, outputorder=edgesfirst, pad=0.03];

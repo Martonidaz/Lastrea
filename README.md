@@ -60,7 +60,7 @@ Lastrea/
 │   ├── domain/brokerage/      o que muda ao trocar de domínio: a política de dados e a Selic
 │   ├── frozen_experiment/     O EXPERIMENTO, CONGELADO (nunca muda): o código que a plataforma importa e os dados
 │   ├── operations/            o que o start.py usa: common, prepare, services (o painel liga) e o sharing/
-│   └── tests/                 todas as conferências: python lastrea/tests/verify.py
+│   └── tests/                 todas as conferências: python tests/verify.py
 └── academic/                  O QUE A PLATAFORMA NÃO USA PARA FUNCIONAR (academic/README.md)
     ├── text/                  o TCC 24 (e os anteriores), em .pdf e .docx, e a fonte que os gera
     ├── docs/                  o diário, as propostas, as decisões (adr/), os diagramas e onde estamos
@@ -74,9 +74,9 @@ Lastrea/
 |---|---|---|---|
 | `lastrea/` | a plataforma: camadas, portões, linhagem, observabilidade, diagnóstico, governança, Serving e as interfaces | nada direto: quem sobe é o `python start.py`, na raiz | `lastrea/README.md` |
 | `lastrea/frozen_experiment/` | o código e os dados que produziram os resultados do TCC; a plataforma importa as funções dele e lê a Gold e a gravação | não: só se lê (o `verify` roda o autoteste dele) | a seção 6 deste arquivo |
-| `lastrea/domain/brokerage/` | a política de dados (donos, recortes, vigências, retenção, limites dos alertas) e a Selic pela API do Banco Central | `python lastrea/domain/brokerage/selic/selic.py atualizar` | `lastrea/domain/brokerage/README.md` |
+| `lastrea/domain/brokerage/` | a política de dados (donos, recortes, vigências, retenção, limites dos alertas) e a Selic pela API do Banco Central | `python domain/brokerage/selic/selic.py atualizar` | `lastrea/domain/brokerage/README.md` |
 | `lastrea/operations/` | o que o `start.py` usa: a preparação, os serviços que o painel liga e o compartilhamento | não: `python start.py`, na raiz | `lastrea/operations/README.md` |
-| `lastrea/tests/` | as conferências, do congelamento ao painel | `python lastrea/tests/verify.py` | `lastrea/tests/README.md` |
+| `lastrea/tests/` | as conferências, do congelamento ao painel | `python tests/verify.py` | `lastrea/tests/README.md` |
 | `academic/text/` | o documento entregue e a fonte dele | `python build.py`, na `academic/text/source` | `academic/text/README.md` |
 | `academic/docs/` | o diário (doc 11), as notas do texto (12), onde estamos (13), as propostas (22 e 24), a fila e o frescor (25), o Fluxo 3D (31 a 33), as decisões (`adr/`) | não | `academic/docs/README.md` |
 | `academic/research/notebooks/` | 7 cadernos (`.ipynb`) e o `equations.md` | os cadernos, no VS Code | `academic/research/notebooks/README.md` |
@@ -110,7 +110,7 @@ O dado anda num sentido só, de cima para baixo. Cada parte lê a de cima e nunc
    resultados_teste.json             painel do administrador (/admin) ◄───────────┼──► o painel: a base e o experimento
                                        grava só em lastrea/data/              └──► academic/tools/neo4j (o grafo)
 
- lastrea/tests/  confere tudo isso, do congelamento ao painel: python lastrea/tests/verify.py → "tudo ok"
+ lastrea/tests/  confere tudo isso, do congelamento ao painel: python tests/verify.py → "tudo ok"
 ```
 
 **O caminho de uma pergunta**, do chat à resposta: o chat manda a pergunta à API; a consulta entra na fila (a mais
@@ -137,7 +137,7 @@ mostra.
 | 3.3 A Instanciação no Domínio | as 4 fontes, as 112 unidades, as 106 perguntas | `lastrea/domain/brokerage/`; `lastrea/frozen_experiment/base.py` | `laboratorio/perguntas.jsonl`, `divisao.json` | `academic/research/notebooks/01` e `04` |
 | 3.4 Ambiente de Execução e Reprodutibilidade | só CPU, o modelo quantizado, a semente e a ordem fixa | `lastrea/frozen_experiment/tempos.py`; `academic/tools/gpu/` | os tempos em `bronze/respostas.jsonl` | `equations.md` §6 |
 | 3.5 Desenho das Avaliações (Quadro 8, Equação 8) | as 5 configurações, o τ, H1 e H2, o tamanho da amostra | `avaliar.py` (`calibrar`, `avaliar`) | `laboratorio/tau.json` | `academic/research/notebooks/05` e `06` |
-| 4.1 Rastreabilidade (Figura 5) | a cadeia completa e a origem dos 24 erros | `lastrea/lineage/traceability.py` | `lastrea/lineage/traceability.json` | `python lastrea/lineage/explore.py pergunta p076` |
+| 4.1 Rastreabilidade (Figura 5) | a cadeia completa e a origem dos 24 erros | `lastrea/lineage/traceability.py` | `lastrea/lineage/traceability.json` | `python lineage/explore.py pergunta p076` |
 | 4.2 Portões da Entrega (Tabelas 1 e 2, Figura 6) | risco 0,453 → 0,375; H1 sustentada; *G* = 0,05 | `avaliar.py`, `selecao.py`; `academic/text/source/figures/figure3.py` | `laboratorio/resultados_teste.json`; o piloto, no doc 12 | `equations.md` §4 e §5 |
 | 4.3 Discussão | o custo, o erro sistemático, o portão do papel do valor | `lastrea/gates/delivery/value_role.py` (o protótipo) | `lastrea/lineage/lineage.json` | `academic/research/notebooks/07` |
 | 4.4 Limitações (Quadro 9) | as ameaças à validade | — | — | `academic/research/notebooks/06` |
@@ -200,7 +200,7 @@ python -m lastrea.governance.access.password      # "esqueci a senha" do chat
    gabarito, e o laboratório (`avaliar.py`) não chama o modelo; o único valor que passa de um para o outro é o τ.
 6. **Segredos fora do Git** (`.env`, `lastrea/data/`, `pacotes/`), e a organização é fictícia: nenhum dado de
    empresa.
-7. **Antes de cada push:** `python lastrea/tests/verify.py` em "tudo ok" e `git status` sem segredo. Comece com `git pull`
+7. **Antes de cada push:** `python tests/verify.py` em "tudo ok" e `git status` sem segredo. Comece com `git pull`
    (o chat do Claude também faz commits) e termine com `git push`.
 
 São as ideias da arquitetura medalhão aplicadas ao repositório inteiro: camadas lidas num sentido só, verificação em
@@ -239,7 +239,7 @@ anterior, com o congelamento do protocolo, continua no repositório Faculdade, o
 para o commit `d14863c` (15/10, 23h15). **A tag fica só no disco:** o GitHub recusa o histórico dela (três `.zip` de
 outra disciplina acima de 100 MB). Por isso a prova do congelamento mora também aqui: em 19/10, os 31 arquivos do
 experimento na tag foram comparados com os deste repositório, e o SHA-256 de cada um está em `lastrea/tests/freeze.json`.
-Para refazer: `python lastrea/tests/check_freeze.py --faculdade "<a pasta do repositório Faculdade>"`.
+Para refazer: `python tests/check_freeze.py --faculdade "<a pasta do repositório Faculdade>"`.
 
 | Ramo | O que tem |
 |---|---|

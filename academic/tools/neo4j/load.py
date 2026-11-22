@@ -177,7 +177,7 @@ def carregar(executar, lin: dict, limpar: bool = False, restricoes: bool = True,
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    p.add_argument("--linhagem", type=Path, default=AQUI.parents[2] / "lastrea" / "lineage" / "lineage.json")
+    p.add_argument("--linhagem", type=Path, default=AQUI.parents[3] / "lastrea" / "lineage" / "lineage.json")
     p.add_argument("--uri", default="bolt://localhost:7687")
     p.add_argument("--usuario", default="neo4j")
     p.add_argument("--senha", required=True, help="a senha que você definiu ao criar o banco no Neo4j Desktop")
@@ -187,7 +187,7 @@ def main() -> None:
     try:
         from neo4j import GraphDatabase
     except ImportError:
-        sys.exit("falta o driver: rode `pip install neo4j` no mesmo ambiente (C:\\Lastrea\\venv)")
+        sys.exit("falta o driver: rode `pip install neo4j` no mesmo ambiente (C:\\Lastrea\\lastrea\\venv)")
     try:
         from neo4j.exceptions import AuthError, ServiceUnavailable
     except ImportError:                                          # o motor embutido do test_ferramentas imita só o driver
