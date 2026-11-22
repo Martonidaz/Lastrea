@@ -338,6 +338,7 @@ import uvicorn  # noqa: E402
 
 for pid, vid in (("p076", "base-com-controles"), ("p032", "modelo-sozinho")):              # o registro do ato ao vivo
     consultar(variante[vid], perguntas[pid], "admin@exemplo.com")
+rotas._responde = lambda url: True               # o chat (Open WebUI) "no ar": o teste não sobe o Open WebUI de verdade
 NO_REGISTRO = len(estado.registro.ultimas(50))
 with socket.socket() as s:
     s.bind(("127.0.0.1", 0))
@@ -551,8 +552,33 @@ with sync_playwright() as pw:
     expect(p.locator("#resumo")).to_contain_text(perguntas["p032"])                # a mais nova primeiro
     expect(p.locator("#resumo")).to_contain_text("desta consulta")
     no(p, "rrf", "fora")
+    # a plataforma agora (21/11, pedido do Daniel): a API e o modo, o modelo, o chat e a internet; sem consulta em
+    # andamento, o chat está esperando uma pergunta
+    expect(p.locator("#plataforma")).to_be_visible()
+    expect(p.locator('#plataforma [data-componente="api"]')).to_contain_text("modo demonstração")
+    expect(p.locator('#plataforma [data-componente="modelo"]')).to_contain_text("não é chamado no modo demonstração")
+    expect(p.locator('#plataforma [data-componente="chat"]')).to_contain_text("no ar")
+    expect(p.locator('#plataforma [data-componente="internet"]')).to_contain_text("desligada")
+    expect(p.locator("#agora")).to_have_text("O chat está esperando uma pergunta.")
+    # uma pergunta chega pelo chat: "respondendo agora", com a pergunta e a etapa; quando termina, ela aparece sozinha
+    estado.chamar = lento
+    chegou.clear(); liberar.clear()
+    fio = threading.Thread(target=consultar, args=(variante["base-com-controles"], perguntas["p016"], None))
+    fio.start()
+    assert chegou.wait(20), "a consulta não chegou ao modelo"
+    expect(p.locator("#agora")).to_contain_text("Respondendo agora", timeout=10000)
+    expect(p.locator("#agora")).to_contain_text(perguntas["p016"])
+    if TELAS:
+        p.screenshot(path=str(TELAS / "fluxo_ao_vivo_respondendo.png"))
+    liberar.set()
+    fio.join(30)
+    estado.chamar = gravado
+    expect(p.locator("#consultas option")).to_have_count(NO_REGISTRO + 1, timeout=10000)
+    expect(p.locator("#resumo")).to_contain_text(perguntas["p016"])              # quem olhava a mais nova vê a nova
+    expect(p.locator("#agora")).to_have_text("O chat está esperando uma pergunta.", timeout=10000)
+    expect(p.locator("#consulta-nova")).to_be_hidden()
     # uma consulta do registro com portões: a p076 na RAG+C+V, lida do registro (e não do lineage.json)
-    p.select_option("#consultas", index=1)
+    p.select_option("#consultas", index=2)
     expect(p.locator("#resumo")).to_contain_text(perguntas["p076"])
     no(p, "V3", "barrada", "barrou")
     for ident in ("V1", "V2"):
@@ -565,6 +591,25 @@ with sync_playwright() as pw:
     for l in "RAG":
         expect(p.locator(f'#palco .fx-rag-letra[data-letra="{l}"]')).to_have_attribute("data-estado", "aceso")
     expect(p.locator("#resumo")).to_contain_text("desta consulta")
+    # quem escolheu uma consulta antiga não perde o lugar: a nova fica num botão
+    consultar(variante["base-com-controles"], perguntas["p016"], None)
+    expect(p.locator("#consulta-nova")).to_be_visible(timeout=10000)
+    expect(p.locator("#resumo")).to_contain_text(perguntas["p076"])
+    p.click("#consulta-nova")
+    expect(p.locator("#consultas option")).to_have_count(NO_REGISTRO + 2)
+    expect(p.locator("#consultas")).to_have_value(str(estado.registro.ultimas(1)[0]["id"]))
+    expect(p.locator("#consulta-nova")).to_be_hidden()
+    # sem consulta nenhuma no registro, a cena mostra a plataforma esperando: as camadas prontas, o chat esperando
+    espera = p.evaluate("""async () => {
+      const m = await import('/admin/estatico/flow_3d_data.js');
+      const estado = await (await fetch('/admin/estado', { headers: { Authorization: 'Bearer ' + sessionStorage.getItem('lastrea-sessao') } })).json();
+      const nos = m.nosEmEspera(estado, { chat: true });
+      const de = id => nos.find(n => n.id === id);
+      return { chat: [de('chat').estado, de('chat').palavra], gulosa: de('gulosa').estado, serving: [de('serving').estado, de('serving').palavra],
+               fora: m.nosEmEspera(estado, { chat: false }).find(n => n.id === 'chat').palavra };
+    }""")
+    assert espera == {"chat": ["aceso", "esperando"], "gulosa": "nao-rodou", "serving": ["aceso", "pronta"],
+                      "fora": "desligado"}, espera
     p.click('#atos [data-ato="experimento"]')
     expect(p.locator("#faixa-ato")).to_have_attribute("data-ato", "experimento")
 
@@ -581,5 +626,6 @@ servidor.should_exit = True
 outros = [x for x in problemas if "401" not in x and "Unauthorized" not in x and "GPU stall due to ReadPixels" not in x]
 assert outros == [], outros
 print("página: a faixa do ato; a visão geral da p076, da p074 e da p032, com o estado de cada peça em ícone e palavra; "
-      "as teclas; o ato ao vivo com as consultas do registro; a sessão vencida com o aviso; nada no console")
+      "as teclas; o ato ao vivo com a plataforma agora (o chat esperando ou respondendo), as consultas do registro e a nova "
+      "aparecendo sozinha (ou num botão, para quem olha uma antiga); a sessão vencida com o aviso; nada no console")
 print("tudo ok")

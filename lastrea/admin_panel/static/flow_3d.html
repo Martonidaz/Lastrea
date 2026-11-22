@@ -43,6 +43,12 @@
       <p id="sem-webgl" class="fx-sem-webgl" hidden>Este navegador não desenha em 3D (sem WebGL). O resumo e o texto continuam valendo.</p>
     </div>
     <aside class="fx-lado">
+      <!-- o ato ao vivo (21/11): a plataforma agora, perguntada à API a cada 3 s pelo flow_3d.js -->
+      <section id="plataforma" class="fx-plataforma" data-so-ato="ao-vivo" hidden>
+        <h2>A plataforma agora</h2>
+        <ul id="plataforma-itens" class="fx-nos"></ul>
+        <p id="agora" class="fx-agora" role="status"></p>
+      </section>
       <section id="resumo" class="fx-resumo" aria-live="polite"></section>
       <section id="apoio" class="fx-apoio" hidden></section>
     </aside>
