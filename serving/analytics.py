@@ -13,6 +13,7 @@ número dela no registro, **sem a pergunta e sem o e-mail**. Os termos da pergun
 e por isso apagar as consultas de uma pessoa, ou aplicar a retenção, apaga também as linhas delas (`apagar`, chamado
 pelo `linhagem/registro.py`)."""
 import json
+import time
 import urllib.request
 from collections import Counter
 from pathlib import Path
@@ -64,20 +65,58 @@ def _segundos(resposta: dict, campo: str) -> float | None:
     return round(valor / NS, 3) if isinstance(valor, (int, float)) else None
 
 
+def medir_ollama() -> dict | None:
+    """O tempo de CPU somado (usuário + sistema, em s) e a memória (RSS, em MB) dos processos do Ollama agora, e os
+    núcleos da máquina (22/11, pedido do Daniel: o consumo de cada chamada no Analytics). O Ollama roda o modelo num
+    processo filho ("ollama runner" ou "ollama_llama_server"), então entram todos os processos cujo nome começa com
+    "ollama". Sem o psutil, ou sem nenhum processo do Ollama (o modo demonstração), None."""
+    try:
+        import psutil
+    except ImportError:
+        return None
+    cpu, memoria, achou = 0.0, 0, False
+    for p in psutil.process_iter(["name"]):
+        if not (p.info.get("name") or "").lower().startswith("ollama"):
+            continue
+        try:
+            t = p.cpu_times()
+            cpu += t.user + t.system
+            memoria += p.memory_info().rss
+            achou = True
+        except (psutil.NoSuchProcess, psutil.AccessDenied):
+            continue
+    return {"cpu_s": cpu, "memoria_mb": memoria / 2**20, "nucleos": psutil.cpu_count() or 1} if achou else None
+
+
 class Gravador:
     """Envolve o `chamar` de uma consulta e guarda, de cada chamada, o que o analítico mostra. Devolve a resposta do
-    modelo sem mudança: quem decide é o caminho de resposta, que só lê o texto."""
+    modelo sem mudança: quem decide é o caminho de resposta, que só lê o texto.
 
-    def __init__(self, chamar):
-        self.chamar_modelo, self.chamadas = chamar, []
+    22/11: também o consumo de cada chamada. Antes e depois dela, `medir` lê a CPU e a memória do Ollama:
+      segundos   o tempo da chamada, no relógio (do pedido à resposta);
+      cpu_s      o tempo de CPU que o Ollama gastou nela (depois − antes, somando os núcleos);
+      cpu_pct    a fração da máquina inteira que isso ocupou: cpu_s ÷ segundos ÷ núcleos × 100. Exemplo: 2 s de CPU numa
+                 chamada de 1 s, numa máquina de 4 núcleos, são 2 ÷ 1 ÷ 4 = 50% da máquina;
+      memoria_mb a memória do Ollama no fim da chamada (o modelo carregado mais o contexto)."""
+
+    def __init__(self, chamar, medir=medir_ollama, relogio=time.perf_counter):
+        self.chamar_modelo, self.chamadas, self.medir, self.relogio = chamar, [], medir, relogio
 
     def __call__(self, sistema: str, usuario: str, temperatura: float, semente: int) -> dict:
+        antes, t0 = self.medir(), self.relogio()
         resposta = self.chamar_modelo(sistema, usuario, temperatura, semente)
+        segundos, depois = self.relogio() - t0, self.medir()
+        cpu_s = cpu_pct = memoria = None
+        if antes and depois:
+            cpu_s = round(depois["cpu_s"] - antes["cpu_s"], 3)
+            cpu_pct = round(cpu_s / segundos / depois["nucleos"] * 100, 1) if segundos > 0 else None
+            memoria = round(depois["memoria_mb"], 1)
         self.chamadas.append({
             "instrucao": "sem_base" if sistema == base.PROMPT_SEM_BASE else "rag", "temperatura": temperatura,
             "semente": semente, "conteudo": resposta.get("message", {}).get("content", ""), "tokens": _tokens(resposta),
             "tokens_lidos": resposta.get("prompt_eval_count"), "tokens_gerados": resposta.get("eval_count"),
-            "leitura_s": _segundos(resposta, "prompt_eval_duration"), "geracao_s": _segundos(resposta, "eval_duration")})
+            "leitura_s": _segundos(resposta, "prompt_eval_duration"), "geracao_s": _segundos(resposta, "eval_duration"),
+            "segundos": round(segundos, 3), "cpu_s": cpu_s, "cpu_pct": cpu_pct, "memoria_mb": memoria})
         return resposta
 
 
