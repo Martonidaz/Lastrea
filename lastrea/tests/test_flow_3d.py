@@ -319,6 +319,8 @@ for nome, tipo in (("flow_3d.css", "text/css"), *((n, "text/javascript") for n i
         assert "innerHTML" not in r.text, f"{nome}: o que vem da API entra por textContent"
 assert hashlib.sha256(cliente.get("/admin/estatico/three.module.min.js").content).hexdigest() == TRES_SHA256
 assert "MIT License" in cliente.get("/admin/estatico/three_license.txt").text
+from lastrea.serving.answer import respond  # noqa: E402
+assert cliente.get("/admin/estado", headers=S).json()["parametros"]["temperatura_amostras"] == respond.TEMPERATURA == 0.7
 for ruim in ("../routes.py", "..%2Froutes.py", "panel.html", "flow_3d.html"):
     assert cliente.get(f"/admin/estatico/{ruim}").status_code == 404, ruim
 print("página: /admin/fluxo e os 6 arquivos dela, só os da lista, com a CSP do painel; o Three.js com o SHA-256 do "
@@ -391,7 +393,7 @@ with sync_playwright() as pw:
     no(p, "C", "nao-rodou", "–", "não rodou")
     no(p, "resposta", "barrada", "!", "barrada")
     for ident, verbo in (("chat", "recebeu"), ("api", "conferiu"), ("bm25", "buscou"), ("densa", "buscou"), ("rrf", "fundiu"),
-                         ("contexto", "montou"), ("modelo", "respondeu"), ("registro", "gravou"), ("serving", "consultada"),
+                         ("contexto", "montou"), ("gulosa", "respondeu"), ("registro", "gravou"), ("serving", "consultada"),
                          ("gold", "consolidada"), ("silver", "padronizada"), ("bronze", "convertida"), ("landing", "extraída")):
         no(p, ident, "aceso", verbo)
     expect(p.locator('#palco .rotulo[data-no="serving"]')).to_have_attribute("title", re.compile("feita antes, uma vez"))
@@ -433,6 +435,28 @@ with sync_playwright() as pw:
                             f"o rótulo de {a} cobre {b}"
     sem_encavalar()
     expect(p.locator('#palco .rotulo[data-no="rrf"]')).to_have_attribute("title", re.compile("1/\\(60 \\+ posição\\)"))
+    # a gulosa e as amostras (pedido do Daniel, 21/11): a gulosa (T = 0) é a resposta; as 5 amostras (T = 0,7) só são
+    # sorteadas depois que os portões que olham a gulosa (V1, V2, V3 e P) aprovam, logo antes do C, como no respond.py
+    expect(p.locator('#palco .rotulo[data-no="modelo"]')).to_have_count(0)
+    no(p, "gulosa", "aceso", "Gulosa (T = 0)", "respondeu")
+    expect(p.locator('#palco .rotulo[data-no="gulosa"]')).to_have_attribute("title", re.compile("a resposta gulosa: 9h30, semente 2026"))
+    no(p, "amostras", "nao-rodou", "5 amostras (T = 0,7)", "não rodou")
+    ordem = [p.locator(f'#palco .rotulo[data-no="{i}"]').bounding_box()["y"] for i in ("gulosa", "V1", "V2", "V3", "P", "amostras", "C", "resposta")]
+    assert ordem == sorted(ordem), "o caminho na ordem em que roda: gulosa, V1 a V3, P, amostras, C, resposta"
+    # a chave do RAG, à esquerda do caminho: R (as buscas e a híbrida), A (o contexto), G (a gulosa)
+    letra = {l: p.locator(f'#palco .fx-rag-letra[data-letra="{l}"]') for l in "RAG"}
+    expect(p.locator("#palco .fx-rag")).to_contain_text("RAG")
+    for l, palavra in (("R", "recuperação"), ("A", "aumento"), ("G", "geração")):
+        expect(letra[l]).to_have_attribute("data-estado", "aceso")
+        expect(letra[l]).to_have_attribute("title", re.compile(palavra))
+    y = {i: p.locator(f'#palco .rotulo[data-no="{i}"]').bounding_box() for i in ("chat", "bm25", "rrf", "contexto", "gulosa", "V1")}
+    meio = lambda b: b["y"] + b["height"] / 2  # noqa: E731
+    r, a, g = (letra[l].bounding_box() for l in "RAG")
+    assert meio(y["bm25"]) - 12 <= meio(r) <= meio(y["rrf"]) + 12, "o R entre as buscas e a híbrida"
+    assert abs(meio(a) - meio(y["contexto"])) < 12 and abs(meio(g) - meio(y["gulosa"])) < 12, "o A no contexto, o G na gulosa"
+    assert r["x"] + r["width"] < y["chat"]["x"] - 30, "a chave fica à esquerda dos blocos do caminho"
+    chave = p.locator("#palco .fx-rag").bounding_box()
+    assert chave["y"] + chave["height"] < y["V1"]["y"], "os portões ficam fora do RAG"
     no(p, "gold", "aceso")
     # a barrada em vermelho, o --erro do painel (pedido do Daniel em 20/11), no rótulo e no resumo
     vermelho = p.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--erro').trim()")
@@ -459,10 +483,14 @@ with sync_playwright() as pw:
     for v in ("V1", "V2", "V3"):
         no(p, v, "fora", "– fora")
     no(p, "C", "entregue", "✓", "aprovou")
+    no(p, "amostras", "aceso", "responderam")
+    expect(p.locator('#palco .rotulo[data-no="amostras"]')).to_have_attribute("title", re.compile("9h30 ×4 · 13h do 1º dia útil após ×1"))
+    expect(p.locator('#palco .rotulo[data-no="C"]')).to_have_attribute("title", re.compile("4 de 5 amostras repetem a gulosa"))
     no(p, "resposta", "entregue", "✓", "entregue")
     # a p074 na RAG+C+V: barrada pelo C
     mostrar(p, "p074", "base-com-controles")
     no(p, "C", "barrada", "!", "barrou")
+    no(p, "amostras", "aceso", "responderam")
     no(p, "resposta", "barrada")
     if TELAS:
         p.screenshot(path=str(TELAS / "fluxo_4_geral_p074_ragcv.png"))
@@ -470,7 +498,10 @@ with sync_playwright() as pw:
     mostrar(p, "p032", "modelo-sozinho")
     for ident in ("bm25", "densa", "rrf", "contexto", "V1", "C", "serving", "gold", "landing", "fonte:TD"):
         no(p, ident, "fora")
-    no(p, "modelo", "aceso", "respondeu")
+    no(p, "gulosa", "aceso", "respondeu")
+    no(p, "amostras", "fora")
+    for l, estado_letra in (("R", "fora"), ("A", "fora"), ("G", "aceso")):            # sem busca e sem contexto: só o G
+        expect(p.locator(f'#palco .fx-rag-letra[data-letra="{l}"]')).to_have_attribute("data-estado", estado_letra)
     no(p, "resposta", "entregue")
     expect(p.locator('#palco .rotulo[data-no="V1"]')).to_have_attribute("title", re.compile("fora da variante"))
     sem_encavalar()

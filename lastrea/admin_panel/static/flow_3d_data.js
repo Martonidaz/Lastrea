@@ -8,14 +8,14 @@ export const ICONE = { aceso: '●', entregue: '✓', barrada: '!', erro: '✕',
 // O verbo de cada peça acesa (decisão do Daniel, 20/11): o que ela fez nesta consulta. As camadas vão no particípio:
 // já estavam prontas, feitas uma vez quando as fontes mudam; a consulta só lê o índice da Serving.
 const VERBO = { chat: 'recebeu', api: 'conferiu', fila: 'esperou', bm25: 'buscou', densa: 'buscou', rrf: 'fundiu', contexto: 'montou',
-  modelo: 'respondeu', registro: 'gravou', serving: 'consultada', gold: 'consolidada', silver: 'padronizada', bronze: 'convertida',
+  gulosa: 'respondeu', amostras: 'responderam', registro: 'gravou', serving: 'consultada', gold: 'consolidada', silver: 'padronizada', bronze: 'convertida',
   landing: 'extraída' };
 const FUNCAO = { serving: 'o índice de busca', gold: 'os trechos aprovados', silver: 'os trechos padronizados', bronze: 'o texto e a procedência',
   landing: 'os arquivos originais' };      // como o painel as descreve (panel.js, CAMADAS)
 export const PALAVRA = { aceso: 'passou', entregue: 'entregue', barrada: 'barrada', erro: 'erro', fora: 'fora da variante', 'nao-rodou': 'não rodou' };
 const TITULO = {
   chat: 'Chat (Open WebUI)', api: 'API da Lastrea', fila: 'Fila', bm25: 'Busca lexical (BM25)', densa: 'Busca densa (vetores)',
-  rrf: 'Busca híbrida (RRF)', contexto: 'Contexto', modelo: 'Modelo',
+  rrf: 'Busca híbrida (RRF)', contexto: 'Contexto',
   V1: 'V1 · formato do valor', V2: 'V2 · a citação existe', V3: 'V3 · o valor no trecho citado', C: 'C · consistência', P: 'P · papel do valor',
   resposta: 'Resposta', registro: 'Registro', serving: 'Serving', gold: 'Gold', silver: 'Silver', bronze: 'Bronze', landing: 'Landing',
 };
@@ -50,6 +50,12 @@ function emOrdem(controles) {        // como o respond.py roda: os sem amostras,
   return [...controles.filter(c => !PRECISA_AMOSTRAS.has(c)), ...controles.filter(c => PRECISA_AMOSTRAS.has(c))];
 }
 const fonteDe = id => String(id).split(':')[0];          // "TD:s13.1" é da fonte "TD"
+// "9h30 ×4 · 13h do 1º dia útil após ×1": as respostas das amostras, das mais repetidas às menos
+function contagem(respostas) {
+  const n = new Map();
+  for (const r of respostas) n.set(r || '(vazia)', (n.get(r || '(vazia)') || 0) + 1);
+  return [...n].sort((a, b) => b[1] - a[1]).map(([r, k]) => `${r} ×${k}`).join(' · ');
+}
 
 // Os portões da variante, na ordem em que rodam, com o resultado de cada um. Depois de um que barrou, os seguintes
 // não rodam; numa abstenção do modelo, nenhum roda. `ler(controle, nome)` devolve {estado, medida, limiar}.
@@ -103,6 +109,11 @@ export function deExperimento(linhagem, perguntaId, varianteId, estado) {
       rrf_k: linhagem.parametros.rrf_k },
     contexto: sozinho ? [] : q.contexto.map(t => ({ id: t.id, rotulo: t.rotulo, papel: t.papel, fonte: fonteDe(t.id) })),
     chamadas, nChamadas: chamadas.length,
+    // a gulosa (T = 0) é a resposta; as amostras (T = 0,7) só servem ao C (respond.py: SEMENTE, TEMPERATURA)
+    gulosa: { valor: primeira.resposta, temperatura: primeira.temperatura, semente: primeira.semente },
+    amostras: { n: chamadas.filter(c => c.amostra >= 0).length || estado.parametros.amostras,
+      temperatura: chamadas.find(c => c.amostra >= 0)?.temperatura ?? estado.parametros.temperatura_amostras,
+      respostas: chamadas.some(c => c.amostra >= 0) ? chamadas.filter(c => c.amostra >= 0).map(c => c.resposta) : null },
     portoes: lista,
     citacao: citado ? { id: citado.id, rotulo: citado.rotulo, fonte: fonteDe(citado.id), pos: naBusca?.pos ?? null,
       pos_bm25: naBusca?.pos_bm25 ?? null, pos_densa: naBusca?.pos_densa ?? null } : null,
@@ -135,10 +146,20 @@ export function deRegistro(d, analitico, estado) {
       : (d.busca || []).length ? { hibrida: d.busca.map((id, i) => ({ id, pos: i + 1 })) } : null,
     contexto: (d.contexto || []).map(t => ({ id: t.id, rotulo: t.rotulo, papel: t.papel, fonte: t.fonte || fonteDe(t.id) })),
     chamadas: analitico ? analitico.chamadas || [] : [], nChamadas: d.chamadas,
+    // a gulosa é a chamada com T = 0 (respond.py); as amostras, as outras, quando o analítico as gravou
+    gulosa: { valor: d.resposta ?? d.barrado ?? null, temperatura: 0, semente: (analitico?.chamadas || []).find(x => x.temperatura === 0)?.semente ?? null },
+    amostras: amostrasDoAnalitico(analitico, estado),
     portoes: lista,
     citacao: c ? { id: c.id, rotulo: c.rotulo, fonte: c.fonte || fonteDe(c.id), pos: c.pos_busca ?? null } : null,
     execucao: d.execucao || null,
   };
+}
+
+function amostrasDoAnalitico(analitico, estado) {
+  const lista = (analitico?.chamadas || []).filter(x => x.temperatura > 0);
+  const resposta = x => { try { return JSON.parse(x.conteudo).resposta; } catch (e) { return null; } };
+  return { n: lista.length || estado.parametros.amostras, temperatura: lista[0]?.temperatura ?? estado.parametros.temperatura_amostras,
+    respostas: lista.length ? lista.map(resposta) : null };
 }
 
 // --- a visão geral: uma peça por passo do caminho e por camada da linhagem (doc 31, seções 4.1 e 4.2) -----------
@@ -162,18 +183,35 @@ export function nosDaVisaoGeral(c, estado) {
   no('rrf', 'busca', c.variante.busca === 'hibrida' ? 'aceso' : 'fora', c.variante.busca === 'hibrida'
     ? `funde as duas listas: cada trecho soma 1/(${k != null ? k : 'k'} + posição) em cada uma${naLista(cit?.pos, 'na lista fundida')}` : 'esta variante não funde buscas');
   no('contexto', 'busca', comBusca ? 'aceso' : 'fora', comBusca ? `${c.contexto.length} trechos (${c.contexto.map(t => t.rotulo).join(', ')})` : 'nenhum trecho');
-  const absteve = c.decisao.motivo === 'nao_consta';
-  no('modelo', 'modelo', 'aceso', absteve ? 'o modelo disse que não consta nos trechos' : `${c.nChamadas} chamada${c.nChamadas === 1 ? '' : 's'} ao modelo`,
-    absteve ? 'absteve-se' : null);
+  // a gulosa (T = 0): a resposta do modelo, o G do RAG (21/11)
+  const absteve = c.decisao.motivo === 'nao_consta', gl = c.gulosa;
+  nos.push({ id: 'gulosa', titulo: `Gulosa (T = ${num(gl.temperatura ?? 0)})`, camada: 'modelo', estado: 'aceso', origem,
+    detalhe: absteve ? 'o modelo disse que não consta nos trechos'
+      : `a resposta gulosa: ${gl.valor}${gl.semente != null ? `, semente ${gl.semente}` : ''}; o modelo escolhe sempre a palavra mais provável`,
+    palavra: absteve ? 'absteve-se' : VERBO.gulosa });
+  // os portões, na ordem em que rodam (os que olham só a gulosa, depois os que precisam das amostras); as amostras,
+  // logo antes do primeiro que precisa delas: só são sorteadas se os de antes aprovaram (respond.py)
   const daVariante = new Map(c.portoes.map(g => [g.nome, g]));
-  const todos = [...new Set(estado.variantes.flatMap(v => v.controles.flatMap(ct => PORTOES[ct] || [ct])))];
-  for (const nome of todos) {
-    const g = daVariante.get(nome);
-    if (!g) { no(nome, 'portao', 'fora', 'a variante não usa este portão'); continue; }
-    const est = { aprovou: 'entregue', barrou: 'barrada', 'nao-se-aplica': 'nao-rodou' }[g.estado] || 'nao-rodou';
-    const palavra = { aprovou: 'aprovou', barrou: 'barrou', 'nao-se-aplica': 'não se aplica' }[g.estado];
-    const medida = g.limiar != null ? `s = ${num(g.medida)} e τ = ${num(g.limiar)}` : g.medida ? String(g.medida) : '';
-    no(nome, 'portao', est, medida, palavra);
+  const usaAmostras = c.variante.controles.some(ct => PRECISA_AMOSTRAS.has(ct));
+  const am = c.amostras;
+  for (const controle of emOrdem([...new Set(estado.variantes.flatMap(v => v.controles))])) {
+    if (PRECISA_AMOSTRAS.has(controle) && !nos.some(n => n.id === 'amostras')) {
+      const rodou = usaAmostras && daVariante.get((PORTOES[controle] || [controle])[0])?.estado !== 'nao-rodou';
+      nos.push({ id: 'amostras', titulo: `${am.n} amostras (T = ${num(am.temperatura)})`, camada: 'modelo', origem,
+        estado: !usaAmostras ? 'fora' : rodou ? 'aceso' : 'nao-rodou',
+        detalhe: !usaAmostras ? 'a variante não usa as amostras' : !rodou ? 'não sorteadas: um portão de antes barrou'
+          : `o modelo sorteia entre as palavras prováveis, ${am.n} vezes${am.respostas ? `: ${contagem(am.respostas)}` : ''}`,
+        palavra: !usaAmostras ? PALAVRA.fora : rodou ? VERBO.amostras : PALAVRA['nao-rodou'] });
+    }
+    for (const nome of PORTOES[controle] || [controle]) {
+      const g = daVariante.get(nome);
+      if (!g) { no(nome, 'portao', 'fora', 'a variante não usa este portão'); continue; }
+      const est = { aprovou: 'entregue', barrou: 'barrada', 'nao-se-aplica': 'nao-rodou' }[g.estado] || 'nao-rodou';
+      const palavra = { aprovou: 'aprovou', barrou: 'barrou', 'nao-se-aplica': 'não se aplica' }[g.estado];
+      const repetem = controle === 'consistencia' && typeof g.medida === 'number' ? `${Math.round(g.medida * am.n)} de ${am.n} amostras repetem a gulosa: ` : '';
+      const medida = g.limiar != null ? `${repetem}s = ${num(g.medida)} e τ = ${num(g.limiar)}` : g.medida ? String(g.medida) : '';
+      no(nome, 'portao', est, medida, palavra);
+    }
   }
   const d = c.decisao;
   const estResposta = d.entregou ? 'entregue' : d.motivo === 'nao_consta' ? 'aceso' : d.motivo === 'falha_tecnica' ? 'erro' : 'barrada';
