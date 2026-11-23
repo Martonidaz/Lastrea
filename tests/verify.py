@@ -33,6 +33,7 @@
      tests/test_analytics.py          o Analytics: a CPU e a memória de cada chamada, o tempo medido e o CSV/XLSX/PDF
      tests/test_sql_console.py        o console SQL: as tabelas Delta, só consultas, sem arquivos, 500 linhas e o tempo
      tests/test_model_roles.py        os modelos de cada papel: responder, gerar e conferir; a troca e a auditoria
+     tests/test_estudo3.py            o estudo 3, com dublês: a exclusão, o selo, o 2º conferente, o avaliar3 e o congelamento
      tests/test_flow_3d.py            o Fluxo 3D (academic/docs/33): o andamento, o analítico e a página no navegador
      tests/test_panel_browser.py   o painel num Chromium de verdade (opcional: sem o Playwright, é pulado e avisado)
 
@@ -78,7 +79,7 @@ def main() -> None:
         for caderno in sorted((RAIZ / "lastrea" / "academic" / "research" / "notebooks").glob("0*.ipynb")):
             rodar(f"{'3. as contas do texto':30} academic/research/notebooks/{caderno.name}", TESTES / "run_notebook.py", [str(caderno)],
                   pasta=Path(tmp))
-    for teste in ("test_system.py", "test_value_role.py", "test_lakehouse.py", "test_recapture.py", "test_selic.py", "test_password.py", "test_operations.py", "test_panel_citation.py", "test_robustness.py", "test_sharing.py", "test_text.py", "test_traceability.py", "test_diagnostics.py", "test_violations.py", "test_queue.py", "test_metrics.py", "test_script.py", "test_conversation.py", "test_prov.py", "test_samples.py", "test_analytics.py", "test_sql_console.py", "test_model_roles.py", "test_flow_3d.py", "test_panel_browser.py"):
+    for teste in ("test_system.py", "test_value_role.py", "test_lakehouse.py", "test_recapture.py", "test_selic.py", "test_password.py", "test_operations.py", "test_panel_citation.py", "test_robustness.py", "test_sharing.py", "test_text.py", "test_traceability.py", "test_diagnostics.py", "test_violations.py", "test_queue.py", "test_metrics.py", "test_script.py", "test_conversation.py", "test_prov.py", "test_samples.py", "test_analytics.py", "test_sql_console.py", "test_model_roles.py", "test_estudo3.py", "test_flow_3d.py", "test_panel_browser.py"):
         rodar(f"{'4. a plataforma':30} tests/{teste}", TESTES / teste, pasta=RAIZ)
     # O estudo 2 roda no ramo tcc16-objetividade, com as pastas onde o protocolo as congelou (academic/docs/24, seção 11.1):
     # o avaliar2.py congelado procura experimento/ e importa sistema.*, que esta árvore renomeou. Depois da rodada,
