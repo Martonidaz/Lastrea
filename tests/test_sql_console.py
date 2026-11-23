@@ -73,7 +73,8 @@ recusadas = {
     "INSTALL httpfs": "só consultas",
     f"ATTACH '{(TMP / 'outro.db').as_posix()}'": "só consultas",
     "SET enable_external_access = true": "só consultas",
-    "PRAGMA version": "só consultas",
+    "PRAGMA enable_profiling": "só consultas",        # um PRAGMA que muda o estado (tipo PRAGMA)
+    "PRAGMA threads = 1": "só consultas",              # um PRAGMA que muda a configuração (tipo SET)
     "SELECT 1; SELECT 2": "uma instrução por vez",
     f"SELECT * FROM read_csv('{segredo.as_posix()}')": "arquivo",
     "": "escreva uma consulta",
@@ -85,6 +86,14 @@ for sql, motivo in recusadas.items():
     except console.Recusada as erro:
         assert motivo in str(erro), (sql, str(erro))
 assert not (TMP / "saida.csv").exists() and not (TMP / "outro.db").exists()
+# 23/11: na DuckDB 1.5 (a do requirements.txt), o analisador reescreve os PRAGMAs que só leem como um SELECT numa
+# função de tabela ("PRAGMA version" vira "SELECT * FROM pragma_version()"): é uma consulta, e o console a aceita. Na
+# 2.0 ele vem como PRAGMA e é recusado. Nas duas, nada muda: ou a recusa, ou só a versão.
+try:
+    r = console.consultar("PRAGMA version", TABELAS, HIST)
+    assert "library_version" in r["colunas"] and len(r["linhas"]) == 1, r
+except console.Recusada as erro:
+    assert "só consultas" in str(erro), str(erro)
 try:
     console.consultar("SELECT sum(a.range * b.range) FROM range(100000) a, range(100000) b", TABELAS, HIST, segundos=0.3)
     raise AssertionError("a consulta lenta não foi interrompida")

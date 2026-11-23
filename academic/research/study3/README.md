@@ -18,7 +18,7 @@ ollama pull mistral:7b     # quem confere às cegas (o papel "conferir"; ~4 GB)
 No painel, em **Operação › Configuração › Os modelos de cada papel**, o "gerar" deve estar em `gemma2:9b` e o
 "conferir" em `mistral:7b` (são os padrões). O "responder" fica no `qwen2.5:3b`: a rodada recusa outro.
 
-## 1. Já dá para rodar: o Mistral nas 106 do estudo 1 (~30 a 60 min)
+## 1. Já dá para rodar: o Mistral nas 78 do estrato A do estudo 1 (das 106, as 28 do C não têm valor a conferir; ~1 a 2 h na CPU)
 
 ```powershell
 python academic\research\study3\estudo3.py segundo --estudo1
