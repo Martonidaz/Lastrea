@@ -210,6 +210,58 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 22/11, 22h (chat do Claude): a pasta achatada, o login de volta, o painel enxuto, a Linhagem, o Analytics, o console SQL, os papéis dos modelos e o estudo 3
+
+Pedidos do Daniel ao longo do dia. Cada um entrou num commit, com o teste antes e o `verify` em "tudo ok". Ramo
+`tcc18-plataforma`; o push ainda espera o "pode" do Daniel.
+
+**A pasta achatada** (madrugada; `bd63bf7`, `f1f5257`, `5728929`). `C:\Lastrea\lastrea` é o repositório, com o venv
+dentro; `academic/text` só com o TCC 24, a errata, a revisão e as notas; o README reescrito para o TCC 24. Na máquina
+do Daniel: a mudança terminou à tarde. O `verify` parou no lakehouse, porque o Controle Inteligente de Aplicativos do
+Windows bloqueou a DLL da duckdb 2.0.1 (nova, sem reputação); com a 1.5.6, passou. O `requirements.txt` ganhou o teto
+`<2`, e o venv passou a se chamar só `venv` (`dee39d5`).
+
+**O chat volta a pedir login** (`ce733fd`). A página do chat mostrava "Backend Open WebUI necessário": o cookie da
+conta de antes (assinado com a mesma chave do `chat\.env`) apontava para uma conta que não existia na pasta nova, e o
+Open WebUI 0.12.3 respondia 401 no `/api/config`. O Daniel decidiu voltar ao login, o padrão. Na máquina dele: trocar
+de volta as pastas `dados` e `dados-com-login-20261122-171617` (comandos na conversa).
+
+**O painel enxuto** (`e646893`, `38194d9`). Sai o `/metrics` (nada no TCC o usava). Consultas vira sub-aba de Dados;
+as sub-abas Camadas e Portões saem, e os cartões vão para a Linhagem dos dados; a Ajuda explica só como usar; Usuários
+e acesso, só a tabela e uma nota.
+
+**A Linhagem** (o antigo Fluxo 3D; `89381de`). A coluna da direita é a Observabilidade, que recolhe e expande; saem as
+visões "Da resposta à fonte" e "Como o modelo responde"; aumentar, diminuir, centralizar e arrastar; o clique no bloco
+abre o cartão; a peça escolhida se abre nas peças de dentro (a Busca: BM25, densa e RRF); o duplo clique tira as
+peças anteriores; com mais peças, a cena cresce e rola, sem diminuir as letras.
+
+**O Analytics** (as antigas medidas; `e97a517`, `a31c77b`, `ffc81ee`, `ac88bde`). Para o engenheiro, com gráficos no
+lugar do texto: as amostras e o *s* contra o τ; o tempo de cada chamada (142,6 s = 81,1 de leitura, 57%, + 35,0 de
+escrita + 26,5 de outros, 25,9 deles de conexão; medido nas chamadas gravadas, `observability/timing.py` e o caderno
+07, Parte G); ao vivo, a CPU e a memória do Ollama em cada chamada (psutil, a partir de agora); a curva e o AURC das
+quatro ordens; P, R e F1 com IC; o custo; o recall@k das três buscas; as equações; os algoritmos registrados. Cada
+gráfico se baixa em CSV, XLSX ou PDF. Um erro do `ffc81ee` (duas colunas da tabela das chamadas deslocadas) foi achado
+pelo gráfico e corrigido no `ac88bde`, com o teste conferindo os números da p074.
+
+**O console SQL** (`2b50eeb`). Dados › Console SQL: as tabelas Delta do lakehouse em SQL, como num notebook, só para
+consultar (uma instrução, só SELECT, DESCRIBE, SHOW, SUMMARIZE e EXPLAIN; sem arquivos do disco; 500 linhas; 10 s);
+o time travel; exportar as tabelas pelo painel; baixar o resultado.
+
+**Os modelos de cada papel** (`b164278`). Operação › Configuração: quem responde (qwen2.5:3b, o do experimento; com
+outro, a consulta fica fora do experimento), quem gera as perguntas de um estudo (gemma2:9b) e quem confere às cegas
+(mistral:7b); a troca na trilha de auditoria.
+
+**O estudo 3** (`44d7d9c`, `d6b85f6`). O ponto mais delicado do texto é "as perguntas foram propostas por um LLM
+distinto do avaliado". Protocolo aprovado pelo Daniel em 22/11 (`academic/research/study3/PROTOCOLO.md`): o gemma2:9b
+propõe 120 perguntas novas, o mistral:7b confere às cegas e o Daniel confere no original; H3 (primária): a validação
+reduz o risco, risco(RAG+V) < risco(RAG); secundária: a réplica da H2 do estudo 2. O mistral:7b também confere às
+cegas as 106 do estudo 1. O `estudo3.py` e o `avaliar3.py` estão testados com dublês e congelados
+(`study3/congelamento.json`, conferido pelo `tests/test_estudo3.py`). Nada rodou com modelo: os comandos estão no
+`study3/README.md`.
+
+**O que espera o Daniel:** o "pode" do push; trocar as pastas do chat; `git pull`, `pip install -r requirements.txt`
+(psutil e openpyxl) e o `verify` no notebook; depois, o Mistral nas 106 do estudo 1 e o `estudo3.py gerar`.
+
 ## Andamento de 22/11, 03h (chat do Claude): a cena limpa, o cartão da peça, as amostras ao vivo e os textos didáticos
 
 Os pedidos do Daniel de 01h08, com as três decisões dele (agrupar e recolher; cartão no próprio Fluxo; o container
