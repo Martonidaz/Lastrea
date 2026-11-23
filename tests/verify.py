@@ -110,6 +110,7 @@ def main() -> None:
     for teste in (
         "test_paths.py",
         "test_ci.py",
+        "test_rounds.py",
         "test_system.py",
         "test_value_role.py",
         "test_lakehouse.py",
