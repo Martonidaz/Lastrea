@@ -456,7 +456,11 @@ GRUPOS = ["chat", "api", "busca", "contexto", "modelo", "validacao", "consistenc
 
 with sync_playwright() as pw:
     navegador = pw.chromium.launch()
-    contexto = navegador.new_context(viewport={"width": 1366, "height": 768}, device_scale_factor=2 if TELAS else 1)
+    # 23/11: o fuso fixo de São Paulo, o do TCC; sem ele, as datas do cartão mudam com o computador (o GitHub Actions
+    # roda em UTC: a captura de dom 11/10, 22h24, aparecia como seg 12/10, 01h24)
+    contexto = navegador.new_context(
+        viewport={"width": 1366, "height": 768}, device_scale_factor=2 if TELAS else 1, timezone_id="America/Sao_Paulo"
+    )
     p = contexto.new_page()
     p.on("console", lambda m: problemas.append(f"console: {m.text}") if m.type in ("error", "warning") else None)
     p.on("pageerror", lambda e: problemas.append(f"erro: {e}"))

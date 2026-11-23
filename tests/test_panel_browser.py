@@ -310,6 +310,7 @@ with sync_playwright() as pw:
     def nova_pagina(**opcoes):
         if TELAS:  # as telas gravadas em boa resolução (13/11)
             opcoes.setdefault("device_scale_factor", 2)
+        opcoes.setdefault("timezone_id", "America/Sao_Paulo")  # 23/11: as datas não mudam com o fuso do computador
         pagina = navegador.new_context(**opcoes).new_page()
         pagina.on("request", lambda r: pedidos.append(r.url))
         pagina.on(
