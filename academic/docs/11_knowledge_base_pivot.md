@@ -210,6 +210,29 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 23/11, noite (chat do Claude): o DataOps, etapas E0 a E2 (doc 38)
+
+O Daniel pediu para automatizar o que ele fazia à mão, com o que fosse preciso (GitHub Actions, Terraform, Docker,
+pytest, ruff), sem gambiarra, reescrevendo se desse mais qualidade. A apresentação é **30/11, 21h**. O desenho e o
+calendário estão no doc 38 (E0 a E9; código congelado de 27 a 29/11); o plano da E0, no 38b.
+
+**E0, o layout `src`** (`e8b7d87`). O pacote foi para `src/lastrea` e é instalado (`pip install -e .`); `lastrea.paths`
+é o único módulo que sabe a raiz; a Lastrea sobe com `python -m lastrea`, de qualquer pasta. Os congelados não mudaram
+nem saíram do lugar: o estudo 3 importa os módulos pelos mesmos nomes. Fora deles e do histórico, nenhum `sys.path`
+nem contagem de pastas; a ponte para o congelado é o único lugar que põe a pasta congelada no caminho (ela é uma pasta
+de scripts, não um pacote, e virar pacote mudaria o SHA-256). O `chat/.env` vira `.env.chat` (migração automática); o
+lakehouse e a recaptura gravam em `data/`. O texto do TCC não cita caminhos: a errata não muda.
+
+**E1, o ruff** (`11982b4`, `35981c9`). Formatação e correções em todo o código fora dos congelados; o pre-commit. A
+reordenação dos imports revelou duas dependências escondidas (o `avaliar` importado contando com outro import ter posto
+a pasta congelada no caminho), agora explícitas.
+
+**E2, o GitHub Actions** (`78c075c`). O ruff e o `verify` a cada push e pull request, num Windows limpo; o
+`test_ci.py` amarra o workflow ao `pyproject.toml`.
+
+**Achados de passagem:** o `schedule.ps1` apontava para um `rodar.ps1` que não existia desde a reorganização (corrigido);
+o Playwright não estava declarado (entrou no extra `[dev]`).
+
 ## Andamento de 23/11, 14h (chat do Claude): as telas para aprovar, a cena que encolhia e a Linhagem como aba
 
 **As telas.** O Daniel pediu imagens da interface para aprovar. Tiradas no modo demonstração (sem o Ollama), em
