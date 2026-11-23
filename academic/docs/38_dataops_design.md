@@ -39,38 +39,63 @@ Mistral caiu duas vezes porque o Ollama morreu junto com a janela do `start.py`;
 
 | | Como | Troca | |
 |---|---|---|---|
-| **A. Por etapas, no lugar** | A estrutura de pastas fica; cada etapa (abaixo) termina com tudo verde e o `start.py` funcionando. Os testes passam para o pytest um a um, e o `verify` chama o pytest para os já convertidos | Mais lenta que reescrever do zero, mas a cada noite há uma Lastrea que funciona | **escolhida** (recomendada) |
-| B. Reescrever de uma vez num layout novo (`src/lastrea/...`) | Um ramo novo, tudo movido e reescrito, uma troca só no fim | Mais "limpa" no papel; quebra os caminhos citados no texto do TCC, nos cadernos e nos docs, e deixa a Lastrea sem funcionar até o fim, a 7 dias da defesa | descartada |
-| C. Só o Actions | O mínimo | O dia a dia continua manual: não atende o pedido | descartada |
+| A. Por etapas, no lugar | A estrutura de pastas fica; cada etapa termina verde | Sobram os 62 arquivos que ajustam `sys.path` ou contam pastas à mão (gambiarra) | descartada pelo Daniel |
+| **B. Layout novo (src)** | O pacote vai para `src/lastrea/`, instalado com `pip install -e .`; os testes, o Docker, a infraestrutura e o Actions ganham pastas próprias; os caminhos, os docs e os cadernos são atualizados; a errata registra a mudança | Um dia de mudança antes do resto; depois, tudo mais simples (Docker, Actions, pytest) | **escolhida** (Daniel, 23/11, 17h52: "nenhuma gambiarra") |
+| C. Só o Actions | O mínimo | O dia a dia continua manual | descartada |
 
-## 5. As etapas (A), na ordem
+**As duas travas do layout novo.** (1) O `estudo3.py` e o `avaliar3.py` congelados importam `lastrea.configuration`,
+`lastrea.frozen`, `lastrea.layers`, `lastrea.serving.answer.respond`, `lastrea.serving.search`,
+`lastrea.serving.models.ollama`/`roles` e `lastrea.gates.delivery.validation`/`value_role`, e acham a raiz com
+`parents[3]`: os **nomes dos módulos não mudam** (só o lugar, `src/lastrea/`), e `frozen_experiment/` e `academic/`
+**não se movem**. O `sys.path` que o `avaliar3.py` insere fica inofensivo: um pacote regular instalado vence uma pasta
+sem `__init__.py`. (2) O estudo 2 congelado já só roda no ramo `tcc16-objetividade` (o `avaliar2.py` procura
+`experimento/`); nada muda para ele.
+
+```
+lastrea/                 (o repositório)
+  src/lastrea/           o pacote: api, admin_panel, chat, serving, gates, layers, lineage, observability, ...
+  tests/                 o pytest
+  frozen_experiment/     não se move (congelado)
+  academic/              não se move (research, docs, text)
+  docker/                os Dockerfile; docker-compose.yml na raiz
+  infra/github/          o Terraform
+  .github/workflows/     o Actions
+  pyproject.toml         o projeto, o ruff e o pytest
+```
+
+## 5. As etapas, na ordem
 
 | # | Etapa | O que entrega | Pronto quando |
 |---|---|---|---|
-| E1 | **A fundação** | `pyproject.toml` (o projeto, o ruff e o pytest num lugar só); o ruff com as regras E, F, I, B, UP e SIM; as correções automáticas; um gancho de pre-commit que roda o ruff antes de cada commit | `ruff check` e `ruff format --check` limpos fora dos congelados; `verify` em "tudo ok" |
-| E2 | **O GitHub Actions** | `.github/workflows/qualidade.yml`: no push do ramo de trabalho e no pull request para o `main`, três trabalhos: o ruff (Linux); o `verify` sem o Ollama (Windows, Python 3.13, o `requirements.txt` exato, o Chromium do Playwright); e a montagem das imagens do Docker (Linux, a partir da E5). Em caso de falha, o registro e as telas ficam como artefato | o ✓ verde no commit, no GitHub |
-| E3 | **As Rodadas** | Um executor de rodadas (`operations/rounds.py`): uma lista fechada do que pode rodar (o Mistral no estudo 1; gerar, paráfrases, 2º conferente e avaliar do estudo 3; a recaptura; a Selic). Antes: confere o Ollama (liga, se for o nativo) e baixa o modelo que faltar. Durante: em segundo plano (fechar a janela não derruba), impede o notebook de suspender, mostra o progresso pelo diário e o registro. Depois: repete as chamadas que falharam até o diário ter todas (no máximo 3 passadas), e só então dá a rodada por terminada; assim o defeito do `estudo3.py` não chega ao resultado. No painel, Operação › **Rodadas**: começar, acompanhar, cancelar; cada ação na auditoria. A conferência humana (`estudo3.py conferir`) continua no terminal: é você lendo | uma rodada de teste com dublê do Ollama: começa, cai no meio, retoma e termina com 100% |
-| E4 | **Um comando para atualizar** | `python start.py atualizar`: `git pull --ff-only`, `pip install -r requirements.txt` e o `verify`, parando no primeiro erro, com o que fazer | o teste com um repositório de mentira |
-| E5 | **O Docker** | `docker-compose.yml` com quatro serviços: o **ollama** (imagem oficial, versão fixa, os modelos num volume), a **api** (o painel e a API; `Dockerfile` com Python 3.13 e o `requirements.txt`), o **chat** (a imagem oficial do Open WebUI, a mesma 0.12.3, com a sua pasta `dados` montada, para a sua conta continuar) e o **executor** das rodadas (a mesma imagem da api, na rede do ollama). Um serviço de uma vez só baixa os cinco modelos (~18 GB). Cada serviço com verificação de saúde e `restart: unless-stopped`: fechar uma janela não derruba nada. `python start.py docker` sobe tudo e impede a suspensão enquanto houver rodada | `docker compose up` no seu notebook: o painel, o chat e uma pergunta respondida pelo qwen2.5:3b |
-| E6 | **O pytest** | Os 35 testes reescritos como funções do pytest, com *fixtures* para o que hoje é preparação no topo do arquivo, e marcas (`navegador`, `lento`); o `verify` passa a ser: o nível 0 (o congelamento), o teste congelado do experimento como está, os cadernos e `pytest`. Nenhuma conferência some: a contagem de `assert` antes e depois vai no doc 32 | `pytest -q` verde, local e no Actions |
-| E7 | **O Terraform** | `infra/github/`: o provedor do GitHub declara as regras do repositório (o `main` só aceita pull request com o Actions verde). Você roda `terraform apply` com um token seu | `terraform plan` sem diferença depois do `apply` |
+| E0 | **O layout novo** | `git mv` do pacote para `src/lastrea/`; `pyproject.toml` com o pacote e as dependências; `pip install -e .`; fim dos ajustes de `sys.path` e das contagens de pastas fora dos congelados (os caminhos de dados vêm de um módulo só, `lastrea.paths`); docs, README, cadernos e roteiro atualizados | `verify` em "tudo ok"; `grep` sem `sys.path` fora dos congelados |
+| E1 | **ruff** | regras E, F, I, B, UP e SIM no `pyproject.toml`; as correções; o pre-commit | `ruff check` e `ruff format --check` limpos fora dos congelados |
+| E2 | **GitHub Actions: a qualidade** | `qualidade.yml`: o ruff (Linux), o `verify` sem o Ollama (Windows, Python 3.13), a montagem do Docker (depois da E5); artefatos na falha | ✓ verde no GitHub |
+| E3 | **As Rodadas** | o executor (`lastrea.operations.rounds`): lista fechada (o Mistral no estudo 1; gerar, paráfrases, 2º conferente e avaliar do estudo 3; a recaptura; a Selic); confere e liga o Ollama, baixa o modelo, roda em segundo plano, impede a suspensão, repete as chamadas que falharam até 100% (no máximo 3 passadas); Operação › Rodadas no painel, com auditoria. A conferência humana fica no terminal | uma rodada com dublê do Ollama: cai no meio, retoma, termina com 100% |
+| E4 | **`start.py atualizar`** | `git pull --ff-only`, `pip install -e .` e o `verify`, parando no primeiro erro | teste com um repositório de mentira |
+| E5 | **O pytest** | os 35 testes reescritos com *fixtures* e marcas (`navegador`, `lento`); o `verify` vira o nível 0, o teste congelado do experimento, os cadernos e `pytest`; a contagem de `assert` antes e depois no doc 32 | `pytest -q` verde, local e no Actions |
+| E6 | **O Docker** | ollama, api, chat (Open WebUI 0.12.3, com a pasta `dados` do Daniel montada) e o executor (na rede do ollama, por causa do `localhost` congelado); um serviço baixa os modelos; saúde e `restart: unless-stopped`; portas só em `127.0.0.1`; `python start.py docker` | `docker compose up` no notebook: painel, chat e uma pergunta respondida |
+| E7 | **GitHub Actions: o TCC** | a cada mudança no `content.txt`: gerar o .docx e o .pdf, conferir o limite de páginas, as citações e os números contra os resultados, o PDF como artefato; uma tag cria o *release* (o PDF, as imagens, o relatório do `verify`) | o PDF baixado do Actions igual ao gerado no notebook |
+| E8 | **GitHub Actions: a operação e a segurança** | a recaptura diária agendada, que abre uma *issue* quando uma fonte muda; o Dependabot, o pip-audit, o gitleaks e o Trivy; o teste de fumaça semanal com o qwen2.5:3b na CPU (a p076 pela Lastrea inteira) | cada um rodou uma vez, verde |
+| E9 | **O Terraform** | `infra/github/`: o `main` só aceita pull request com o Actions verde; o Daniel roda com um token dele | `terraform plan` sem diferença depois do `apply` |
 
-**Calendário.** Seg 23 (noite): E1 e E2. Ter 24: E3 e E4. Qua 25: E6. Qui 26: E5 e E7; à noite, o ensaio técnico decide
-por onde a demonstração sobe (o Docker, se passar no roteiro do doc 16 inteiro; senão, o `start.py`, com o Docker
-mostrado como "rodar em outra máquina"). Sex 27 a dom 29: código congelado, ensaios.
+**Calendário.** Seg 23: E0, E1, E2. Ter 24: E3, E4. Qua 25: E5. Qui 26: E6, E7, E8, E9; à noite, o ensaio técnico
+decide por onde a demonstração sobe. Sex 27 a dom 29: código congelado, ensaios.
 
-**A ordem** põe primeiro o que protege o resto (E1, E2: tudo o que vier depois já é conferido a cada push) e o que
-você usa todo dia (E3, E4); o pytest antes do Docker porque o Docker roda os mesmos testes.
+**Fora, de propósito:** um *runner* do Actions no notebook disparando os estudos (repete as Rodadas e daria ao GitHub
+acesso à máquina).
 
 ## 6. Decidido pelo Daniel
 
 - A automação mora no painel (opção 2 de 23/11, 17h40), com o GitHub Actions; Terraform, Docker, pytest e ruff onde
   fizerem sentido; reescrever se der mais qualidade.
+- O layout novo (B), com os caminhos, docs e cadernos atualizados e a mudança na errata; nenhuma gambiarra (17h52).
+- Começar já (17h52).
 - Baixar de novo os modelos para os contêineres é aceitável.
 
 ## 7. Chamadas minhas (para o Daniel conferir)
 
-- A abordagem A, e não reescrever de uma vez (seção 4).
+- Os nomes dos módulos ficam (só o lugar muda), por causa dos congelados do estudo 3.
+- O que o Actions automatiza além da qualidade (E7, E8), e o que fica de fora (o *runner* no notebook).
 - O Terraform só para o GitHub: é a única infraestrutura que a Lastrea tem fora do notebook.
 - O chat no Docker usa a sua pasta `dados` atual (montada), e não uma nova: a conta continua.
 - O executor de rodadas tem uma lista fechada; não roda comando livre vindo do painel.
