@@ -1243,19 +1243,31 @@ with sync_playwright() as pw:
 
     # 22/11 (pedido do Daniel): o site todo responsivo. De 375 px (celular) a 1366 px, nenhuma página rola de lado (só
     # uma região por dentro, como a barra de abas do painel), e no celular os botões do Fluxo têm 44 px de altura (toque)
+    # o html e o body: um body que rola sozinho esconderia a rolagem do html
+    LARGURAS = "[Math.max(document.documentElement.scrollWidth, document.body.scrollWidth), document.documentElement.clientWidth]"
+
     def sem_rolagem_lateral(onde):
-        # o html e o body: um body que rola sozinho esconderia a rolagem do html
-        larg = p.evaluate(
-            "[Math.max(document.documentElement.scrollWidth, document.body.scrollWidth), document.documentElement.clientWidth]"
+        # espera o layout assentar (até 3 s): a aba recém-aberta ainda preenche as tabelas, e no Windows do GitHub uma
+        # medida no meio disso deu 4 px a mais uma vez e nenhum na outra, com o mesmo código (23/11)
+        # (a espera é daqui do Python: o wait_for_function avalia a condição com eval na página, e a CSP o barra)
+        limite = time.monotonic() + 3
+        while (larg := p.evaluate(LARGURAS))[0] > larg[1] and time.monotonic() < limite:
+            p.wait_for_timeout(100)
+        if larg[0] <= larg[1]:
+            return
+        # quem estica a página de verdade: passa da borda e nenhum ancestral rola ou corta (uma tabela que rola dentro
+        # da caixa dela não conta); os fixos também, que o offsetParent escondia
+        fora = p.evaluate(
+            """w => [...document.querySelectorAll('body *')].filter(e => {
+              const r = e.getBoundingClientRect();
+              if (r.right <= w + 0.5 || r.width === 0) return false;
+              for (let a = e.parentElement; a && a !== document.body; a = a.parentElement)
+                if (getComputedStyle(a).overflowX !== 'visible') return false;
+              return true;
+            }).slice(0, 8).map(e => `${e.tagName.toLowerCase()}#${e.id}.${e.className} (${getComputedStyle(e).position}) → ${Math.round(e.getBoundingClientRect().right)}`)""",
+            larg[1],
         )
-        if larg[0] > larg[1]:  # quem passa da borda: os mais de fora, para o erro dizer onde mexer
-            fora = p.evaluate(
-                """w => [...document.querySelectorAll('body *')].filter(e => e.offsetParent !== null
-              && e.getBoundingClientRect().right > w + 0.5 && e.parentElement.getBoundingClientRect().right <= w + 0.5)
-              .slice(0, 6).map(e => `${e.tagName.toLowerCase()}#${e.id}.${e.className} → ${Math.round(e.getBoundingClientRect().right)}`)""",
-                larg[1],
-            )
-            raise AssertionError(f"{onde}: a página rola de lado ({larg[0]} > {larg[1]} px): {fora}")
+        raise AssertionError(f"{onde}: a página rola de lado ({larg[0]} > {larg[1]} px): {fora}")
 
     for largura in (375, 768, 1024, 1366):
         p.set_viewport_size({"width": largura, "height": 800})
