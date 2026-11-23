@@ -210,6 +210,23 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 23/11, 14h (chat do Claude): as telas para aprovar, a cena que encolhia e a Linhagem como aba
+
+**As telas.** O Daniel pediu imagens da interface para aprovar. Tiradas no modo demonstração (sem o Ollama), em
+1366×768: a entrada, Dados (com o Console SQL), os modelos de cada papel, Usuários, Ajuda, a Linhagem e o Analytics.
+
+**Um defeito achado nelas** (`0e6f12d`). Com a Observabilidade recolhida, a cena caía para 70 px de altura. A página da
+Linhagem é uma grade de cinco linhas; com o aviso do topo escondido, ele sai da grade, e o meio caía na linha "do
+tamanho do conteúdo". O meio e o tocador ficaram presos às linhas 4 e 5; o `test_flow_3d` confere a altura.
+
+**A Linhagem como aba** (`3092b67`, pedido do Daniel). O botão Linhagem do alto virou uma aba, logo depois de Dados. A
+página "A linhagem dos dados" saiu do painel. O Daniel escolheu levar o que ela mostrava para o cartão da Base de dados,
+na Linhagem: o retrato da base, as camadas uma a uma (com os arquivos, o tamanho, o SHA-256 e quem gravou; a quarentena
+com os motivos) e os portões (10 de 10). O alerta dos portões e o passo da base no Fluxo da consulta levam para
+`/admin/fluxo#cartao=base`. O roteiro (doc 16), passos 10 e 11, segue o caminho novo.
+
+**Uma pendência** perguntada ao Daniel: no Console SQL, os números com todas as casas e os títulos longe dos valores.
+
 ## Andamento de 22/11, 22h (chat do Claude): a pasta achatada, o login de volta, o painel enxuto, a Linhagem, o Analytics, o console SQL, os papéis dos modelos e o estudo 3
 
 Pedidos do Daniel ao longo do dia. Cada um entrou num commit, com o teste antes e o `verify` em "tudo ok". Ramo
