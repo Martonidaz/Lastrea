@@ -3,8 +3,9 @@
 # .docx ficam como artefato da execução (aba Actions, 30 dias). Uma tag tcc-v* (por exemplo, tcc-v24.1) cria um release
 # com os dois: a versão entregue fica guardada no GitHub, ligada ao commit que a gerou.
 #
-# O PDF daqui é o do LibreOffice (Times New Roman → Liberation Serif, com as mesmas medidas). O PDF de entrega continua
-# sendo o exportado pelo Word (academic/text/README.md).
+# O PDF daqui é o do LibreOffice 24.2 (Times New Roman → Liberation Serif, com as mesmas medidas), o mesmo da conferência
+# no notebook; outra versão do LibreOffice pagina diferente. O PDF de entrega continua sendo o exportado pelo Word
+# (academic/text/README.md).
 name: texto
 
 on:
@@ -30,7 +31,9 @@ concurrency:
 jobs:
   texto:
     name: o .docx, o PDF, as páginas e as citações
-    runs-on: ubuntu-latest
+    # fixo: o LibreOffice muda a paginação entre versões. O 24.2 (Ubuntu 24.04) dá as 30 páginas conferidas; o 26.2 do
+    # ubuntu-latest (26.04) deu 31 com o mesmo .docx (23/11). O PDF de entrega continua sendo o do Word
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
@@ -56,7 +59,8 @@ jobs:
       - name: as citações e as referências
         working-directory: academic/text/source
         run: python check_citations.py
-      - name: guardar o PDF e o .docx
+      - name: guardar o PDF e o .docx (também na falha: para ver onde a página estourou)
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: tcc
