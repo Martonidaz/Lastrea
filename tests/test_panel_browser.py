@@ -412,8 +412,13 @@ with sync_playwright() as pw:
         assert dica and p.locator(f"#{dica}[role=tooltip]").count() == 1, "a dica é a descrição do botão"
         expect(p.locator(f"#{dica}")).to_be_hidden()
     servico = {n: p.locator(f"#saude .estado[data-servico={n}]") for n in ("api", "modelo", "chat", "fila")}
-    assert "ok" in servico["api"].get_attribute("class") and "erro" in servico["chat"].get_attribute("class")
-    assert "neutro" in servico["modelo"].get_attribute("class") and "ok" in servico["fila"].get_attribute("class")
+    # os quatro nascem "neutro" e mudam quando o /admin/componentes responde: o expect espera (o CI de 23/11, num Windows
+    # lento, leu antes da resposta; reproduzido atrasando /admin/componentes em 2 s). A API "ok" primeiro: é o sinal de
+    # que os dados chegaram; sem isso, o "neutro" do Modelo passaria por engano (é também o estado de antes)
+    expect(servico["api"]).to_have_class(re.compile(r"\bok\b"))
+    expect(servico["chat"]).to_have_class(re.compile(r"\berro\b"))
+    expect(servico["modelo"]).to_have_class(re.compile(r"\bneutro\b"))
+    expect(servico["fila"]).to_have_class(re.compile(r"\bok\b"))
     expect(p.locator("#atualizado")).to_have_text(re.compile(r"atualizado às \d\d:\d\d:\d\d"))
     servico["chat"].hover()
     expect(p.locator("#dica-chat")).to_be_visible()
