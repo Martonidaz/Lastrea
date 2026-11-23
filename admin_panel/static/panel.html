@@ -49,8 +49,6 @@
     </div>
     <!-- A conta: só a inicial; o cartão abre no clique (e no Enter) e ao passar o mouse; o Esc o fecha e devolve o foco. -->
     <div class="quem">
-      <!-- o Fluxo da Lastrea em 3D (academic/docs/31), na mesma aba: a sessão do painel vale por aba e vai junto -->
-      <a class="b" id="ir-fluxo" href="/admin/fluxo" title="A linhagem de uma consulta, da pergunta à fonte">Linhagem</a>
       <div class="conta-box" id="conta-box">
         <button type="button" class="conta" id="conta" aria-haspopup="true" aria-expanded="false" aria-controls="cartao-conta" aria-label="a sua conta">?</button>
         <div class="cartao-conta" id="cartao-conta">
@@ -70,6 +68,9 @@
     <button type="button" data-aba="inicio" aria-label="Início" title="Início"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg><span class="rotulo">Início</span></button>
     <button type="button" data-aba="visao" aria-label="Visão geral" title="Visão geral"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span class="rotulo">Visão geral</span></button>
     <button type="button" data-aba="dados" aria-label="Dados" title="Dados"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span class="rotulo">Dados</span></button>
+    <!-- 23/11 (Daniel): a Linhagem, logo depois de Dados (era um botão no alto). É outra página (/admin/fluxo), na mesma
+         aba: a sessão do painel vale por aba e vai junto. Um link, e não um botão, porque leva a outro endereço. -->
+    <a id="ir-fluxo" class="aba-link" href="/admin/fluxo" aria-label="Linhagem" title="Linhagem: o caminho de uma consulta, da pergunta à fonte"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="5" r="2.2"/><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="12" r="2.2"/><path d="M6 7.2v9.6"/><path d="M8 6.2c5 .6 8 2.3 8.3 3.8"/></svg><span class="rotulo">Linhagem</span></a>
     <button type="button" data-aba="operacao" aria-label="Operação" title="Operação"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg><span class="rotulo">Operação</span></button>
     <button type="button" data-aba="governanca" aria-label="Governança" title="Governança"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span class="rotulo">Governança</span></button>
     <button type="button" data-aba="ajuda" aria-label="Ajuda" title="Ajuda"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7"/><path d="M12 17h.01"/></svg><span class="rotulo">Ajuda</span></button>
@@ -188,27 +189,6 @@
       </div>
     </section>
 
-    <!-- CONSULTAS › LINHAGEM DOS DADOS (13/11, a P2) ----------------------------------------------------------------------------->
-    <section class="parte" id="parte-fluxo" hidden>
-      <div class="cabeca-parte">
-        <h2>A linhagem dos dados</h2>
-        <p>De onde vem cada trecho que a Lastrea pode citar: as camadas da base, do arquivo original ao índice de busca. Clique em uma camada para ver os arquivos dela, com o tamanho, a impressão digital (SHA-256) e quem os gravou.</p>
-      </div>
-      <div class="painel">
-        <p class="lin-retrato" id="lin-retrato"></p>
-        <div class="fc-corpo" id="lin-corpo">
-          <ol class="fc lin" id="lin-camadas"></ol>
-          <aside class="fc-lado lin-lado" id="lin-lado" aria-live="polite"></aside>
-        </div>
-      </div>
-      <!-- 22/11 (Daniel): as camadas e os portões, que eram sub-abas de Dados, ficam aqui, no detalhe da base -->
-      <div class="painel">
-        <div class="titulo-com-acao"><h3>As camadas, uma a uma</h3><button type="button" class="b pequeno" id="camadas-todas" aria-pressed="false">Expandir todas</button></div>
-        <div class="corpo" id="camadas"></div>
-      </div>
-      <div class="painel"><h3>Os portões: as verificações automáticas de cada camada</h3><div class="corpo rolagem" id="verificacoes"></div></div>
-    </section>
-
     <!-- DADOS › CONSULTAS ------------------------------------------------------------------------------>
     <section class="parte" id="parte-consultas" hidden>
       <div class="cabeca-parte">
@@ -314,7 +294,7 @@
       </div>
       <div class="painel"><div class="corpo explicacao">
         <p><b>As abas</b>, à esquerda, vão do geral ao detalhe: <b>Início</b> (o que pede atenção hoje), <b>Visão geral</b> (os números e as consultas por dia), <b>Dados</b> (em Fontes e frescor, a vigência de cada fonte; em Consultas, cada pergunta e o motivo das que não foram entregues; no Console SQL, as tabelas do lakehouse em SQL), <b>Operação</b> (o que está em execução, a fila e a configuração), <b>Governança</b> (as contas, os dados de cada pessoa e a auditoria) e esta Ajuda.</p>
-        <p><b>A Linhagem</b>, no botão do alto, mostra o caminho de cada consulta, da pergunta à fonte. Clique numa peça para ver o que ela faz; o botão do cartão abre o detalhe aqui no painel, e o <b>Voltar à Linhagem</b> leva de volta. O <b>Analytics</b>, na Linhagem, reúne os números para o engenheiro.</p>
+        <p><b>A Linhagem</b>, a aba logo depois de Dados, mostra o caminho de cada consulta, da pergunta à fonte. Clique numa peça para ver o que ela faz; o botão do cartão abre o detalhe aqui no painel, e o <b>Voltar à Linhagem</b> leva de volta. A peça <b>Base de dados</b> traz as camadas, os arquivos de cada uma e os portões. O <b>Analytics</b>, na Linhagem, reúne os números para o engenheiro.</p>
         <p>Os números se atualizam sozinhos a cada 8 segundos. Os estados no alto (API, Modelo, Chat, Fila) abrem <b>Operação › Serviços</b>.</p>
         <p>Teclado: Tab anda pelos controles; nos tocadores, ← e → andam um passo, espaço reproduz ou pausa, Home e End vão ao início e ao fim; Esc fecha um cartão.</p>
       </div></div>

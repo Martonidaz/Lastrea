@@ -304,7 +304,7 @@ print("analítico: a retenção leva junto o analítico das consultas que passar
 from lastrea.admin_panel import routes as rotas  # noqa: E402
 
 TRES_SHA256 = "08fd7545d13d2c7fb65ab691530a802dafefd638596501854f267d0fb13c39e7"     # npm pack three@0.170.0
-NOSSOS = ("flow_3d.js", "flow_3d_data.js", "flow_3d_scene.js", "flow_3d_measures.js", "flow_3d_card.js")
+NOSSOS = ("flow_3d.js", "flow_3d_data.js", "flow_3d_scene.js", "flow_3d_measures.js", "flow_3d_card.js", "flow_3d_base.js")
 r = cliente.get("/admin/fluxo")
 assert r.status_code == 200 and "<title>Linhagem da Lastrea</title>" in r.text, r.status_code
 assert r.headers["content-security-policy"] == rotas.CSP and r.headers["cache-control"] == "no-cache"
@@ -323,7 +323,7 @@ from lastrea.serving.answer import respond  # noqa: E402
 assert cliente.get("/admin/estado", headers=S).json()["parametros"]["temperatura_amostras"] == respond.TEMPERATURA == 0.7
 for ruim in ("../routes.py", "..%2Froutes.py", "panel.html", "flow_3d.html"):
     assert cliente.get(f"/admin/estatico/{ruim}").status_code == 404, ruim
-print("página: /admin/fluxo e os 8 arquivos dela, só os da lista, com a CSP do painel; o Three.js com o SHA-256 do "
+print("página: /admin/fluxo e os 9 arquivos dela, só os da lista, com a CSP do painel; o Three.js com o SHA-256 do "
       "pacote; nenhum eval; o que vem da API entra por textContent")
 
 try:
@@ -860,6 +860,49 @@ with sync_playwright() as pw:
     for camada in ("Landing", "Bronze", "Silver", "Gold", "Serving"):
         expect(p.locator("#cartao")).to_contain_text(camada)
     expect(p.locator("#cartao")).to_contain_text("Regulamento do FGC")           # as fontes lidas nesta consulta
+    # 23/11 (Daniel): a página "A linhagem dos dados" saiu do painel; as camadas (com os arquivos e o SHA-256), a
+    # quarentena e os portões vêm para o cartão da Base de dados, depois dos nomes técnicos. Sem o botão do painel.
+    base = p.locator("#cartao")
+    expect(base.locator("#cartao-painel")).to_have_count(0)
+    expect(base).to_contain_text("Retrato da base: sex 16/10")
+    camadas = base.locator(".fx-camadas > li")
+    assert camadas.evaluate_all("ls => ls.map(l => l.dataset.camada)") == [
+        "landing", "bronze", "silver", "quarentena", "gold", "serving"]
+    assert [t.strip() for t in base.locator(".fx-camadas .fx-funcao").all_inner_texts()] == [
+        "Extração", "Conversão", "Padronização", "Validação", "Consolidação", "Disponibilização"]
+    assert [t.strip() for t in base.locator(".fx-camadas .fx-conta").all_inner_texts()] == [
+        "4 arquivos originais", "350 páginas convertidas em texto", "112 trechos padronizados", "2 trechos retidos",
+        "110 trechos aprovados", "110 trechos pesquisáveis"]
+    expect(base.locator(".fx-camadas details[open]")).to_have_count(0)            # começam recolhidas
+    base.locator('.fx-camadas [data-camada="landing"] summary').click()
+    landing = base.locator('.fx-camadas [data-camada="landing"]')
+    expect(landing.locator(".fx-arquivo")).to_have_count(4)
+    expect(landing).to_contain_text("b3-tarifas-tesouro-direto.htm")
+    expect(landing.get_by_text("confere com o original")).to_have_count(4)
+    expect(landing).to_contain_text("11/10")                                      # a captura de cada original
+    sha = landing.locator("button[data-copiar]").first.get_attribute("data-copiar")
+    assert re.fullmatch(r"[0-9a-f]{64}", sha or ""), sha                           # o botão copia o SHA-256 inteiro
+    base.locator('.fx-camadas [data-camada="bronze"] summary').click()
+    bronze = base.locator('.fx-camadas [data-camada="bronze"]')
+    expect(bronze.locator(".fx-arquivo")).to_have_count(2)
+    for texto in ("manifesto.jsonl", "paginas.jsonl", "SHA-256", "gravado por", "vem de", "350 páginas"):
+        expect(bronze).to_contain_text(texto)
+    expect(bronze.locator(".fx-fora")).to_contain_text("fora desta cópia")        # o que não existe aqui, dito
+    base.locator("#base-camadas-todas").click()                                    # expandir todas
+    expect(base.locator(".fx-camadas details[open]")).to_have_count(6)
+    quarentena = base.locator('.fx-camadas [data-camada="quarentena"]')
+    for texto in ("112 − 2 = 110", "Regulamento do FGC, Art. 11", "revogado", "curto demais", "quarentena.jsonl"):
+        expect(quarentena).to_contain_text(texto)
+    serving = base.locator('.fx-camadas [data-camada="serving"]')
+    for texto in ("110 vetores de 1.024 números", "indice.json", "embeddings.npy"):
+        expect(serving).to_contain_text(texto)
+    base.locator("#base-camadas-todas").click()                                    # e recolher todas
+    expect(base.locator(".fx-camadas details[open]")).to_have_count(0)
+    expect(base.locator(".fx-portoes > li")).to_have_count(10)
+    for texto in ("10 de 10 verificações aprovadas", "diferentes da quarentena", "2 retidas, todas com o motivo: 1 curta, 1 revogada"):
+        expect(base).to_contain_text(texto)
+    tela = base.inner_text()
+    assert not re.search(r"python |\.py\b|undefined|\bnull\b|NaN|B3-TD:s04", tela), tela
     p.click('#palco .rotulo[data-no="busca"]')
     expect(p.locator("#cartao")).to_contain_text("2º lugar")                     # o trecho citado na lista fundida
     # as amostras, uma a uma, com as contas do s e das entropias (22/11, pedido do Daniel)
@@ -898,12 +941,11 @@ with sync_playwright() as pw:
     expect(p.locator("#pergunta-exp")).to_have_value("p074")
     expect(p.locator("#variante")).to_have_value("base-so-validacao")
     expect(p.locator("#resumo")).to_contain_text(perguntas["p074"])
-    p.click('#palco .rotulo[data-no="base"]')                       # a base abre a linhagem dos dados, na Serving
-    p.click("#cartao-painel")
-    expect(p.locator("#parte-fluxo")).to_be_visible()
-    expect(p.locator('#lin-camadas [data-camada="serving"]')).to_have_attribute("aria-pressed", "true")
-    p.click("#voltar-fluxo")
-    p.wait_for_url(re.compile(r"/admin/fluxo"))
+    # 23/11: o endereço #cartao=base (o link do painel para as camadas e os portões) abre a Linhagem no cartão da base
+    p.goto("about:blank")                                         # só trocar o # não recarrega a página; do painel, recarrega
+    p.goto(f"{BASE}/admin/fluxo#cartao=base")
+    expect(p.locator("#cartao h2")).to_have_text("Base de dados")
+    expect(p.locator("#cartao .fx-portoes > li")).to_have_count(10)
     p.click('#atos [data-ato="ao-vivo"]')                           # ao vivo: o detalhe acompanha a consulta escolhida
     p.wait_for_function("t => [...document.querySelectorAll('#consultas option')].some(o => o.textContent.includes(t))", arg=perguntas["p076"])
     escolhida = p.evaluate("t => [...document.querySelectorAll('#consultas option')].find(o => o.textContent.includes(t)).value",
@@ -980,12 +1022,17 @@ with sync_playwright() as pw:
         expect(p.locator("#plataforma")).to_be_visible()
         sem_rolagem_lateral(f"Fluxo, ao vivo, {largura} px")
         p.click('#atos [data-ato="experimento"]')
+        p.click('#palco .rotulo[data-no="base"]')                     # 23/11: o cartão da base, com tudo aberto
+        p.click("#base-camadas-todas")
+        expect(p.locator("#cartao .fx-camadas details[open]")).to_have_count(6)
+        sem_rolagem_lateral(f"Fluxo, o cartão da base, {largura} px")
+        p.keyboard.press("Escape")
         p.goto(f"{BASE}/admin")
         p.wait_for_selector("#app:not([hidden])")
         for aba in p.locator("#abas button[data-aba]").evaluate_all("bs => bs.map(b => b.dataset.aba)"):
             p.click(f"#abas button[data-aba={aba}]")
             sem_rolagem_lateral(f"painel, {aba}, {largura} px")
-        for detalhe in ("fluxo-consulta", "fluxo"):
+        for detalhe in ("fluxo-consulta",):                           # a Linhagem dos dados saiu (23/11)
             p.evaluate(f"location.hash = '{detalhe}'")
             expect(p.locator(f"#parte-{detalhe}")).to_be_visible()
             sem_rolagem_lateral(f"painel, {detalhe}, {largura} px")

@@ -132,6 +132,42 @@ body.sem-apoio .fx-lado-topo h2 { display: none; }
 .fx-cartao-tecnico { color: var(--suave) !important; font-size: 13px !important; }
 .fx-cartao-voltar, .fx-cartao-painel { min-height: 36px; }
 .fx-cartao-painel { margin-top: 8px; }
+/* 23/11: os detalhes técnicos da base, no cartão (flow_3d_base.js): as camadas, cada uma recolhível, com os arquivos,
+   e os portões. A coluna tem 380 px: tudo em uma coluna, o hash cortado em 16 caracteres e o texto que quebra. */
+.fx-base-detalhes { margin-top: 20px; padding-top: 4px; border-top: 1px solid var(--borda-topo); }
+.fx-dado { font-family: var(--t-dado); font-size: 12px; overflow-wrap: anywhere; }
+.fx-alternar-camadas { min-height: 32px; margin: 0 0 8px; }
+.fx-camadas { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
+.fx-camadas details { border: 1px solid var(--borda-controle); border-radius: 8px; padding: 6px 10px; }
+.fx-camadas summary { cursor: pointer; display: grid; grid-template-columns: auto 1fr; gap: 0 8px; align-items: baseline; }
+.fx-camadas summary::marker { color: var(--suave); }
+.fx-funcao { grid-column: 1 / -1; font-size: 11px; color: var(--suave); letter-spacing: .02em; }
+.fx-camadas summary strong { font: 600 14px/1.3 var(--t-titulo); color: var(--texto); }
+.fx-conta { justify-self: end; font-size: 12.5px; color: var(--texto-2); }
+.fx-camadas [data-camada="quarentena"] details { border-style: dashed; border-color: var(--atencao); }
+.fx-camadas [data-camada="quarentena"] summary strong { color: var(--atencao); }
+.fx-cartao-peca .fx-faz { margin-top: 8px; }
+.fx-cartao-peca .fx-para { font-size: 13px; color: var(--suave); }
+.fx-retidas { margin: 0 0 8px; padding-left: 18px; font-size: 13px; line-height: 1.5; color: var(--texto-2); }
+.fx-arquivo { margin: 10px 0 4px; padding-top: 8px; border-top: 1px solid var(--borda-topo); }
+.fx-arquivo h4 { margin: 0 0 4px; color: var(--texto); }
+.fx-arquivo dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px 10px; margin: 0; font-size: 12.5px; }
+.fx-arquivo dt { color: var(--suave); }
+.fx-arquivo dd { margin: 0; color: var(--texto-2); min-width: 0; }
+.fx-copiar { min-height: 26px; padding: 0 8px; font-size: 12px; }
+.fx-sim { color: var(--certo); }
+.fx-fora { color: var(--suave); border-bottom: 1px dashed var(--suave); }
+.fx-veredito { font-weight: 600; }
+.fx-veredito.fx-estado-entregue { color: var(--certo) !important; }
+.fx-veredito.fx-estado-erro { color: var(--erro) !important; }
+.fx-portoes { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.fx-portoes li { border-left: 3px solid var(--certo); padding: 2px 0 2px 10px; }
+.fx-portoes li.fx-falhou { border-left-color: var(--erro); }
+.fx-cartao-peca .fx-portao-topo { display: flex; flex-wrap: wrap; gap: 4px 8px; margin: 0 0 2px; font-size: 13px; color: var(--texto); }
+.fx-portao-estado { color: var(--certo); font-weight: 600; }
+.fx-falhou .fx-portao-estado { color: var(--erro); }
+.fx-portao-camada { color: var(--suave); }
+.fx-portao-detalhe { display: block; color: var(--texto-2); }
 
 /* as amostras, passo a passo (22/11): a linha que repete a resposta em verde; as contas em fonte de números */
 .fx-amostras td, .fx-amostras th { white-space: normal; }

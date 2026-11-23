@@ -136,10 +136,10 @@ MAPA = {"inicio": ("Início", []),
 
 
 def ir(p, aba, parte=None):
-    """Abre a aba e, se ela tiver sub-abas, a sub-aba; espera a parte aparecer. O Fluxo da consulta e a Linhagem dos
-    dados (21/11) saíram do menu: abrem pelo endereço, como o Fluxo 3D os abre."""
+    """Abre a aba e, se ela tiver sub-abas, a sub-aba; espera a parte aparecer. O Fluxo da consulta (21/11) saiu do
+    menu: abre pelo endereço, como a Linhagem o abre. A Linhagem dos dados saiu do painel (23/11)."""
     p.click(f"#abas button[data-aba={aba}]")
-    if parte in ("fluxo-consulta", "fluxo"):
+    if parte == "fluxo-consulta":
         p.evaluate(f"location.hash = '{parte}'")
         expect(p.locator(f"#parte-{parte}")).to_be_visible()
         expect(p.locator("#voltar-fluxo")).to_be_hidden()          # não veio do Fluxo 3D: sem o botão de voltar
@@ -423,7 +423,7 @@ with sync_playwright() as pw:
     expect(p.locator("#inicio-resumo")).to_contain_text("saíram com a fonte")
     itens = p.locator("#inicio-fazer > li")
     expect(itens).to_have_count(n)
-    ORDEM = ["fontes", "fluxo", "servicos", "visao", "consultas"]     # da origem para a entrega
+    ORDEM = ["fontes", "linhagem", "servicos", "visao", "consultas"]     # da origem para a entrega
     ondes = itens.evaluate_all("ls => ls.map(l => l.dataset.onde)")
     assert ondes == sorted(ondes, key=ORDEM.index), ondes
     chat = itens.filter(has_text="O chat não responde")
@@ -570,8 +570,11 @@ with sync_playwright() as pw:
     assert consultas_.locator(".r").inner_text() == "Consultas" and consultas_.locator(".nota").count() == 0
     assert p.locator("#parte-visao .painel > h3").all_inner_texts() == ["Consultas por dia", "Avaliação dos usuários"]
     for cartao, parte in (("#motivos", "consultas"), ("#tempos", "fila"), ("#etapas", "fila"), ("#fc-etapas", "fluxo-consulta"),
-                          ("#verificacoes", "fluxo"), ("#camadas", "fluxo"), ("#cartoes-fontes", "fontes")):
+                          ("#cartoes-fontes", "fontes")):
         assert p.locator(f"#parte-{parte} {cartao}").count() == 1, f"{cartao} devia estar em {parte}"
+    # 23/11 (Daniel): a página "A linhagem dos dados" saiu; as camadas e os portões estão no cartão da Base de dados,
+    # na Linhagem (lastrea/tests/test_flow_3d.py)
+    assert p.locator("#parte-fluxo, #camadas, #verificacoes, #lin-camadas").count() == 0, "a linhagem dos dados saiu do painel"
     assert p.locator("#grafico-s, #serving-etapas").count() == 0, "o gráfico da consistência e a lista viraram o fluxograma"
     assert not re.search("[\U0001F44D\U0001F44E]", p.inner_text("#parte-visao")), "emojis na visão geral"
     sem_referencia_ao_texto(p.inner_text("#parte-visao"), "a visão geral")
@@ -725,107 +728,23 @@ with sync_playwright() as pw:
     if TELAS:
         p.screenshot(path=str(TELAS / "1b_configuracao.png"), full_page=True)
 
-    # 2c. Dados › Camadas (08/11): o fluxo das camadas, da captura à consulta, cada uma com o que faz e para quê; a
-    # quarentena entre a silver e a gold, explicando 112 − 2 = 110, com as unidades retidas em frases (e não
-    # "B3-TD:s04:curta"). Cada camada recolhe e expande sozinha, na ordem do fluxo: começam recolhidas (o nome e o
-    # número à vista), o engenheiro abre as que quiser, e "Expandir todas" abre todas. Sem o subtítulo.
-    # 22/11 (Daniel): as camadas e os portões ficam na Linhagem dos dados, o detalhe da base na Linhagem
-    ir(p, "dados", "fluxo")
-    # 08/11, 20h47: a função de cada camada com os nomes pedidos, e os números com o que contam ("trechos", e não
-    # "unidades", "publicadas" ou "indexadas")
-    assert [t.strip() for t in p.locator("#camadas .etapa-camada .funcao").all_inner_texts()] == [
-        "Extração", "Conversão", "Padronização", "Validação", "Consolidação", "Disponibilização"]
-    assert [t.strip() for t in p.locator("#camadas .etapa-camada summary .v").all_inner_texts()] == [
-        "4 arquivos originais", "350 páginas convertidas em texto", "112 trechos padronizados", "2 trechos retidos",
-        "110 trechos aprovados", "110 trechos pesquisáveis"]
-    etapas = p.locator("#camadas .etapa-camada")
-    assert etapas.evaluate_all("es => es.map(e => e.dataset.camada)") == ["landing", "bronze", "silver", "quarentena", "gold", "serving"]
-    expect(p.locator("#camadas .etapa-camada details[open]")).to_have_count(0)
-    expect(p.locator("#camadas [data-camada=bronze] .faz")).to_be_hidden()
-    p.click("#camadas [data-camada=bronze] summary")
-    expect(p.locator("#camadas [data-camada=bronze] .faz")).to_be_visible()
-    expect(p.locator("#camadas [data-camada=silver] .faz")).to_be_hidden()      # só a que ele abriu
-    p.click("#camadas-todas")
-    expect(p.locator("#camadas .etapa-camada details[open]")).to_have_count(6)
-    for camada in ("landing", "bronze", "silver", "quarentena", "gold", "serving"):
-        caixa = p.locator(f"#camadas .etapa-camada[data-camada={camada}]")
-        assert caixa.locator(".faz").inner_text().strip() and caixa.locator(".para").inner_text().strip(), camada
-    camadas = p.inner_text("#camadas")
-    assert "landing e bronze" not in camadas and "Na quarentena" not in camadas and "B3-TD:s04" not in camadas, camadas
-    assert "unidade" not in camadas and "publicadas" not in camadas and "indexadas" not in camadas, camadas
-    expect(p.locator("#camadas [data-camada=quarentena]")).to_contain_text("Em quarentena")
-    expect(p.locator("#camadas [data-camada=quarentena]")).to_contain_text("112 − 2 = 110")
-    expect(p.locator("#camadas .retidas")).to_contain_text("Regulamento do FGC, Art. 11")
-    expect(p.locator("#camadas .retidas")).to_contain_text("revogado")
-    expect(p.locator("#camadas .retidas")).to_contain_text("curto demais")
-    assert "Por fonte" not in p.inner_text("#parte-fluxo"), "o \"Por fonte\" foi para Fontes e frescor"
-    assert not re.search(r"de pé|\bnuma?\b", p.inner_text("#camadas")), "termos informais nas camadas"
-    sem_referencia_ao_texto(p.inner_text("#camadas"), "as camadas")
-    p.click("#camadas-todas")                                                     # e recolhe todas de novo
-    expect(p.locator("#camadas .etapa-camada details[open]")).to_have_count(0)
-
-    # 2c2. Dados › Portões (08/11, uma aba própria): as verificações automáticas, com o contexto que as separa da
-    # quarentena e o resumo legível da quarentena
-    expect(p.locator("#verificacoes")).to_contain_text("10 de 10 verificações aprovadas")
-    expect(p.locator("#verificacoes")).to_contain_text("diferentes da quarentena")
-    expect(p.locator("#verificacoes")).to_contain_text("2 retidas, todas com o motivo: 1 curta, 1 revogada")
-    assert "B3-TD:s04" not in p.inner_text("#verificacoes") and "São testes dos dados" not in p.inner_text("#verificacoes")
-    sem_referencia_ao_texto(p.inner_text("#verificacoes"), "os portões")
-    if TELAS:
-        p.screenshot(path=str(TELAS / "1c_camadas.png"), full_page=True)
-
-    # 3. Consultas › Linhagem dos dados (P2 do academic/docs/28, 13/11, desenho aprovado pelo Daniel): só a linhagem dos dados.
-    # As camadas em fluxo, com a função de cada uma (os nomes de Dados › Camadas); ao clicar numa camada (ou Enter
-    # nela), os arquivos dela: o tamanho, o SHA-256, quem o gravou e de onde veio. O passo a passo de uma consulta saiu
-    # daqui (está no Fluxo da consulta), e com ele os termos de dentro e os comandos de terminal.
-    ir(p, "dados", "fluxo")
-    camadas = p.locator("#lin-camadas button[data-camada]")
-    expect(camadas).to_have_count(7)
-    assert camadas.evaluate_all("bs => bs.map(b => b.dataset.camada)") == [
-        "landing", "bronze", "silver", "gold", "quarentena", "serving", "consultas"]
-    for camada, funcao, conta in (("landing", "Extração", "4 arquivos originais"), ("bronze", "Conversão", "350 páginas em texto"),
-                                  ("silver", "Padronização", "112 trechos"), ("gold", "Consolidação", "110 trechos aprovados"),
-                                  ("quarentena", "Validação", "2 trechos retidos"), ("serving", "Disponibilização", "110 trechos pesquisáveis")):
-        expect(p.locator(f"#lin-camadas [data-camada={camada}]")).to_contain_text(funcao)
-        expect(p.locator(f"#lin-camadas [data-camada={camada}]")).to_contain_text(conta)
-    expect(p.locator("#lin-retrato")).to_contain_text("sex 16/10, 00h59")             # o retrato da base, no fuso de quem olha
-    # ao abrir, a primeira camada: os 4 originais, cada um conferido, com a data da captura no fuso de quem olha
-    expect(p.locator("#lin-camadas [data-camada=landing]")).to_have_attribute("aria-pressed", "true")
-    lado = p.locator("#lin-lado")
-    expect(lado.locator(".arquivo")).to_have_count(4)
-    expect(lado).to_contain_text("b3-tarifas-tesouro-direto.htm")
-    expect(lado.get_by_text("confere com o original")).to_have_count(4)
-    expect(lado).to_contain_text("dom 11/10, 22h24")
-    p.click("#lin-camadas [data-camada=bronze]")
-    expect(p.locator("#lin-camadas [data-camada=bronze]")).to_have_attribute("aria-pressed", "true")
-    expect(p.locator("#lin-camadas [data-camada=landing]")).to_have_attribute("aria-pressed", "false")
-    expect(lado.locator("h3")).to_contain_text("Bronze")
-    expect(lado.locator(".arquivo")).to_have_count(2)
-    for texto in ("manifesto.jsonl", "paginas.jsonl", "SHA-256", "gravado por", "Conversão", "vem de", "350 páginas"):
-        expect(lado).to_contain_text(texto)
-    expect(lado.locator(".fora")).to_contain_text("fora desta cópia")   # o que não existe aqui aparece tracejado
-    sha = lado.locator("button[data-copiar]").first.get_attribute("data-copiar")
-    assert re.fullmatch(r"[0-9a-f]{64}", sha or ""), sha                                   # o botão copia o SHA-256 inteiro
-    p.locator("#lin-camadas [data-camada=serving]").focus()                                # pelo teclado
-    p.keyboard.press("Enter")
-    expect(lado).to_contain_text("embeddings.npy")
-    expect(lado).to_contain_text("110 vetores de 1.024 números")
-    expect(lado).to_contain_text("indice.json")
-    p.click("#lin-camadas [data-camada=quarentena]")
-    expect(lado).to_contain_text("quarentena.jsonl")
-    expect(lado).to_contain_text("revogado")                              # os 2 retidos, cada um com o motivo
-    expect(lado).to_contain_text("curto demais")
-    p.click("#lin-camadas [data-camada=gold]")
-    expect(lado).to_contain_text("110 trechos")
-    tela = p.inner_text("#parte-fluxo")
-    assert not re.search(r"python |\.py\b|base\.py|executar|operacao", tela), "comando de terminal na linhagem"
-    assert not re.search(r"de pé|\bnuma?\b|gulosa|gabarito|artefato|laborat|experimento|buscas\.jsonl|respostas\.jsonl", tela, re.I), tela
-    sem_referencia_ao_texto(tela, "a linhagem dos dados")
-    assert p.locator("#tela-fluxo, #sel-consulta, #toc-fluxo").count() == 0                # o fluxograma antigo saiu
-    if TELAS:
-        p.screenshot(path=str(TELAS / "2_linhagem.png"), full_page=True)
-    p.click("#lin-camadas [data-camada=consultas]")                       # o fim da linhagem leva ao Fluxo da consulta
-    expect(p.locator("#parte-fluxo-consulta")).to_be_visible()
+    # 2c. 23/11 (Daniel): a Linhagem é uma aba, logo depois de Dados, e não mais um botão no alto; ela abre a página da
+    # Linhagem (/admin/fluxo). As camadas, os arquivos e os portões estão no cartão da Base de dados de lá.
+    assert p.locator("header #ir-fluxo").count() == 0, "o botão do alto saiu"
+    abas = p.locator("#abas > button, #abas > a").evaluate_all("es => es.map(e => e.dataset.aba || e.id)")
+    assert abas[:4] == ["inicio", "visao", "dados", "ir-fluxo"], abas
+    expect(p.locator("#abas #ir-fluxo")).to_have_attribute("href", "/admin/fluxo")
+    expect(p.locator("#abas #ir-fluxo")).to_have_attribute("aria-label", "Linhagem")
+    # o passo da base no Fluxo da consulta leva ao cartão da base, na Linhagem
+    ir(p, "dados", "fluxo-consulta")
+    p.click('#fc-etapas button[data-ver="base"]')
+    p.click('#fc-lado [data-ir="linhagem"]')
+    p.wait_for_url(re.compile(r"/admin/fluxo"))
+    expect(p.locator("#cartao h2")).to_have_text("Base de dados")
+    expect(p.locator("#cartao .fx-portoes > li")).to_have_count(10)
+    p.go_back()
+    expect(p.locator("#abas")).to_be_visible()
+    ir(p, "dados", "fluxo-consulta")
     # 22/11: o detalhe fica em Dados: as sub-abas aparecem, nenhuma marcada (o detalhe não é uma delas)
     expect(p.locator("#subabas")).to_be_visible()
     expect(p.locator("#subabas button[aria-current=true]")).to_have_count(0)
@@ -1077,16 +996,6 @@ with sync_playwright() as pw:
     assert largura <= 390, f"a página rola de lado no celular no fluxo da consulta ({largura} px)"
     if TELAS:
         p.screenshot(path=str(TELAS / "8c_celular_fluxo_da_consulta.png"), full_page=True)
-    ir(p, "dados", "fluxo")                               # 13/11 (P2): a linhagem no celular, os arquivos abaixo da camada
-    p.click("#lin-camadas [data-camada=bronze]")
-    expect(p.locator("#lin-camadas [data-camada=bronze] + #lin-lado")).to_have_count(1)
-    expect(p.locator("#lin-lado")).to_contain_text("manifesto.jsonl")
-    p.click("#lin-camadas [data-camada=serving]")                  # e muda de lugar quando outra camada é escolhida
-    expect(p.locator("#lin-camadas [data-camada=serving] + #lin-lado")).to_have_count(1)
-    largura = p.evaluate("document.documentElement.scrollWidth")
-    assert largura <= 390, f"a página rola de lado no celular na linhagem ({largura} px)"
-    if TELAS:
-        p.screenshot(path=str(TELAS / "9_linhagem_celular.png"), full_page=True)
     ir(p, "dados", "fontes")                                  # 13/11 (P3): no celular, a ficha das fontes em cartões
     expect(p.locator("#ficha-fontes tbody tr").first).to_have_css("display", "block")
     expect(p.locator("#ficha-fontes td[data-rotulo='revisar até']")).to_have_count(4)
@@ -1109,6 +1018,8 @@ with sync_playwright() as pw:
 
 servidor.should_exit = True
 esperados = [x for x in problemas if "401" in x or "Unauthorized" in x]       # o link usado de novo responde 401: esperado
+# a ida à Linhagem (23/11) desenha a cena em WebGL: o aviso do driver de software do Chromium de teste é esperado
+esperados += [x for x in problemas if "GPU stall due to ReadPixels" in x]
 # o console SQL recusa o DROP com 400 e o motivo (22/11): exatamente um 400, e nenhum outro
 quatrocentos = [x for x in problemas if "status of 400" in x]
 assert len(quatrocentos) == 1, quatrocentos
