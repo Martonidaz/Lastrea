@@ -126,7 +126,15 @@ print(f"gerar: {len(a)} do A (o valor no trecho, nenhum fato dos estudos 1 e 2) 
 # ---------------------------------------------------------------- 3. a retomada
 antes = len(chamadas)
 e3.gerar("gemma2:9b", n_c=3, semente=2027, passadas=1, unidades=amostra)
-assert len(chamadas) == antes and base.ler_jsonl(e3.ARQ["candidatas"]) == cand
+
+
+def sem_a_hora(candidatas: list) -> list:
+    """A origem guarda a hora da execução (origem.em, em segundos): a retomada roda depois, e a hora pode virar o segundo
+    (falhou assim em 23/11; reproduzido com uma pausa de 1,1 s). O resto tem de ser igual."""
+    return [{**c, "origem": {k: v for k, v in c["origem"].items() if k != "em"}} for c in candidatas]
+
+
+assert len(chamadas) == antes and sem_a_hora(base.ler_jsonl(e3.ARQ["candidatas"])) == sem_a_hora(cand)
 print("retomada: a segunda execução lê tudo do diário, sem chamar o modelo")
 
 # ---------------------------------------------------------------- 4. as paráfrases
