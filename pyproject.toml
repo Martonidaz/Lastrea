@@ -15,8 +15,8 @@ dynamic = ["dependencies"]
 
 [project.optional-dependencies]
 # o que só quem desenvolve usa (pip install -e ".[dev]"): o ruff na versão exata (o notebook e o GitHub Actions
-# formatam igual), o pytest e o pre-commit (o ruff antes de cada commit)
-dev = ["ruff==0.17.6", "pytest>=8.3", "pre-commit>=4.0"]
+# formatam igual), o pytest, o pre-commit (o ruff antes de cada commit) e o Playwright (o navegador dos testes do painel)
+dev = ["ruff==0.17.6", "pytest>=8.3", "pre-commit>=4.0", "playwright>=1.49"]
 
 # Sem [project.scripts]: o pip criaria um lastrea.exe, e o Controle Inteligente de Aplicativos do Windows bloqueia
 # programas sem assinatura (o WinError 4551 de 21/11). O comando é `python -m lastrea`.

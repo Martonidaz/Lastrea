@@ -134,18 +134,20 @@ git clone -b tcc18-plataforma https://github.com/Martonidaz/Lastrea.git C:\Lastr
 cd C:\Lastrea\lastrea
 python -m venv venv                               # o ambiente Python, dentro da pasta (fora do Git)
 venv\Scripts\Activate.ps1                         # o terminal passa a mostrar (venv) no começo da linha
-python -m pip install -e .         # tudo: a plataforma, o experimento, os cadernos e o texto
+python -m pip install -e ".[dev]"                # o pacote lastrea e tudo o que o TCC usa, mais o ruff, o pytest e o pre-commit
+python -m playwright install chromium             # o navegador dos testes do painel
+pre-commit install                                # o ruff confere cada commit antes de ele entrar
 ollama pull qwen2.5:3b                            # o modelo que responde (~1,9 GB)
 ollama pull bge-m3                                # o modelo da busca densa (~1,2 GB)
 python tests\verify.py                            # 3 a 5 min, sem o Ollama: tem de terminar em "tudo ok"
 ```
 
-- **O nome da pasta é `lastrea`, em minúsculas:** é o nome do pacote Python. Por isso o `git clone` acima diz a pasta.
+- **O `-e` do `pip install`:** instala o pacote "editável", apontando para `src\lastrea`: o que você muda no código vale na hora, sem reinstalar.
 - **Por que `python -m pip`, e não só `pip`:** garante o pip do Python ativo (o do `venv`).
 - **Se o Windows recusar o `Activate.ps1`:** rode uma vez `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
 - **Por que esses dois modelos e nenhum outro:** são os do experimento congelado; outro modelo daria outras respostas.
 - **Fora do Git, ao trocar de computador:** os dois `.env` (a chave da API e o segredo das sessões do chat) e a pasta
-  `data\` (o registro das consultas). O `start.py` cria os `.env` na primeira vez.
+  `data\` (o registro das consultas). O `python -m lastrea` cria os dois (`.env` e `.env.chat`) na primeira vez.
 
 **Para subir:** um comando, num terminal só (ADR-0018). Ele sobe a API no modo demonstração e abre o painel; em
 **Operação › Serviços**, o painel liga o Ollama e o chat, passa a API para o modo execução e liga a internet (para a
@@ -154,10 +156,17 @@ Lastrea automático buscar no DuckDuckGo quando a pessoa pedir). O Ctrl+C fecha 
 ```powershell
 cd C:\Lastrea\lastrea; venv\Scripts\Activate.ps1
 git pull                                          # o chat do Claude também faz commits
-python -m lastrea                                   # a API e o painel (fica aberto; o Ctrl+C fecha tudo)
-python -m lastrea --share                           # o mesmo, e o painel só de leitura pela internet
+python -m lastrea                                 # a API e o painel (fica aberto; o Ctrl+C fecha tudo)
+python -m lastrea --share                         # o mesmo, e o painel só de leitura pela internet
 python -m lastrea.governance.access.password      # "esqueci a senha" (só com o login do chat ligado)
 ```
+
+**A conferência automática (GitHub Actions, doc 38).** A cada push no `tcc18-plataforma` ou no `main`, e a cada pull
+request para o `main`, o GitHub roda sozinho, numa máquina limpa, o `ruff` (o padrão do código) e o `verify` inteiro
+num Windows com o Python 3.13 e exatamente o `requirements.txt` (sem o Ollama: os modelos rodam no notebook). O
+resultado aparece como ✓ ou ✕ ao lado do commit, na aba **Actions** do repositório
+(`.github/workflows/qualidade.yml`). É o "verificar de novo" do ciclo de DataOps (seção 2.2 do TCC), sem depender de
+alguém lembrar de rodar.
 
 O chat pede login: **a primeira conta criada é a do administrador**, e é você quem a cria (`chat\README.md`, seção 4).
 O painel entra com essa conta, pelo link que o `start.py` abre ou pela chave da API (`OPENAI_API_KEY`, no `.env.chat`).
