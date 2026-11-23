@@ -5,9 +5,10 @@ RAG+V = validação, RAG+C = consistência, RAG+C+V = os dois (no código do exp
 Para criar um controle (por exemplo, um que confira com um modelo de NLI se o trecho citado sustenta a
 resposta): um arquivo nesta pasta com uma classe que siga o contrato `Controle` (lastrea/contracts.py) e uma
 linha no REGISTRO abaixo."""
+
 from lastrea.gates.delivery.consistency import Consistencia
-from lastrea.gates.delivery.value_role import Papel
 from lastrea.gates.delivery.validation import Validacao
+from lastrea.gates.delivery.value_role import Papel
 
 # o papel do valor (C3) é experimental: está no registro, mas nenhuma variante do TCC o liga
 REGISTRO = {classe.nome: classe for classe in (Validacao, Consistencia, Papel)}

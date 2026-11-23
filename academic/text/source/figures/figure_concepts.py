@@ -11,6 +11,7 @@ descreve só em palavras.
 O mesmo padrão do figure_graphs.py: letra de 12 pt NA PÁGINA (cada figura é desenhada no tamanho em que entra, até
 16,0 cm de largura), tons de cinza, TeX Gyre Termes, posições fixas (o `neato` só traça as setas).
 Uso: python figure_concepts.py   (grava .png a 600 dpi e .pdf, e confere os números contra os dados congelados)."""
+
 import json
 import subprocess
 from pathlib import Path
@@ -26,27 +27,41 @@ CABECALHO = f"""  graph [splines=true, outputorder=edgesfirst, pad=0.03];
          fontname="{FONTE}", fontsize=12, height=0.4, margin="0.05,0.03"];
   edge  [color="#262626", penwidth=0.8, arrowsize=0.6, fontname="{FONTE}", fontsize=12];"""
 SEM_BORDA = 'shape=plaintext, style="", margin=0'
-PONTO = 'shape=point, width=0, height=0'
+PONTO = "shape=point, width=0, height=0"
 
 
 def busca_real(pid: str) -> dict:
     """As listas que o experimento gravou para a pergunta (a última busca registrada dela)."""
-    linhas = [json.loads(l) for l in (DADOS / "bronze" / "buscas.jsonl").read_text(encoding="utf-8").splitlines() if l]
+    linhas = [
+        json.loads(linha)
+        for linha in (DADOS / "bronze" / "buscas.jsonl").read_text(encoding="utf-8").splitlines()
+        if linha
+    ]
     return [r for r in linhas if r["pergunta_id"] == pid][-1]
 
 
 def respostas_reais(pid: str) -> list[dict]:
     """A gulosa (amostra −1) e as cinco amostras da execução com a base, na ordem."""
-    linhas = [json.loads(l) for l in (DADOS / "bronze" / "respostas.jsonl").read_text(encoding="utf-8").splitlines() if l]
+    linhas = [
+        json.loads(linha)
+        for linha in (DADOS / "bronze" / "respostas.jsonl").read_text(encoding="utf-8").splitlines()
+        if linha
+    ]
     rag = {r["amostra"]: r for r in linhas if r["pergunta_id"] == pid and r["execucao"] == "rag"}
     return [json.loads(rag[a]["conteudo"]) for a in sorted(rag)]
 
 
 # ---------------------------------------------------------------- 2.2: as duas buscas e a fusão
-NOMES = {"B3-TD:s01": "Tarifas (B3)", "B3-TD:s02": "Taxa de custódia (B3)", "TD:s14.2": "Como resgatar",
-         "TD:s07.1": "Títulos disponíveis (1/2)", "TD:s07.2": "Títulos disponíveis (2/2)",
-         "TD:s10.3": "Limites de aplicação", "TD:s11": "Como investir"}
-EVIDENCIA = "TD:s07.2"     # a unidade que responde à p040 ("6 meses"), segundo o gabarito
+NOMES = {
+    "B3-TD:s01": "Tarifas (B3)",
+    "B3-TD:s02": "Taxa de custódia (B3)",
+    "TD:s14.2": "Como resgatar",
+    "TD:s07.1": "Títulos disponíveis (1/2)",
+    "TD:s07.2": "Títulos disponíveis (2/2)",
+    "TD:s10.3": "Limites de aplicação",
+    "TD:s11": "Como investir",
+}
+EVIDENCIA = "TD:s07.2"  # a unidade que responde à p040 ("6 meses"), segundo o gabarito
 
 
 def tabela(titulo: str, linhas: list[tuple], destaque: str, colunas: int = 2) -> str:
@@ -54,11 +69,15 @@ def tabela(titulo: str, linhas: list[tuple], destaque: str, colunas: int = 2) ->
     corpo = []
     for celulas, chave in linhas:
         fundo = ' BGCOLOR="#d9d9d9"' if chave == destaque else ""
-        tds = "".join(f'<TD{fundo} ALIGN="{"RIGHT" if i == 0 else "LEFT"}">'
-                      f'{"<B>" + c + "</B>" if chave == destaque else c}</TD>' for i, c in enumerate(celulas))
+        tds = "".join(
+            f'<TD{fundo} ALIGN="{"RIGHT" if i == 0 else "LEFT"}">{"<B>" + c + "</B>" if chave == destaque else c}</TD>'
+            for i, c in enumerate(celulas)
+        )
         corpo.append(f"<TR>{tds}</TR>")
-    return (f'<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="1">'
-            f'<TR><TD COLSPAN="{colunas}"><I>{titulo}</I></TD></TR>{"".join(corpo)}</TABLE>>')
+    return (
+        f'<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="1">'
+        f'<TR><TD COLSPAN="{colunas}"><I>{titulo}</I></TD></TR>{"".join(corpo)}</TABLE>>'
+    )
 
 
 def figura_busca() -> str:
@@ -133,8 +152,10 @@ def figura_resposta() -> str:
     assert len(amostras) == 5 and gulosa["resposta"] == "0,20%" and gulosa["citacao"] == "T3"
     iguais = sum(a["resposta"] == gulosa["resposta"] for a in amostras)
     assert iguais == 5
-    caixas = "\n".join(f'  a{i} [label="{a["resposta"]}", fillcolor="#ffffff", width=0.58, '
-                       f'pos="{1.20 + 0.62 * i:.2f},0.70!"];' for i, a in enumerate(amostras))
+    caixas = "\n".join(
+        f'  a{i} [label="{a["resposta"]}", fillcolor="#ffffff", width=0.58, pos="{1.20 + 0.62 * i:.2f},0.70!"];'
+        for i, a in enumerate(amostras)
+    )
     juntar = " ".join(f"a{i} -> c [arrowhead=none];" for i in range(5))
     s_txt = str(iguais / 5).replace(".", ",")
     # Compacta (29/10): os quatro passos descem pelo meio; as saídas ficam à direita. Cabe abaixo do fluxograma.
@@ -166,8 +187,11 @@ def figura_resposta() -> str:
 
 def gerar(nome: str, fonte_dot: str) -> float:
     for fmt, extra in (("png", ["-Gdpi=600"]), ("pdf", [])):
-        r = subprocess.run(["neato", f"-T{fmt}", *extra, "-o", str(AQUI / f"{nome}.{fmt}")],
-                           input=fonte_dot.encode("utf-8"), capture_output=True)
+        r = subprocess.run(
+            ["neato", f"-T{fmt}", *extra, "-o", str(AQUI / f"{nome}.{fmt}")],
+            input=fonte_dot.encode("utf-8"),
+            capture_output=True,
+        )
         if r.returncode:
             raise SystemExit(r.stderr.decode())
     largura = int((AQUI / f"{nome}.png").read_bytes()[16:20].hex(), 16) / 600 * 2.54

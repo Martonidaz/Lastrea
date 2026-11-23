@@ -10,6 +10,7 @@ A saída: o deltalake só diz QUAIS arquivos formam a versão pedida (`file_uris
 o mesmo (a versão é a do registro), sem o objeto Python no meio. Serve para as nossas tabelas: locais, sem partição,
 sem deletion vectors e sem mapeamento de colunas (o delta-rs que as grava não liga nada disso por padrão).
 """
+
 from pathlib import Path
 
 import pyarrow as pa

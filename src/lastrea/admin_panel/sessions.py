@@ -18,25 +18,26 @@ Proteções:
     reiniciar a API derruba todas;
   - a página guarda o número da sessão só na aba (sessionStorage), que some ao fechá-la.
 """
+
 import secrets
 import threading
 import time
 from collections import deque
 
-DURACAO = 12 * 3600          # segundos de uma sessão
-DURACAO_LINK = 10 * 60       # segundos de validade do link de uso único
-LIMITE_DE_ERROS = 5          # tentativas erradas na mesma conta...
-LIMITE_GERAL = 20            # ...ou somando todas...
-JANELA = 60                  # ...dentro de quantos segundos travam a entrada
+DURACAO = 12 * 3600  # segundos de uma sessão
+DURACAO_LINK = 10 * 60  # segundos de validade do link de uso único
+LIMITE_DE_ERROS = 5  # tentativas erradas na mesma conta...
+LIMITE_GERAL = 20  # ...ou somando todas...
+JANELA = 60  # ...dentro de quantos segundos travam a entrada
 
 
 class Sessoes:
     def __init__(self, relogio=time.time):
-        self.relogio = relogio                 # no teste, um relógio falso que anda quando o teste quer
+        self.relogio = relogio  # no teste, um relógio falso que anda quando o teste quer
         self.trava = threading.Lock()
-        self.ativas: dict[str, dict] = {}      # token -> quem entrou e quando expira
-        self.links: dict[str, float] = {}      # link de uso único -> quando expira
-        self.erros: dict[str, deque[float]] = {}   # conta -> os instantes das tentativas erradas recentes
+        self.ativas: dict[str, dict] = {}  # token -> quem entrou e quando expira
+        self.links: dict[str, float] = {}  # link de uso único -> quando expira
+        self.erros: dict[str, deque[float]] = {}  # conta -> os instantes das tentativas erradas recentes
 
     def criar(self, quem: dict) -> dict:
         token = secrets.token_urlsafe(32)
@@ -64,7 +65,7 @@ class Sessoes:
         """Quantos segundos faltam para destravar a entrada desta conta (0 = pode tentar)."""
         agora = self.relogio()
         with self.trava:
-            for chave in list(self.erros):                       # esquece os erros de mais de um minuto
+            for chave in list(self.erros):  # esquece os erros de mais de um minuto
                 fila = self.erros[chave]
                 while fila and fila[0] <= agora - JANELA:
                     fila.popleft()

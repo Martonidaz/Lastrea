@@ -4,12 +4,12 @@ texto continuam os mesmos.
 
     python tests/test_traceability.py
 """
+
 import json
-import sys
-from pathlib import Path
+
 from lastrea import paths
 
-RAIZ = paths.RAIZ                                           # a raiz do repositório (lastrea.paths, doc 38)
+RAIZ = paths.RAIZ  # a raiz do repositório (lastrea.paths, doc 38)
 from lastrea.lineage import traceability as r  # noqa: E402
 
 linhagem = json.loads(r.LINHAGEM.read_text(encoding="utf-8"))
@@ -35,6 +35,8 @@ assert sorted(q["motivo"] for q in det["quarentena_da_gold"]) == ["curta", "revo
 p076 = next(e for e in agora["erros"] if e["id"] == "p076")
 assert p076["portao"] == "V3" and p076["etapa"] == "leitura_do_modelo" and p076["s"] == 0.8
 
-print("rastreabilidade: 106 de 106 perguntas e 742 chamadas com a cadeia completa; 24 erros localizados "
-      "(15 na leitura, 9 sem base, 0 na busca); 9 barrados (V3 4, V1 3, V2 1, C 1)")
+print(
+    "rastreabilidade: 106 de 106 perguntas e 742 chamadas com a cadeia completa; 24 erros localizados "
+    "(15 na leitura, 9 sem base, 0 na busca); 9 barrados (V3 4, V1 3, V2 1, C 1)"
+)
 print("tudo ok")

@@ -7,6 +7,7 @@ Sugerem, e não corrigem: quem corrige é o engenheiro, e a correção passa pel
 
 Uma IA de diagnóstico, no futuro (seção 5 do TCC), entraria aqui como mais uma fonte de sugestões, e a saída dela
 seria um dado não confiável: passaria por portões, como a V2 aplicada às evidências que citar."""
+
 import json
 from functools import lru_cache
 from pathlib import Path
@@ -60,8 +61,15 @@ def sugerir_violacoes(violacoes: list[dict]) -> list[dict]:
     for x in violacoes:
         s = sugerir_motivo(f"validacao:{x['motivo']}") or {}
         bloqueia = [y["regra"] for y in violacoes if x["regra"] in y.get("depende_de", [])]
-        saida.append({"regra": x["regra"], "motivo": x["motivo"], **s, "bloqueia": bloqueia,
-                      "depende_de": x.get("depende_de", [])})
+        saida.append(
+            {
+                "regra": x["regra"],
+                "motivo": x["motivo"],
+                **s,
+                "bloqueia": bloqueia,
+                "depende_de": x.get("depende_de", []),
+            }
+        )
     return sorted(saida, key=lambda d: (bool(d["depende_de"]), not d["bloqueia"], d["regra"]))
 
 
@@ -70,5 +78,5 @@ def priorizar_verificacoes(verificacoes: list[dict]) -> list[dict]:
     cada uma com a sugestão do catálogo. As que passaram ficam de fora."""
     falhas = [v for v in verificacoes if not v.get("ok")]
     pos = {c: i for i, c in enumerate(ORDEM_DAS_CAMADAS)}
-    falhas = sorted(falhas, key=lambda v: pos.get(v.get("camada"), len(pos)))   # estável: a ordem do código fica
+    falhas = sorted(falhas, key=lambda v: pos.get(v.get("camada"), len(pos)))  # estável: a ordem do código fica
     return [{**v, "prioridade": i, "diagnostico": sugerir_verificacao(v)} for i, v in enumerate(falhas, 1)]

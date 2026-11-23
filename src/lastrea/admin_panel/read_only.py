@@ -13,6 +13,7 @@ O que muda para o leitor (painel/rotas.py):
 
 Por que o código fica só como hash: quem lesse o lastrea/data não ganharia o código (o mesmo cuidado da chave da
 API, acesso/chave_api.py)."""
+
 import hashlib
 import hmac
 import json
@@ -65,6 +66,6 @@ def mascarar(valor):
     if isinstance(valor, dict):
         saida = {k: mascarar(v) for k, v in valor.items()}
         if "nome" in saida and ("email" in saida or "papel" in saida) and saida.get("como") != "leitura":
-            saida["nome"] = OCULTO                           # o nome de uma conta do chat
+            saida["nome"] = OCULTO  # o nome de uma conta do chat
         return saida
     return valor

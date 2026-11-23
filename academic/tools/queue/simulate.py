@@ -15,11 +15,11 @@ Um servidor (o Ollama na CPU atende uma consulta por vez), sem preempção. Dois
 As políticas: a ordem de chegada (FIFO); a mais curta primeiro pela estimativa (SJF); a mesma com envelhecimento
 (ALFA = 1, a da Lastrea); e a mais curta primeiro pelo tempo verdadeiro (oráculo). O lastrea/tests/test_queue.py refaz uma
 parte e confere com o simulation.json."""
+
 import heapq
 import json
 import random
 import statistics as st
-import sys
 from pathlib import Path
 
 from lastrea import paths
@@ -36,10 +36,16 @@ def tarefas() -> list[dict]:
         rag = [c for c in q["chamadas"] if c["execucao"] == "rag"]
         g = next(c["segundos"] for c in rag if c["amostra"] == -1)
         a = sum(c["segundos"] for c in rag if c["amostra"] >= 0)
-        passa = bool(q["decisao"]["entrega"]["G1"])                  # a validação aprovou: as amostras rodam
-        saida.append({"id": q["id"], "cv": g + (a if passa else 0.0), "v": g,
-                      "est_cv": F.custo_estimado(q["contexto_caracteres"], True),
-                      "est_v": F.custo_estimado(q["contexto_caracteres"], False)})
+        passa = bool(q["decisao"]["entrega"]["G1"])  # a validação aprovou: as amostras rodam
+        saida.append(
+            {
+                "id": q["id"],
+                "cv": g + (a if passa else 0.0),
+                "v": g,
+                "est_cv": F.custo_estimado(q["contexto_caracteres"], True),
+                "est_v": F.custo_estimado(q["contexto_caracteres"], False),
+            }
+        )
     return saida
 
 
@@ -52,8 +58,12 @@ def servir(chegadas: list[float], s: list[float], est: list[float], politica: st
             t = chegadas[ordem[j]]
         while j < n and chegadas[ordem[j]] <= t:
             i = ordem[j]
-            k = {"fifo": chegadas[i], "sjf": F.chave(est[i], chegadas[i], 0.0),
-                 "envelhecimento": F.chave(est[i], chegadas[i], F.ALFA), "oraculo": s[i]}[politica]
+            k = {
+                "fifo": chegadas[i],
+                "sjf": F.chave(est[i], chegadas[i], 0.0),
+                "envelhecimento": F.chave(est[i], chegadas[i], F.ALFA),
+                "oraculo": s[i],
+            }[politica]
             heapq.heappush(pronto, (k, i))
             j += 1
         _, i = heapq.heappop(pronto)
@@ -68,8 +78,11 @@ POLITICAS = ("fifo", "sjf", "envelhecimento", "oraculo")
 def resumo(esperas: list[list[float]]) -> dict:
     todas = [e for lote in esperas for e in lote]
     todas.sort()
-    return {"media_s": round(st.mean(todas), 1), "p95_s": round(todas[int(0.95 * (len(todas) - 1))], 1),
-            "max_s": round(max(todas), 1)}
+    return {
+        "media_s": round(st.mean(todas), 1),
+        "p95_s": round(todas[int(0.95 * (len(todas) - 1))], 1),
+        "max_s": round(max(todas), 1),
+    }
 
 
 def cenario_a(T: list[dict], sorteios: int = 10_000, n: int = 6, semente: int = 20261106, chave: str = "cv") -> dict:
@@ -106,9 +119,12 @@ def calcular() -> dict:
     cv = [x["cv"] for x in T]
     return {
         "o_que": __doc__.splitlines()[0],
-        "servico": {"media_cv_s": round(st.mean(cv), 1), "dp_cv_s": round(st.pstdev(cv), 1),
-                    "coef_variacao": round(st.pstdev(cv) / st.mean(cv), 2),
-                    "media_v_s": round(st.mean(x["v"] for x in T), 1)},
+        "servico": {
+            "media_cv_s": round(st.mean(cv), 1),
+            "dp_cv_s": round(st.pstdev(cv), 1),
+            "coef_variacao": round(st.pstdev(cv) / st.mean(cv), 2),
+            "media_v_s": round(st.mean(x["v"] for x in T), 1),
+        },
         "A_banca_junta_rag_cv": cenario_a(T),
         "A_banca_junta_degradada_rag_v": cenario_a(T, chave="v"),
         "B_sessao_rho_0.8": cenario_b(T, 0.8),

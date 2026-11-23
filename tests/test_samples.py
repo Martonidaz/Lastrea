@@ -15,6 +15,7 @@ analítico da consulta (as chamadas gravadas: no modo demonstração, as do expe
   4. a rota: sem a sessão, 401; uma consulta que não existe, 404.
 Termina em "tudo ok".
 """
+
 import hashlib
 import json
 import math
@@ -22,15 +23,22 @@ import os
 import sys
 import tempfile
 from pathlib import Path
+
 from lastrea import paths
 
-RAIZ = paths.RAIZ                                           # a raiz do repositório (lastrea.paths, doc 38)
+RAIZ = paths.RAIZ  # a raiz do repositório (lastrea.paths, doc 38)
 TMP = Path(tempfile.mkdtemp(prefix="amostras-"))
 CHAVE = "tcc-chave-so-do-teste-das-amostras"
-os.environ.update({"LASTREA_BANCO": str(TMP / "queries.sqlite"), "LASTREA_EVENTOS": str(TMP / "events.jsonl"),
-                   "LASTREA_WEBUI_DB": str(TMP / "webui.db"), "LASTREA_OLLAMA": "http://127.0.0.1:9",
-                   "LASTREA_LOGS": str(TMP / "data"),
-                   "LASTREA_CHAVE_API_SHA256": hashlib.sha256(CHAVE.encode()).hexdigest()})
+os.environ.update(
+    {
+        "LASTREA_BANCO": str(TMP / "queries.sqlite"),
+        "LASTREA_EVENTOS": str(TMP / "events.jsonl"),
+        "LASTREA_WEBUI_DB": str(TMP / "webui.db"),
+        "LASTREA_OLLAMA": "http://127.0.0.1:9",
+        "LASTREA_LOGS": str(TMP / "data"),
+        "LASTREA_CHAVE_API_SHA256": hashlib.sha256(CHAVE.encode()).hexdigest(),
+    }
+)
 sys.dont_write_bytecode = True
 
 from fastapi.testclient import TestClient  # noqa: E402
@@ -42,12 +50,18 @@ estado = modulo_app.montar_estado(carregar(), reproducao=True)
 app = modulo_app.criar_app(estado)
 cliente = TestClient(app, base_url="http://127.0.0.1:8000")
 variante = {v.id: v for v in VARIANTES}
-P = {json.loads(x)["id"]: json.loads(x)["pergunta"]
-     for x in open(paths.EXPERIMENTO / "dados/laboratorio/perguntas.jsonl", encoding="utf-8")}
+P = {
+    json.loads(x)["id"]: json.loads(x)["pergunta"]
+    for x in (paths.EXPERIMENTO / "dados/laboratorio/perguntas.jsonl").read_text(encoding="utf-8").splitlines()
+}
 LIN = {q["id"]: q for q in json.loads((paths.PACOTE / "lineage/lineage.json").read_text(encoding="utf-8"))["perguntas"]}
 ids = {}
-for pid, vid in (("p076", "base-so-consistencia"), ("p074", "base-com-controles"), ("p076", "base-com-controles"),
-                 ("p032", "modelo-sozinho")):
+for pid, vid in (
+    ("p076", "base-so-consistencia"),
+    ("p074", "base-com-controles"),
+    ("p076", "base-com-controles"),
+    ("p032", "modelo-sozinho"),
+):
     app.state.consultar(variante[vid], P[pid], None)
     ids[(pid, vid)] = estado.registro.ultimas(1)[0]["id"]
 S = {"Authorization": f"Bearer {cliente.post('/admin/entrar', json={'chave': CHAVE}).json()['token']}"}
@@ -62,27 +76,50 @@ def ler(pid, vid):
 # ---------------------------------------------------------------- 1. a p076 na RAG+C: passa
 a = ler("p076", "base-so-consistencia")
 assert a["rodou"] and a["m"] == 5 and len(a["amostras"]) == 5
-assert [x["semente"] for x in a["amostras"]] == [2027, 2028, 2029, 2030, 2031] and {x["temperatura"] for x in a["amostras"]} == {0.7}
+assert [x["semente"] for x in a["amostras"]] == [2027, 2028, 2029, 2030, 2031] and {
+    x["temperatura"] for x in a["amostras"]
+} == {0.7}
 assert a["gulosa"]["texto"] == "9h30" and a["gulosa"]["valor"] == "hora:09:30" and a["gulosa"]["temperatura"] == 0
 gravadas = [c["resposta"] for c in LIN["p076"]["chamadas"] if c["execucao"] == "rag" and c["amostra"] >= 0]
 assert [x["texto"] for x in a["amostras"]] == gravadas, ([x["texto"] for x in a["amostras"]], gravadas)
 assert [x["repete"] for x in a["amostras"]].count(True) == a["iguais"] == 4
 linha = next(x for x in estado.registro.ultimas(10) if x["id"] == ids[("p076", "base-so-consistencia")])
 assert a["s"] == linha["s"] == 0.8 and a["minimo"] == 2 and a["passou"] is True
-assert round(a["entropia_semantica"], 4) == LIN["p076"]["consistencia"]["entropia"] == 0.5004     # a linhagem grava com 4 casas
-assert sum(c["n"] for c in a["classes"]) == 5 and abs(sum(c["termo"] for c in a["classes"]) - a["entropia_semantica"]) < 1e-12
-assert a["classes"][0] == {"valor": "hora:09:30", "texto": "9h30", "n": 4, "p": 0.8, "termo": -0.8 * math.log(0.8)}, a["classes"][0]
-assert abs(a["shannon"]["valor"] - a["entropia_semantica"]) < 1e-12        # aqui o texto e o valor agrupam igual
-print("amostras: a p076 na RAG+C, 4 de 5 repetem 9h30: s = 0,8 (o do registro), passa; a entropia semântica é a da "
-      "linhagem, com cada termo −p·ln p")
+assert (
+    round(a["entropia_semantica"], 4) == LIN["p076"]["consistencia"]["entropia"] == 0.5004
+)  # a linhagem grava com 4 casas
+assert (
+    sum(c["n"] for c in a["classes"]) == 5
+    and abs(sum(c["termo"] for c in a["classes"]) - a["entropia_semantica"]) < 1e-12
+)
+assert a["classes"][0] == {"valor": "hora:09:30", "texto": "9h30", "n": 4, "p": 0.8, "termo": -0.8 * math.log(0.8)}, a[
+    "classes"
+][0]
+assert abs(a["shannon"]["valor"] - a["entropia_semantica"]) < 1e-12  # aqui o texto e o valor agrupam igual
+print(
+    "amostras: a p076 na RAG+C, 4 de 5 repetem 9h30: s = 0,8 (o do registro), passa; a entropia semântica é a da "
+    "linhagem, com cada termo −p·ln p"
+)
 
 # ---------------------------------------------------------------- 2. a p074 na RAG+C+V: barra
 a = ler("p074", "base-com-controles")
 assert a["rodou"] and [x["texto"] for x in a["amostras"]] == ["2"] * 5 and a["gulosa"]["texto"] == "2 dias úteis"
-assert a["gulosa"]["valor"] == "prazo:2:du" and {x["valor"] for x in a["amostras"]} == {"?2"} and not any(x["repete"] for x in a["amostras"])
-assert a["s"] == 0 and a["iguais"] == 0 and a["passou"] is False and a["entropia_semantica"] == 0 and a["shannon"]["valor"] == 0
-print("amostras: a p074, as 5 dizem só \"2\", sem unidade, e a resposta diz \"2 dias úteis\": s = 0, barra; a "
-      "entropia é 0, porque as amostras concordam entre si")
+assert (
+    a["gulosa"]["valor"] == "prazo:2:du"
+    and {x["valor"] for x in a["amostras"]} == {"?2"}
+    and not any(x["repete"] for x in a["amostras"])
+)
+assert (
+    a["s"] == 0
+    and a["iguais"] == 0
+    and a["passou"] is False
+    and a["entropia_semantica"] == 0
+    and a["shannon"]["valor"] == 0
+)
+print(
+    'amostras: a p074, as 5 dizem só "2", sem unidade, e a resposta diz "2 dias úteis": s = 0, barra; a '
+    "entropia é 0, porque as amostras concordam entre si"
+)
 
 # ---------------------------------------------------------------- 3. quando a consistência não roda
 a = ler("p076", "base-com-controles")

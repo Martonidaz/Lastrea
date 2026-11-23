@@ -6,25 +6,30 @@ que contém o valor vai para a quarentena como "alterada"; (3) um site fora do a
 passados mais de 2 dias sem captura bem-sucedida, sai o alerta de frescor; (4) cada execução é uma versão nova
 da tabela (time travel); (5) refazer cada fonte com o arquivo ORIGINAL reproduz a Silver congelada (zero mudanças:
 sem isso, uma versão diferente do extrator de PDF daria alarme falso todo dia); (6) nada em lastrea/frozen_experiment/ muda."""
+
 import hashlib
-import json
 import sys
 import tempfile
 from pathlib import Path
+
 from lastrea import paths
 
-RAIZ = paths.RAIZ                                           # a raiz do repositório (lastrea.paths, doc 38)
+RAIZ = paths.RAIZ  # a raiz do repositório (lastrea.paths, doc 38)
 sys.dont_write_bytecode = True
-from lastrea.layers.recapture import recapture as r1  # noqa: E402
 from deltalake import DeltaTable  # noqa: E402
+
 from lastrea.layers.lakehouse import delta_table as tabela_delta  # noqa: E402
+from lastrea.layers.recapture import recapture as r1  # noqa: E402
 
 LANDING = paths.EXPERIMENTO / "dados" / "landing"
 
 
 def impressao_experimento() -> dict:
-    return {str(p): hashlib.sha256(p.read_bytes()).hexdigest()
-            for p in sorted((paths.EXPERIMENTO).rglob("*")) if p.is_file() and "__pycache__" not in p.parts}
+    return {
+        str(p): hashlib.sha256(p.read_bytes()).hexdigest()
+        for p in sorted((paths.EXPERIMENTO).rglob("*"))
+        if p.is_file() and "__pycache__" not in p.parts
+    }
 
 
 def pelo_disco(trocas: dict | None = None, fora: str | None = None):
@@ -40,6 +45,7 @@ def pelo_disco(trocas: dict | None = None, fora: str | None = None):
             assert antes.encode() in conteudo, antes
             conteudo = conteudo.replace(antes.encode(), depois.encode(), 1)
         return conteudo
+
     return baixar
 
 
@@ -65,7 +71,7 @@ def main():
     r = r1.executar(pelo_disco(fora="FGC"), hoje="2026-10-28", **kw)
     fgc = next(f for f in r["fontes"] if f["fonte"] == "FGC")
     assert not fgc["ok"] and "fora do ar" in fgc["erro"] and r["alertas"] == []
-    assert r1.frescor(kw["pasta"], "2026-10-29") == []                                # 2 dias: ainda fresco
+    assert r1.frescor(kw["pasta"], "2026-10-29") == []  # 2 dias: ainda fresco
     assert r1.frescor(kw["pasta"], "2026-10-30") == ["FGC: última captura bem-sucedida em 2026-10-27 (mais de 2 dias)"]
     print("site fora do ar: erro registrado e alerta de frescor depois de 2 dias")
 
@@ -93,10 +99,11 @@ def main():
     # a última captura, sem mandar o arquivo; a fonte conta como capturada (fresca), com o SHA-256 da última vez.
     def sem_mudanca(url):
         return None
+
     r = r1.executar(sem_mudanca, hoje="2026-10-31", **kw)
     assert all(f["ok"] and f["nao_modificada"] and not f["mudou"] and f["bytes"] is None for f in r["fontes"]), r
     assert all(f["sha256"] == f["sha256_conferido"] for f in r["fontes"]) and r["quarentena"] == []
-    assert r1.frescor(kw["pasta"], "2026-11-01") == []                                # 304 conta como captura
+    assert r1.frescor(kw["pasta"], "2026-11-01") == []  # 304 conta como captura
     print("GET condicional: o 304 conta como captura, sem baixar o arquivo, e a fonte continua fresca")
 
     # o cabeçalho condicional sai com os validadores da última captura (ETag e Last-Modified, RFC 9110)
@@ -108,7 +115,9 @@ def main():
     # a situação de cada fonte, para o painel (/admin/frescor)
     s = {x["fonte"]: x for x in r1.situacao(kw["pasta"], "2026-11-04")}
     assert set(s) == {"B3-TD", "FGC", "RFB-IRPF", "TD"} and all(x["estado"] == "vencida" for x in s.values()), s
-    assert s["TD"]["ultima_captura"] == "2026-10-31" and s["TD"]["dias"] == 4 and s["TD"]["difere_da_conferida"] is False
+    assert (
+        s["TD"]["ultima_captura"] == "2026-10-31" and s["TD"]["dias"] == 4 and s["TD"]["difere_da_conferida"] is False
+    )
     s = {x["fonte"]: x for x in r1.situacao(kw["pasta"], "2026-11-01")}
     assert all(x["estado"] == "fresca" for x in s.values()) and s["FGC"]["nao_modificada"], s
     assert r1.situacao(pasta / "nao-existe", "2026-11-01")[0]["estado"] == "nunca capturada"

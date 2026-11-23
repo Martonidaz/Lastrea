@@ -11,6 +11,7 @@ Padrão: letra de 12 pt NA PÁGINA, como o corpo do texto. Por isso cada figura 
 (o build.py não reduz nem amplia). Tons de cinza (imprime em P&B), fonte TeX Gyre Termes (o desenho da Times).
 Cada caixa tem a posição fixada à mão (pos="x,y!", em polegadas); o `neato`, do Graphviz, só traça as setas.
 Uso: python figure_graphs.py -> fig1/fig2 .png (600 dpi) e .pdf, e imprime a largura de cada uma em cm."""
+
 import subprocess
 from pathlib import Path
 
@@ -21,7 +22,7 @@ CABECALHO = """  graph [splines=true, outputorder=edgesfirst, pad=0.03];
          fontname="TeX Gyre Termes", fontsize=12, height=0.4, margin="0.05,0.03"];
   edge  [color="#262626", penwidth=0.8, arrowsize=0.6, fontname="TeX Gyre Termes", fontsize=12];"""
 TITULO = 'shape=plaintext, style="", fontname="TeX Gyre Termes Italic", fontsize=12, margin=0'
-PONTO = 'shape=point, width=0, height=0'
+PONTO = "shape=point, width=0, height=0"
 
 # Visão geral: três faixas. Em cima, o pipeline que constrói a base (fontes -> ... -> Gold). No meio, o caminho de
 # uma pergunta (Pergunta -> busca na Serving -> LLM -> controles -> entrega ou "Não encontrei"). Embaixo, tracejado,
@@ -95,9 +96,13 @@ FLUXO = f"""digraph fluxo {{
 
 def gerar(nome: str, fonte_dot: str) -> None:
     for fmt, extra in (("png", ["-Gdpi=600"]), ("pdf", [])):
-        subprocess.run(["neato", f"-T{fmt}", *extra, "-o", str(AQUI / f"{nome}.{fmt}")],
-                       input=fonte_dot.encode("utf-8"), check=True, stderr=subprocess.DEVNULL)
-    largura = int((AQUI / f"{nome}.png").read_bytes()[16:20].hex(), 16) / 600 * 2.54   # largura do PNG (IHDR)
+        subprocess.run(
+            ["neato", f"-T{fmt}", *extra, "-o", str(AQUI / f"{nome}.{fmt}")],
+            input=fonte_dot.encode("utf-8"),
+            check=True,
+            stderr=subprocess.DEVNULL,
+        )
+    largura = int((AQUI / f"{nome}.png").read_bytes()[16:20].hex(), 16) / 600 * 2.54  # largura do PNG (IHDR)
     assert largura <= LARGURA_UTIL_CM, f"{nome} tem {largura:.2f} cm: passa da largura útil da página"
     print(f"ok: {nome} ({largura:.2f} cm de largura; use esse valor no content.txt para a letra ficar em 12 pt)")
 

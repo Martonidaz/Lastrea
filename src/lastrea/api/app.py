@@ -28,6 +28,7 @@ Robustez e segurança (doc 21, lote 6, 30/10/2026):
   - o log (lastrea/data/api.log) não leva a pergunta nem o e-mail: só o pseudônimo de quem perguntou;
   - o e-mail que o Open WebUI repassa (X-OpenWebUI-User-Email) só é aceito se tiver a forma de um e-mail. A API
     confia nele porque só o chat tem a chave; quem tiver a chave pode escrever qualquer e-mail ali."""
+
 import asyncio
 import hashlib
 import json
@@ -45,38 +46,38 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from lastrea.serving import search as registro_buscas
+from lastrea import paths
+from lastrea.admin_panel import routes as painel
+from lastrea.api import formatting as formato
+from lastrea.chat.open_webui import CONTA_SEM_LOGIN
+from lastrea.configuration import NOME, VARIANTES, Configuracao
+from lastrea.frozen import base
 from lastrea.gates import delivery as registro_controles
+from lastrea.governance import pseudonimo
 from lastrea.governance.access.api_key import confere
 from lastrea.layers import ArmazenamentoLocal, catalogo
-from lastrea import paths
-from lastrea.configuration import NOME, VARIANTES, Configuracao
-from lastrea.chat.open_webui import CONTA_SEM_LOGIN
-from lastrea.frozen import base
-from lastrea.governance import pseudonimo
-from lastrea.serving.models import ollama
-from lastrea.serving.models.recorded import ForaDaGravacao, Gravacao
-from lastrea.observability import Eventos, evento
-from lastrea.admin_panel import routes as painel
 from lastrea.lineage.registry import Registro
+from lastrea.observability import Eventos, evento
+from lastrea.serving import analytics as analitico
+from lastrea.serving import queue as modulo_fila
+from lastrea.serving import search as registro_buscas
+from lastrea.serving.answer import conversation as conversa
 from lastrea.serving.answer.respond import N_BUSCA, responder
 from lastrea.serving.answer.without_base import responder_sem_base
-from lastrea.serving.answer import conversation as conversa
-from lastrea.serving.web_search import buscar_duckduckgo
-from lastrea.serving import analytics as analitico
+from lastrea.serving.models import ollama
 from lastrea.serving.models import roles as papeis
-from lastrea.serving import queue as modulo_fila
+from lastrea.serving.models.recorded import ForaDaGravacao, Gravacao
 from lastrea.serving.progress import FRASE_RESERVA, Andamento
-from lastrea.api import formatting as formato
+from lastrea.serving.web_search import buscar_duckduckgo
 
-LIMITE_PERGUNTA = 2000          # caracteres; a janela do modelo é de 4.096 tokens, e os trechos ocupam quase 2.000
-ESPERA_KEEPALIVE = 10           # segundos entre os sinais de vida no streaming, enquanto o modelo pensa
-ESPERA_FILA = 300               # segundos que uma consulta espera a anterior (o artefato leva ~143 s na CPU)
-ESPERA_DEGRADAR = 120           # TCC 20: com a espera estimada acima disto, a variante com C responde só com a V
-DISJUNTOR = 60                  # TCC 20: segundos sem tentar o modelo depois de uma falha (o disjuntor)
-CONTEXTO_MEDIO = 5189           # caracteres do contexto, em média, no experimento: o custo quando a busca falha
-HOSTS = ("127.0.0.1", "localhost", "host.docker.internal")     # quem a API aceita no cabeçalho Host
-CONGELAMENTO = paths.RAIZ / "tests" / "freeze.json"   # o SHA-256 de cada arquivo congelado
+LIMITE_PERGUNTA = 2000  # caracteres; a janela do modelo é de 4.096 tokens, e os trechos ocupam quase 2.000
+ESPERA_KEEPALIVE = 10  # segundos entre os sinais de vida no streaming, enquanto o modelo pensa
+ESPERA_FILA = 300  # segundos que uma consulta espera a anterior (o artefato leva ~143 s na CPU)
+ESPERA_DEGRADAR = 120  # TCC 20: com a espera estimada acima disto, a variante com C responde só com a V
+DISJUNTOR = 60  # TCC 20: segundos sem tentar o modelo depois de uma falha (o disjuntor)
+CONTEXTO_MEDIO = 5189  # caracteres do contexto, em média, no experimento: o custo quando a busca falha
+HOSTS = ("127.0.0.1", "localhost", "host.docker.internal")  # quem a API aceita no cabeçalho Host
+CONGELAMENTO = paths.RAIZ / "tests" / "freeze.json"  # o SHA-256 de cada arquivo congelado
 RE_EMAIL = re.compile(r"[^@\s]{1,64}@[^@\s]{1,189}")
 # As tarefas de fundo do Open WebUI (título da conversa, etiquetas, sugestões, buscas, autocompletar) chegam
 # como uma pergunta que começa com "### Task:" e esperam um JSON com uma destas chaves.
@@ -87,29 +88,30 @@ log = logging.getLogger("lastrea")
 @dataclass
 class Estado:
     """Tudo o que a API usa, montado uma vez na subida (o índice fica na memória)."""
+
     cfg: Configuracao
-    indice: object                  # base.Indice: as unidades da gold, o BM25 e os vetores
-    recuperadores: dict             # nome -> busca (lastrea/busca)
-    controles: dict                 # nome -> controle (lastrea/controles)
-    chamar: object                  # chamar(sistema, usuario, temperatura, semente) -> resposta crua do LLM
+    indice: object  # base.Indice: as unidades da gold, o BM25 e os vetores
+    recuperadores: dict  # nome -> busca (lastrea/busca)
+    controles: dict  # nome -> controle (lastrea/controles)
+    chamar: object  # chamar(sistema, usuario, temperatura, semente) -> resposta crua do LLM
     registro: Registro
     fontes: list
-    modo: str = "ao vivo"           # ou "reprodução": as respostas gravadas pelo experimento, sem Ollama
+    modo: str = "ao vivo"  # ou "reprodução": as respostas gravadas pelo experimento, sem Ollama
     trava: threading.Lock = field(default_factory=threading.Lock)
-    sessoes: object = None          # as sessões do painel do administrador (painel/sessoes.py)
-    iniciado_em: str = ""           # quando a API subiu (o painel mostra)
-    eventos: object = None          # o log estruturado (observabilidade.Eventos)
-    integridade: dict = field(default_factory=dict)   # o código e os modelos são os do experimento? (integridade)
-    ocupada_desde: float | None = None                 # quando a consulta em andamento começou (o painel mostra)
-    na_fila: int = 0                                   # quantas consultas esperam a trava
-    trava_fila: threading.Lock = field(default_factory=threading.Lock)     # só para contar a fila
-    fila: object = None                                # TCC 20: a fila com prioridade (servico/fila.py), sobre a trava
-    reserva: object = None                             # TCC 20: o estado da gravação, aberto quando o modelo cai
-    modelo_fora_ate: float = 0.0                       # TCC 20: o disjuntor (time.monotonic)
-    andamento: Andamento = field(default_factory=Andamento)   # Fluxo 3D (18/11): a consulta que o modelo responde agora
-    servicos: object = None                            # ADR-0018: o Ollama, o chat e o modo, pelo painel (--servicos)
+    sessoes: object = None  # as sessões do painel do administrador (painel/sessoes.py)
+    iniciado_em: str = ""  # quando a API subiu (o painel mostra)
+    eventos: object = None  # o log estruturado (observabilidade.Eventos)
+    integridade: dict = field(default_factory=dict)  # o código e os modelos são os do experimento? (integridade)
+    ocupada_desde: float | None = None  # quando a consulta em andamento começou (o painel mostra)
+    na_fila: int = 0  # quantas consultas esperam a trava
+    trava_fila: threading.Lock = field(default_factory=threading.Lock)  # só para contar a fila
+    fila: object = None  # TCC 20: a fila com prioridade (servico/fila.py), sobre a trava
+    reserva: object = None  # TCC 20: o estado da gravação, aberto quando o modelo cai
+    modelo_fora_ate: float = 0.0  # TCC 20: o disjuntor (time.monotonic)
+    andamento: Andamento = field(default_factory=Andamento)  # Fluxo 3D (18/11): a consulta que o modelo responde agora
+    servicos: object = None  # ADR-0018: o Ollama, o chat e o modo, pelo painel (--servicos)
     # a Lastrea (automático), 21/11: o modelo com a conversa inteira, a busca na internet e o botão dela (desligada)
-    conversar: object = None                           # ollama.montar_conversa(cfg), só no modo execução
+    conversar: object = None  # ollama.montar_conversa(cfg), só no modo execução
     buscar_web: object = buscar_duckduckgo
     internet: bool = False
 
@@ -140,7 +142,9 @@ def integridade(cfg: Configuracao, reproducao: bool, congelamento: Path = CONGEL
         saida["base_py"] = {"ok": False, "arquivo": str(arquivo), "erro": f"não deu para conferir: {erro}"}
     if not reproducao:
         try:
-            gravado = {"embed": json.loads((cfg.dados / "gold" / "indice.json").read_text(encoding="utf-8"))["digest_embed"]}
+            gravado = {
+                "embed": json.loads((cfg.dados / "gold" / "indice.json").read_text(encoding="utf-8"))["digest_embed"]
+            }
             with open(cfg.dados / "bronze" / "respostas.jsonl", encoding="utf-8") as f:
                 gravado["modelo"] = json.loads(f.readline())["digest"]
         except (OSError, ValueError, KeyError) as erro:
@@ -148,9 +152,13 @@ def integridade(cfg: Configuracao, reproducao: bool, congelamento: Path = CONGEL
         for papel, nome in (("embed", cfg.embed), ("modelo", cfg.modelo)):
             try:
                 atual = base.digest_modelo(nome, cfg.ollama)
-                saida[papel] = {"ok": atual == gravado.get(papel), "nome": nome, "digest": atual[:12],
-                                "do_experimento": (gravado.get(papel) or "?")[:12]}
-            except SystemExit as erro:                               # o Ollama fora ou o modelo ausente
+                saida[papel] = {
+                    "ok": atual == gravado.get(papel),
+                    "nome": nome,
+                    "digest": atual[:12],
+                    "do_experimento": (gravado.get(papel) or "?")[:12],
+                }
+            except SystemExit as erro:  # o Ollama fora ou o modelo ausente
                 saida[papel] = {"ok": False, "nome": nome, "erro": str(erro)}
     return {"ok": all(x["ok"] for x in saida.values()), **saida}
 
@@ -163,21 +171,29 @@ def email_do_cabecalho(valor: str | None) -> str | None:
 
 
 def montar_estado(cfg: Configuracao, reproducao: bool = False) -> Estado:
-    cfg = papeis.aplicar(cfg)               # o modelo que responde, se o engenheiro trocou no painel (22/11)
+    cfg = papeis.aplicar(cfg)  # o modelo que responde, se o engenheiro trocou no painel (22/11)
     armazenamento = ArmazenamentoLocal(cfg.dados)
     unidades = armazenamento.unidades_publicadas()
-    if reproducao:                  # a densa e o LLM vêm da gravação; os vetores nem são lidos
+    if reproducao:  # a densa e o LLM vêm da gravação; os vetores nem são lidos
         gravacao = Gravacao(cfg.dados)
         indice = base.Indice(unidades, np.zeros((len(unidades), 1), np.float32), embedder=None)
         indice.densa, chamar = gravacao.densa, gravacao.chamar
     else:
         indice = base.Indice(unidades, armazenamento.embeddings(), ollama.montar_embedder(cfg))
-        chamar = analitico.montar_chamada(cfg)    # a do experimento, mais as probabilidades (Fluxo 3D, 18/11)
-    return Estado(cfg=cfg, indice=indice, recuperadores=registro_buscas.montar(indice),
-                  controles=registro_controles.montar(), chamar=chamar, registro=Registro(cfg.banco),
-                  fontes=catalogo(armazenamento), modo="reprodução" if reproducao else "ao vivo",
-                  eventos=Eventos(cfg.eventos), integridade=integridade(cfg, reproducao),
-                  conversar=None if reproducao else ollama.montar_conversa(cfg))
+        chamar = analitico.montar_chamada(cfg)  # a do experimento, mais as probabilidades (Fluxo 3D, 18/11)
+    return Estado(
+        cfg=cfg,
+        indice=indice,
+        recuperadores=registro_buscas.montar(indice),
+        controles=registro_controles.montar(),
+        chamar=chamar,
+        registro=Registro(cfg.banco),
+        fontes=catalogo(armazenamento),
+        modo="reprodução" if reproducao else "ao vivo",
+        eventos=Eventos(cfg.eventos),
+        integridade=integridade(cfg, reproducao),
+        conversar=None if reproducao else ollama.montar_conversa(cfg),
+    )
 
 
 def ultima_pergunta(mensagens: list) -> str | None:
@@ -202,16 +218,23 @@ def tarefa(texto: str) -> str:
 
 
 def erro_openai(status: int, mensagem: str, codigo: str, headers: dict | None = None) -> JSONResponse:
-    return JSONResponse({"error": {"message": mensagem, "type": "invalid_request_error", "code": codigo}},
-                        status_code=status, headers=headers)
+    return JSONResponse(
+        {"error": {"message": mensagem, "type": "invalid_request_error", "code": codigo}},
+        status_code=status,
+        headers=headers,
+    )
 
 
 def conclusao(texto: str, modelo: str) -> dict:
     """A resposta inteira de uma vez, no formato chat.completion da OpenAI."""
-    return {"id": "chatcmpl-" + uuid.uuid4().hex[:24], "object": "chat.completion", "created": int(time.time()),
-            "model": modelo, "choices": [{"index": 0, "message": {"role": "assistant", "content": texto},
-                                          "finish_reason": "stop"}],
-            "usage": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}}
+    return {
+        "id": "chatcmpl-" + uuid.uuid4().hex[:24],
+        "object": "chat.completion",
+        "created": int(time.time()),
+        "model": modelo,
+        "choices": [{"index": 0, "message": {"role": "assistant", "content": texto}, "finish_reason": "stop"}],
+        "usage": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
+    }
 
 
 async def eventos(trabalho, modelo: str, avisos: asyncio.Queue | None = None, desistiu: threading.Event | None = None):
@@ -227,9 +250,20 @@ async def eventos(trabalho, modelo: str, avisos: asyncio.Queue | None = None, de
     ident, criado = "chatcmpl-" + uuid.uuid4().hex[:24], int(time.time())
 
     def pedaco(delta: dict, fim: str | None = None) -> str:
-        return "data: " + json.dumps({"id": ident, "object": "chat.completion.chunk", "created": criado,
-                                      "model": modelo, "choices": [{"index": 0, "delta": delta, "finish_reason": fim}]},
-                                     ensure_ascii=False) + "\n\n"
+        return (
+            "data: "
+            + json.dumps(
+                {
+                    "id": ident,
+                    "object": "chat.completion.chunk",
+                    "created": criado,
+                    "model": modelo,
+                    "choices": [{"index": 0, "delta": delta, "finish_reason": fim}],
+                },
+                ensure_ascii=False,
+            )
+            + "\n\n"
+        )
 
     pronto = None
     try:
@@ -237,13 +271,13 @@ async def eventos(trabalho, modelo: str, avisos: asyncio.Queue | None = None, de
         pronto = asyncio.ensure_future(asyncio.to_thread(trabalho))  # o caminho de resposta roda numa thread à parte
         ultimo = time.monotonic()
         while True:
-            while avisos is not None and not avisos.empty():         # o andamento, à medida que acontece
+            while avisos is not None and not avisos.empty():  # o andamento, à medida que acontece
                 yield pedaco({"reasoning_content": avisos.get_nowait() + "\n\n"})
                 ultimo = time.monotonic()
             if pronto.done():
                 break
             await asyncio.wait({pronto}, timeout=0.25)
-            if time.monotonic() - ultimo >= ESPERA_KEEPALIVE:        # ainda pensando: só um sinal de vida
+            if time.monotonic() - ultimo >= ESPERA_KEEPALIVE:  # ainda pensando: só um sinal de vida
                 yield ": consultando a base\n\n"
                 ultimo = time.monotonic()
         yield pedaco({"content": pronto.result()})
@@ -256,7 +290,7 @@ async def eventos(trabalho, modelo: str, avisos: asyncio.Queue | None = None, de
 
 def criar_app(estado: Estado) -> FastAPI:
     variantes = {v.id: v for v in VARIANTES}
-    for v in VARIANTES:                                              # falha na subida, não na primeira pergunta
+    for v in VARIANTES:  # falha na subida, não na primeira pergunta
         faltam = [v.recuperador] * (v.recuperador is not None and v.recuperador not in estado.recuperadores)
         faltam += [c for c in v.controles if c not in estado.controles]
         assert not faltam, f"a variante {v.id} usa algoritmos que não estão nos registros: {faltam}"
@@ -280,7 +314,7 @@ def criar_app(estado: Estado) -> FastAPI:
         Só se sobrar a validação (18/11, decisão do Daniel): a RAG+C sem a consistência viraria a RAG, sem portão
         nenhum, e o aviso "respondida só com a validação" seria falso."""
         sem_c = tuple(c for c in variante.controles if c != "consistencia")
-        if variante.livre or sem_c == variante.controles or "validacao" not in sem_c:   # a automática não troca
+        if variante.livre or sem_c == variante.controles or "validacao" not in sem_c:  # a automática não troca
             return None
         return next((v for v in VARIANTES if v.controles == sem_c and v.recuperador == variante.recuperador), None)
 
@@ -292,9 +326,9 @@ def criar_app(estado: Estado) -> FastAPI:
             return modulo_fila.custo_estimado(0, False)
         try:
             ids = estado.recuperadores[variante.recuperador].buscar(pergunta, n=N_BUSCA)
-            pos = estado.indice.expandir(ids[:estado.cfg.k])
+            pos = estado.indice.expandir(ids[: estado.cfg.k])
             caracteres = sum(len(base.conteudo(estado.indice.unidades[i])) for i in pos)
-        except Exception:                                            # noqa: BLE001 (só a estimativa)
+        except Exception:  # noqa: BLE001 (só a estimativa)
             caracteres = CONTEXTO_MEDIO
         return modulo_fila.custo_estimado(caracteres, "consistencia" in variante.controles)
 
@@ -311,23 +345,44 @@ def criar_app(estado: Estado) -> FastAPI:
         chamar = chamar or onde.chamar
         if variante.recuperador is None:
             return responder_sem_base(pergunta, chamar, aviso=aviso)
-        return responder(pergunta, onde.indice, onde.recuperadores[variante.recuperador],
-                         [onde.controles[c] for c in variante.controles], chamar,
-                         estado.cfg.tau, m=estado.cfg.m, k=estado.cfg.k, aviso=aviso)
+        return responder(
+            pergunta,
+            onde.indice,
+            onde.recuperadores[variante.recuperador],
+            [onde.controles[c] for c in variante.controles],
+            chamar,
+            estado.cfg.tau,
+            m=estado.cfg.m,
+            k=estado.cfg.k,
+            aviso=aviso,
+        )
 
-    def consultar(variante, pergunta: str, usuario: str | None, aviso=None, desistiu: threading.Event | None = None,
-                  mensagens: list | None = None):
+    def consultar(
+        variante,
+        pergunta: str,
+        usuario: str | None,
+        aviso=None,
+        desistiu: threading.Event | None = None,
+        mensagens: list | None = None,
+    ):
         """O `atender` abaixo, com o andamento sempre encerrado (Fluxo 3D, 18/11): se a consulta ganhou a vez na fila e
         parou no meio, por um erro ou sem entrar no registro, o andamento dela não fica preso na tela."""
-        vez = []                                                     # a vez no andamento, se ela chegou a ser atendida
+        vez = []  # a vez no andamento, se ela chegou a ser atendida
         try:
             return atender(variante, pergunta, usuario, aviso, desistiu, vez, mensagens)
         finally:
             if vez:
-                estado.andamento.terminar(vez[0])                    # já encerrado (com o número) não muda nada
+                estado.andamento.terminar(vez[0])  # já encerrado (com o número) não muda nada
 
-    def atender(variante, pergunta: str, usuario: str | None, aviso, desistiu: threading.Event | None, vez: list,
-                mensagens: list | None = None):
+    def atender(
+        variante,
+        pergunta: str,
+        usuario: str | None,
+        aviso,
+        desistiu: threading.Event | None,
+        vez: list,
+        mensagens: list | None = None,
+    ):
         """Roda o caminho de resposta, registra e devolve (resultado, texto para o chat). Uma consulta por vez: o Ollama
         na CPU atende uma chamada por vez, e duas consultas intercaladas atrasariam as duas. A ordem é a da fila com
         prioridade (servico/fila.py); a consulta cuja espera estimada passa de ESPERA_FILA é recusada na hora, e a que
@@ -340,14 +395,18 @@ def criar_app(estado: Estado) -> FastAPI:
         if espera > ESPERA_DEGRADAR and leve(variante) is not None:  # 1º degrau: a fila longa
             variante = leve(variante)
             custo = custo_de(variante, pergunta)
-            aviso_degradada = (f"Respondida só com a validação: a base estava com fila (espera estimada de "
-                               f"{espera / 60:.0f} min). No experimento, o risco foi de 0,390 só com a validação, "
-                               "contra 0,375 com os dois portões.")
+            aviso_degradada = (
+                f"Respondida só com a validação: a base estava com fila (espera estimada de "
+                f"{espera / 60:.0f} min). No experimento, o risco foi de 0,390 só com a validação, "
+                "contra 0,375 com os dois portões."
+            )
         admitida, espera = estado.fila.admitir(custo, ESPERA_FILA)
-        if not admitida:                                             # o descarte de carga: recusa na hora
+        if not admitida:  # o descarte de carga: recusa na hora
             log.warning("fila: consulta recusada na entrada (espera estimada de %.0f s)", espera)
-            return None, (f"A base está ocupada: há {len(estado.fila)} consulta(s) na fila, e a espera estimada é de "
-                          f"{espera / 60:.0f} min. Tente de novo em alguns minutos.")
+            return None, (
+                f"A base está ocupada: há {len(estado.fila)} consulta(s) na fila, e a espera estimada é de "
+                f"{espera / 60:.0f} min. Tente de novo em alguns minutos."
+            )
         with estado.trava_fila:
             estado.na_fila += 1
         try:
@@ -362,112 +421,185 @@ def criar_app(estado: Estado) -> FastAPI:
             desde = estado.ocupada_desde
             quando = f" desde as {time.strftime('%H:%M', time.localtime(desde))}" if desde else ""
             log.warning("fila: uma consulta desistiu depois de %d s esperando", ESPERA_FILA)
-            return None, (f"A base está ocupada respondendo outra pergunta{quando} e esta esperou {ESPERA_FILA // 60} min "
-                          "na fila. Tente de novo em alguns minutos.")
+            return None, (
+                f"A base está ocupada respondendo outra pergunta{quando} e esta esperou {ESPERA_FILA // 60} min "
+                "na fila. Tente de novo em alguns minutos."
+            )
         fila = time.monotonic() - chegou
         vez.append(estado.andamento.comecar(pergunta, variante.id, fila, pedida=pedida.id))
         avisar_chat = aviso
 
-        def aviso(frase: str) -> None:                               # cada frase vai para o andamento e para o chat
+        def aviso(frase: str) -> None:  # cada frase vai para o andamento e para o chat
             estado.andamento.anotar(vez[0], frase)
             if avisar_chat is not None:
                 avisar_chat(frase)
-        gravador = analitico.Gravador(estado.chamar)                # as chamadas desta consulta, para o analítico
+
+        gravador = analitico.Gravador(estado.chamar)  # as chamadas desta consulta, para o analítico
         etapa_livre = None
         try:
             estado.ocupada_desde = time.time()
-            if time.monotonic() < estado.modelo_fora_ate:            # o disjuntor aberto: nem tenta o modelo
-                raise OSError("o disjuntor está aberto: o modelo falhou há menos de "
-                              f"{DISJUNTOR} s")
-            if variante.livre:                                       # a Lastrea (automático), 21/11: o TCC, depois a internet
+            if time.monotonic() < estado.modelo_fora_ate:  # o disjuntor aberto: nem tenta o modelo
+                raise OSError(f"o disjuntor está aberto: o modelo falhou há menos de {DISJUNTOR} s")
+            if variante.livre:  # a Lastrea (automático), 21/11: o TCC, depois a internet
                 r, texto_livre, etapa_livre, extra_livre = conversa.responder_automatico(
                     mensagens or [{"role": "user", "content": pergunta}],
-                    responder_base=lambda p, av: caminho(estado, variante, p, av, chamar=gravador), indice=estado.indice,
-                    conversar=estado.conversar, internet=estado.internet, buscar_web=estado.buscar_web,
-                    fontes=estado.fontes, aviso=aviso)
+                    responder_base=lambda p, av: caminho(estado, variante, p, av, chamar=gravador),
+                    indice=estado.indice,
+                    conversar=estado.conversar,
+                    internet=estado.internet,
+                    buscar_web=estado.buscar_web,
+                    fontes=estado.fontes,
+                    aviso=aviso,
+                )
             else:
                 r = caminho(estado, variante, pergunta, aviso, chamar=gravador)
-        except OSError as erro:                                      # Ollama fechado, modelo ausente, tempo esgotado
+        except OSError as erro:  # Ollama fechado, modelo ausente, tempo esgotado
             log.error("o Ollama não respondeu: %s", erro)
             if "disjuntor" not in str(erro):
                 estado.modelo_fora_ate = time.monotonic() + DISJUNTOR
-            if variante.livre:                                       # a Lastrea (automático) não usa a gravação
+            if variante.livre:  # a Lastrea (automático) não usa a gravação
                 return None, f"O modelo está fora do ar: o Ollama não respondeu em {estado.cfg.ollama} ({erro})."
-            estado.andamento.anotar(vez[0], FRASE_RESERVA)           # só no andamento: o chat recebe o aviso no texto
-            try:                                                     # 2º degrau: a gravação do experimento
+            estado.andamento.anotar(vez[0], FRASE_RESERVA)  # só no andamento: o chat recebe o aviso no texto
+            try:  # 2º degrau: a gravação do experimento
                 r, reserva = pela_reserva(variante, pergunta, aviso), True
             except ForaDaGravacao:
-                return None, (f"O modelo está fora do ar: o Ollama não respondeu em {estado.cfg.ollama} ({erro}), e "
-                              "esta pergunta não está entre as 106 gravadas no experimento. Abra o Ollama e tente de "
-                              "novo.")
+                return None, (
+                    f"O modelo está fora do ar: o Ollama não respondeu em {estado.cfg.ollama} ({erro}), e "
+                    "esta pergunta não está entre as 106 gravadas no experimento. Abra o Ollama e tente de "
+                    "novo."
+                )
         except ForaDaGravacao:
             # o nome que o usuário vê é o do painel (13/11): "demonstração" e "execução"; por dentro, reprodução e ao vivo
-            return None, ("Modo demonstração: esta pergunta não está entre as 106 do experimento (ou foi escrita de "
-                          "outro jeito), então não há resposta gravada. Use uma das sugestões do chat, ou suba a "
-                          "API no modo execução.")
+            return None, (
+                "Modo demonstração: esta pergunta não está entre as 106 do experimento (ou foi escrita de "
+                "outro jeito), então não há resposta gravada. Use uma das sugestões do chat, ou suba a "
+                "API no modo execução."
+            )
         finally:
             estado.ocupada_desde = None
             estado.fila.sair()
-        texto = texto_livre if variante.livre else formato.texto(
-            r, estado.fontes, com_controles=bool(variante.controles), indice=estado.indice, sem_base=variante.recuperador is None)
-        avisos_degradacao = [a for a in (aviso_degradada, reserva and (
-            "Resposta gravada no experimento de 15/10/2026: o modelo está fora do ar agora (o Ollama não respondeu).")) if a]
+        texto = (
+            texto_livre
+            if variante.livre
+            else formato.texto(
+                r,
+                estado.fontes,
+                com_controles=bool(variante.controles),
+                indice=estado.indice,
+                sem_base=variante.recuperador is None,
+            )
+        )
+        avisos_degradacao = [
+            a
+            for a in (
+                aviso_degradada,
+                reserva
+                and (
+                    "Resposta gravada no experimento de 15/10/2026: o modelo está fora do ar agora (o Ollama não respondeu)."
+                ),
+            )
+            if a
+        ]
         if avisos_degradacao:
             texto = "\n\n".join(["> " + a for a in avisos_degradacao] + [texto])
-        execucao = {"modo": estado.modo, "modelo": estado.cfg.modelo, "embed": estado.cfg.embed,
-                    "tau": estado.cfg.tau, "m": estado.cfg.m, "k": estado.cfg.k, "controles": list(variante.controles),
-                    "fila_s": round(fila, 2), "custo_estimado_s": round(custo, 1),
-                    "degradada": {"de": pedida.id, "para": variante.id} if variante is not pedida else None,
-                    "reserva": reserva, **({"conversa": etapa_livre, **extra_livre} if variante.livre else {})}
+        execucao = {
+            "modo": estado.modo,
+            "modelo": estado.cfg.modelo,
+            "embed": estado.cfg.embed,
+            "tau": estado.cfg.tau,
+            "m": estado.cfg.m,
+            "k": estado.cfg.k,
+            "controles": list(variante.controles),
+            "fila_s": round(fila, 2),
+            "custo_estimado_s": round(custo, 1),
+            "degradada": {"de": pedida.id, "para": variante.id} if variante is not pedida else None,
+            "reserva": reserva,
+            **({"conversa": etapa_livre, **extra_livre} if variante.livre else {}),
+        }
         ident = estado.registro.registrar(r, variante.id, usuario, texto, execucao)
-        try:                                                         # o analítico (Fluxo 3D): nunca derruba a resposta
-            dados = analitico.analisar(pergunta, estado.indice, gravador.chamadas, embedder=estado.indice.embedder,
-                                       busca=variante.recuperador is not None)
+        try:  # o analítico (Fluxo 3D): nunca derruba a resposta
+            dados = analitico.analisar(
+                pergunta,
+                estado.indice,
+                gravador.chamadas,
+                embedder=estado.indice.embedder,
+                busca=variante.recuperador is not None,
+            )
             if reserva:
                 dados["aviso"] = "; ".join(filter(None, [dados["aviso"], "a resposta veio da gravação do experimento"]))
-            analitico.gravar(analitico.ARQUIVO(estado.cfg), ident, datetime.now().astimezone().isoformat(timespec="seconds"),
-                             dados)
-        except Exception as erro:                                    # noqa: BLE001
+            analitico.gravar(
+                analitico.ARQUIVO(estado.cfg), ident, datetime.now().astimezone().isoformat(timespec="seconds"), dados
+            )
+        except Exception as erro:  # noqa: BLE001
             log.warning("não consegui gravar o analítico da consulta %s: %s", ident, erro)
-        estado.andamento.terminar(vez[0], ident)                     # a página carrega o registro desta consulta
+        estado.andamento.terminar(vez[0], ident)  # a página carrega o registro desta consulta
         if estado.eventos is not None:
-            try:                                                     # o log não pode derrubar a resposta
+            try:  # o log não pode derrubar a resposta
                 estado.eventos.escrever(evento(ident, r, variante.id, usuario, execucao))
             except OSError as erro:
                 log.warning("não consegui gravar o evento da consulta %s: %s", ident, erro)
         # sem a pergunta nem o e-mail: o log é copiado para outros lugares (LGPD; a pergunta fica no registro)
-        log.info("consulta %s · %s · %s · %s · %d chamadas · %.0f s", ident, variante.id,
-                 "entregou" if r.entregou else r.motivo, pseudonimo(usuario) or "sem e-mail", r.chamadas, r.segundos)
+        log.info(
+            "consulta %s · %s · %s · %s · %d chamadas · %.0f s",
+            ident,
+            variante.id,
+            "entregou" if r.entregou else r.motivo,
+            pseudonimo(usuario) or "sem e-mail",
+            r.chamadas,
+            r.segundos,
+        )
         return r, texto
 
     def seguro(trabalho):
         """Um erro inesperado vira uma mensagem no chat (e o detalhe vai para o terminal da API)."""
+
         def envolto():
             try:
                 return trabalho()
             except Exception:
                 log.exception("erro ao responder")
                 return "Erro interno na base: o detalhe está no terminal da API."
+
         return envolto
 
     @app.get("/")
     def raiz():
         """Quem abre a API no navegador vê para onde ir, em vez de um 404 (nada aqui exige a chave)."""
-        return {"servico": f"{NOME}: a API da base de conhecimento do TCC", "saude": "/saude",
-                "chat": "o Open WebUI, em http://127.0.0.1:3000 (lastrea/chat/README.md)",
-                "admin": "/admin (o painel do administrador; entra com a conta de administrador do chat ou a chave)",
-                "api": "POST /perguntar e /v1/chat/completions, com a chave no cabeçalho Authorization"}
+        return {
+            "servico": f"{NOME}: a API da base de conhecimento do TCC",
+            "saude": "/saude",
+            "chat": "o Open WebUI, em http://127.0.0.1:3000 (lastrea/chat/README.md)",
+            "admin": "/admin (o painel do administrador; entra com a conta de administrador do chat ou a chave)",
+            "api": "POST /perguntar e /v1/chat/completions, com a chave no cabeçalho Authorization",
+        }
 
     @app.get("/saude")
     def saude():
-        return {"ok": True, "modo": estado.modo, "unidades": len(estado.indice.unidades),
-                "variantes": list(variantes), "ollama": ollama.situacao(estado.cfg)}
+        return {
+            "ok": True,
+            "modo": estado.modo,
+            "unidades": len(estado.indice.unidades),
+            "variantes": list(variantes),
+            "ollama": ollama.situacao(estado.cfg),
+        }
 
     @app.get("/v1/models", dependencies=[Depends(exigir_chave)])
     def modelos():
         sufixo = " · gravado" if estado.modo == "reprodução" else ""
-        return {"object": "list", "data": [{"id": v.id, "name": v.nome + sufixo, "object": "model", "created": criada,
-                                            "owned_by": "tcc", "description": v.descricao} for v in VARIANTES]}
+        return {
+            "object": "list",
+            "data": [
+                {
+                    "id": v.id,
+                    "name": v.nome + sufixo,
+                    "object": "model",
+                    "created": criada,
+                    "owned_by": "tcc",
+                    "description": v.descricao,
+                }
+                for v in VARIANTES
+            ],
+        }
 
     @app.post("/v1/chat/completions", dependencies=[Depends(exigir_chave)])
     async def chat(request: Request):
@@ -484,21 +616,38 @@ def criar_app(estado: Estado) -> FastAPI:
             pergunta = conversa.etapa_da_conversa(mensagens)[1] or pergunta
         if pergunta is None:
             return erro_openai(400, "nenhuma mensagem do usuário com texto", "sem_pergunta")
-        usuario = email_do_cabecalho(request.headers.get("x-openwebui-user-email"))   # se o Open WebUI repassar
+        usuario = email_do_cabecalho(request.headers.get("x-openwebui-user-email"))  # se o Open WebUI repassar
         if pergunta.startswith("### Task:"):
-            trabalho = lambda: tarefa(pergunta)                      # noqa: E731
+
+            def trabalho():
+                return tarefa(pergunta)
+
         elif len(pergunta) > LIMITE_PERGUNTA:
-            trabalho = lambda: (f"A pergunta tem mais de {LIMITE_PERGUNTA} caracteres: "  # noqa: E731
-                                "escreva uma pergunta curta, sobre um ponto só.")
-        elif corpo.get("stream"):                                    # o andamento vai junto (eventos)
+
+            def trabalho():
+                return (
+                    f"A pergunta tem mais de {LIMITE_PERGUNTA} caracteres: "
+                    "escreva uma pergunta curta, sobre um ponto só."
+                )
+
+        elif corpo.get("stream"):  # o andamento vai junto (eventos)
             avisos, laco = asyncio.Queue(), asyncio.get_running_loop()
-            aviso = lambda frase: laco.call_soon_threadsafe(avisos.put_nowait, frase)  # noqa: E731
-            desistiu = threading.Event()                             # marcado se a conexão fechar antes do fim
-            trabalho = lambda: consultar(variante, pergunta, usuario, aviso, desistiu, mensagens)[1]  # noqa: E731
-            return StreamingResponse(eventos(seguro(trabalho), variante.id, avisos, desistiu),
-                                     media_type="text/event-stream")
+            desistiu = threading.Event()  # marcado se a conexão fechar antes do fim
+
+            def aviso(frase):
+                laco.call_soon_threadsafe(avisos.put_nowait, frase)
+
+            def trabalho():
+                return consultar(variante, pergunta, usuario, aviso, desistiu, mensagens)[1]
+
+            return StreamingResponse(
+                eventos(seguro(trabalho), variante.id, avisos, desistiu), media_type="text/event-stream"
+            )
         else:
-            trabalho = lambda: consultar(variante, pergunta, usuario, mensagens=mensagens)[1]  # noqa: E731
+
+            def trabalho():
+                return consultar(variante, pergunta, usuario, mensagens=mensagens)[1]
+
         if corpo.get("stream"):
             return StreamingResponse(eventos(seguro(trabalho), variante.id), media_type="text/event-stream")
         return conclusao(await asyncio.to_thread(seguro(trabalho)), variante.id)
@@ -512,21 +661,38 @@ def criar_app(estado: Estado) -> FastAPI:
         pergunta = str(corpo.get("pergunta", "")).strip() if isinstance(corpo, dict) else ""
         variante = variantes.get(corpo.get("variante", VARIANTES[0].id)) if isinstance(corpo, dict) else None
         if not pergunta or len(pergunta) > LIMITE_PERGUNTA or variante is None:
-            return erro_openai(400, f"mande {{\"pergunta\": \"...\", \"variante\": um de {list(variantes)}}}, "
-                                    f"com até {LIMITE_PERGUNTA} caracteres", "pedido_invalido")
-        r, texto = await asyncio.to_thread(consultar, variante, pergunta,
-                                           email_do_cabecalho(request.headers.get("x-openwebui-user-email")))
+            return erro_openai(
+                400,
+                f'mande {{"pergunta": "...", "variante": um de {list(variantes)}}}, '
+                f"com até {LIMITE_PERGUNTA} caracteres",
+                "pedido_invalido",
+            )
+        r, texto = await asyncio.to_thread(
+            consultar, variante, pergunta, email_do_cabecalho(request.headers.get("x-openwebui-user-email"))
+        )
         if r is None:
             return erro_openai(503, texto, "indisponivel")
         citacao = r.citacao and {k: r.citacao[k] for k in ("id", "fonte", "nome_fonte", "secao", "titulo")}
-        return {"variante": variante.id, "entregou": r.entregou, "resposta": r.resposta, "citacao": citacao,
-                "motivo": r.motivo, "explicacao": r.explicacao, "tipo": r.tipo, "s": r.s, "controles": r.controles,
-                "contexto": r.contexto, "chamadas": r.chamadas, "segundos": round(r.segundos, 2), "texto": texto}
+        return {
+            "variante": variante.id,
+            "entregou": r.entregou,
+            "resposta": r.resposta,
+            "citacao": citacao,
+            "motivo": r.motivo,
+            "explicacao": r.explicacao,
+            "tipo": r.tipo,
+            "s": r.s,
+            "controles": r.controles,
+            "contexto": r.contexto,
+            "chamadas": r.chamadas,
+            "segundos": round(r.segundos, 2),
+            "texto": texto,
+        }
 
     @app.get("/fontes", dependencies=[Depends(exigir_chave)])
     def fontes():
         return {"fontes": estado.fontes}
 
-    app.state.consultar = consultar                                  # para os testes (lastrea/tests/test_robustness.py)
+    app.state.consultar = consultar  # para os testes (lastrea/tests/test_robustness.py)
     painel.registrar(app, estado, exigir_chave)
     return app

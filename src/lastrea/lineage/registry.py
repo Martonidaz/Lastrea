@@ -30,11 +30,12 @@ reescreve o arquivo sem as páginas livres (doc 21, A10).
 
 Todas as consultas SQL usam parâmetros (?), nunca texto colado: uma pergunta com aspas ou com
 "'; DROP TABLE" é gravada como texto, sem virar comando (injeção de SQL)."""
+
 import json
 import sqlite3
 import threading
 from contextlib import closing
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 ESQUEMA = """
@@ -64,16 +65,28 @@ CREATE TABLE IF NOT EXISTS auditoria (
     detalhe   TEXT                   -- JSON com o resto (quantas consultas, até que data...)
 )"""
 
-COLUNAS = ("em", "usuario", "variante", "pergunta", "entregou", "resposta", "citacao", "motivo", "s",
-           "chamadas", "segundos", "detalhes")
-LEVES = ("id", "em", "usuario", "variante", "entregou", "motivo", "s", "chamadas", "segundos")   # para as contas
+COLUNAS = (
+    "em",
+    "usuario",
+    "variante",
+    "pergunta",
+    "entregou",
+    "resposta",
+    "citacao",
+    "motivo",
+    "s",
+    "chamadas",
+    "segundos",
+    "detalhes",
+)
+LEVES = ("id", "em", "usuario", "variante", "entregou", "motivo", "s", "chamadas", "segundos")  # para as contas
 
 
 class Registro:
     def __init__(self, caminho: Path):
         self.caminho = Path(caminho)
         self.caminho.parent.mkdir(parents=True, exist_ok=True)
-        self.trava = threading.Lock()              # uma escrita por vez, mesmo com pedidos simultâneos
+        self.trava = threading.Lock()  # uma escrita por vez, mesmo com pedidos simultâneos
         with self._conectar() as con, con:
             con.execute(ESQUEMA)
             con.execute(ESQUEMA_AUDITORIA)
@@ -83,20 +96,35 @@ class Registro:
         fim; o segundo `con` faz commit se deu tudo certo e rollback se deu erro."""
         return closing(sqlite3.connect(self.caminho))
 
-    def registrar(self, resultado, variante: str, usuario: str | None, texto: str | None = None,
-                  execucao: dict | None = None) -> int:
+    def registrar(
+        self, resultado, variante: str, usuario: str | None, texto: str | None = None, execucao: dict | None = None
+    ) -> int:
         linha = {
-            "em": datetime.now(timezone.utc).isoformat(timespec="seconds"), "usuario": usuario, "variante": variante,
-            "pergunta": resultado.pergunta, "entregou": int(resultado.entregou),
+            "em": datetime.now(UTC).isoformat(timespec="seconds"),
+            "usuario": usuario,
+            "variante": variante,
+            "pergunta": resultado.pergunta,
+            "entregou": int(resultado.entregou),
             "resposta": resultado.resposta if resultado.entregou else None,
             "citacao": resultado.citacao["id"] if resultado.entregou and resultado.citacao else None,
-            "motivo": resultado.motivo, "s": resultado.s, "chamadas": resultado.chamadas,
+            "motivo": resultado.motivo,
+            "s": resultado.s,
+            "chamadas": resultado.chamadas,
             "segundos": round(resultado.segundos, 2),
-            "detalhes": json.dumps({"tipo": resultado.tipo, "contexto": resultado.contexto,
-                                    "busca": getattr(resultado, "busca", []), "controles": resultado.controles,
-                                    "gulosa": resultado.gulosa, "explicacao": resultado.explicacao, "texto": texto,
-                                    "etapas": getattr(resultado, "etapas", {}), "execucao": execucao or {}},
-                                   ensure_ascii=False),
+            "detalhes": json.dumps(
+                {
+                    "tipo": resultado.tipo,
+                    "contexto": resultado.contexto,
+                    "busca": getattr(resultado, "busca", []),
+                    "controles": resultado.controles,
+                    "gulosa": resultado.gulosa,
+                    "explicacao": resultado.explicacao,
+                    "texto": texto,
+                    "etapas": getattr(resultado, "etapas", {}),
+                    "execucao": execucao or {},
+                },
+                ensure_ascii=False,
+            ),
         }
         # os nomes das colunas são constantes deste arquivo; os valores vão só como parâmetros (?)
         sql = f"INSERT INTO consultas ({', '.join(COLUNAS)}) VALUES ({', '.join('?' * len(COLUNAS))})"
@@ -108,8 +136,9 @@ class Registro:
         pergunta assim, de tempos em tempos, o que chegou de novo)."""
         with self._conectar() as con:
             con.row_factory = sqlite3.Row
-            linhas = con.execute("SELECT * FROM consultas WHERE id > ? ORDER BY id DESC LIMIT ?",
-                                 (depois_de, n)).fetchall()
+            linhas = con.execute(
+                "SELECT * FROM consultas WHERE id > ? ORDER BY id DESC LIMIT ?", (depois_de, n)
+            ).fetchall()
         return [{**dict(r), "detalhes": json.loads(r["detalhes"])} for r in linhas]
 
     def uma(self, ident: int) -> dict | None:
@@ -173,6 +202,7 @@ class Registro:
         pergunta: as consultas que saem do registro saem dele também (LGPD e retenção)."""
         if ids:
             from lastrea.serving import analytics as analitico  # aqui dentro: o registro não depende da Serving
+
             analitico.apagar(self.caminho.parent / analitico.NOME, ids)
 
     def _compactar(self) -> None:
@@ -186,9 +216,11 @@ class Registro:
         internos da busca e dos controles, que não são dados dela."""
         with self._conectar() as con:
             con.row_factory = sqlite3.Row
-            linhas = con.execute("SELECT id, em, usuario, variante, pergunta, entregou, resposta, citacao, motivo, "
-                                 "detalhes FROM consultas WHERE lower(trim(usuario)) = lower(?) ORDER BY id",
-                                 ((email or "").strip(),)).fetchall()
+            linhas = con.execute(
+                "SELECT id, em, usuario, variante, pergunta, entregou, resposta, citacao, motivo, "
+                "detalhes FROM consultas WHERE lower(trim(usuario)) = lower(?) ORDER BY id",
+                ((email or "").strip(),),
+            ).fetchall()
         saida = []
         for r in linhas:
             d = dict(r)
@@ -203,22 +235,32 @@ class Registro:
         email = (email or "").strip()
         with self.trava:
             with self._conectar() as con, con:
-                ids = {i for (i,) in con.execute("SELECT id FROM consultas WHERE lower(trim(usuario)) = lower(?)", (email,))}
+                ids = {
+                    i
+                    for (i,) in con.execute("SELECT id FROM consultas WHERE lower(trim(usuario)) = lower(?)", (email,))
+                }
                 apagadas = con.execute("DELETE FROM consultas WHERE lower(trim(usuario)) = lower(?)", (email,)).rowcount
                 if pseudonimo:
                     for coluna in ("alvo", "quem"):
-                        con.execute(f"UPDATE auditoria SET {coluna} = ? WHERE lower({coluna}) = lower(?)",
-                                    (pseudonimo, email))
+                        con.execute(
+                            f"UPDATE auditoria SET {coluna} = ? WHERE lower({coluna}) = lower(?)", (pseudonimo, email)
+                        )
             self._compactar()
             self._apagar_analitico(ids)
         return apagadas
 
     def auditar(self, quem: str, acao: str, alvo: str | None = None, detalhe: dict | None = None) -> int:
-        linha = (datetime.now(timezone.utc).isoformat(timespec="seconds"), quem or "?", acao, alvo,
-                 json.dumps(detalhe or {}, ensure_ascii=False))
+        linha = (
+            datetime.now(UTC).isoformat(timespec="seconds"),
+            quem or "?",
+            acao,
+            alvo,
+            json.dumps(detalhe or {}, ensure_ascii=False),
+        )
         with self.trava, self._conectar() as con, con:
-            return con.execute("INSERT INTO auditoria (em, quem, acao, alvo, detalhe) VALUES (?, ?, ?, ?, ?)",
-                               linha).lastrowid
+            return con.execute(
+                "INSERT INTO auditoria (em, quem, acao, alvo, detalhe) VALUES (?, ?, ?, ?, ?)", linha
+            ).lastrowid
 
     def auditoria(self, n: int = 100) -> list[dict]:
         """As n ações mais recentes do administrador (a mais nova primeiro)."""

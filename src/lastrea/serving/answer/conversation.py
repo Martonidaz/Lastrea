@@ -29,6 +29,7 @@ a pena investir no Ibovespa hoje?"). Com o corte em 6, a p015 e a p041 recebem s
 hoje" recebe os links e a internet: nos dois erros, a internet continua oferecida. A nota de cada consulta vai para o
 registro, para calibrar com as perguntas de verdade; a melhoria futura é um classificador (README.md, seção 6).
 """
+
 import re
 import time
 import unicodedata
@@ -40,16 +41,34 @@ from lastrea.serving.answer.respond import Resultado
 
 MARCA = "Quer que eu procure na internet?"
 NAO_ACHEI = "Não encontrei na fonte uma resposta para essa pergunta."
-LIMIAR_ASSUNTO = 6.0                       # a nota BM25 mais alta a partir da qual a pergunta é do assunto (ver acima)
-LINKS = 3                                  # quantos trechos mais próximos viram links das fontes
+LIMIAR_ASSUNTO = 6.0  # a nota BM25 mais alta a partir da qual a pergunta é do assunto (ver acima)
+LINKS = 3  # quantos trechos mais próximos viram links das fontes
 SEMENTE = 2026
-TOKENS_LIVRE = 768                         # o experimento usa 128: aqui a resposta é um texto, não um valor
+TOKENS_LIVRE = 768  # o experimento usa 128: aqui a resposta é um texto, não um valor
 RESULTADOS_WEB = 5
 DIAS = ("segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado", "domingo")
-SIM = {"sim", "s", "pode", "pode sim", "sim pode", "claro", "quero", "ok", "procure", "procura", "pode procurar",
-       "busque", "busca", "pode buscar", "sim por favor", "yes"}
-SEM_MODELO = ("Essa etapa precisa do modelo de verdade, e a API está no modo demonstração (as respostas gravadas do "
-              "experimento). No painel do administrador: Operação › Serviços › Ligar o Ollama e Passar para o modo execução.")
+SIM = {
+    "sim",
+    "s",
+    "pode",
+    "pode sim",
+    "sim pode",
+    "claro",
+    "quero",
+    "ok",
+    "procure",
+    "procura",
+    "pode procurar",
+    "busque",
+    "busca",
+    "pode buscar",
+    "sim por favor",
+    "yes",
+}
+SEM_MODELO = (
+    "Essa etapa precisa do modelo de verdade, e a API está no modo demonstração (as respostas gravadas do "
+    "experimento). No painel do administrador: Operação › Serviços › Ligar o Ollama e Passar para o modo execução."
+)
 
 PROMPT_INTERNET = """Você é o qwen2.5:3b, um modelo de linguagem rodando neste computador. Hoje é {hoje}.
 A base de conhecimento da corretora não tinha a resposta, e a pessoa pediu para procurar na internet.
@@ -88,7 +107,12 @@ def etapa_da_conversa(mensagens: list) -> tuple[str, str]:
     mensagem de agora."""
     msgs = [m for m in mensagens if isinstance(m, dict) and m.get("role") in ("user", "assistant")]
     agora = texto_de(msgs[-1]) if msgs else ""
-    if len(msgs) >= 3 and msgs[-2]["role"] == "assistant" and MARCA in texto_de(msgs[-2]) and msgs[-3]["role"] == "user":
+    if (
+        len(msgs) >= 3
+        and msgs[-2]["role"] == "assistant"
+        and MARCA in texto_de(msgs[-2])
+        and msgs[-3]["role"] == "user"
+    ):
         resposta = normal(agora)
         if resposta in SIM or resposta.startswith("sim "):
             return "internet", texto_de(msgs[-3])
@@ -100,15 +124,30 @@ def etapa_da_conversa(mensagens: list) -> tuple[str, str]:
 def nota_assunto(indice, pergunta: str) -> float:
     """A nota BM25 mais alta da pergunta entre os trechos da base (a mesma conta da linhagem; sem o Ollama)."""
     from lastrea.lineage.export_lineage import notas_bm25  # aqui dentro: a linhagem é pesada de importar
+
     _, notas, _ = notas_bm25(base, indice, pergunta)
     return round(float(max(notas)), 2) if len(notas) else 0.0
 
 
 def _resultado(pergunta, inicio, entregou, resposta=None, motivo=None, explicacao="", saida=None) -> Resultado:
     segundos = time.perf_counter() - inicio
-    return Resultado(pergunta=pergunta, entregou=entregou, resposta=resposta, citacao=None, motivo=motivo,
-                     explicacao=explicacao, tipo=None, s=None, controles={}, contexto=[], busca=[], gulosa=saida,
-                     chamadas=1 if saida is not None else 0, segundos=segundos, etapas={"conversa": round(segundos, 3)})
+    return Resultado(
+        pergunta=pergunta,
+        entregou=entregou,
+        resposta=resposta,
+        citacao=None,
+        motivo=motivo,
+        explicacao=explicacao,
+        tipo=None,
+        s=None,
+        controles={},
+        contexto=[],
+        busca=[],
+        gulosa=saida,
+        chamadas=1 if saida is not None else 0,
+        segundos=segundos,
+        etapas={"conversa": round(segundos, 3)},
+    )
 
 
 def _texto(resposta_crua: dict) -> str:
@@ -116,12 +155,28 @@ def _texto(resposta_crua: dict) -> str:
 
 
 def _desligada(internet: bool) -> str:
-    return "" if internet else (" A busca na internet está **desligada no painel**: para usá-la, ligue em Operação › "
-                                "Serviços › Ligar a internet, e então responda *sim*.")
+    return (
+        ""
+        if internet
+        else (
+            " A busca na internet está **desligada no painel**: para usá-la, ligue em Operação › "
+            "Serviços › Ligar a internet, e então responda *sim*."
+        )
+    )
 
 
-def responder_automatico(mensagens: list, *, responder_base, indice, conversar, internet: bool, buscar_web,
-                         fontes: list[dict], agora: datetime | None = None, aviso=None) -> tuple[Resultado, str, str, dict]:
+def responder_automatico(
+    mensagens: list,
+    *,
+    responder_base,
+    indice,
+    conversar,
+    internet: bool,
+    buscar_web,
+    fontes: list[dict],
+    agora: datetime | None = None,
+    aviso=None,
+) -> tuple[Resultado, str, str, dict]:
     """(resultado para o registro, texto para o chat, etapa, o que vai junto em `execucao`).
     `responder_base(pergunta, aviso)` é o caminho completo do TCC (RAG+C+V; api/app.py, `caminho`);
     `conversar(mensagens, formato, temperatura, semente, num_predict)` chama o modelo (serving/models/ollama.py,
@@ -137,56 +192,127 @@ def responder_automatico(mensagens: list, *, responder_base, indice, conversar, 
         extra = {"nota_assunto": nota, "do_assunto": nota >= LIMIAR_ASSUNTO}
         if r.entregou:
             texto = formato.texto(r, fontes, com_controles=True, indice=indice)
-            return r, texto + "\n\n*Lastrea (automático): a base respondeu, conferida pela validação e pela consistência.*", etapa, extra
+            return (
+                r,
+                texto + "\n\n*Lastrea (automático): a base respondeu, conferida pela validação e pela consistência.*",
+                etapa,
+                extra,
+            )
         porque = [f"*Por quê: {formato.porque(r)}.*"] if r.motivo not in ("nao_consta", "falha_tecnica") else []
-        oferta = (f"**{MARCA}** Responda *sim* para eu buscar no DuckDuckGo, ou *só o modelo* para eu responder com o "
-                  f"que sei, sem fonte.{_desligada(internet)}")
-        if extra["do_assunto"] and r.contexto:                        # do assunto: os links das fontes, e a internet
+        oferta = (
+            f"**{MARCA}** Responda *sim* para eu buscar no DuckDuckGo, ou *só o modelo* para eu responder com o "
+            f"que sei, sem fonte.{_desligada(internet)}"
+        )
+        if extra["do_assunto"] and r.contexto:  # do assunto: os links das fontes, e a internet
             unidades = [indice.unidades[indice.pos[i]] for i in r.contexto[:LINKS]]
-            texto = "\n\n".join([NAO_ACHEI, *porque, "Quer conferir em uma destas fontes?",
-                                 "\n".join(f"- {formato.link_da_fonte(x, fontes)}" for x in unidades), f"Ou, se preferir: {oferta}"])
-        else:                                                         # fora do assunto: só a internet
+            texto = "\n\n".join(
+                [
+                    NAO_ACHEI,
+                    *porque,
+                    "Quer conferir em uma destas fontes?",
+                    "\n".join(f"- {formato.link_da_fonte(x, fontes)}" for x in unidades),
+                    f"Ou, se preferir: {oferta}",
+                ]
+            )
+        else:  # fora do assunto: só a internet
             texto = "\n\n".join([f"{NAO_ACHEI} {oferta}", *porque])
         return r, texto, etapa, extra
 
-    if conversar is None:                                            # o modo demonstração: sem o modelo de verdade
-        return _resultado(pergunta, inicio, False, motivo="sem_modelo", explicacao="modo demonstração"), SEM_MODELO, etapa, {}
+    if conversar is None:  # o modo demonstração: sem o modelo de verdade
+        return (
+            _resultado(pergunta, inicio, False, motivo="sem_modelo", explicacao="modo demonstração"),
+            SEM_MODELO,
+            etapa,
+            {},
+        )
 
     if etapa == "internet":
         if not internet:
-            texto = ("A busca na internet está **desligada no painel**: ela fica desligada por padrão, porque a Lastrea "
-                     "responde só com a própria base. Para ligar: no painel do administrador, Operação › Serviços › "
-                     "Ligar a internet. Depois, responda *sim* de novo; ou responda *só o modelo*.")
-            return _resultado(pergunta, inicio, False, motivo="internet_desligada",
-                              explicacao="a internet está desligada no painel"), texto, etapa, {}
+            texto = (
+                "A busca na internet está **desligada no painel**: ela fica desligada por padrão, porque a Lastrea "
+                "responde só com a própria base. Para ligar: no painel do administrador, Operação › Serviços › "
+                "Ligar a internet. Depois, responda *sim* de novo; ou responda *só o modelo*."
+            )
+            return (
+                _resultado(
+                    pergunta,
+                    inicio,
+                    False,
+                    motivo="internet_desligada",
+                    explicacao="a internet está desligada no painel",
+                ),
+                texto,
+                etapa,
+                {},
+            )
         avisar("Buscando na internet (DuckDuckGo).")
         try:
             resultados = buscar_web(pergunta, RESULTADOS_WEB)
-        except Exception as erro:                                    # noqa: BLE001 (a rede, o DuckDuckGo bloqueando...)
-            return _resultado(pergunta, inicio, False, motivo="internet_falhou", explicacao=str(erro)), (
-                f"Não consegui buscar na internet agora ({erro}). Tente de novo em instantes, ou responda *só o modelo*."), etapa, {}
+        except Exception as erro:  # noqa: BLE001 (a rede, o DuckDuckGo bloqueando...)
+            return (
+                _resultado(pergunta, inicio, False, motivo="internet_falhou", explicacao=str(erro)),
+                (
+                    f"Não consegui buscar na internet agora ({erro}). Tente de novo em instantes, ou responda *só o modelo*."
+                ),
+                etapa,
+                {},
+            )
         if not resultados:
-            return _resultado(pergunta, inicio, False, motivo="internet_vazia", explicacao="nenhum resultado"), (
-                "A busca na internet não devolveu nenhum resultado para essa pergunta."), etapa, {}
+            return (
+                _resultado(pergunta, inicio, False, motivo="internet_vazia", explicacao="nenhum resultado"),
+                ("A busca na internet não devolveu nenhum resultado para essa pergunta."),
+                etapa,
+                {},
+            )
         lista = "\n\n".join(f"[{i}] {x['titulo']}\n{x['link']}\n{x['trecho']}" for i, x in enumerate(resultados, 1))
         avisar(f"Achei {len(resultados)} resultados na internet; analisando se algum deles responde.")
-        cru = conversar([{"role": "system", "content": PROMPT_INTERNET.format(hoje=quando, n=len(resultados))},
-                         {"role": "user", "content": f"PERGUNTA: {pergunta}\n\nRESULTADOS DA INTERNET:\n{lista}"}],
-                        None, 0.0, SEMENTE, TOKENS_LIVRE)
+        cru = conversar(
+            [
+                {"role": "system", "content": PROMPT_INTERNET.format(hoje=quando, n=len(resultados))},
+                {"role": "user", "content": f"PERGUNTA: {pergunta}\n\nRESULTADOS DA INTERNET:\n{lista}"},
+            ],
+            None,
+            0.0,
+            SEMENTE,
+            TOKENS_LIVRE,
+        )
         resposta = _texto(cru)
         links = "\n".join(f"[{i}] [{x['titulo']}]({x['link']})" for i, x in enumerate(resultados, 1))
-        texto = (f"{resposta}\n\nFontes, da internet (DuckDuckGo, consultado em {quando}):\n\n{links}\n\n"
-                 "*Lastrea (automático): a base não tinha a resposta; esta veio da internet, que você ligou no painel.*")
-        return _resultado(pergunta, inicio, True, resposta, explicacao="a resposta veio da internet",
-                          saida={"resultados": resultados}), texto, etapa, {}
+        texto = (
+            f"{resposta}\n\nFontes, da internet (DuckDuckGo, consultado em {quando}):\n\n{links}\n\n"
+            "*Lastrea (automático): a base não tinha a resposta; esta veio da internet, que você ligou no painel.*"
+        )
+        return (
+            _resultado(
+                pergunta,
+                inicio,
+                True,
+                resposta,
+                explicacao="a resposta veio da internet",
+                saida={"resultados": resultados},
+            ),
+            texto,
+            etapa,
+            {},
+        )
 
     # só o modelo: a conversa até aqui (sem a pergunta da internet), para ele entender o contexto
     avisar("Perguntando ao modelo sozinho, sem fonte.")
-    historico = [{"role": m["role"], "content": texto_de(m)} for m in mensagens[:-2]
-                 if isinstance(m, dict) and m.get("role") in ("user", "assistant") and MARCA not in texto_de(m)][-6:]
-    cru = conversar([{"role": "system", "content": PROMPT_LIVRE.format(hoje=quando)}, *historico], None, 0.7, SEMENTE,
-                    TOKENS_LIVRE)
+    historico = [
+        {"role": m["role"], "content": texto_de(m)}
+        for m in mensagens[:-2]
+        if isinstance(m, dict) and m.get("role") in ("user", "assistant") and MARCA not in texto_de(m)
+    ][-6:]
+    cru = conversar(
+        [{"role": "system", "content": PROMPT_LIVRE.format(hoje=quando)}, *historico], None, 0.7, SEMENTE, TOKENS_LIVRE
+    )
     resposta = _texto(cru)
     texto = f"{resposta}\n\n*Lastrea (automático), sem fonte: o modelo respondeu com o que sabe; nada liga esta resposta a uma fonte.*"
-    return _resultado(pergunta, inicio, True, resposta, explicacao="o modelo respondeu sem fonte",
-                      saida={"resposta": resposta}), texto, etapa, {}
+    return (
+        _resultado(
+            pergunta, inicio, True, resposta, explicacao="o modelo respondeu sem fonte", saida={"resposta": resposta}
+        ),
+        texto,
+        etapa,
+        {},
+    )

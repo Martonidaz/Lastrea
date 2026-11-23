@@ -13,8 +13,13 @@ authors = [{ name = "Daniel Marton Barbosa" }]
 requires-python = ">=3.13"
 dynamic = ["dependencies"]
 
-[project.scripts]
-lastrea = "lastrea.start:main"
+[project.optional-dependencies]
+# o que só quem desenvolve usa (pip install -e ".[dev]"): o ruff na versão exata (o notebook e o GitHub Actions
+# formatam igual), o pytest e o pre-commit (o ruff antes de cada commit)
+dev = ["ruff==0.17.6", "pytest>=8.3", "pre-commit>=4.0"]
+
+# Sem [project.scripts]: o pip criaria um lastrea.exe, e o Controle Inteligente de Aplicativos do Windows bloqueia
+# programas sem assinatura (o WinError 4551 de 21/11). O comando é `python -m lastrea`.
 
 [tool.setuptools.dynamic]
 dependencies = { file = ["requirements.txt"] }
@@ -38,3 +43,36 @@ pythonpath = [
     "academic/research/study2",
     "academic/research/study2/ferramentas",
 ]
+
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+# o que não muda nunca (o SHA-256 é conferido) e o que é só registro do passado
+extend-exclude = [
+    "frozen_experiment",
+    "academic/history",
+    "academic/research/study2",
+    "academic/research/study3/estudo3.py",
+    "academic/research/study3/avaliar3.py",
+]
+
+[tool.ruff.lint]
+# E/F: os erros do pycodestyle e do pyflakes; I: a ordem dos imports; B: os erros prováveis (bugbear);
+# UP: a sintaxe do Python 3.13; SIM: as simplificações
+select = ["E", "F", "I", "B", "UP", "SIM"]
+# E501: o tamanho da linha é do formatador (ruff format); comentários e textos longos ficam como estão
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+# os testes são scripts que definem as variáveis de ambiente (o banco, o Ollama falso) antes de importar a Lastrea;
+# com o pytest (E5, doc 38), isso vira fixture e esta exceção sai
+"tests/*" = ["E402"]
+# a Parte D do caderno 07 é o cálculo lambda: VERDADEIRO = λa.λb.a escrito como lambda é o próprio assunto
+"academic/research/notebooks/07_or_tdd_lambda_turing.ipynb" = ["E731"]
+
+[tool.ruff.lint.flake8-bugbear]
+# o FastAPI declara as dependências de uma rota com chamadas no valor padrão: é o jeito da biblioteca
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.Body", "fastapi.Header", "fastapi.File"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["lastrea"]

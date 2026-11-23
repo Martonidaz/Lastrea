@@ -22,6 +22,7 @@ Só LÊ a pasta frozen_experiment/; grava em data/recapture/ e no histórico do 
 (os arquivos baixados que mudaram: a prova do que o site publicou naquele dia, NÃO se regenera), trabalho/ (rascunho,
 regenerável) e o histórico (layers/lakehouse/README.md). Testes: tests/test_recapture.py (sem rede: o download é trocado por arquivos locais).
 """
+
 import argparse
 import hashlib
 import http.client
@@ -31,29 +32,29 @@ import shutil
 import sys
 import urllib.error
 import urllib.request
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import pyarrow as pa
 from deltalake import write_deltalake
 
 from lastrea import paths
-from lastrea.frozen import base                         # o base.py congelado: só leitura
-from lastrea.layers.lakehouse import delta_table as tabela_delta   # a leitura sem o sistema de arquivos do deltalake
+from lastrea.frozen import base  # o base.py congelado: só leitura
+from lastrea.layers.lakehouse import delta_table as tabela_delta  # a leitura sem o sistema de arquivos do deltalake
 
-AQUI = paths.RECAPTURA                                  # data/recapture: capturas/, trabalho/ e validators.json (fora do Git)
+AQUI = paths.RECAPTURA  # data/recapture: capturas/, trabalho/ e validators.json (fora do Git)
 DADOS = paths.EXPERIMENTO / "dados"
-TABELAS = paths.LAKEHOUSE / "history"                   # o histórico: não se regenera (lakehouse/README.md)
+TABELAS = paths.LAKEHOUSE / "history"  # o histórico: não se regenera (lakehouse/README.md)
 DIAS_DE_FRESCOR = 2
 
 
 def agora() -> str:
-    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+    return datetime.now(UTC).isoformat(timespec="seconds")
 
 
 def sha_texto(u: dict) -> str:
     """O que a conferência olhou numa unidade: o título, a seção e o texto."""
-    return hashlib.sha256(f"{u.get('titulo')}\n{u.get('secao')}\n{u.get('texto')}".encode("utf-8")).hexdigest()
+    return hashlib.sha256(f"{u.get('titulo')}\n{u.get('secao')}\n{u.get('texto')}".encode()).hexdigest()
 
 
 def manifesto_congelado() -> dict[str, dict]:
@@ -99,8 +100,11 @@ class BaixarCondicional:
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers=cab), timeout=90) as r:
                 conteudo = r.read()
-                self.v[url] = {"etag": r.headers.get("ETag"), "last_modified": r.headers.get("Last-Modified"),
-                               "sha256": hashlib.sha256(conteudo).hexdigest()}
+                self.v[url] = {
+                    "etag": r.headers.get("ETag"),
+                    "last_modified": r.headers.get("Last-Modified"),
+                    "sha256": hashlib.sha256(conteudo).hexdigest(),
+                }
                 return conteudo
         except urllib.error.HTTPError as erro:
             if erro.code == 304:
@@ -122,8 +126,17 @@ def comparar(fonte: str, conteudo: bytes, m: dict, trabalho: Path) -> list[dict]
     arquivo = d / "landing" / m["arquivo"]
     arquivo.write_bytes(conteudo)
     margem = re.search(r"margem(\d+(?:\.\d+)?)", m["extrator"])
-    base.ingerir(arquivo, fonte, m["tipo"], m["nome"], m["url"], m["vigencia_conferida_em"], d=d,
-                 filtro=m.get("filtro", ""), margem=float(margem.group(1)) if margem else 0)
+    base.ingerir(
+        arquivo,
+        fonte,
+        m["tipo"],
+        m["nome"],
+        m["url"],
+        m["vigencia_conferida_em"],
+        d=d,
+        filtro=m.get("filtro", ""),
+        margem=float(margem.group(1)) if margem else 0,
+    )
     novas = {u["id"]: u for u in base.construir_silver(d)[0]}
     antigas = {u["id"]: u for u in base.ler_jsonl(DADOS / "silver" / "unidades.jsonl") if u["fonte"] == fonte}
     mudancas = []
@@ -131,8 +144,14 @@ def comparar(fonte: str, conteudo: bytes, m: dict, trabalho: Path) -> list[dict]
         a, n = antigas.get(uid), novas.get(uid)
         if a and n and sha_texto(a) == sha_texto(n):
             continue
-        mudancas.append({"unidade": uid, "mudanca": "removida" if n is None else "nova" if a is None else "alterada",
-                         "sha_texto_conferido": sha_texto(a) if a else None, "sha_texto_novo": sha_texto(n) if n else None})
+        mudancas.append(
+            {
+                "unidade": uid,
+                "mudanca": "removida" if n is None else "nova" if a is None else "alterada",
+                "sha_texto_conferido": sha_texto(a) if a else None,
+                "sha_texto_novo": sha_texto(n) if n else None,
+            }
+        )
     return mudancas
 
 
@@ -141,16 +160,42 @@ def acrescentar(tabela: str, linhas: list[dict], esquema: pa.Schema, pasta: Path
     write_deltalake(str(pasta / tabela), pa.Table.from_pylist(linhas, schema=esquema), mode="append")
 
 
-ESQ_FONTES = pa.schema([("data", pa.string()), ("em", pa.string()), ("fonte", pa.string()), ("url", pa.string()),
-                        ("ok", pa.bool_()), ("erro", pa.string()), ("bytes", pa.int64()), ("sha256", pa.string()),
-                        ("sha256_conferido", pa.string()), ("mudou", pa.bool_()), ("unidades_em_quarentena", pa.int64()),
-                        ("nao_modificada", pa.bool_())])            # TCC 20: o 304 do GET condicional
-ESQ_QUARENTENA = pa.schema([("data", pa.string()), ("fonte", pa.string()), ("unidade", pa.string()),
-                            ("mudanca", pa.string()), ("sha_texto_conferido", pa.string()), ("sha_texto_novo", pa.string())])
+ESQ_FONTES = pa.schema(
+    [
+        ("data", pa.string()),
+        ("em", pa.string()),
+        ("fonte", pa.string()),
+        ("url", pa.string()),
+        ("ok", pa.bool_()),
+        ("erro", pa.string()),
+        ("bytes", pa.int64()),
+        ("sha256", pa.string()),
+        ("sha256_conferido", pa.string()),
+        ("mudou", pa.bool_()),
+        ("unidades_em_quarentena", pa.int64()),
+        ("nao_modificada", pa.bool_()),
+    ]
+)  # TCC 20: o 304 do GET condicional
+ESQ_QUARENTENA = pa.schema(
+    [
+        ("data", pa.string()),
+        ("fonte", pa.string()),
+        ("unidade", pa.string()),
+        ("mudanca", pa.string()),
+        ("sha_texto_conferido", pa.string()),
+        ("sha_texto_novo", pa.string()),
+    ]
+)
 
 
-def executar(baixar=None, hoje: str | None = None, pasta: Path = TABELAS, capturas: Path = AQUI / "capturas",
-             trabalho: Path = AQUI / "trabalho", so: set | None = None) -> dict:
+def executar(
+    baixar=None,
+    hoje: str | None = None,
+    pasta: Path = TABELAS,
+    capturas: Path = AQUI / "capturas",
+    trabalho: Path = AQUI / "trabalho",
+    so: set | None = None,
+) -> dict:
     """Recaptura as fontes (todas, ou só as de `so`: o aviso de uma fonte que ofereça webhook, TCC 20)."""
     hoje = hoje or date.today().isoformat()
     condicional = BaixarCondicional() if baixar is None else None
@@ -159,16 +204,27 @@ def executar(baixar=None, hoje: str | None = None, pasta: Path = TABELAS, captur
     for fonte, m in sorted(manifesto_congelado().items()):
         if so is not None and fonte not in so:
             continue
-        linha = {"data": hoje, "em": agora(), "fonte": fonte, "url": m["url"], "ok": False, "erro": None, "bytes": None,
-                 "sha256": None, "sha256_conferido": m["sha256"], "mudou": None, "unidades_em_quarentena": 0,
-                 "nao_modificada": False}
+        linha = {
+            "data": hoje,
+            "em": agora(),
+            "fonte": fonte,
+            "url": m["url"],
+            "ok": False,
+            "erro": None,
+            "bytes": None,
+            "sha256": None,
+            "sha256_conferido": m["sha256"],
+            "mudou": None,
+            "unidades_em_quarentena": 0,
+            "nao_modificada": False,
+        }
         try:
             conteudo = baixar(m["url"])
-        except (OSError, ValueError, http.client.HTTPException) as erro:   # sem rede, fora do ar, resposta cortada...
+        except (OSError, ValueError, http.client.HTTPException) as erro:  # sem rede, fora do ar, resposta cortada...
             linha["erro"] = f"{type(erro).__name__}: {erro}"[:300]
             fontes.append(linha)
             continue
-        if conteudo is None:                             # 304: o site diz que nada mudou desde a última captura
+        if conteudo is None:  # 304: o site diz que nada mudou desde a última captura
             anterior = (condicional.sha_anterior(m["url"]) if condicional else None) or m["sha256"]
             linha.update(ok=True, sha256=anterior, mudou=anterior != m["sha256"], nao_modificada=True)
             fontes.append(linha)
@@ -180,10 +236,16 @@ def executar(baixar=None, hoje: str | None = None, pasta: Path = TABELAS, captur
             (capturas / hoje / m["arquivo"]).write_bytes(conteudo)
             try:
                 mudancas = comparar(fonte, conteudo, m, trabalho)
-            except Exception as erro:                    # ex.: uma página de bloqueio no lugar do PDF
+            except Exception as erro:  # ex.: uma página de bloqueio no lugar do PDF
                 linha["erro"] = f"não deu para ler o arquivo novo ({type(erro).__name__}: {erro})"[:300]
-                mudancas = [{"unidade": f"{fonte}:*", "mudanca": "ilegível", "sha_texto_conferido": None,
-                             "sha_texto_novo": None}]       # a fonte inteira fica em quarentena até alguém olhar
+                mudancas = [
+                    {
+                        "unidade": f"{fonte}:*",
+                        "mudanca": "ilegível",
+                        "sha_texto_conferido": None,
+                        "sha_texto_novo": None,
+                    }
+                ]  # a fonte inteira fica em quarentena até alguém olhar
             quarentena += [{"data": hoje, "fonte": fonte, **x} for x in mudancas]
             linha["unidades_em_quarentena"] = len(mudancas)
         fontes.append(linha)
@@ -211,7 +273,7 @@ def frescor(pasta: Path = TABELAS, hoje: str | None = None) -> list[str]:
     linhas = tabela_delta.ler(pasta / "recaptura_fontes").to_pylist()
     alertas = []
     for fonte in sorted(manifesto_congelado()):
-        ok = [date.fromisoformat(l["data"]) for l in linhas if l["fonte"] == fonte and l["ok"]]
+        ok = [date.fromisoformat(item["data"]) for item in linhas if item["fonte"] == fonte and item["ok"]]
         if not ok:
             alertas.append(f"{fonte}: nenhuma captura bem-sucedida")
         elif hoje_d - max(ok) > timedelta(days=DIAS_DE_FRESCOR):
@@ -223,20 +285,41 @@ def situacao(pasta: Path = TABELAS, hoje: str | None = None) -> list[dict]:
     """O frescor de cada fonte, para o painel (/admin/frescor): a última captura bem-sucedida, a idade em dias, o
     estado (fresca, vencida ou nunca capturada), se a última captura difere da versão conferida e se foi um 304."""
     hoje_d = date.fromisoformat(hoje or date.today().isoformat())
-    linhas = (tabela_delta.ler(pasta / "recaptura_fontes").to_pylist()
-              if (pasta / "recaptura_fontes" / "_delta_log").is_dir() else [])
+    linhas = (
+        tabela_delta.ler(pasta / "recaptura_fontes").to_pylist()
+        if (pasta / "recaptura_fontes" / "_delta_log").is_dir()
+        else []
+    )
     saida = []
     for fonte in sorted(manifesto_congelado()):
-        ok = sorted((l for l in linhas if l["fonte"] == fonte and l["ok"]), key=lambda l: (l["data"], l["em"]))
+        ok = sorted(
+            (item for item in linhas if item["fonte"] == fonte and item["ok"]),
+            key=lambda item: (item["data"], item["em"]),
+        )
         if not ok:
-            saida.append({"fonte": fonte, "estado": "nunca capturada", "ultima_captura": None, "dias": None,
-                          "difere_da_conferida": None, "nao_modificada": None})
+            saida.append(
+                {
+                    "fonte": fonte,
+                    "estado": "nunca capturada",
+                    "ultima_captura": None,
+                    "dias": None,
+                    "difere_da_conferida": None,
+                    "nao_modificada": None,
+                }
+            )
             continue
         u = ok[-1]
         dias = (hoje_d - date.fromisoformat(u["data"])).days
-        saida.append({"fonte": fonte, "estado": "vencida" if dias > DIAS_DE_FRESCOR else "fresca",
-                      "ultima_captura": u["data"], "dias": dias, "difere_da_conferida": bool(u["mudou"]),
-                      "nao_modificada": bool(u.get("nao_modificada"))})
+        saida.append(
+            {
+                "fonte": fonte,
+                "estado": "vencida" if dias > DIAS_DE_FRESCOR else "fresca",
+                "ultima_captura": u["data"],
+                "dias": dias,
+                "difere_da_conferida": bool(u["mudou"]),
+                "nao_modificada": bool(u.get("nao_modificada")),
+            }
+        )
     return saida
 
 
@@ -251,15 +334,20 @@ def main() -> None:
     else:
         r = executar()
         for f in r["fontes"]:
-            estado = ("ERRO " + f["erro"]) if f["erro"] else ("MUDOU: " + f"{f['unidades_em_quarentena']} unidade(s) em "
-                                                                "quarentena") if f["mudou"] else "igual à conferida"
+            estado = (
+                ("ERRO " + f["erro"])
+                if f["erro"]
+                else ("MUDOU: " + f"{f['unidades_em_quarentena']} unidade(s) em quarentena")
+                if f["mudou"]
+                else "igual à conferida"
+            )
             print(f"{f['fonte']:9} {estado}")
         for q in r["quarentena"]:
             print(f"  quarentena: {q['unidade']} ({q['mudanca']})")
         alertas = r["alertas"]
     for x in alertas:
         print("ALERTA de frescor:", x)
-    print("histórico: python layers\\lakehouse\\lakehouse.py sql \"SELECT * FROM recaptura_fontes ORDER BY em DESC\"")
+    print('histórico: python layers\\lakehouse\\lakehouse.py sql "SELECT * FROM recaptura_fontes ORDER BY em DESC"')
     if not a.frescor:
         sys.exit(codigo_de_saida(r))
 

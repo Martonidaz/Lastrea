@@ -14,13 +14,26 @@ O curto-circuito: o experimento fazia sempre 1 + M chamadas por pergunta (a gulo
 tudo; o sistema só pede as amostras se a gulosa respondeu e a validação aprovou (resposta/responder.py). Nas
 variantes com consistência, cada consulta que parou antes poupa M chamadas, cerca de 20 s de CPU cada.
 """
+
 import re
 from collections import Counter, defaultdict
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 
 REGRA = {"formato": "V1", "citacao_inexistente": "V2", "sem_ancoragem": "V3"}
-CAIXAS = ("perguntas", "absteve", "falha", "respondeu", "validacao", "barrou_V1", "barrou_V2", "barrou_V3",
-          "barrou_papel", "amostras", "barrou_consistencia", "entregues")
+CAIXAS = (
+    "perguntas",
+    "absteve",
+    "falha",
+    "respondeu",
+    "validacao",
+    "barrou_V1",
+    "barrou_V2",
+    "barrou_V3",
+    "barrou_papel",
+    "amostras",
+    "barrou_consistencia",
+    "entregues",
+)
 
 
 def _percentil(valores: list[float], p: float) -> float | None:
@@ -28,7 +41,7 @@ def _percentil(valores: list[float], p: float) -> float | None:
     if not valores:
         return None
     ordenados = sorted(valores)
-    k = max(0, min(len(ordenados) - 1, -(-p * len(ordenados) // 100) - 1))      # teto(p·n/100) − 1
+    k = max(0, min(len(ordenados) - 1, -(-p * len(ordenados) // 100) - 1))  # teto(p·n/100) − 1
     return ordenados[int(k)]
 
 
@@ -69,10 +82,10 @@ def fluxo(linhas: list[dict], controles_por_variante: dict[str, tuple]) -> dict:
         for chave in (r["variante"], "todas"):
             c = contas[chave]
             c["perguntas"] += 1
-            if motivo == "nao_consta":                       # a gulosa se absteve: nenhum controle roda
+            if motivo == "nao_consta":  # a gulosa se absteve: nenhum controle roda
                 c["absteve"] += 1
                 continue
-            if motivo == "falha_tecnica":                    # a resposta veio cortada ou fora do formato
+            if motivo == "falha_tecnica":  # a resposta veio cortada ou fora do formato
                 c["falha"] += 1
                 continue
             c["respondeu"] += 1
@@ -84,7 +97,7 @@ def fluxo(linhas: list[dict], controles_por_variante: dict[str, tuple]) -> dict:
             if motivo.startswith("papel"):
                 c["barrou_papel"] += 1
                 continue
-            if "consistencia" in ligados:                    # chegou às amostras
+            if "consistencia" in ligados:  # chegou às amostras
                 c["amostras"] += 1
             if motivo.startswith("consistencia"):
                 c["barrou_consistencia"] += 1
@@ -94,8 +107,7 @@ def fluxo(linhas: list[dict], controles_por_variante: dict[str, tuple]) -> dict:
     return dict(contas)
 
 
-def calcular(linhas: list[dict], controles_por_variante: dict[str, tuple], m: int,
-             fuso: timezone = timezone.utc) -> dict:
+def calcular(linhas: list[dict], controles_por_variante: dict[str, tuple], m: int, fuso: timezone = UTC) -> dict:
     """O resumo da visão geral. `fuso` decide a que dia cada consulta pertence em "por dia" (sem ele, o de UTC)."""
     total = len(linhas)
     entregues = sum(r["entregou"] for r in linhas)
@@ -104,8 +116,11 @@ def calcular(linhas: list[dict], controles_por_variante: dict[str, tuple], m: in
         rs = [r for r in linhas if r["variante"] == variante]
         tempos = [r["segundos"] for r in rs]
         por_variante[variante] = {
-            "n": len(rs), "entregues": sum(r["entregou"] for r in rs), "chamadas": sum(r["chamadas"] for r in rs),
-            "segundos_mediana": _percentil(tempos, 50), "segundos_p90": _percentil(tempos, 90),
+            "n": len(rs),
+            "entregues": sum(r["entregou"] for r in rs),
+            "chamadas": sum(r["chamadas"] for r in rs),
+            "segundos_mediana": _percentil(tempos, 50),
+            "segundos_p90": _percentil(tempos, 90),
             "segundos_max": max(tempos) if tempos else None,
         }
     com_consistencia = [r for r in linhas if "consistencia" in controles_por_variante.get(r["variante"], ())]
@@ -113,7 +128,7 @@ def calcular(linhas: list[dict], controles_por_variante: dict[str, tuple], m: in
     por_dia = defaultdict(lambda: {"n": 0, "entregues": 0, "segundos": 0.0})
     por_usuario = defaultdict(lambda: {"n": 0, "entregues": 0, "ultima": None})
     for r in linhas:
-        d = por_dia[datetime.fromisoformat(r["em"]).astimezone(fuso).date().isoformat()]   # o dia de quem olha
+        d = por_dia[datetime.fromisoformat(r["em"]).astimezone(fuso).date().isoformat()]  # o dia de quem olha
         d["n"] += 1
         d["entregues"] += r["entregou"]
         d["segundos"] += r["segundos"]
@@ -124,15 +139,21 @@ def calcular(linhas: list[dict], controles_por_variante: dict[str, tuple], m: in
     s_entregues = Counter(round(r["s"], 1) for r in linhas if r["s"] is not None and r["entregou"])
     s_barradas = Counter(round(r["s"], 1) for r in linhas if r["s"] is not None and not r["entregou"])
     return {
-        "total": total, "entregues": entregues, "nao_encontrei": total - entregues,
-        "pessoas": len(por_usuario), "segundos_mediana": _percentil([r["segundos"] for r in linhas], 50),
-        "chamadas": sum(r["chamadas"] for r in linhas), "chamadas_poupadas": poupadas,
+        "total": total,
+        "entregues": entregues,
+        "nao_encontrei": total - entregues,
+        "pessoas": len(por_usuario),
+        "segundos_mediana": _percentil([r["segundos"] for r in linhas], 50),
+        "chamadas": sum(r["chamadas"] for r in linhas),
+        "chamadas_poupadas": poupadas,
         "motivos": dict(Counter(r["motivo"] for r in linhas if not r["entregou"]).most_common()),
         "por_variante": por_variante,
         "por_dia": [{"dia": dia, **v, "segundos": round(v["segundos"], 1)} for dia, v in sorted(por_dia.items())],
         "por_usuario": sorted(({"usuario": u or None, **v} for u, v in por_usuario.items()), key=lambda x: -x["n"]),
-        "consistencia": [{"s": s, "entregues": s_entregues.get(s, 0), "barradas": s_barradas.get(s, 0)}
-                         for s in sorted({*s_entregues, *s_barradas})],
+        "consistencia": [
+            {"s": s, "entregues": s_entregues.get(s, 0), "barradas": s_barradas.get(s, 0)}
+            for s in sorted({*s_entregues, *s_barradas})
+        ],
         "fluxo": fluxo(linhas, controles_por_variante),
         "ultima_id": max((r["id"] for r in linhas), default=0),
     }

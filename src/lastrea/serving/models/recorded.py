@@ -11,6 +11,7 @@ experimento gravou com o PROMPT_SEM_BASE e a mensagem só com a pergunta: elas s
 
 Do gabarito, este modo lê só o texto das perguntas (para achar a busca densa gravada de cada uma), nunca a
 resposta certa nem o tipo: a decisão continua sendo a dos controles, como no experimento."""
+
 import json
 from pathlib import Path
 
@@ -23,15 +24,24 @@ class ForaDaGravacao(LookupError):
 
 class Gravacao:
     def __init__(self, dados: Path):
-        import avaliar          # o laboratório congelado lê as respostas vigentes como o juiz as leu
+        from lastrea.frozen import importar
+
+        avaliar = importar("avaliar")  # o laboratório congelado lê as respostas vigentes como o juiz as leu
+
         dados = Path(dados)
         info = json.loads((dados / "gold" / "indice.json").read_text(encoding="utf-8"))
-        indice_sha = info["ids_sha"] + "-" + info["digest_embed"][:12]         # só as buscas deste índice
-        buscas = {r["pergunta_id"]: r for r in base.ler_jsonl(dados / "bronze" / "buscas.jsonl")
-                  if r["indice_sha"] == indice_sha}
-        self.densas = {q["pergunta"]: buscas[q["id"]]["densa"]
-                       for q in base.ler_jsonl(dados / "laboratorio" / "perguntas.jsonl") if q["id"] in buscas}
-        self.respostas = {}                        # (instrução, mensagem, temperatura, semente) -> o registro gravado
+        indice_sha = info["ids_sha"] + "-" + info["digest_embed"][:12]  # só as buscas deste índice
+        buscas = {
+            r["pergunta_id"]: r
+            for r in base.ler_jsonl(dados / "bronze" / "buscas.jsonl")
+            if r["indice_sha"] == indice_sha
+        }
+        self.densas = {
+            q["pergunta"]: buscas[q["id"]]["densa"]
+            for q in base.ler_jsonl(dados / "laboratorio" / "perguntas.jsonl")
+            if q["id"] in buscas
+        }
+        self.respostas = {}  # (instrução, mensagem, temperatura, semente) -> o registro gravado
         for (_, execucao), regs in avaliar.respostas_vigentes(dados / "bronze" / "respostas.jsonl").items():
             sistema = {"rag": base.PROMPT, "sem_base": base.PROMPT_SEM_BASE}.get(execucao)
             for r in regs.values():

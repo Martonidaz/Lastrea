@@ -3,6 +3,7 @@ e o jeito de rodar um programa (academic/docs/adr/0018).
 
 Quem usa: `from lastrea.operations import common as comum` (o pacote está instalado: pip install -e ., doc 38).
 """
+
 import dataclasses
 import os
 import re
@@ -10,7 +11,6 @@ import secrets
 import signal
 import socket
 import subprocess
-import sys
 import threading
 import time
 import urllib.request
@@ -19,15 +19,15 @@ from pathlib import Path
 from lastrea import paths
 from lastrea.configuration import carregar as _carregar
 
-RAIZ = paths.RAIZ                                         # a pasta do repositório (C:\Lastrea\lastrea)
+RAIZ = paths.RAIZ  # a pasta do repositório (C:\Lastrea\lastrea)
 
 URL_CHAT = "http://127.0.0.1:3000"
 PORTA_CHAT = 3000
 # O que a API e os serviços escrevem (os registros e o link do painel) fica em lastrea/data, fora do Git, como o
 # registro das consultas. LASTREA_LOGS troca a pasta (os testes usam uma temporária).
 LOGS = Path(os.environ.get("LASTREA_LOGS") or paths.DADOS)
-LINK = LOGS / "panel_link.txt"         # o start.py grava o link de uso único do painel e o apaga ao abrir o navegador
-COMANDO = "python -m lastrea"           # o comando que sobe a Lastrea (de qualquer pasta, com o venv ativo; doc 38)
+LINK = LOGS / "panel_link.txt"  # o start.py grava o link de uso único do painel e o apaga ao abrir o navegador
+COMANDO = "python -m lastrea"  # o comando que sobe a Lastrea (de qualquer pasta, com o venv ativo; doc 38)
 
 
 def local(url: str) -> str:
@@ -82,6 +82,7 @@ def esperar(url: str, limite: float) -> bool:
 
 # ---------------------------------------------------------------- o link de uso único do painel (start.py)
 
+
 def gravar_link() -> str:
     """Cria o link, que só a API deste computador aceita, uma vez, por 10 minutos (lastrea/admin_panel/sessions.py)."""
     link = secrets.token_urlsafe(24)
@@ -102,8 +103,8 @@ def tirar_link() -> str | None:
 
 # ---------------------------------------------------------------- rodar um programa que fica aberto (a API, o chat)
 
-LOG_MAXIMO = 5 * 1024 * 1024        # bytes de um log antes de girar (doc 21, B24)
-LOGS_GUARDADOS = 3                  # api.log.1, .2 e .3: os anteriores
+LOG_MAXIMO = 5 * 1024 * 1024  # bytes de um log antes de girar (doc 21, B24)
+LOGS_GUARDADOS = 3  # api.log.1, .2 e .3: os anteriores
 
 
 def girar(registro: Path, maximo: int = LOG_MAXIMO, guardar: int = LOGS_GUARDADOS) -> None:
@@ -123,8 +124,14 @@ def girar(registro: Path, maximo: int = LOG_MAXIMO, guardar: int = LOGS_GUARDADO
 CODIGOS_DO_CTRL_C = (0, 0xC000013A, 0xC000013A - (1 << 32), -signal.SIGINT, 128 + signal.SIGINT)
 
 
-def rodar(nome: str, comando: list[str], ambiente: dict, registro: Path, mostrar=lambda linha: True,
-          pronto: tuple[str, str] | None = None) -> int:
+def rodar(
+    nome: str,
+    comando: list[str],
+    ambiente: dict,
+    registro: Path,
+    mostrar=lambda linha: True,
+    pronto: tuple[str, str] | None = None,
+) -> int:
     """Roda o programa NESTE terminal até ele sair ou até o Ctrl+C.
 
     - Antes de começar, o log gira se passou de 5 MB (`girar`): ficam o atual e os 3 anteriores.
@@ -138,8 +145,17 @@ def rodar(nome: str, comando: list[str], ambiente: dict, registro: Path, mostrar
     girar(registro)
     ambiente = {**ambiente, "PYTHONIOENCODING": "utf-8", "PYTHONUNBUFFERED": "1"}
     with registro.open("a", encoding="utf-8") as arquivo:
-        p = subprocess.Popen(comando, cwd=RAIZ, env=ambiente, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                             text=True, encoding="utf-8", errors="replace", bufsize=1)
+        p = subprocess.Popen(
+            comando,
+            cwd=RAIZ,
+            env=ambiente,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            bufsize=1,
+        )
         ultimas: list[str] = []
 
         def ler() -> None:
@@ -163,7 +179,7 @@ def rodar(nome: str, comando: list[str], ambiente: dict, registro: Path, mostrar
                     aviso += 30
                 time.sleep(1)
 
-        if hasattr(signal, "SIGBREAK"):           # Windows: o Ctrl+Break (e o teste) valem como o Ctrl+C
+        if hasattr(signal, "SIGBREAK"):  # Windows: o Ctrl+Break (e o teste) valem como o Ctrl+C
             signal.signal(signal.SIGBREAK, signal.default_int_handler)
         leitor = threading.Thread(target=ler, daemon=True)
         leitor.start()
@@ -173,8 +189,8 @@ def rodar(nome: str, comando: list[str], ambiente: dict, registro: Path, mostrar
             codigo = p.wait()
         except KeyboardInterrupt:
             print(f"\nCtrl+C: fechando {nome} ...", flush=True)
-            if os.name != "nt":                   # fora do Windows, o Ctrl+C chega só a este script: repassa
-                p.send_signal(signal.SIGINT)      # o mesmo Ctrl+C
+            if os.name != "nt":  # fora do Windows, o Ctrl+C chega só a este script: repassa
+                p.send_signal(signal.SIGINT)  # o mesmo Ctrl+C
             try:
                 codigo = p.wait(10)
             except subprocess.TimeoutExpired:
@@ -193,8 +209,10 @@ def rodar(nome: str, comando: list[str], ambiente: dict, registro: Path, mostrar
 
 # ---------------------------------------------------------------- o túnel para a internet (o chat e o painel públicos)
 RE_TUNEL = re.compile(r"https://[a-z0-9-]+\.trycloudflare\.com")
-CLOUDFLARED_WINDOWS = (Path(r"C:\Program Files (x86)\cloudflared\cloudflared.exe"),
-                       Path(r"C:\Program Files\cloudflared\cloudflared.exe"))
+CLOUDFLARED_WINDOWS = (
+    Path(r"C:\Program Files (x86)\cloudflared\cloudflared.exe"),
+    Path(r"C:\Program Files\cloudflared\cloudflared.exe"),
+)
 INSTALAR_CLOUDFLARED = "winget install --id Cloudflare.cloudflared"
 
 
@@ -203,17 +221,21 @@ def achar_cloudflared() -> str:
     if os.environ.get("LASTREA_CLOUDFLARED"):
         return os.environ["LASTREA_CLOUDFLARED"]
     import shutil
+
     if caminho := shutil.which("cloudflared"):
         return caminho
     for caminho in CLOUDFLARED_WINDOWS:
         if caminho.exists():
             return str(caminho)
-    raise SystemExit(f"  falta o cloudflared, o programa do túnel (gratuito, sem conta). Instale uma vez, num "
-                     f"PowerShell:\n    {INSTALAR_CLOUDFLARED}\n  feche e abra o terminal, e rode de novo.")
+    raise SystemExit(
+        f"  falta o cloudflared, o programa do túnel (gratuito, sem conta). Instale uma vez, num "
+        f"PowerShell:\n    {INSTALAR_CLOUDFLARED}\n  feche e abra o terminal, e rode de novo."
+    )
 
 
-def abrir_tunel(porta: int, registro: Path, espera: float = 60,
-                programa: list[str] | None = None) -> tuple[subprocess.Popen, str]:
+def abrir_tunel(
+    porta: int, registro: Path, espera: float = 60, programa: list[str] | None = None
+) -> tuple[subprocess.Popen, str]:
     """Abre um túnel rápido da Cloudflare (Quick Tunnel: sem conta, sem domínio, sem custo) de um endereço público
     https://<palavras>.trycloudflare.com para http://127.0.0.1:<porta>, e devolve (o processo, o endereço).
 
@@ -224,8 +246,16 @@ def abrir_tunel(porta: int, registro: Path, espera: float = 60,
     registro.parent.mkdir(parents=True, exist_ok=True)
     comando = [*(programa or [achar_cloudflared()]), "tunnel", "--no-autoupdate", "--url", f"http://127.0.0.1:{porta}"]
     extra = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {}
-    p = subprocess.Popen(comando, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, encoding="utf-8",
-                         errors="replace", bufsize=1, **extra)
+    p = subprocess.Popen(
+        comando,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.PIPE,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        bufsize=1,
+        **extra,
+    )
     achado: list[str] = []
     pronto = threading.Event()
 

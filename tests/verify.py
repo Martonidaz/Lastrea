@@ -39,6 +39,7 @@
 
 Os argumentos (como --neo4j-senha) vão para o test_ferramentas. Termina em "tudo ok".
 """
+
 import os
 import subprocess
 import sys
@@ -49,30 +50,45 @@ from pathlib import Path
 
 from lastrea import paths
 
-RAIZ = paths.RAIZ                                           # a raiz do repositório (lastrea.paths, doc 38)
+RAIZ = paths.RAIZ  # a raiz do repositório (lastrea.paths, doc 38)
 TESTES = paths.RAIZ / "tests"
-ESTUDO2_NO_RAMO_DO_PROTOCOLO = ("test_study2.py", "test_evaluate2.py", "test_study2_closure.py", "test_prepare_run.py",
-                                "test_review_window.py")
+ESTUDO2_NO_RAMO_DO_PROTOCOLO = (
+    "test_study2.py",
+    "test_evaluate2.py",
+    "test_study2_closure.py",
+    "test_prepare_run.py",
+    "test_review_window.py",
+)
 # as pastas de scripts acadêmicos que os testes importam: a lista do pyproject.toml ([tool.pytest.ini_options]
 # pythonpath), a mesma que o pytest usa (doc 38)
 _PYPROJECT = tomllib.loads((paths.RAIZ / "pyproject.toml").read_text(encoding="utf-8"))
 SCRIPTS = [str(paths.RAIZ / p) for p in _PYPROJECT["tool"]["pytest"]["ini_options"]["pythonpath"]]
-AMBIENTE = {**os.environ, "PYTHONIOENCODING": "utf-8",                # acentos certos na saída dos scripts filhos
-            "PYTHONPATH": os.pathsep.join([*SCRIPTS, *filter(None, [os.environ.get("PYTHONPATH")])])}
+AMBIENTE = {
+    **os.environ,
+    "PYTHONIOENCODING": "utf-8",  # acentos certos na saída dos scripts filhos
+    "PYTHONPATH": os.pathsep.join([*SCRIPTS, *filter(None, [os.environ.get("PYTHONPATH")])]),
+}
 
 
 def rodar(rotulo: str, script: Path, argumentos: list[str] = (), pasta: Path | None = None) -> None:
     """Roda um script com o mesmo Python deste; se falhar, mostra o fim da saída e para tudo."""
     inicio = time.time()
-    r = subprocess.run([sys.executable, str(script), *argumentos], cwd=pasta or script.parent, env=AMBIENTE,
-                       capture_output=True, text=True, encoding="utf-8", errors="replace")
+    r = subprocess.run(
+        [sys.executable, str(script), *argumentos],
+        cwd=pasta or script.parent,
+        env=AMBIENTE,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
     linhas = (r.stdout + r.stderr).strip().splitlines()
     if r.returncode != 0:
         print(f"FALHOU  {rotulo}  ({time.time() - inicio:.0f} s)")
         print("\n".join("        " + linha for linha in linhas[-15:]))
         sys.exit(1)
     print(f"ok      {rotulo}  ({time.time() - inicio:.0f} s)")
-    for linha in linhas:                                         # o que o teste pulou não passa calado
+    for linha in linhas:  # o que o teste pulou não passa calado
         if "pulada" in linha:
             print(f"        {linha}")
 
@@ -83,11 +99,43 @@ def main() -> None:
     rodar(f"{'0. o congelamento':30} tests/check_freeze.py", TESTES / "check_freeze.py")
     rodar(f"{'1. o artefato, com dublês':30} frozen_experiment/test_base.py", paths.EXPERIMENTO / "test_base.py")
     rodar(f"{'2. os dados reais':30} tests/test_tools.py", TESTES / "test_tools.py", sys.argv[1:])
-    with tempfile.TemporaryDirectory() as tmp:                     # os cadernos salvam gráficos na pasta atual
+    with tempfile.TemporaryDirectory() as tmp:  # os cadernos salvam gráficos na pasta atual
         for caderno in sorted((paths.ACADEMICO / "research" / "notebooks").glob("0*.ipynb")):
-            rodar(f"{'3. as contas do texto':30} academic/research/notebooks/{caderno.name}", TESTES / "run_notebook.py", [str(caderno)],
-                  pasta=Path(tmp))
-    for teste in ("test_paths.py", "test_system.py", "test_value_role.py", "test_lakehouse.py", "test_recapture.py", "test_selic.py", "test_password.py", "test_operations.py", "test_panel_citation.py", "test_robustness.py", "test_sharing.py", "test_text.py", "test_traceability.py", "test_diagnostics.py", "test_violations.py", "test_queue.py", "test_metrics.py", "test_script.py", "test_conversation.py", "test_prov.py", "test_samples.py", "test_analytics.py", "test_sql_console.py", "test_model_roles.py", "test_estudo3.py", "test_flow_3d.py", "test_panel_browser.py"):
+            rodar(
+                f"{'3. as contas do texto':30} academic/research/notebooks/{caderno.name}",
+                TESTES / "run_notebook.py",
+                [str(caderno)],
+                pasta=Path(tmp),
+            )
+    for teste in (
+        "test_paths.py",
+        "test_system.py",
+        "test_value_role.py",
+        "test_lakehouse.py",
+        "test_recapture.py",
+        "test_selic.py",
+        "test_password.py",
+        "test_operations.py",
+        "test_panel_citation.py",
+        "test_robustness.py",
+        "test_sharing.py",
+        "test_text.py",
+        "test_traceability.py",
+        "test_diagnostics.py",
+        "test_violations.py",
+        "test_queue.py",
+        "test_metrics.py",
+        "test_script.py",
+        "test_conversation.py",
+        "test_prov.py",
+        "test_samples.py",
+        "test_analytics.py",
+        "test_sql_console.py",
+        "test_model_roles.py",
+        "test_estudo3.py",
+        "test_flow_3d.py",
+        "test_panel_browser.py",
+    ):
         rodar(f"{'4. a plataforma':30} tests/{teste}", TESTES / teste, pasta=RAIZ)
     # O estudo 2 roda no ramo tcc16-objetividade, com as pastas onde o protocolo as congelou (academic/docs/24, seção 11.1):
     # o avaliar2.py congelado procura experimento/ e importa sistema.*, que esta árvore renomeou. Depois da rodada,

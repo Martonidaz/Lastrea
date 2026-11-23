@@ -10,16 +10,16 @@ mais baixa de texto ou de imagem, entre a margem de cima (3 cm) e a de baixo (2 
 O PDF daqui é o do LibreOffice. Para entregar, exporte o PDF pelo Word e confira as 30 páginas (academic/text/README.md):
 os dois quebram as linhas quase igual, mas não exatamente.
 """
+
 import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 import pdfplumber
-
 from build import COM_GLOSSARIO, COPIA, SAIDA
 
-CM = 72 / 2.54                                         # pontos por centímetro (o PDF mede em pontos de 1/72")
+CM = 72 / 2.54  # pontos por centímetro (o PDF mede em pontos de 1/72")
 PDF = SAIDA.with_suffix(".pdf")
 COPIA_PDF = COPIA.with_suffix(".pdf")
 
@@ -39,9 +39,12 @@ def gerar_pdf() -> None:
     if not SAIDA.exists():
         raise SystemExit(f"falta {SAIDA.name}: rode antes  python build.py{' --glossario' if COM_GLOSSARIO else ''}")
     if PDF.exists():
-        PDF.unlink()                                   # para não medir um PDF velho se a conversão falhar
-    subprocess.run([achar_soffice(), "--headless", "--convert-to", "pdf", "--outdir", str(SAIDA.parent), str(SAIDA)],
-                   capture_output=True, timeout=240)
+        PDF.unlink()  # para não medir um PDF velho se a conversão falhar
+    subprocess.run(
+        [achar_soffice(), "--headless", "--convert-to", "pdf", "--outdir", str(SAIDA.parent), str(SAIDA)],
+        capture_output=True,
+        timeout=240,
+    )
     if not PDF.exists():
         raise SystemExit("o LibreOffice não gerou o PDF (feche o Word ou o LibreOffice abertos e tente de novo)")
 

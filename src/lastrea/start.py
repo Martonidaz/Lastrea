@@ -13,15 +13,16 @@ terminal; o Ctrl+C fecha tudo. O que faz:
   4. quando a API responde, abre o painel no navegador, já dentro (o link vale uma vez, por 10 minutos).
 Tudo o que a API escreve fica também em data\api.log; o Ollama e o chat, em ollama.log e chat.log.
 """
+
 import argparse
 import os
 import subprocess
 import sys
 import threading
 import webbrowser
-from pathlib import Path
 
-from lastrea.operations import common as comum, prepare as preparar
+from lastrea.operations import common as comum
+from lastrea.operations import prepare as preparar
 
 COMPARTILHAR = [sys.executable, "-m", "lastrea.operations.sharing.share_panel"]
 
@@ -30,8 +31,10 @@ def preparar_tudo(cfg) -> None:
     """O que precisa estar pronto antes da API: as bibliotecas, as chaves e a porta livre."""
     faltam = preparar.faltando()
     if faltam:
-        raise SystemExit(f"  faltam bibliotecas ({', '.join(faltam)}). Com o ambiente do TCC ativo, em C:\\Lastrea\\lastrea: "
-                         "pip install -e .")
+        raise SystemExit(
+            f"  faltam bibliotecas ({', '.join(faltam)}). Com o ambiente do TCC ativo, em C:\\Lastrea\\lastrea: "
+            "pip install -e ."
+        )
     if preparar.remover_pth_antigo():
         print("  saiu o atalho antigo do venv (lastrea_repositorio.pth): o pacote agora é instalado (pip install -e .)")
     for movido in preparar.migrar_da_pasta_antiga():
@@ -40,8 +43,10 @@ def preparar_tudo(cfg) -> None:
         print("  chaves: criadas agora (.env e .env.chat; não compartilhe esses arquivos)")
     comum.LOGS.mkdir(parents=True, exist_ok=True)
     if comum.porta_ocupada(cfg.porta):
-        raise SystemExit(f"  a porta {cfg.porta} já está ocupada: a Lastrea já está aberta em outro terminal? "
-                         "Feche-a lá (Ctrl+C) ou use a que já está aberta.")
+        raise SystemExit(
+            f"  a porta {cfg.porta} já está ocupada: a Lastrea já está aberta em outro terminal? "
+            "Feche-a lá (Ctrl+C) ou use a que já está aberta."
+        )
 
 
 def quando_no_ar(url: str, compartilhar: bool, abertos: list) -> None:
@@ -52,9 +57,12 @@ def quando_no_ar(url: str, compartilhar: bool, abertos: list) -> None:
     link = comum.tirar_link()
     if not os.environ.get("LASTREA_SEM_NAVEGADOR"):
         webbrowser.open_new_tab(f"{url}/admin" + (f"#entrada={link}" if link else ""))
-    print(f"\nAPI no ar em {url}, no modo demonstração; painel aberto em {url}/admin\n"
-          "  (se ele pedir entrada: a conta de administrador do chat)\n"
-          "Pela aba Serviços do painel: o Ollama, o chat e o modo execução. Ctrl+C aqui fecha tudo.\n", flush=True)
+    print(
+        f"\nAPI no ar em {url}, no modo demonstração; painel aberto em {url}/admin\n"
+        "  (se ele pedir entrada: a conta de administrador do chat)\n"
+        "Pela aba Serviços do painel: o Ollama, o chat e o modo execução. Ctrl+C aqui fecha tudo.\n",
+        flush=True,
+    )
     if compartilhar:
         abertos.append(subprocess.Popen(COMPARTILHAR, cwd=comum.RAIZ))
 
@@ -74,11 +82,14 @@ def main() -> None:
     threading.Thread(target=quando_no_ar, args=(url, a.share, abertos), daemon=True).start()
     print(f"  subindo a API em {url}, no modo demonstração (carregando o índice) ... Ctrl+C fecha.\n", flush=True)
     try:
-        codigo = comum.rodar("api", [sys.executable, "-m", "lastrea.api", "--reproducao", "--servicos"],
-                             {**os.environ, "LASTREA_PAINEL_LINK": link, "LASTREA_OLLAMA": cfg.ollama},
-                             comum.LOGS / "api.log")
+        codigo = comum.rodar(
+            "api",
+            [sys.executable, "-m", "lastrea.api", "--reproducao", "--servicos"],
+            {**os.environ, "LASTREA_PAINEL_LINK": link, "LASTREA_OLLAMA": cfg.ollama},
+            comum.LOGS / "api.log",
+        )
     finally:
-        comum.LINK.unlink(missing_ok=True)          # com a API fechada, o link não vale mais
+        comum.LINK.unlink(missing_ok=True)  # com a API fechada, o link não vale mais
         for processo in abertos:
             comum.fechar(processo)
     sys.exit(codigo)

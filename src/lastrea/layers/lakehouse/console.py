@@ -15,6 +15,7 @@ bancos (ATTACH), baixa extensões da internet (INSTALL) e muda a própria config
 
 As tabelas ficam onde o `lakehouse.py exportar` as grava (lastrea/layers/lakehouse/tables e history); as variáveis
 LASTREA_LAKEHOUSE_TABELAS e LASTREA_LAKEHOUSE_HISTORICO trocam as pastas (os testes usam uma pasta temporária)."""
+
 import datetime
 import decimal
 import os
@@ -40,17 +41,21 @@ class SemTabelas(Recusada):
 
 
 def pastas() -> tuple[Path, Path]:
-    return (Path(os.environ.get("LASTREA_LAKEHOUSE_TABELAS") or lh.TABELAS),
-            Path(os.environ.get("LASTREA_LAKEHOUSE_HISTORICO") or lh.HISTORICO))
+    return (
+        Path(os.environ.get("LASTREA_LAKEHOUSE_TABELAS") or lh.TABELAS),
+        Path(os.environ.get("LASTREA_LAKEHOUSE_HISTORICO") or lh.HISTORICO),
+    )
 
 
 def _conectar(pasta: Path, historico: Path, versao: int | None = None):
     if not lh.pastas_delta(pasta, historico):
-        raise SemTabelas("ainda não há tabelas: exporte com o botão \"Exportar as tabelas\" (ou, no terminal, "
-                         "python -m lastrea.layers.lakehouse.lakehouse exportar)")
+        raise SemTabelas(
+            'ainda não há tabelas: exporte com o botão "Exportar as tabelas" (ou, no terminal, '
+            "python -m lastrea.layers.lakehouse.lakehouse exportar)"
+        )
     try:
         con = lh.conectar(pasta, versao, historico)
-    except Exception as erro:                             # uma versão que a tabela não tem, por exemplo
+    except Exception as erro:  # uma versão que a tabela não tem, por exemplo
         raise Recusada(f"não deu para abrir as tabelas na versão {versao}: {erro}") from None
     con.execute("SET enable_external_access = false")
     con.execute("SET lock_configuration = true")
@@ -83,14 +88,21 @@ def tabelas(pasta: Path, historico: Path) -> list[dict]:
     saida = []
     for nome, caminho in achadas.items():
         colunas = [{"nome": c[0], "tipo": c[1]} for c in con.execute(f'DESCRIBE "{nome}"').fetchall()]
-        saida.append({"nome": nome, "pasta": caminho.parent.name, "colunas": colunas,
-                      "linhas": con.execute(f'SELECT count(*) FROM "{nome}"').fetchone()[0],
-                      "versao": DeltaTable(str(caminho)).version()})
+        saida.append(
+            {
+                "nome": nome,
+                "pasta": caminho.parent.name,
+                "colunas": colunas,
+                "linhas": con.execute(f'SELECT count(*) FROM "{nome}"').fetchone()[0],
+                "versao": DeltaTable(str(caminho)).version(),
+            }
+        )
     return saida
 
 
-def consultar(sql: str, pasta: Path, historico: Path, versao: int | None = None, limite: int = LIMITE,
-              segundos: float = SEGUNDOS) -> dict:
+def consultar(
+    sql: str, pasta: Path, historico: Path, versao: int | None = None, limite: int = LIMITE, segundos: float = SEGUNDOS
+) -> dict:
     """{colunas, linhas, truncado, ms, versao} ou Recusada (o motivo)."""
     if not (sql or "").strip():
         raise Recusada("escreva uma consulta, por exemplo: SELECT * FROM gold_metricas")
@@ -119,5 +131,10 @@ def consultar(sql: str, pasta: Path, historico: Path, versao: int | None = None,
     finally:
         relogio.cancel()
         ms = round((time.perf_counter() - t0) * 1000, 1)
-    return {"colunas": colunas, "linhas": [[_valor(v) for v in l] for l in linhas[:limite]],
-            "truncado": len(linhas) > limite, "ms": ms, "versao": versao}
+    return {
+        "colunas": colunas,
+        "linhas": [[_valor(v) for v in linha] for linha in linhas[:limite]],
+        "truncado": len(linhas) > limite,
+        "ms": ms,
+        "versao": versao,
+    }

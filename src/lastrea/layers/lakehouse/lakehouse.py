@@ -20,6 +20,7 @@ Duas pastas, porque os dados têm naturezas diferentes:
     Também fica fora do Git (muda todo dia), mas a pasta do repositório está no OneDrive, que guarda a cópia.
 O `conectar` registra as tabelas das duas pastas; para o SQL, é um lakehouse só.
 """
+
 import argparse
 import json
 import sys
@@ -31,17 +32,17 @@ import pyarrow.parquet as pq
 from deltalake import DeltaTable, write_deltalake
 
 from lastrea import paths
-from lastrea.layers.lakehouse import delta_table as tabela_delta   # a leitura sem o sistema de arquivos do deltalake
+from lastrea.layers.lakehouse import delta_table as tabela_delta  # a leitura sem o sistema de arquivos do deltalake
 
 DADOS = paths.EXPERIMENTO / "dados"
 LINHAGEM = paths.PACOTE / "lineage" / "lineage.json"
-TABELAS = paths.LAKEHOUSE / "tables"                      # regenerável: o experimento como tabelas (data/, fora do Git)
-HISTORICO = paths.LAKEHOUSE / "history"                   # NÃO regenerável: o que o R1 e o R2 acumulam
+TABELAS = paths.LAKEHOUSE / "tables"  # regenerável: o experimento como tabelas (data/, fora do Git)
+HISTORICO = paths.LAKEHOUSE / "history"  # NÃO regenerável: o que o R1 e o R2 acumulam
 CONFIGS = {"B0": "LLM", "G0": "RAG", "G1": "RAG+V", "A1": "RAG+C", "A3": "RAG+C+V"}
 
 
 def jsonl(caminho: Path) -> list[dict]:
-    return [json.loads(l) for l in caminho.read_text(encoding="utf-8").splitlines() if l.strip()]
+    return [json.loads(linha) for linha in caminho.read_text(encoding="utf-8").splitlines() if linha.strip()]
 
 
 def renomear_sha(linhas: list[dict]) -> list[dict]:
@@ -55,23 +56,64 @@ def tabelas_de_origem() -> dict[str, list[dict]]:
     lin = json.loads(LINHAGEM.read_text(encoding="utf-8"))
     perguntas, gulosas, decisoes = [], [], []
     for q in lin["perguntas"]:
-        perguntas.append({k: q[k] for k in ("id", "estrato", "tipo", "pergunta", "gabarito", "conjunto", "piloto")}
-                         | {"grupo": "com resposta na base" if q["estrato"] == "A" else "sem resposta na base",
-                            "evidencias": q["evidencias"], "termos_c": q["termos_c"]})
+        perguntas.append(
+            {k: q[k] for k in ("id", "estrato", "tipo", "pergunta", "gabarito", "conjunto", "piloto")}
+            | {
+                "grupo": "com resposta na base" if q["estrato"] == "A" else "sem resposta na base",
+                "evidencias": q["evidencias"],
+                "termos_c": q["termos_c"],
+            }
+        )
         g = next((c for c in q["chamadas"] if c["execucao"] == "rag" and c["amostra"] == -1), {})
         v = q["validacao"]
-        gulosas.append({"id": q["id"], "status": g.get("status"), "resposta": g.get("resposta"),
-                        "citacao": g.get("citacao"), "n_contexto": len(q["contexto"]),
-                        "contexto": [c["id"] for c in q["contexto"]], "s": q.get("consistencia", {}).get("s"),
-                        "v1": v.get("V1"), "v2": v.get("V2"), "v3": v.get("V3")})
+        gulosas.append(
+            {
+                "id": q["id"],
+                "status": g.get("status"),
+                "resposta": g.get("resposta"),
+                "citacao": g.get("citacao"),
+                "n_contexto": len(q["contexto"]),
+                "contexto": [c["id"] for c in q["contexto"]],
+                "s": q.get("consistencia", {}).get("s"),
+                "v1": v.get("V1"),
+                "v2": v.get("V2"),
+                "v3": v.get("V3"),
+            }
+        )
         for cod, nome in CONFIGS.items():
-            decisoes.append({"id": q["id"], "configuracao": nome, "codigo": cod,
-                             "entregue": bool(q["decisao"]["entrega"][cod]), "acerto": bool(q["decisao"]["acerto"][cod]),
-                             "motivo": q["decisao"]["motivo"]})
+            decisoes.append(
+                {
+                    "id": q["id"],
+                    "configuracao": nome,
+                    "codigo": cod,
+                    "entregue": bool(q["decisao"]["entrega"][cod]),
+                    "acerto": bool(q["decisao"]["acerto"][cod]),
+                    "motivo": q["decisao"]["motivo"],
+                }
+            )
     oficial = json.loads((DADOS / "laboratorio" / "resultados_teste.json").read_text(encoding="utf-8"))
-    respostas = [{k: r.get(k) for k in ("pergunta_id", "execucao", "amostra", "temperatura", "semente", "contexto",
-                                         "mensagem_sha", "conteudo", "segundos", "prompt_eval_count", "eval_count",
-                                         "modelo", "digest", "em")} for r in jsonl(DADOS / "bronze" / "respostas.jsonl")]
+    respostas = [
+        {
+            k: r.get(k)
+            for k in (
+                "pergunta_id",
+                "execucao",
+                "amostra",
+                "temperatura",
+                "semente",
+                "contexto",
+                "mensagem_sha",
+                "conteudo",
+                "segundos",
+                "prompt_eval_count",
+                "eval_count",
+                "modelo",
+                "digest",
+                "em",
+            )
+        }
+        for r in jsonl(DADOS / "bronze" / "respostas.jsonl")
+    ]
     return {
         "bronze_manifesto": jsonl(DADOS / "bronze" / "manifesto.jsonl"),
         "bronze_respostas": respostas,
@@ -81,8 +123,10 @@ def tabelas_de_origem() -> dict[str, list[dict]]:
         "lab_perguntas": perguntas,
         "lab_gulosa": gulosas,
         "lab_decisoes": decisoes,
-        "lab_oficial": [{"configuracao": CONFIGS[c], "entregues": d["entregues"], "precisao": d["P"][0]}
-                        for c, d in oficial["configuracoes"].items()],
+        "lab_oficial": [
+            {"configuracao": CONFIGS[c], "entregues": d["entregues"], "precisao": d["P"][0]}
+            for c, d in oficial["configuracoes"].items()
+        ],
     }
 
 
@@ -104,32 +148,25 @@ GROUP BY ALL ORDER BY p.conjunto, d.configuracao
 # As restrições de qualidade: cada consulta devolve as linhas que VIOLAM a regra; vazia = ok.
 RESTRICOES = {
     "gold: id único": "SELECT id FROM gold_unidades GROUP BY id HAVING count(*) > 1",
-    "reconciliação: silver = gold + quarentena (112 = 110 + 2)":
-        "SELECT * FROM (SELECT (SELECT count(*) FROM silver_unidades) s, (SELECT count(*) FROM gold_unidades) g, "
-        "(SELECT count(*) FROM gold_quarentena) q) WHERE s <> g + q",
-    "chave estrangeira: unidade -> fonte do manifesto":
-        "SELECT u.id FROM silver_unidades u ANTI JOIN bronze_manifesto m ON u.fonte = m.fonte",
-    "proveniência: SHA-256 da unidade = SHA-256 da fonte":
-        "SELECT u.id FROM silver_unidades u JOIN bronze_manifesto m ON u.fonte = m.fonte "
-        "WHERE u.fonte_sha256 <> m.sha256",
-    "chave estrangeira: evidência do gabarito -> unidade":
-        "SELECT p.id, e AS evidencia FROM lab_perguntas p, unnest(p.evidencias) t(e) "
-        "WHERE NOT EXISTS (SELECT 1 FROM silver_unidades u WHERE u.id = e OR u.id LIKE e || '.%')",
-    "estratos coerentes: A com evidência, C sem":
-        "SELECT id FROM lab_perguntas WHERE (estrato = 'A') <> (len(evidencias) > 0)",
-    "métricas = resultados oficiais do teste":
-        "SELECT o.configuracao, o.entregues, m.entregues AS calc FROM lab_oficial o "
-        "JOIN gold_metricas m ON m.configuracao = o.configuracao AND m.conjunto = 'teste' "
-        "WHERE o.entregues <> m.entregues OR abs((1 - o.precisao) - m.risco) > 1e-9",
+    "reconciliação: silver = gold + quarentena (112 = 110 + 2)": "SELECT * FROM (SELECT (SELECT count(*) FROM silver_unidades) s, (SELECT count(*) FROM gold_unidades) g, "
+    "(SELECT count(*) FROM gold_quarentena) q) WHERE s <> g + q",
+    "chave estrangeira: unidade -> fonte do manifesto": "SELECT u.id FROM silver_unidades u ANTI JOIN bronze_manifesto m ON u.fonte = m.fonte",
+    "proveniência: SHA-256 da unidade = SHA-256 da fonte": "SELECT u.id FROM silver_unidades u JOIN bronze_manifesto m ON u.fonte = m.fonte "
+    "WHERE u.fonte_sha256 <> m.sha256",
+    "chave estrangeira: evidência do gabarito -> unidade": "SELECT p.id, e AS evidencia FROM lab_perguntas p, unnest(p.evidencias) t(e) "
+    "WHERE NOT EXISTS (SELECT 1 FROM silver_unidades u WHERE u.id = e OR u.id LIKE e || '.%')",
+    "estratos coerentes: A com evidência, C sem": "SELECT id FROM lab_perguntas WHERE (estrato = 'A') <> (len(evidencias) > 0)",
+    "métricas = resultados oficiais do teste": "SELECT o.configuracao, o.entregues, m.entregues AS calc FROM lab_oficial o "
+    "JOIN gold_metricas m ON m.configuracao = o.configuracao AND m.conjunto = 'teste' "
+    "WHERE o.entregues <> m.entregues OR abs((1 - o.precisao) - m.risco) > 1e-9",
     # V2 do experimento escrito como integridade referencial: a citação aponta para um trecho que existe?
     # Tem de achar EXATAMENTE as perguntas que o experimento reprovou em V2 (devolve a diferença simétrica).
-    "V2 em SQL = V2 do experimento":
-        "WITH sql_v2 AS (SELECT id FROM lab_gulosa WHERE status = 'RESPONDE' AND v1 = 'ok' AND ("
-        "  NOT regexp_matches(citacao, '^\\s*\\[?[Tt]\\d+\\]?\\s*$') OR "
-        "  TRY_CAST(regexp_extract(citacao, '\\d+') AS INT) NOT BETWEEN 1 AND n_contexto)), "
-        "exp_v2 AS (SELECT id FROM lab_gulosa WHERE v2 = 'falhou') "
-        "(SELECT id, 'só no SQL' AS onde FROM sql_v2 EXCEPT SELECT id, 'só no SQL' FROM exp_v2) UNION ALL "
-        "(SELECT id, 'só no experimento' FROM exp_v2 EXCEPT SELECT id, 'só no experimento' FROM sql_v2)",
+    "V2 em SQL = V2 do experimento": "WITH sql_v2 AS (SELECT id FROM lab_gulosa WHERE status = 'RESPONDE' AND v1 = 'ok' AND ("
+    "  NOT regexp_matches(citacao, '^\\s*\\[?[Tt]\\d+\\]?\\s*$') OR "
+    "  TRY_CAST(regexp_extract(citacao, '\\d+') AS INT) NOT BETWEEN 1 AND n_contexto)), "
+    "exp_v2 AS (SELECT id FROM lab_gulosa WHERE v2 = 'falhou') "
+    "(SELECT id, 'só no SQL' AS onde FROM sql_v2 EXCEPT SELECT id, 'só no SQL' FROM exp_v2) UNION ALL "
+    "(SELECT id, 'só no experimento' FROM exp_v2 EXCEPT SELECT id, 'só no experimento' FROM sql_v2)",
 }
 
 
@@ -149,7 +186,9 @@ def pastas_delta(*pastas: Path) -> dict[str, Path]:
     return achadas
 
 
-def conectar(pasta: Path = TABELAS, versao: int | None = None, historico: Path = HISTORICO) -> duckdb.DuckDBPyConnection:
+def conectar(
+    pasta: Path = TABELAS, versao: int | None = None, historico: Path = HISTORICO
+) -> duckdb.DuckDBPyConnection:
     """Uma conexão DuckDB com cada tabela Delta (das tabelas e do histórico) registrada como visão, na versão pedida
     ou na última."""
     con = duckdb.connect()
@@ -168,10 +207,14 @@ def exportar(pasta: Path = TABELAS) -> dict[str, int]:
     metricas = tabela_arrow(con.sql(SQL_METRICAS))
     write_deltalake(str(pasta / "gold_metricas"), metricas, mode="overwrite", schema_mode="overwrite")
     contagens["gold_metricas"] = metricas.num_rows
-    (pasta / "powerbi").mkdir(exist_ok=True)                 # o Power BI lê Parquet nativamente (academic/docs/19)
+    (pasta / "powerbi").mkdir(exist_ok=True)  # o Power BI lê Parquet nativamente (academic/docs/19)
     pq.write_table(metricas, pasta / "powerbi" / "metricas.parquet")
-    pq.write_table(tabela_arrow(con.sql("SELECT d.*, p.conjunto, p.estrato, p.tipo FROM lab_decisoes d "
-                                        "JOIN lab_perguntas p USING (id)")), pasta / "powerbi" / "decisoes.parquet")
+    pq.write_table(
+        tabela_arrow(
+            con.sql("SELECT d.*, p.conjunto, p.estrato, p.tipo FROM lab_decisoes d JOIN lab_perguntas p USING (id)")
+        ),
+        pasta / "powerbi" / "decisoes.parquet",
+    )
     return contagens
 
 
@@ -209,7 +252,9 @@ def main() -> None:
         if a.tabela not in tabelas:
             sys.exit(f"não há a tabela {a.tabela}; as que existem: {', '.join(tabelas) or 'nenhuma'}")
         for h in DeltaTable(str(tabelas[a.tabela])).history():
-            print(h.get("version"), h.get("timestamp"), h.get("operation"), h.get("operationParameters", {}).get("mode"))
+            print(
+                h.get("version"), h.get("timestamp"), h.get("operation"), h.get("operationParameters", {}).get("mode")
+            )
 
 
 if __name__ == "__main__":

@@ -4,6 +4,7 @@ Para criar uma busca nova (um reranqueador, por exemplo): um arquivo nesta pasta
 `nome`, `descricao` e `buscar(pergunta, n)` (o contrato `Recuperador`, em lastrea/contracts.py), recebendo o
 índice no construtor, e uma linha no REGISTRO abaixo. Depois, uma variante em configuration.py que use esse
 nome. O LEIA-ME do sistema tem o passo a passo."""
+
 from lastrea.serving.search.bm25 import BM25
 from lastrea.serving.search.dense import Densa
 from lastrea.serving.search.hybrid_rrf import HibridaRRF

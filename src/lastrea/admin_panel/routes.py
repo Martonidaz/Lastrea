@@ -55,57 +55,87 @@ roda o panel.js servido por esta API (nenhum script embutido na página, nenhum 
 Os estilos podem vir em atributos (style="..."), porque os desenhos do painel usam cores por elemento; um estilo
 não roda código.
 """
+
 import asyncio
 import dataclasses
 import gzip
 import json
 import logging
 import os
-import sys
 import threading
 import time
 import urllib.request
-from datetime import timezone
+from datetime import UTC
 from pathlib import Path
 
 from fastapi import Depends, Header, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 
+from lastrea import diagnostics as diagnostico
+from lastrea import governance as governanca
+from lastrea import observability as observabilidade
+from lastrea.admin_panel import metrics as metricas
+from lastrea.admin_panel import read_only as leitura
+from lastrea.admin_panel.sessions import Sessoes
+from lastrea.api.formatting import frase_com_valor
 from lastrea.chat.open_webui import CONTA_SEM_LOGIN
-from lastrea.lineage import prov, samples as amostras
+from lastrea.configuration import NOME, VARIANTES
+from lastrea.frozen import base
 from lastrea.governance.access import password as contas_do_chat
 from lastrea.governance.access.api_key import confere
 from lastrea.layers import ArmazenamentoLocal
-from lastrea.configuration import NOME, VARIANTES
-
-from lastrea.frozen import base
-from lastrea.serving.models import ollama
-from lastrea.api.formatting import frase_com_valor
-from lastrea.serving.answer.respond import TEMPERATURA as TEMPERATURA_AMOSTRAS, citado
-from lastrea import diagnostics as diagnostico, governance as governanca, observability as observabilidade
-from lastrea.observability import export as exportacao, feedback as retorno, timing as tempos
-from lastrea.admin_panel import read_only as leitura, metrics as metricas
-from lastrea.admin_panel.sessions import Sessoes
+from lastrea.lineage import prov
+from lastrea.lineage import samples as amostras
+from lastrea.observability import export as exportacao
+from lastrea.observability import feedback as retorno
+from lastrea.observability import timing as tempos
 from lastrea.serving import analytics as analitico
+from lastrea.serving.answer.respond import TEMPERATURA as TEMPERATURA_AMOSTRAS
+from lastrea.serving.answer.respond import citado
+from lastrea.serving.models import ollama
 from lastrea.serving.models import roles as papeis
 
-LIVRES = {v.id for v in VARIANTES if v.livre}          # a Lastrea (automático), 21/11: fora das métricas da base
+LIVRES = {v.id for v in VARIANTES if v.livre}  # a Lastrea (automático), 21/11: fora das métricas da base
 
 ESTATICO = Path(__file__).with_name("static")
-ARQUIVOS = {"panel.css": "text/css; charset=utf-8", "panel.js": "text/javascript; charset=utf-8",
-            # as fontes do painel (OFL), servidas daqui: a CSP só deixa carregar fonte da própria API (font-src 'self')
-            "newsreader.woff2": "font/woff2", "public_sans.woff2": "font/woff2", "fonts_ofl.txt": "text/plain; charset=utf-8",
-            # o Fluxo da Lastrea em 3D (academic/docs/31 e 33, etapa 4): a página e o Three.js 0.170.0 (licença MIT)
-            "flow_3d.css": "text/css; charset=utf-8", "flow_3d.js": "text/javascript; charset=utf-8",
-            "flow_3d_data.js": "text/javascript; charset=utf-8", "flow_3d_scene.js": "text/javascript; charset=utf-8", "flow_3d_measures.js": "text/javascript; charset=utf-8", "flow_3d_card.js": "text/javascript; charset=utf-8",
-            "flow_3d_base.js": "text/javascript; charset=utf-8",
-            "three.module.min.js": "text/javascript; charset=utf-8", "three_license.txt": "text/plain; charset=utf-8"}
-CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; "
-       "img-src 'self' data:; connect-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; "
-       "frame-ancestors 'none'")
+ARQUIVOS = {
+    "panel.css": "text/css; charset=utf-8",
+    "panel.js": "text/javascript; charset=utf-8",
+    # as fontes do painel (OFL), servidas daqui: a CSP só deixa carregar fonte da própria API (font-src 'self')
+    "newsreader.woff2": "font/woff2",
+    "public_sans.woff2": "font/woff2",
+    "fonts_ofl.txt": "text/plain; charset=utf-8",
+    # o Fluxo da Lastrea em 3D (academic/docs/31 e 33, etapa 4): a página e o Three.js 0.170.0 (licença MIT)
+    "flow_3d.css": "text/css; charset=utf-8",
+    "flow_3d.js": "text/javascript; charset=utf-8",
+    "flow_3d_data.js": "text/javascript; charset=utf-8",
+    "flow_3d_scene.js": "text/javascript; charset=utf-8",
+    "flow_3d_measures.js": "text/javascript; charset=utf-8",
+    "flow_3d_card.js": "text/javascript; charset=utf-8",
+    "flow_3d_base.js": "text/javascript; charset=utf-8",
+    "three.module.min.js": "text/javascript; charset=utf-8",
+    "three_license.txt": "text/plain; charset=utf-8",
+}
+CSP = (
+    "default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; "
+    "img-src 'self' data:; connect-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; "
+    "frame-ancestors 'none'"
+)
 SEGURANCA = {"Content-Security-Policy": CSP, "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff"}
-COLUNAS = ("id", "em", "usuario", "variante", "pergunta", "entregou", "resposta", "citacao", "motivo", "s",
-           "chamadas", "segundos")
+COLUNAS = (
+    "id",
+    "em",
+    "usuario",
+    "variante",
+    "pergunta",
+    "entregou",
+    "resposta",
+    "citacao",
+    "motivo",
+    "s",
+    "chamadas",
+    "segundos",
+)
 CHAT = "http://127.0.0.1:3000"
 log = logging.getLogger("lastrea")
 
@@ -118,15 +148,34 @@ def estado_do_sistema(estado) -> dict:
     return {
         "sistema": NOME,
         "modo": estado.modo,
-        "parametros": {"modelo": estado.cfg.modelo, "embeddings": estado.cfg.embed, "tau": estado.cfg.tau,
-                       "amostras": estado.cfg.m, "trechos": estado.cfg.k, "so_cpu": estado.cfg.so_cpu,
-                       "temperatura_amostras": TEMPERATURA_AMOSTRAS},      # o Fluxo 3D a mostra (21/11)
-        "variantes": [{"id": v.id, "nome": v.nome, "busca": v.recuperador, "controles": list(v.controles),
-                       "descricao": v.descricao, "livre": v.livre} for v in VARIANTES],     # livre: a conversa (21/11)
+        "parametros": {
+            "modelo": estado.cfg.modelo,
+            "embeddings": estado.cfg.embed,
+            "tau": estado.cfg.tau,
+            "amostras": estado.cfg.m,
+            "trechos": estado.cfg.k,
+            "so_cpu": estado.cfg.so_cpu,
+            "temperatura_amostras": TEMPERATURA_AMOSTRAS,
+        },  # o Fluxo 3D a mostra (21/11)
+        "variantes": [
+            {
+                "id": v.id,
+                "nome": v.nome,
+                "busca": v.recuperador,
+                "controles": list(v.controles),
+                "descricao": v.descricao,
+                "livre": v.livre,
+            }
+            for v in VARIANTES
+        ],  # livre: a conversa (21/11)
         "buscas": {nome: r.descricao for nome, r in estado.recuperadores.items()},
         "controles": {nome: c.descricao for nome, c in estado.controles.items()},
-        "camadas": {"fontes": len(estado.fontes), "unidades": publicadas + len(quarentena),
-                    "publicadas": publicadas, "quarentena": len(quarentena)},
+        "camadas": {
+            "fontes": len(estado.fontes),
+            "unidades": publicadas + len(quarentena),
+            "publicadas": publicadas,
+            "quarentena": len(quarentena),
+        },
         # a quarentena com o que o painel precisa para uma frase legível ("Regulamento do FGC, Art. 11: revogado")
         "quarentena": [{k: u.get(k) for k in ("id", "motivo", "nome_fonte", "titulo", "texto")} for u in quarentena],
         "fontes": estado.fontes,
@@ -147,23 +196,42 @@ def componentes(estado) -> dict:
         modelo = {"ok": True, "nota": "modo reprodução: o modelo não é chamado; as respostas são as gravadas"}
     else:
         s = ollama.situacao(cfg)
-        modelo = {"ok": bool(s.get("ollama") and s.get("modelo") and s.get("embed")), **s,
-                  "nomes": [cfg.modelo, cfg.embed], "endereco": cfg.ollama}
-    chat = {"ok": _responde(f"{CHAT}/health"), "endereco": CHAT, "banco": str(cfg.webui_db),
-            "banco_existe": cfg.webui_db.exists(), "contas": None}
+        modelo = {
+            "ok": bool(s.get("ollama") and s.get("modelo") and s.get("embed")),
+            **s,
+            "nomes": [cfg.modelo, cfg.embed],
+            "endereco": cfg.ollama,
+        }
+    chat = {
+        "ok": _responde(f"{CHAT}/health"),
+        "endereco": CHAT,
+        "banco": str(cfg.webui_db),
+        "banco_existe": cfg.webui_db.exists(),
+        "contas": None,
+    }
     if chat["banco_existe"]:
         try:
             chat["contas"] = len(contas_do_chat.contas(cfg.webui_db))
-        except Exception as erro:                                   # banco travado ou de outra versão
+        except Exception as erro:  # banco travado ou de outra versão
             chat["erro"] = str(erro)
     desde = estado.ocupada_desde
-    api = {"ok": True, "modo": estado.modo, "desde": estado.iniciado_em, "na_fila": estado.na_fila,
-           "ocupada_desde": time.strftime("%Y-%m-%dT%H:%M:%S%z", time.localtime(desde)) if desde else None,
-           "fila": estado.fila.situacao() if getattr(estado, "fila", None) is not None else None}   # TCC 20
-    return {"api": api, "integridade": estado.integridade or {"ok": True}, "modelo": modelo, "chat": chat,
-            "registro": {"ok": True, "arquivo": str(cfg.banco), "consultas": estado.registro.contar()},
-            "linhagem": {"ok": cfg.linhagem.exists(), "arquivo": str(cfg.linhagem)},
-            "servicos": estado.servicos.situacao() if estado.servicos is not None else None}   # ADR-0018
+    api = {
+        "ok": True,
+        "modo": estado.modo,
+        "desde": estado.iniciado_em,
+        "na_fila": estado.na_fila,
+        "ocupada_desde": time.strftime("%Y-%m-%dT%H:%M:%S%z", time.localtime(desde)) if desde else None,
+        "fila": estado.fila.situacao() if getattr(estado, "fila", None) is not None else None,
+    }  # TCC 20
+    return {
+        "api": api,
+        "integridade": estado.integridade or {"ok": True},
+        "modelo": modelo,
+        "chat": chat,
+        "registro": {"ok": True, "arquivo": str(cfg.banco), "consultas": estado.registro.contar()},
+        "linhagem": {"ok": cfg.linhagem.exists(), "arquivo": str(cfg.linhagem)},
+        "servicos": estado.servicos.situacao() if estado.servicos is not None else None,
+    }  # ADR-0018
 
 
 def citado_pela_v2(gulosa: dict, contexto: list[dict]) -> dict | None:
@@ -177,7 +245,7 @@ def detalhe(estado, linha: dict) -> dict:
     com o rótulo, o texto e o papel (achada pela busca ou vizinha), e a frase do trecho citado com o valor."""
     d = linha["detalhes"]
     busca = d.get("busca") or []
-    achadas = busca[:estado.cfg.k]
+    achadas = busca[: estado.cfg.k]
     gulosa = d.get("gulosa") or {}
     tipo = d.get("tipo")
     contexto = []
@@ -186,22 +254,40 @@ def detalhe(estado, linha: dict) -> dict:
         if u is None:
             contexto.append({"rotulo": f"T{k}", "id": uid, "ausente": True})
             continue
-        contexto.append({"rotulo": f"T{k}", "id": uid, "fonte": u["fonte"], "nome_fonte": u["nome_fonte"],
-                         "secao": u["secao"], "titulo": u["titulo"], "conteudo": base.conteudo(u),
-                         "papel": ("achada" if uid in achadas else "vizinha") if busca else None,
-                         "pos_busca": busca.index(uid) + 1 if uid in busca else None})
-    citado = citado_pela_v2(gulosa, contexto)          # o mesmo critério da V2: "[[T1]]" e "T²" não citam nada
-    if citado:
-        if gulosa.get("resposta") and not citado.get("ausente"):
-            u = estado.indice.unidades[estado.indice.pos[citado["id"]]]
-            citado = {**citado, "frase": frase_com_valor(u, gulosa["resposta"], tipo) if tipo else None}
-    return {**{c: linha.get(c) for c in COLUNAS}, "tipo": tipo, "gulosa": gulosa, "controles": d.get("controles") or {},
-            "explicacao": d.get("explicacao"), "texto": d.get("texto"), "busca": busca, "contexto": contexto,
-            "citado": citado, "barrado": None if linha["entregou"] else gulosa.get("resposta"),
-            "diagnostico": None if linha["entregou"] else diagnostico.sugerir_motivo(linha.get("motivo")),
-            # TCC 20: todas as violações da validação, cada uma com a sugestão, as que bloqueiam primeiro
-            "diagnosticos": [] if linha["entregou"] else diagnostico.sugerir_violacoes(
-                ((d.get("controles") or {}).get("validacao") or {}).get("violacoes") or [])}
+        contexto.append(
+            {
+                "rotulo": f"T{k}",
+                "id": uid,
+                "fonte": u["fonte"],
+                "nome_fonte": u["nome_fonte"],
+                "secao": u["secao"],
+                "titulo": u["titulo"],
+                "conteudo": base.conteudo(u),
+                "papel": ("achada" if uid in achadas else "vizinha") if busca else None,
+                "pos_busca": busca.index(uid) + 1 if uid in busca else None,
+            }
+        )
+    citado = citado_pela_v2(gulosa, contexto)  # o mesmo critério da V2: "[[T1]]" e "T²" não citam nada
+    if citado and gulosa.get("resposta") and not citado.get("ausente"):
+        u = estado.indice.unidades[estado.indice.pos[citado["id"]]]
+        citado = {**citado, "frase": frase_com_valor(u, gulosa["resposta"], tipo) if tipo else None}
+    return {
+        **{c: linha.get(c) for c in COLUNAS},
+        "tipo": tipo,
+        "gulosa": gulosa,
+        "controles": d.get("controles") or {},
+        "explicacao": d.get("explicacao"),
+        "texto": d.get("texto"),
+        "busca": busca,
+        "contexto": contexto,
+        "citado": citado,
+        "barrado": None if linha["entregou"] else gulosa.get("resposta"),
+        "diagnostico": None if linha["entregou"] else diagnostico.sugerir_motivo(linha.get("motivo")),
+        # TCC 20: todas as violações da validação, cada uma com a sugestão, as que bloqueiam primeiro
+        "diagnosticos": []
+        if linha["entregou"]
+        else diagnostico.sugerir_violacoes(((d.get("controles") or {}).get("validacao") or {}).get("violacoes") or []),
+    }
 
 
 def registrar(app, estado, exigir_chave) -> None:
@@ -209,7 +295,7 @@ def registrar(app, estado, exigir_chave) -> None:
     sessoes = Sessoes()
     estado.sessoes = sessoes
     estado.iniciado_em = time.strftime("%Y-%m-%dT%H:%M:%S%z")
-    if os.environ.get("LASTREA_PAINEL_LINK"):                     # o link de uso único do passo 3
+    if os.environ.get("LASTREA_PAINEL_LINK"):  # o link de uso único do passo 3
         sessoes.aceitar_link(os.environ["LASTREA_PAINEL_LINK"])
     controles_por_variante = {v.id: v.controles for v in VARIANTES}
     cache_linhagem: dict = {}
@@ -223,8 +309,14 @@ def registrar(app, estado, exigir_chave) -> None:
         """O tamanho e a data de cada arquivo das camadas: se um mudar (ou sumir), as verificações são refeitas na
         hora, sem esperar os 60 s do cache."""
         marcas = []
-        for pasta in ("bronze/manifesto.jsonl", "silver/unidades.jsonl", "gold/unidades.jsonl", "gold/quarentena.jsonl",
-                      "gold/indice.json", "gold/embeddings.npy"):
+        for pasta in (
+            "bronze/manifesto.jsonl",
+            "silver/unidades.jsonl",
+            "gold/unidades.jsonl",
+            "gold/quarentena.jsonl",
+            "gold/indice.json",
+            "gold/embeddings.npy",
+        ):
             try:
                 s = (armazenamento.dados / pasta).stat()
                 marcas.append((pasta, s.st_size, s.st_mtime_ns))
@@ -238,15 +330,19 @@ def registrar(app, estado, exigir_chave) -> None:
         marca = marca_dos_dados()
         if time.time() - cache_dados.get("em", 0) > 60 or cache_dados.get("marca") != marca:
             pol = governanca.politica()
-            cache_dados.update(em=time.time(), marca=marca, politica=pol,
-                               ficha=governanca.ficha_das_fontes(armazenamento, pol),
-                               verificacoes=governanca.verificacoes(armazenamento, estado.registro))
+            cache_dados.update(
+                em=time.time(),
+                marca=marca,
+                politica=pol,
+                ficha=governanca.ficha_das_fontes(armazenamento, pol),
+                verificacoes=governanca.verificacoes(armazenamento, estado.registro),
+            )
         return cache_dados
 
     def avaliacoes() -> list[dict]:
         try:
             return retorno.avaliacoes(estado.cfg.webui_db, estado.registro.textos())
-        except Exception as erro:                                   # banco do chat travado ou de outra versão
+        except Exception as erro:  # banco do chat travado ou de outra versão
             log.warning("não consegui ler as avaliações do chat: %s", erro)
             return []
 
@@ -258,13 +354,18 @@ def registrar(app, estado, exigir_chave) -> None:
             sessao = sessoes.conferir(token)
             if sessao:
                 return {**sessao, "token": token}
-        raise HTTPException(401, "entre no painel primeiro (POST /admin/entrar): conta de administrador do chat, "
-                                 "chave da API ou link", headers={"WWW-Authenticate": "Bearer"})
+        raise HTTPException(
+            401,
+            "entre no painel primeiro (POST /admin/entrar): conta de administrador do chat, chave da API ou link",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
 
     def exigir_escrita(quem: dict = Depends(exigir_admin)) -> dict:
         """As ações que mudam alguma coisa: não para a sessão só de leitura do link público (read_only.py)."""
         if quem.get("papel") == "leitor":
-            raise HTTPException(403, "o painel está no modo só de leitura (o link público): nada pode ser mudado por aqui")
+            raise HTTPException(
+                403, "o painel está no modo só de leitura (o link público): nada pode ser mudado por aqui"
+            )
         return quem
 
     def exigir_admin_ou_chave(authorization: str | None = Header(default=None)) -> dict:
@@ -291,24 +392,27 @@ def registrar(app, estado, exigir_chave) -> None:
         return JSONResponse(leitura.mascarar(json.loads(corpo)), status_code=resposta.status_code, headers=cabecalhos)
 
     def sem_cache(resposta: Response) -> None:
-        resposta.headers["Cache-Control"] = "no-store"             # dados do administrador não ficam no cache
+        resposta.headers["Cache-Control"] = "no-store"  # dados do administrador não ficam no cache
 
     @app.get("/admin", response_class=HTMLResponse)
     def pagina():
-        return HTMLResponse((ESTATICO / "panel.html").read_text(encoding="utf-8"),
-                            headers={**SEGURANCA, "Cache-Control": "no-cache"})
+        return HTMLResponse(
+            (ESTATICO / "panel.html").read_text(encoding="utf-8"), headers={**SEGURANCA, "Cache-Control": "no-cache"}
+        )
 
     @app.get("/admin/estatico/{nome}")
     def estatico(nome: str):
-        if nome not in ARQUIVOS:                                   # só os arquivos da lista: nada de ../
+        if nome not in ARQUIVOS:  # só os arquivos da lista: nada de ../
             raise HTTPException(404, "arquivo desconhecido")
-        return FileResponse(ESTATICO / nome, media_type=ARQUIVOS[nome],
-                            headers={**SEGURANCA, "Cache-Control": "no-cache"})
+        return FileResponse(
+            ESTATICO / nome, media_type=ARQUIVOS[nome], headers={**SEGURANCA, "Cache-Control": "no-cache"}
+        )
 
     @app.get("/admin/fluxo", response_class=HTMLResponse)
-    def pagina_fluxo():                                            # pública como a /admin: os dados pedem a sessão
-        return HTMLResponse((ESTATICO / "flow_3d.html").read_text(encoding="utf-8"),
-                            headers={**SEGURANCA, "Cache-Control": "no-cache"})
+    def pagina_fluxo():  # pública como a /admin: os dados pedem a sessão
+        return HTMLResponse(
+            (ESTATICO / "flow_3d.html").read_text(encoding="utf-8"), headers={**SEGURANCA, "Cache-Control": "no-cache"}
+        )
 
     @app.post("/admin/entrar")
     async def entrar(request: Request):
@@ -317,22 +421,34 @@ def registrar(app, estado, exigir_chave) -> None:
         except ValueError:
             corpo = None
         if not isinstance(corpo, dict):
-            return JSONResponse({"erro": "mande {\"email\", \"senha\"}, {\"chave\"} ou {\"link\"}"}, 400)
-        quem_tenta = ("link" if corpo.get("link") else "chave" if corpo.get("chave") else "leitura" if corpo.get("leitura")
-                      else str(corpo.get("email", "")).strip().lower()[:200])
+            return JSONResponse({"erro": 'mande {"email", "senha"}, {"chave"} ou {"link"}'}, 400)
+        quem_tenta = (
+            "link"
+            if corpo.get("link")
+            else "chave"
+            if corpo.get("chave")
+            else "leitura"
+            if corpo.get("leitura")
+            else str(corpo.get("email", "")).strip().lower()[:200]
+        )
         espera = sessoes.travado(quem_tenta)
         if espera > 0:
-            return JSONResponse({"erro": f"muitas tentativas erradas: espere {int(espera) + 1} s e tente de novo"},
-                                429, headers={"Retry-After": str(int(espera) + 1)})
-        if corpo.get("leitura"):                                   # o link público, só de leitura (read_only.py)
+            return JSONResponse(
+                {"erro": f"muitas tentativas erradas: espere {int(espera) + 1} s e tente de novo"},
+                429,
+                headers={"Retry-After": str(int(espera) + 1)},
+            )
+        if corpo.get("leitura"):  # o link público, só de leitura (read_only.py)
             if leitura.conferir(estado.cfg.banco.parent, str(corpo["leitura"])):
                 sessoes.acertou(quem_tenta)
                 estado.registro.auditar("link de leitura", "entrada")
-                return sessoes.criar({"nome": "visitante (só leitura)", "email": None, "como": "leitura",
-                                      "papel": "leitor"})
+                return sessoes.criar(
+                    {"nome": "visitante (só leitura)", "email": None, "como": "leitura", "papel": "leitor"}
+                )
             sessoes.errou(quem_tenta)
-            return JSONResponse({"erro": "este link de leitura venceu ou não é mais válido: peça um novo a quem o enviou"},
-                                401)
+            return JSONResponse(
+                {"erro": "este link de leitura venceu ou não é mais válido: peça um novo a quem o enviou"}, 401
+            )
         if corpo.get("link"):
             if sessoes.usar_link(str(corpo["link"])):
                 sessoes.acertou(quem_tenta)
@@ -347,28 +463,47 @@ def registrar(app, estado, exigir_chave) -> None:
                 return sessoes.criar({"nome": "chave da API", "email": None, "como": "chave"})
             sessoes.errou(quem_tenta)
             return JSONResponse({"erro": "chave errada (é a OPENAI_API_KEY do .env.chat)"}, 401)
-        if str(corpo.get("email", "")).strip().lower() == CONTA_SEM_LOGIN:   # a senha dela é pública (open_webui.py)
+        if str(corpo.get("email", "")).strip().lower() == CONTA_SEM_LOGIN:  # a senha dela é pública (open_webui.py)
             sessoes.errou(quem_tenta)
-            estado.registro.auditar(CONTA_SEM_LOGIN, "entrada_recusada", None, {"motivo": "a conta automática do chat sem login"})
-            return JSONResponse({"erro": "a conta automática do chat sem login (senha pública) não entra no painel: entre "
-                                         "com a conta de administrador do chat, o link que o start.py abre ou a chave da API"}, 403)
+            estado.registro.auditar(
+                CONTA_SEM_LOGIN, "entrada_recusada", None, {"motivo": "a conta automática do chat sem login"}
+            )
+            return JSONResponse(
+                {
+                    "erro": "a conta automática do chat sem login (senha pública) não entra no painel: entre "
+                    "com a conta de administrador do chat, o link que o start.py abre ou a chave da API"
+                },
+                403,
+            )
         if not estado.cfg.webui_db.exists():
-            return JSONResponse({"erro": f"o banco do chat não está em {estado.cfg.webui_db} (o chat nunca foi aberto "
-                                         "neste computador, ou roda no Docker): entre com a chave da API"}, 503)
+            return JSONResponse(
+                {
+                    "erro": f"o banco do chat não está em {estado.cfg.webui_db} (o chat nunca foi aberto "
+                    "neste computador, ou roda no Docker): entre com a chave da API"
+                },
+                503,
+            )
         try:
-            conta = await asyncio.to_thread(contas_do_chat.conferir, estado.cfg.webui_db,
-                                            str(corpo.get("email", "")), str(corpo.get("senha", "")))
+            conta = await asyncio.to_thread(
+                contas_do_chat.conferir, estado.cfg.webui_db, str(corpo.get("email", "")), str(corpo.get("senha", ""))
+            )
         except contas_do_chat.ErroDeSenha as erro:
             return JSONResponse({"erro": str(erro)}, 503)
         if conta is None:
             sessoes.errou(quem_tenta)
             # só o pseudônimo do que se digitou: às vezes é a senha, escrita no campo errado (B26)
-            estado.registro.auditar(governanca.pseudonimo(quem_tenta) or "?", "entrada_recusada", None,
-                                    {"motivo": "e-mail ou senha errados"})
+            estado.registro.auditar(
+                governanca.pseudonimo(quem_tenta) or "?",
+                "entrada_recusada",
+                None,
+                {"motivo": "e-mail ou senha errados"},
+            )
             return JSONResponse({"erro": "e-mail ou senha errados (os mesmos do chat)"}, 401)
         if conta["papel"] != "admin":
             sessoes.errou(quem_tenta)
-            estado.registro.auditar(conta["email"], "entrada_recusada", None, {"motivo": "conta sem papel de administrador"})
+            estado.registro.auditar(
+                conta["email"], "entrada_recusada", None, {"motivo": "conta sem papel de administrador"}
+            )
             return JSONResponse({"erro": "esta conta do chat não é de administrador"}, 403)
         sessoes.acertou(quem_tenta)
         log.info("painel: entrada de %s", governanca.pseudonimo(conta["email"]))
@@ -384,8 +519,10 @@ def registrar(app, estado, exigir_chave) -> None:
     @app.get("/admin/estado")
     def estado_admin(resposta: Response, quem: dict = Depends(exigir_admin)):
         sem_cache(resposta)
-        return {**estado_do_sistema(estado), "quem": {**{c: quem.get(c) for c in ("nome", "email", "como")},
-                                                     "papel": quem.get("papel") or "admin"}}
+        return {
+            **estado_do_sistema(estado),
+            "quem": {**{c: quem.get(c) for c in ("nome", "email", "como")}, "papel": quem.get("papel") or "admin"},
+        }
 
     @app.get("/admin/fluxo/andamento")
     def fluxo_andamento(resposta: Response, _quem: dict = Depends(exigir_admin)):
@@ -393,22 +530,29 @@ def registrar(app, estado, exigir_chave) -> None:
         return {**estado.andamento.agora(), "na_fila": estado.na_fila}
 
     @app.get("/admin/fluxo/analitico")
-    def fluxo_analitico(resposta: Response, consulta: int | None = None, pergunta: str | None = None,
-                        _quem: dict = Depends(exigir_admin)):
+    def fluxo_analitico(
+        resposta: Response,
+        consulta: int | None = None,
+        pergunta: str | None = None,
+        _quem: dict = Depends(exigir_admin),
+    ):
         sem_cache(resposta)
         if consulta is not None:
             return {"analitico": analitico.ler(analitico.ARQUIVO(estado.cfg), consulta)}
         if pergunta is None:
             raise HTTPException(400, "diga ?consulta=<número do registro> ou ?pergunta=<id do gabarito>")
-        gabarito = {q["id"]: q["pergunta"] for q in base.ler_jsonl(estado.cfg.dados / "laboratorio" / "perguntas.jsonl")}
+        gabarito = {
+            q["id"]: q["pergunta"] for q in base.ler_jsonl(estado.cfg.dados / "laboratorio" / "perguntas.jsonl")
+        }
         if pergunta not in gabarito:
             raise HTTPException(404, "pergunta desconhecida: use um id do gabarito, como p076")
         return {"analitico": analitico.analisar(gabarito[pergunta], estado.indice, [], embedder=estado.indice.embedder)}
 
-    if estado.servicos is not None:                 # ADR-0018: só quando a API foi subida pelo start.py
+    if estado.servicos is not None:  # ADR-0018: só quando a API foi subida pelo start.py
+
         @app.post("/admin/servicos/{nome}/{acao}")
         def servico(nome: str, acao: str, quem: dict = Depends(exigir_escrita)):
-            try:                                    # síncrona, numa thread: a troca de modo espera a consulta
+            try:  # síncrona, numa thread: a troca de modo espera a consulta
                 return estado.servicos.agir(nome, acao, ator(quem))
             except KeyError:
                 raise HTTPException(404, "ação desconhecida") from None
@@ -421,7 +565,8 @@ def registrar(app, estado, exigir_chave) -> None:
     # TCC 20: o frescor das fontes e o aviso de mudança (o webhook, para a fonte que o ofereça). As quatro fontes de
     # hoje não avisam: a recaptura diária pergunta, com o GET condicional (camadas/recaptura/recapturar.py).
     def recaptura():
-        from lastrea.layers.recapture import recapture as recapturar          # noqa: PLC0415 (só quando o painel pede)
+        from lastrea.layers.recapture import recapture as recapturar  # noqa: PLC0415 (só quando o painel pede)
+
         return recapturar
 
     @app.get("/admin/frescor")
@@ -436,33 +581,49 @@ def registrar(app, estado, exigir_chave) -> None:
         if fonte not in r.manifesto_congelado():
             raise HTTPException(404, f"fonte desconhecida: {fonte}")
         threading.Thread(target=r.executar, kwargs={"so": {fonte}}, daemon=True).start()
-        return {"aceito": True, "fonte": fonte, "o_que": "a recaptura desta fonte começou; o resultado vai para "
-                "recaptura_fontes e, se algo mudou, as unidades vão para a quarentena"}
+        return {
+            "aceito": True,
+            "fonte": fonte,
+            "o_que": "a recaptura desta fonte começou; o resultado vai para "
+            "recaptura_fontes e, se algo mudou, as unidades vão para a quarentena",
+        }
 
     @app.get("/admin/metricas")
-    def metricas_admin(resposta: Response, desde: str | None = Query(None, max_length=40),
-                       fuso: str | None = Query(None, max_length=6), _: dict = Depends(exigir_admin)):
+    def metricas_admin(
+        resposta: Response,
+        desde: str | None = Query(None, max_length=40),
+        fuso: str | None = Query(None, max_length=6),
+        _: dict = Depends(exigir_admin),
+    ):
         sem_cache(resposta)
         # as métricas são da base do TCC: a Lastrea (automático) (21/11) fica no registro, mas fora delas (uma resposta da
         # internet ou do modelo sozinho contada como "entregue" distorceria o risco e a cobertura)
         linhas = [x for x in estado.registro.todas_com_etapas() if x["variante"] not in LIVRES]
         try:
-            if desde:                                              # o "hoje" do Início: a 0h00 no fuso de quem olha
+            if desde:  # o "hoje" do Início: a 0h00 no fuso de quem olha
                 linhas = metricas.a_partir(linhas, desde)
-            tz = metricas.ler_fuso(fuso) if fuso else timezone.utc   # "por dia": o dia de quem olha (13/11)
+            tz = metricas.ler_fuso(fuso) if fuso else UTC  # "por dia": o dia de quem olha (13/11)
         except ValueError as e:
             raise HTTPException(400, str(e)) from None
-        return {**metricas.calcular(linhas, controles_por_variante, estado.cfg.m, fuso=tz),
-                "etapas": observabilidade.tempos_por_etapa(linhas)}
+        return {
+            **metricas.calcular(linhas, controles_por_variante, estado.cfg.m, fuso=tz),
+            "etapas": observabilidade.tempos_por_etapa(linhas),
+        }
 
     @app.get("/admin/consultas")
-    def consultas(resposta: Response, n: int = Query(50, ge=1, le=500), depois_de: int = Query(0, ge=0),
-                  _: dict = Depends(exigir_admin)):
+    def consultas(
+        resposta: Response,
+        n: int = Query(50, ge=1, le=500),
+        depois_de: int = Query(0, ge=0),
+        _: dict = Depends(exigir_admin),
+    ):
         sem_cache(resposta)
         linhas = []
         for r in estado.registro.ultimas(n, depois_de):
             gulosa = (r.get("detalhes") or {}).get("gulosa") or {}
-            linhas.append({**{c: r.get(c) for c in COLUNAS}, "barrado": None if r["entregou"] else gulosa.get("resposta")})
+            linhas.append(
+                {**{c: r.get(c) for c in COLUNAS}, "barrado": None if r["entregou"] else gulosa.get("resposta")}
+            )
         return {"consultas": linhas}
 
     @app.get("/admin/consultas/{ident}")
@@ -498,7 +659,9 @@ def registrar(app, estado, exigir_chave) -> None:
     @app.get("/admin/analytics/tempo")
     def analytics_tempo(_: dict = Depends(exigir_admin)):
         if "t" not in tempo_do_experimento:
-            tempo_do_experimento["t"] = tempos.do_experimento(Path(estado.cfg.codigo) / "dados" / "bronze" / "respostas.jsonl")
+            tempo_do_experimento["t"] = tempos.do_experimento(
+                Path(estado.cfg.codigo) / "dados" / "bronze" / "respostas.jsonl"
+            )
         return tempo_do_experimento["t"]
 
     # os modelos de cada papel (22/11, decisão do Daniel; serving/models/roles.py): quem responde, quem gera as
@@ -513,8 +676,13 @@ def registrar(app, estado, exigir_chave) -> None:
 
     def situacao_dos_papeis() -> dict:
         atuais = papeis.ler(papeis.ARQUIVO(estado.cfg))
-        return {"papeis": atuais, "conhecidos": list(papeis.CONHECIDOS), "instalados": instalados(),
-                "do_experimento": papeis.DO_EXPERIMENTO, "fora_do_experimento": atuais["responder"] != papeis.DO_EXPERIMENTO}
+        return {
+            "papeis": atuais,
+            "conhecidos": list(papeis.CONHECIDOS),
+            "instalados": instalados(),
+            "do_experimento": papeis.DO_EXPERIMENTO,
+            "fora_do_experimento": atuais["responder"] != papeis.DO_EXPERIMENTO,
+        }
 
     @app.get("/admin/modelos")
     def modelos_get(resposta: Response, _: dict = Depends(exigir_admin)):
@@ -532,14 +700,16 @@ def registrar(app, estado, exigir_chave) -> None:
         papel, modelo = corpo.get("papel"), corpo.get("modelo")
         ha = await asyncio.to_thread(instalados)
         if modelo not in ha and modelo not in papeis.CONHECIDOS:
-            return JSONResponse({"erro": f"o modelo {modelo!r} não está instalado no Ollama (ollama pull {modelo})"}, 400)
+            return JSONResponse(
+                {"erro": f"o modelo {modelo!r} não está instalado no Ollama (ollama pull {modelo})"}, 400
+            )
         try:
             papeis.gravar(papeis.ARQUIVO(estado.cfg), papel, modelo)
         except ValueError as erro:
             return JSONResponse({"erro": str(erro)}, 400)
         if papel == "responder" and modelo != estado.cfg.modelo:
             cfg = dataclasses.replace(estado.cfg, modelo=modelo)
-            with estado.trava:                                  # espera a consulta em andamento terminar
+            with estado.trava:  # espera a consulta em andamento terminar
                 estado.cfg = cfg
                 if estado.modo != "reprodução":
                     estado.chamar = analitico.montar_chamada(cfg)
@@ -552,10 +722,13 @@ def registrar(app, estado, exigir_chave) -> None:
     # DLL de uma versão nova), o console avisa, e o resto da API segue no ar
     def console_sql():
         try:
-            from lastrea.layers.lakehouse import console                       # noqa: PLC0415
+            from lastrea.layers.lakehouse import console  # noqa: PLC0415
+
             return console
         except Exception as erro:  # noqa: BLE001 (ImportError, ou a DLL recusada pelo Windows)
-            raise HTTPException(503, f"o console SQL precisa do DuckDB e do deltalake, que não carregaram: {erro}") from None
+            raise HTTPException(
+                503, f"o console SQL precisa do DuckDB e do deltalake, que não carregaram: {erro}"
+            ) from None
 
     @app.get("/admin/sql/tabelas")
     def sql_tabelas(_: dict = Depends(exigir_admin)):
@@ -597,30 +770,51 @@ def registrar(app, estado, exigir_chave) -> None:
         if not isinstance(corpo, dict):
             return JSONResponse({"erro": "mande um JSON: {formato, titulo, colunas, linhas}"}, 400)
         try:
-            arquivo, tipo, nome = await asyncio.to_thread(exportacao.exportar, corpo.get("formato"), corpo.get("titulo"),
-                                                          corpo.get("colunas"), corpo.get("linhas"))
+            arquivo, tipo, nome = await asyncio.to_thread(
+                exportacao.exportar,
+                corpo.get("formato"),
+                corpo.get("titulo"),
+                corpo.get("colunas"),
+                corpo.get("linhas"),
+            )
         except ValueError as erro:
             return JSONResponse({"erro": str(erro)}, 400)
-        return Response(arquivo, media_type=tipo, headers={"Content-Disposition": f'attachment; filename="{nome}"',
-                                                           "Cache-Control": "no-store"})
+        return Response(
+            arquivo,
+            media_type=tipo,
+            headers={"Content-Disposition": f'attachment; filename="{nome}"', "Cache-Control": "no-store"},
+        )
 
     @app.get("/admin/usuarios")
     def usuarios(resposta: Response, _: dict = Depends(exigir_admin)):
         sem_cache(resposta)
-        por_email = {u["usuario"]: u for u in metricas.calcular(estado.registro.todas_leves(), controles_por_variante,
-                                                                 estado.cfg.m)["por_usuario"]}
+        por_email = {
+            u["usuario"]: u
+            for u in metricas.calcular(estado.registro.todas_leves(), controles_por_variante, estado.cfg.m)[
+                "por_usuario"
+            ]
+        }
         banco = estado.cfg.webui_db
         try:
             contas = contas_do_chat.contas(banco)
         except contas_do_chat.ErroDeSenha as erro:
-            return {"banco": str(banco), "acessivel": False, "erro": str(erro), "contas": [],
-                    "sem_conta": list(por_email.values())}
+            return {
+                "banco": str(banco),
+                "acessivel": False,
+                "erro": str(erro),
+                "contas": [],
+                "sem_conta": list(por_email.values()),
+            }
         for c in contas:
             uso = por_email.get(c["email"], {})
             c.update(perguntas=uso.get("n", 0), entregues=uso.get("entregues", 0), ultima_pergunta=uso.get("ultima"))
         emails = {c["email"] for c in contas}
-        return {"banco": str(banco), "acessivel": True, "contas": contas,
-                "sem_conta": [u for e, u in por_email.items() if e not in emails]}
+        return {
+            "banco": str(banco),
+            "acessivel": True,
+            "contas": contas,
+            "sem_conta": [u for e, u in por_email.items() if e not in emails],
+        }
 
     @app.post("/admin/usuarios/senha-provisoria")
     async def senha_provisoria(request: Request, quem: dict = Depends(exigir_escrita)):
@@ -630,15 +824,26 @@ def registrar(app, estado, exigir_chave) -> None:
             corpo = None
         email = str((corpo or {}).get("email", "")).strip().lower() if isinstance(corpo, dict) else ""
         if not email:
-            return JSONResponse({"erro": "mande {\"email\": \"...\"}"}, 400)
+            return JSONResponse({"erro": 'mande {"email": "..."}'}, 400)
         try:
-            papel = next((c["papel"] for c in await asyncio.to_thread(contas_do_chat.contas, estado.cfg.webui_db)
-                          if c["email"] == email), None)
+            papel = next(
+                (
+                    c["papel"]
+                    for c in await asyncio.to_thread(contas_do_chat.contas, estado.cfg.webui_db)
+                    if c["email"] == email
+                ),
+                None,
+            )
         except contas_do_chat.ErroDeSenha as erro:
             return JSONResponse({"erro": str(erro)}, 400)
-        if papel == "admin":                                       # M1: quem tem o painel não troca a do administrador
-            return JSONResponse({"erro": "a senha de uma conta de administrador não se troca pelo painel: no terminal, "
-                                         "python -m lastrea.governance.access.password"}, 403)
+        if papel == "admin":  # M1: quem tem o painel não troca a do administrador
+            return JSONResponse(
+                {
+                    "erro": "a senha de uma conta de administrador não se troca pelo painel: no terminal, "
+                    "python -m lastrea.governance.access.password"
+                },
+                403,
+            )
         nova = contas_do_chat.gerar_provisoria()
         try:
             copia = await asyncio.to_thread(contas_do_chat.redefinir, estado.cfg.webui_db, email, nova)
@@ -654,13 +859,14 @@ def registrar(app, estado, exigir_chave) -> None:
         if not arquivo.exists():
             return JSONResponse({"erro": f"não achei {arquivo}: rode python lineage/export_lineage.py"}, 404)
         marca = (arquivo.stat().st_mtime_ns, arquivo.stat().st_size)
-        if cache_linhagem.get("marca") != marca:                  # lido e comprimido uma vez (1,3 MB viram ~0,2 MB)
+        if cache_linhagem.get("marca") != marca:  # lido e comprimido uma vez (1,3 MB viram ~0,2 MB)
             cru = arquivo.read_bytes()
             cache_linhagem.update(marca=marca, cru=cru, gz=gzip.compress(cru, 6))
         cabecalhos = {"Cache-Control": "no-store", "Vary": "Accept-Encoding"}
         if "gzip" in request.headers.get("accept-encoding", ""):
-            return Response(cache_linhagem["gz"], media_type="application/json",
-                            headers={**cabecalhos, "Content-Encoding": "gzip"})
+            return Response(
+                cache_linhagem["gz"], media_type="application/json", headers={**cabecalhos, "Content-Encoding": "gzip"}
+            )
         return Response(cache_linhagem["cru"], media_type="application/json", headers=cabecalhos)
 
     # ------------------------------------------------------------------ observabilidade e governança (23/10)
@@ -672,19 +878,35 @@ def registrar(app, estado, exigir_chave) -> None:
         lista = await asyncio.to_thread(avaliacoes)
         pol = dados["politica"]
         limite = governanca.limite_da_retencao(pol)
-        leves, passaram, total = await asyncio.to_thread(lambda: (estado.registro.todas_leves(),
-                                                                  estado.registro.contar_antes(limite),
-                                                                  estado.registro.contar()))
+        leves, passaram, total = await asyncio.to_thread(
+            lambda: (estado.registro.todas_leves(), estado.registro.contar_antes(limite), estado.registro.contar())
+        )
         alertas = observabilidade.alertas(leves, comp, dados["ficha"], dados["verificacoes"], lista, pol)
-        return {"alertas": [{**a, "diagnostico": diagnostico.sugerir_alerta(a)} for a in alertas],
-                "verificacoes": [{**v, "diagnostico": diagnostico.sugerir_verificacao(v)} for v in dados["verificacoes"]],
-                "falhas_em_ordem": diagnostico.priorizar_verificacoes(dados["verificacoes"]),   # TCC 20
-                "ficha": dados["ficha"],
-                "retencao": {"dias": pol["registro_de_consultas"]["retencao_dias"], "antes_de": limite,
-                             "passaram": passaram, "total": total},
-                "politica": {c: pol[c] for c in ("versao", "atualizada_em", "curadoria", "registro_de_consultas",
-                                                 "eventos", "auditoria", "alertas")},
-                "eventos": {"arquivo": str(estado.cfg.eventos), "existe": estado.cfg.eventos.exists()}}
+        return {
+            "alertas": [{**a, "diagnostico": diagnostico.sugerir_alerta(a)} for a in alertas],
+            "verificacoes": [{**v, "diagnostico": diagnostico.sugerir_verificacao(v)} for v in dados["verificacoes"]],
+            "falhas_em_ordem": diagnostico.priorizar_verificacoes(dados["verificacoes"]),  # TCC 20
+            "ficha": dados["ficha"],
+            "retencao": {
+                "dias": pol["registro_de_consultas"]["retencao_dias"],
+                "antes_de": limite,
+                "passaram": passaram,
+                "total": total,
+            },
+            "politica": {
+                c: pol[c]
+                for c in (
+                    "versao",
+                    "atualizada_em",
+                    "curadoria",
+                    "registro_de_consultas",
+                    "eventos",
+                    "auditoria",
+                    "alertas",
+                )
+            },
+            "eventos": {"arquivo": str(estado.cfg.eventos), "existe": estado.cfg.eventos.exists()},
+        }
 
     @app.get("/admin/avaliacoes")
     async def avaliacoes_admin(resposta: Response, _: dict = Depends(exigir_admin)):
@@ -708,7 +930,7 @@ def registrar(app, estado, exigir_chave) -> None:
     async def exportar(request: Request, quem: dict = Depends(exigir_escrita)):
         email, _ = await email_do_pedido(request)
         if not email:
-            return JSONResponse({"erro": "mande {\"email\": \"...\"}"}, 400)
+            return JSONResponse({"erro": 'mande {"email": "..."}'}, 400)
         saida = await asyncio.to_thread(governanca.exportar_titular, estado.registro, email, ator(quem))
         return JSONResponse(saida, headers={"Cache-Control": "no-store"})
 
@@ -716,13 +938,19 @@ def registrar(app, estado, exigir_chave) -> None:
     async def apagar(request: Request, quem: dict = Depends(exigir_escrita)):
         email, corpo = await email_do_pedido(request)
         if not email:
-            return JSONResponse({"erro": "mande {\"email\": \"...\", \"confirmar\": true}"}, 400)
+            return JSONResponse({"erro": 'mande {"email": "...", "confirmar": true}'}, 400)
         # sem a confirmação explícita (confirmar: true), só conta
-        return await asyncio.to_thread(governanca.apagar_titular, estado.registro, email, ator(quem),
-                                       corpo.get("confirmar") is True)
+        return await asyncio.to_thread(
+            governanca.apagar_titular, estado.registro, email, ator(quem), corpo.get("confirmar") is True
+        )
 
     @app.post("/admin/retencao")
     async def retencao(request: Request, quem: dict = Depends(exigir_escrita)):
         _, corpo = await email_do_pedido(request)
-        return await asyncio.to_thread(governanca.aplicar_retencao, estado.registro, governanca.politica(),
-                                       ator(quem), corpo.get("aplicar") is True)
+        return await asyncio.to_thread(
+            governanca.aplicar_retencao,
+            estado.registro,
+            governanca.politica(),
+            ator(quem),
+            corpo.get("aplicar") is True,
+        )

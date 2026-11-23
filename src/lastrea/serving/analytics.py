@@ -12,6 +12,7 @@ O arquivo é `lastrea/data/analytics.jsonl`, ao lado do registro (fora do Git): 
 número dela no registro, **sem a pergunta e sem o e-mail**. Os termos da pergunta ficam (o passo do BM25 precisa deles),
 e por isso apagar as consultas de uma pessoa, ou aplicar a retenção, apaga também as linhas delas (`apagar`, chamado
 pelo `linhagem/registro.py`)."""
+
 import json
 import time
 import urllib.request
@@ -23,12 +24,12 @@ import numpy as np
 from lastrea.frozen import base
 
 NOME = "analytics.jsonl"
-N_BUSCA = 20                        # o `n` do `Indice.buscar` congelado
-K_RRF = 60                          # o `k` do `base.rrf` congelado
-NS = 1e9                            # o Ollama mede os tempos em nanossegundos
+N_BUSCA = 20  # o `n` do `Indice.buscar` congelado
+K_RRF = 60  # o `k` do `base.rrf` congelado
+NS = 1e9  # o Ollama mede os tempos em nanossegundos
 
 
-def ARQUIVO(cfg) -> Path:          # noqa: N802 (o nome do plano: o caminho do arquivo, ao lado do registro)
+def ARQUIVO(cfg) -> Path:  # noqa: N802 (o nome do plano: o caminho do arquivo, ao lado do registro)
     return Path(cfg.banco).parent / NOME
 
 
@@ -36,16 +37,31 @@ def montar_chamada(cfg, top: int = 20):
     """O `base.montar_chamada` do experimento (lastrea/frozen_experiment/base.py, linha 686), com o mesmo corpo, mais
     `logprobs` e `top_logprobs` no nível de cima do pedido: o Ollama devolve, para cada palavra gerada, a
     probabilidade dela e a das `top` mais prováveis naquela posição (em logaritmo natural)."""
+
     def chamar(sistema: str, usuario: str, temperatura: float, semente: int) -> dict:
-        corpo = {"model": cfg.modelo, "stream": False, "format": base.ESQUEMA,
-                 "messages": [{"role": "system", "content": sistema}, {"role": "user", "content": usuario}],
-                 "options": {"temperature": temperatura, "seed": semente, "num_ctx": 4096, "num_predict": 128,
-                             **(base.SO_CPU if cfg.so_cpu else {})},
-                 "logprobs": True, "top_logprobs": top}
-        req = urllib.request.Request(f"{cfg.ollama}/api/chat", data=json.dumps(corpo).encode("utf-8"),
-                                     headers={"Content-Type": "application/json"})
+        corpo = {
+            "model": cfg.modelo,
+            "stream": False,
+            "format": base.ESQUEMA,
+            "messages": [{"role": "system", "content": sistema}, {"role": "user", "content": usuario}],
+            "options": {
+                "temperature": temperatura,
+                "seed": semente,
+                "num_ctx": 4096,
+                "num_predict": 128,
+                **(base.SO_CPU if cfg.so_cpu else {}),
+            },
+            "logprobs": True,
+            "top_logprobs": top,
+        }
+        req = urllib.request.Request(
+            f"{cfg.ollama}/api/chat",
+            data=json.dumps(corpo).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+        )
         with urllib.request.urlopen(req, timeout=1800) as r:
             return json.loads(r.read())
+
     return chamar
 
 
@@ -55,9 +71,17 @@ def _tokens(resposta: dict) -> list[dict] | None:
     lista = resposta.get("logprobs")
     if not isinstance(lista, list) or not lista:
         return None
-    return [{"token": x.get("token"), "logprob": x.get("logprob"),
-             "alternativas": [{"token": a.get("token"), "logprob": a.get("logprob")} for a in x.get("top_logprobs") or []]}
-            for x in lista if isinstance(x, dict)]
+    return [
+        {
+            "token": x.get("token"),
+            "logprob": x.get("logprob"),
+            "alternativas": [
+                {"token": a.get("token"), "logprob": a.get("logprob")} for a in x.get("top_logprobs") or []
+            ],
+        }
+        for x in lista
+        if isinstance(x, dict)
+    ]
 
 
 def _segundos(resposta: dict, campo: str) -> float | None:
@@ -111,12 +135,23 @@ class Gravador:
             cpu_s = round(depois["cpu_s"] - antes["cpu_s"], 3)
             cpu_pct = round(cpu_s / segundos / depois["nucleos"] * 100, 1) if segundos > 0 else None
             memoria = round(depois["memoria_mb"], 1)
-        self.chamadas.append({
-            "instrucao": "sem_base" if sistema == base.PROMPT_SEM_BASE else "rag", "temperatura": temperatura,
-            "semente": semente, "conteudo": resposta.get("message", {}).get("content", ""), "tokens": _tokens(resposta),
-            "tokens_lidos": resposta.get("prompt_eval_count"), "tokens_gerados": resposta.get("eval_count"),
-            "leitura_s": _segundos(resposta, "prompt_eval_duration"), "geracao_s": _segundos(resposta, "eval_duration"),
-            "segundos": round(segundos, 3), "cpu_s": cpu_s, "cpu_pct": cpu_pct, "memoria_mb": memoria})
+        self.chamadas.append(
+            {
+                "instrucao": "sem_base" if sistema == base.PROMPT_SEM_BASE else "rag",
+                "temperatura": temperatura,
+                "semente": semente,
+                "conteudo": resposta.get("message", {}).get("content", ""),
+                "tokens": _tokens(resposta),
+                "tokens_lidos": resposta.get("prompt_eval_count"),
+                "tokens_gerados": resposta.get("eval_count"),
+                "leitura_s": _segundos(resposta, "prompt_eval_duration"),
+                "geracao_s": _segundos(resposta, "eval_duration"),
+                "segundos": round(segundos, 3),
+                "cpu_s": cpu_s,
+                "cpu_pct": cpu_pct,
+                "memoria_mb": memoria,
+            }
+        )
         return resposta
 
 
@@ -130,20 +165,35 @@ def analisar(pergunta: str, indice, chamadas: list[dict], embedder=None, busca: 
         avisos.append("o Ollama não devolveu as probabilidades das palavras de alguma chamada")
     if not busca:
         avisos.append("o modelo sozinho não busca: não há BM25, densa, RRF nem cosseno")
-        return {"termos": None, "bm25": None, "densa": None, "hibrida": None, "cosseno": None, "chamadas": chamadas,
-                "aviso": "; ".join(avisos)}
+        return {
+            "termos": None,
+            "bm25": None,
+            "densa": None,
+            "hibrida": None,
+            "cosseno": None,
+            "chamadas": chamadas,
+            "aviso": "; ".join(avisos),
+        }
     from lastrea.lineage.export_lineage import notas_bm25  # aqui dentro: a linhagem é pesada de importar
+
     termos, notas, parcelas = notas_bm25(base, indice, pergunta)
     df = Counter(t for c in indice.docs for t in c)
     l_bm25 = indice.bm25(pergunta, N_BUSCA)
-    bm25 = [{"id": i, "pos": p, "nota": round(notas[indice.pos[i]], 3),
-             "parcelas": {t: round(v, 3) for t, v in parcelas[indice.pos[i]].items()},
-             "f": {t: indice.docs[indice.pos[i]][t] for t in parcelas[indice.pos[i]]},
-             "termos_na_unidade": int(indice.tam[indice.pos[i]])} for p, i in enumerate(l_bm25, 1)]
+    bm25 = [
+        {
+            "id": i,
+            "pos": p,
+            "nota": round(notas[indice.pos[i]], 3),
+            "parcelas": {t: round(v, 3) for t, v in parcelas[indice.pos[i]].items()},
+            "f": {t: indice.docs[indice.pos[i]][t] for t in parcelas[indice.pos[i]]},
+            "termos_na_unidade": int(indice.tam[indice.pos[i]]),
+        }
+        for p, i in enumerate(l_bm25, 1)
+    ]
     cosseno = None
     if embedder is not None:
         sims = indice.e @ np.asarray(embedder([pergunta])[0])
-        ordem = np.argsort(-sims, kind="stable")                         # o mesmo desempate do Indice.densa
+        ordem = np.argsort(-sims, kind="stable")  # o mesmo desempate do Indice.densa
         cosseno = [{"id": indice.unidades[i]["id"], "cos": round(float(sims[i]), 6)} for i in ordem]
         densa = [x["id"] for x in cosseno[:N_BUSCA]]
     else:
@@ -156,12 +206,29 @@ def analisar(pergunta: str, indice, chamadas: list[dict], embedder=None, busca: 
         pb, pd = p_bm25.get(i), p_densa.get(i)
         parc_b = 1 / (K_RRF + pb) if pb else 0.0
         parc_d = 1 / (K_RRF + pd) if pd else 0.0
-        hibrida.append({"id": i, "pos": pos, "pos_bm25": pb, "pos_densa": pd, "parcela_bm25": round(parc_b, 6),
-                        "parcela_densa": round(parc_d, 6), "rrf": round(parc_b + parc_d, 6)})
-    return {"termos": [{"termo": t, "idf": round(indice.idf[t], 4) if t in indice.idf else None, "df": df.get(t, 0)}
-                       for t in termos],
-            "bm25": bm25, "densa": densa, "hibrida": hibrida, "cosseno": cosseno, "chamadas": chamadas,
-            "aviso": "; ".join(avisos) or None}
+        hibrida.append(
+            {
+                "id": i,
+                "pos": pos,
+                "pos_bm25": pb,
+                "pos_densa": pd,
+                "parcela_bm25": round(parc_b, 6),
+                "parcela_densa": round(parc_d, 6),
+                "rrf": round(parc_b + parc_d, 6),
+            }
+        )
+    return {
+        "termos": [
+            {"termo": t, "idf": round(indice.idf[t], 4) if t in indice.idf else None, "df": df.get(t, 0)}
+            for t in termos
+        ],
+        "bm25": bm25,
+        "densa": densa,
+        "hibrida": hibrida,
+        "cosseno": cosseno,
+        "chamadas": chamadas,
+        "aviso": "; ".join(avisos) or None,
+    }
 
 
 def gravar(arquivo: Path, consulta: int, calculado_em: str, dados: dict) -> None:
@@ -180,7 +247,7 @@ def _linhas(arquivo: Path) -> list[dict]:
     for texto in Path(arquivo).read_text(encoding="utf-8").splitlines():
         try:
             saida.append(json.loads(texto))
-        except ValueError:                                                 # uma linha estragada não derruba a leitura
+        except ValueError:  # uma linha estragada não derruba a leitura
             continue
     return saida
 

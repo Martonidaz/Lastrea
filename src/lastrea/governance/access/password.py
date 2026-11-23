@@ -28,7 +28,9 @@ Por que bcrypt, e não o SHA-256 da chave da API: está explicado em api_key.py.
 previsíveis; um hash lento de propósito faz cada palpite custar caro. O bcrypt só lê os primeiros 72 bytes da
 senha, por isso uma senha maior é recusada (o Open WebUI recusa também), em vez de virar um hash que ignora o fim.
 """
+
 import argparse
+import contextlib
 import getpass
 import json
 import secrets
@@ -41,13 +43,13 @@ from pathlib import Path
 
 import bcrypt
 
-MINIMO = 8                 # caracteres
-COPIAS_GUARDADAS = 3       # cópias do banco do chat que ficam (cada uma tem as senhas e as conversas: doc 21, A10)
-MAXIMO_BYTES = 72          # o limite do bcrypt (o Open WebUI usa o mesmo, PASSWORD_BCRYPT_MAX_BYTES)
+MINIMO = 8  # caracteres
+COPIAS_GUARDADAS = 3  # cópias do banco do chat que ficam (cada uma tem as senhas e as conversas: doc 21, A10)
+MAXIMO_BYTES = 72  # o limite do bcrypt (o Open WebUI usa o mesmo, PASSWORD_BCRYPT_MAX_BYTES)
 # um hash qualquer, para a conferência de um e-mail que não existe gastar o mesmo tempo que a de um que existe
 # (sem isso, o tempo de resposta diria quais e-mails têm conta)
 HASH_FALSO = bcrypt.hashpw(b"nenhuma-senha", bcrypt.gensalt()).decode()
-LETRAS = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789"   # sem 0/O, 1/l/I: fácil de ditar
+LETRAS = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789"  # sem 0/O, 1/l/I: fácil de ditar
 
 
 class ErroDeSenha(Exception):
@@ -56,16 +58,19 @@ class ErroDeSenha(Exception):
 
 def banco_padrao() -> Path:
     from lastrea.configuration import carregar
+
     return carregar().webui_db
 
 
 def _abrir(banco: Path, so_leitura: bool):
     banco = Path(banco)
     if not banco.exists():
-        raise ErroDeSenha(f"não achei o banco do chat em {banco}. O chat já foi aberto alguma vez neste computador "
-                          "(pelo painel: Operação › Serviços)? Com o Docker, o banco fica dentro do volume: veja o "
-                          "lastrea/chat/README.md. Outro lugar: --banco CAMINHO.")
-    alvo = banco.resolve().as_uri() + ("?mode=ro" if so_leitura else "")     # mode=ro: nem por engano escreve
+        raise ErroDeSenha(
+            f"não achei o banco do chat em {banco}. O chat já foi aberto alguma vez neste computador "
+            "(pelo painel: Operação › Serviços)? Com o Docker, o banco fica dentro do volume: veja o "
+            "lastrea/chat/README.md. Outro lugar: --banco CAMINHO."
+        )
+    alvo = banco.resolve().as_uri() + ("?mode=ro" if so_leitura else "")  # mode=ro: nem por engano escreve
     con = sqlite3.connect(alvo, uri=True, timeout=10)
     con.row_factory = sqlite3.Row
     return closing(con)
@@ -75,11 +80,22 @@ def contas(banco: Path) -> list[dict]:
     """As contas do chat: e-mail, nome, papel (admin, user ou pending), se está ativa e as datas (segundos desde
     1970, como o Open WebUI grava). Só lê."""
     with _abrir(banco, so_leitura=True) as con:
-        linhas = con.execute('SELECT u.id, u.email, u.name, u.role, u.created_at, u.last_active_at, a.active '
-                             'FROM "user" u LEFT JOIN auth a ON a.id = u.id ORDER BY u.created_at').fetchall()
-    return [{"id": r["id"], "email": r["email"], "nome": r["name"], "papel": r["role"],
-             "ativa": bool(r["active"]), "criada_em": r["created_at"], "ativa_em": r["last_active_at"]}
-            for r in linhas]
+        linhas = con.execute(
+            "SELECT u.id, u.email, u.name, u.role, u.created_at, u.last_active_at, a.active "
+            'FROM "user" u LEFT JOIN auth a ON a.id = u.id ORDER BY u.created_at'
+        ).fetchall()
+    return [
+        {
+            "id": r["id"],
+            "email": r["email"],
+            "nome": r["name"],
+            "papel": r["role"],
+            "ativa": bool(r["active"]),
+            "criada_em": r["created_at"],
+            "ativa_em": r["last_active_at"],
+        }
+        for r in linhas
+    ]
 
 
 def conferir(banco: Path, email: str, senha: str) -> dict | None:
@@ -87,10 +103,13 @@ def conferir(banco: Path, email: str, senha: str) -> dict | None:
     sobre os primeiros 72 bytes. Serve ao login do painel da Lastrea com a conta do chat."""
     email = (email or "").strip().lower()
     with _abrir(banco, so_leitura=True) as con:
-        r = con.execute('SELECT u.id, u.email, u.name, u.role, a.password, a.active FROM "user" u '
-                        'JOIN auth a ON a.id = u.id WHERE u.email = ?', (email,)).fetchone()
+        r = con.execute(
+            'SELECT u.id, u.email, u.name, u.role, a.password, a.active FROM "user" u '
+            "JOIN auth a ON a.id = u.id WHERE u.email = ?",
+            (email,),
+        ).fetchone()
     gravado = (r["password"] if r else None) or HASH_FALSO
-    if not gravado.startswith("$2"):                       # argon2 (PASSWORD_HASH_ALGORITHM=argon2): não conferido aqui
+    if not gravado.startswith("$2"):  # argon2 (PASSWORD_HASH_ALGORITHM=argon2): não conferido aqui
         gravado = HASH_FALSO
     try:
         bate = bcrypt.checkpw((senha or "").encode("utf-8")[:MAXIMO_BYTES], gravado.encode("utf-8"))
@@ -119,7 +138,7 @@ def copiar(banco: Path) -> Path:
     chat aberto escrevendo no banco."""
     destino = banco.with_name(f"{banco.name}.copia-{datetime.now():%Y%m%d-%H%M%S}")
     n = 1
-    while destino.exists():                                  # duas cópias no mesmo segundo: a segunda ganha -2
+    while destino.exists():  # duas cópias no mesmo segundo: a segunda ganha -2
         n += 1
         destino = banco.with_name(f"{banco.name}.copia-{datetime.now():%Y%m%d-%H%M%S}-{n}")
     with closing(sqlite3.connect(banco, timeout=10)) as origem, closing(sqlite3.connect(destino)) as copia:
@@ -127,10 +146,8 @@ def copiar(banco: Path) -> Path:
     # só as COPIAS_GUARDADAS mais novas ficam: cada cópia guarda as senhas (com hash) e as conversas de todos
     velhas = sorted(banco.parent.glob(f"{banco.name}.copia-*"), key=lambda a: a.stat().st_mtime_ns)[:-COPIAS_GUARDADAS]
     for velha in velhas:
-        try:
+        with contextlib.suppress(OSError):  # aberta por outro programa: fica para a próxima
             velha.unlink()
-        except OSError:                                      # aberta por outro programa: fica para a próxima
-            pass
     return destino
 
 
@@ -153,13 +170,15 @@ def redefinir(banco: Path, email: str, nova: str) -> Path:
         raise ErroDeSenha(f"nenhuma conta do chat com o e-mail {email}")
     copia = copiar(banco)
     hash_novo = bcrypt.hashpw(nova.encode("utf-8"), bcrypt.gensalt()).decode()
-    with _abrir(banco, so_leitura=False) as con, con:        # o segundo "con": commit se der certo, rollback se não
+    with _abrir(banco, so_leitura=False) as con, con:  # o segundo "con": commit se der certo, rollback se não
         colunas = {linha["name"] for linha in con.execute("PRAGMA table_info(auth)")}
         valores = {"password": hash_novo}
         if "session_stamp" in colunas:
             valores["session_stamp"] = str(uuid.uuid4())
         if "mfa" in colunas:
-            valores["mfa"] = _mfa_sem_desafios(con.execute("SELECT mfa FROM auth WHERE id = ?", (r["id"],)).fetchone()[0])
+            valores["mfa"] = _mfa_sem_desafios(
+                con.execute("SELECT mfa FROM auth WHERE id = ?", (r["id"],)).fetchone()[0]
+            )
         # os nomes das colunas são constantes deste arquivo; os valores vão só como parâmetros (?)
         trocas = ", ".join(f"{coluna} = ?" for coluna in valores)
         mudou = con.execute(f"UPDATE auth SET {trocas} WHERE id = ?", (*valores.values(), r["id"])).rowcount
@@ -198,9 +217,13 @@ def main(argumentos=None, entrada=input, pedir_senha=getpass.getpass) -> None:
             if a.listar:
                 return
             if not lista:
-                raise ErroDeSenha("o chat ainda não tem conta: a primeira criada em http://127.0.0.1:3000 vira a do administrador")
+                raise ErroDeSenha(
+                    "o chat ainda não tem conta: a primeira criada em http://127.0.0.1:3000 vira a do administrador"
+                )
             escolha = entrada("Qual conta? (o número ou o e-mail): ").strip()
-            a.email = lista[int(escolha) - 1]["email"] if escolha.isdigit() and 0 < int(escolha) <= len(lista) else escolha
+            a.email = (
+                lista[int(escolha) - 1]["email"] if escolha.isdigit() and 0 < int(escolha) <= len(lista) else escolha
+            )
         if a.provisoria:
             nova = gerar_provisoria()
         else:
@@ -210,13 +233,17 @@ def main(argumentos=None, entrada=input, pedir_senha=getpass.getpass) -> None:
                 raise ErroDeSenha("as duas senhas não são iguais; nada foi mudado")
         copia = redefinir(banco, a.email, nova)
     except ErroDeSenha as erro:
-        raise SystemExit(f"Não deu: {erro}.")
+        raise SystemExit(f"Não deu: {erro}.") from None
     print(f"Cópia do banco, feita antes: {copia}")
     if a.provisoria:
-        print(f"Senha provisória de {a.email.strip().lower()}: {nova}\n(Mostrada só agora. Passe-a à pessoa, que a "
-              "troca em Configurações › Conta, no chat.)")
-    print(f"Pronto: a senha de {a.email.strip().lower()} foi trocada. As sessões abertas dessa conta caíram; "
-          "entre de novo em http://127.0.0.1:3000.")
+        print(
+            f"Senha provisória de {a.email.strip().lower()}: {nova}\n(Mostrada só agora. Passe-a à pessoa, que a "
+            "troca em Configurações › Conta, no chat.)"
+        )
+    print(
+        f"Pronto: a senha de {a.email.strip().lower()} foi trocada. As sessões abertas dessa conta caíram; "
+        "entre de novo em http://127.0.0.1:3000."
+    )
 
 
 if __name__ == "__main__":

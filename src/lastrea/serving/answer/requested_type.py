@@ -10,20 +10,40 @@ ou não ("Um CDB é coberto pelo FGC?"); com uma que não pede valor ("como func
 São regras simples, escritas olhando as 106 perguntas do gabarito; por isso a taxa de acerto medida nelas
 (no lastrea/tests/test_system.py) é otimista. Uma pergunta que as regras não reconhecem dá None, e o pipeline usa o
 tipo que a resposta expressa, como o `perguntar` congelado."""
+
 import re
 
 from lastrea.frozen import base
 
 # a palavra interrogativa, um verbo de ligação e um artigo opcionais, e o foco (texto já normalizado)
-INTERROGATIVA = re.compile(r"\b(?P<palavra>qual|quais|quantos|quantas|quanto|quanta|como|onde|quando"
-                           r"|(?:de|em|a|ate|com|por|para) que)\b"
-                           r"(?:\s+(?:e|foi|era|sera|seria)\b)?(?:\s+(?:o|a|os|as)\b)?(?:\s+(?P<foco>[a-z0-9-]+))?")
+INTERROGATIVA = re.compile(
+    r"\b(?P<palavra>qual|quais|quantos|quantas|quanto|quanta|como|onde|quando"
+    r"|(?:de|em|a|ate|com|por|para) que)\b"
+    r"(?:\s+(?:e|foi|era|sera|seria)\b)?(?:\s+(?:o|a|os|as)\b)?(?:\s+(?P<foco>[a-z0-9-]+))?"
+)
 # o foco -> o tipo, comparando o começo da palavra ("dia" vale para "dias"); a primeira lista que casar vence
 FOCOS = (
     ("prazo", ("prazo", "dia", "mes", "ano", "semana", "periodicidade", "tempo", "carencia")),
-    ("percentual", ("aliquota", "taxa", "percentual", "porcentagem", "rentabilidade", "rendimento", "margem",
-                    "indice", "iof", "multa", "juro")),
-    ("valor", ("valor", "teto", "limite", "ganho", "lucro", "prejuizo", "preco", "custo", "montante", "quantia", "saldo")),
+    (
+        "percentual",
+        (
+            "aliquota",
+            "taxa",
+            "percentual",
+            "porcentagem",
+            "rentabilidade",
+            "rendimento",
+            "margem",
+            "indice",
+            "iof",
+            "multa",
+            "juro",
+        ),
+    ),
+    (
+        "valor",
+        ("valor", "teto", "limite", "ganho", "lucro", "prejuizo", "preco", "custo", "montante", "quantia", "saldo"),
+    ),
     ("numero", ("vez", "digito", "salario", "idade", "codigo", "numero", "fracao", "quantidade")),
 )
 
@@ -33,9 +53,9 @@ def classificar(pergunta: str) -> str | None:
     if not m:
         return "booleano"
     palavra, foco = m.group("palavra"), m.group("foco") or ""
-    if palavra in ("quanto", "quanta"):                  # "até quanto", "quanto custa": um valor; "quanto tempo": prazo
+    if palavra in ("quanto", "quanta"):  # "até quanto", "quanto custa": um valor; "quanto tempo": prazo
         return "prazo" if foco == "tempo" else "valor"
-    if foco.startswith("hora"):                          # "que horas" pede um horário; "quantas horas", um prazo
+    if foco.startswith("hora"):  # "que horas" pede um horário; "quantas horas", um prazo
         return "prazo" if palavra.startswith("quant") else "horario"
     for tipo, raizes in FOCOS:
         if foco.startswith(raizes):

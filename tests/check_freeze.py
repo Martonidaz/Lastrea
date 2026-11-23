@@ -18,17 +18,19 @@ mudou: os caminhos do freeze.json são relativos a ela, e cada arquivo tem de te
     python tests\\check_freeze.py --faculdade "C:\\...\\GitHub\\Faculdade"
         refaz também a comparação com a própria tag, lendo o repositório Faculdade com o git (só leitura).
 """
+
 import argparse
 import hashlib
 import json
 import subprocess
 import sys
 from pathlib import Path
+
 from lastrea import paths
 
-RAIZ = paths.RAIZ                                           # a raiz do repositório (lastrea.paths, doc 38)
+RAIZ = paths.RAIZ  # a raiz do repositório (lastrea.paths, doc 38)
 CONGELAMENTO = json.loads(Path(__file__).with_name("freeze.json").read_text(encoding="utf-8"))
-PASTA = paths.EXPERIMENTO       # a pasta congelada (o freeze.json, que não muda, guarda onde ela estava em 05/11)
+PASTA = paths.EXPERIMENTO  # a pasta congelada (o freeze.json, que não muda, guarda onde ela estava em 05/11)
 DO_SISTEMA = {"Thumbs.db", "desktop.ini", ".DS_Store"}
 
 
@@ -39,10 +41,11 @@ def blob(dados: bytes) -> str:
 
 def arquivos_de_hoje(pasta: Path = PASTA) -> dict[str, bytes]:
     """Os arquivos da pasta do experimento, caminho relativo a ela (como no freeze.json) -> bytes."""
-    return {p.relative_to(pasta).as_posix(): p.read_bytes()
-            for p in sorted(pasta.rglob("*"))
-            if p.is_file() and "__pycache__" not in p.parts and p.name not in DO_SISTEMA
-            and not p.name.startswith("~$")}
+    return {
+        p.relative_to(pasta).as_posix(): p.read_bytes()
+        for p in sorted(pasta.rglob("*"))
+        if p.is_file() and "__pycache__" not in p.parts and p.name not in DO_SISTEMA and not p.name.startswith("~$")
+    }
 
 
 def conferir_hoje(hoje: dict[str, bytes]) -> list[str]:
@@ -50,25 +53,45 @@ def conferir_hoje(hoje: dict[str, bytes]) -> list[str]:
     esperados = CONGELAMENTO["arquivos"]
     problemas = [f"apagado: {p}" for p in esperados if p not in hoje]
     problemas += [f"novo: {p}" for p in hoje if p not in esperados]
-    problemas += [f"mudou: {p}" for p, dados in hoje.items()
-                  if p in esperados and hashlib.sha256(dados).hexdigest() != esperados[p]["sha256"]]
+    problemas += [
+        f"mudou: {p}"
+        for p, dados in hoje.items()
+        if p in esperados and hashlib.sha256(dados).hexdigest() != esperados[p]["sha256"]
+    ]
     return problemas
 
 
 def conferir_tag(hoje: dict[str, bytes], faculdade: Path) -> list[str]:
     """O que difere entre a pasta do experimento de hoje e a da tag, lida do repositório Faculdade."""
-    saida = subprocess.run(["git", "-c", "core.quotepath=false", "ls-tree", "-r", CONGELAMENTO["commit"], "--",
-                            CONGELAMENTO["pasta_na_tag"]], cwd=faculdade, capture_output=True, text=True,
-                           encoding="utf-8", check=True).stdout
-    prefixo = CONGELAMENTO["pasta_na_tag"] + "/"                             # "8º Periodo/TCC/codigo-base/"
+    saida = subprocess.run(
+        [
+            "git",
+            "-c",
+            "core.quotepath=false",
+            "ls-tree",
+            "-r",
+            CONGELAMENTO["commit"],
+            "--",
+            CONGELAMENTO["pasta_na_tag"],
+        ],
+        cwd=faculdade,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=True,
+    ).stdout
+    prefixo = CONGELAMENTO["pasta_na_tag"] + "/"  # "8º Periodo/TCC/codigo-base/"
     na_tag = {}
-    for linha in saida.splitlines():                                         # "<modo> blob <hash>\t<caminho>"
+    for linha in saida.splitlines():  # "<modo> blob <hash>\t<caminho>"
         info, caminho = linha.split("\t", 1)
         if "__pycache__" not in caminho:
             na_tag[caminho.removeprefix(prefixo)] = info.split()[2]
     problemas = [f"falta (está na tag): {p}" for p in na_tag if p not in hoje]
-    problemas += [f"diferente da tag: {p}" for p, h in na_tag.items()
-                  if p in hoje and h not in (blob(hoje[p]), blob(hoje[p].replace(b"\r\n", b"\n")))]
+    problemas += [
+        f"diferente da tag: {p}"
+        for p, h in na_tag.items()
+        if p in hoje and h not in (blob(hoje[p]), blob(hoje[p].replace(b"\r\n", b"\n")))
+    ]
     do_teste = {p for p, i in CONGELAMENTO["arquivos"].items() if i["situacao"] == "criado depois da tag"}
     problemas += [f"fora da tag, sem ser do teste: {p}" for p in hoje if p not in na_tag and p not in do_teste]
     return problemas
@@ -84,8 +107,10 @@ def main() -> None:
     problemas = conferir_hoje(hoje)
     assert not problemas, "a pasta experimento mudou desde o congelamento:\n  " + "\n  ".join(problemas)
     r = CONGELAMENTO["resumo"]
-    print(f"congelamento: os {len(hoje)} arquivos da pasta experimento batem com o freeze.json, "
-          f"{r['na_tag']} da tag {CONGELAMENTO['tag']} ({CONGELAMENTO['commit'][:7]}) e {r['criados_depois_da_tag']} do teste")
+    print(
+        f"congelamento: os {len(hoje)} arquivos da pasta experimento batem com o freeze.json, "
+        f"{r['na_tag']} da tag {CONGELAMENTO['tag']} ({CONGELAMENTO['commit'][:7]}) e {r['criados_depois_da_tag']} do teste"
+    )
     if faculdade:
         problemas = conferir_tag(hoje, faculdade)
         assert not problemas, "diferenças em relação à tag:\n  " + "\n  ".join(problemas)

@@ -11,8 +11,10 @@ def buscar_duckduckgo(pergunta: str, n: int = 5) -> list[dict]:
     """[{titulo, link, trecho}] dos n primeiros resultados, em português do Brasil. Levanta erro se a biblioteca
     faltar ou a busca falhar: quem chama transforma em mensagem para o chat."""
     try:
-        from ddgs import DDGS                                       # só aqui: sem a internet, nem é importada
+        from ddgs import DDGS  # só aqui: sem a internet, nem é importada
     except ImportError as erro:
         raise RuntimeError("falta a biblioteca ddgs: pip install -r requirements.txt") from erro
     resultados = DDGS().text(pergunta, region="br-pt", max_results=n) or []
-    return [{"titulo": r.get("title", ""), "link": r.get("href", ""), "trecho": r.get("body", "")} for r in resultados][:n]
+    return [{"titulo": r.get("title", ""), "link": r.get("href", ""), "trecho": r.get("body", "")} for r in resultados][
+        :n
+    ]
