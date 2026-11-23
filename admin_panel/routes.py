@@ -22,6 +22,8 @@ chave fica no .env do chat, e quem a lesse não deve agir como administrador sem
   GET  /admin/consultas/{id}/amostras     as 5 amostras da consistência e as contas do s e das entropias (lineage/samples.py)
   GET  /admin/analytics/tempo             o tempo de uma pergunta no experimento, medido (observability/timing.py)
   POST /admin/analytics/exportar          um gráfico do Analytics em CSV, XLSX ou PDF (observability/export.py)
+  GET  /admin/modelos                     os modelos de cada papel (responder, gerar, conferir) e os instalados no Ollama
+  POST /admin/modelos                     troca o modelo de um papel (serving/models/roles.py), na trilha de auditoria
   GET  /admin/sql/tabelas                 o console SQL: as tabelas Delta do lakehouse, com as colunas (layers/lakehouse/console.py)
   POST /admin/sql                         uma consulta (só SELECT e EXPLAIN; sem arquivos do disco; 500 linhas; 10 s)
   POST /admin/sql/exportar                grava as tabelas Delta de novo (uma versão nova), na trilha de auditoria
@@ -54,6 +56,7 @@ Os estilos podem vir em atributos (style="..."), porque os desenhos do painel us
 não roda código.
 """
 import asyncio
+import dataclasses
 import gzip
 import json
 import logging
@@ -84,6 +87,7 @@ from lastrea.observability import export as exportacao, feedback as retorno, tim
 from lastrea.admin_panel import read_only as leitura, metrics as metricas
 from lastrea.admin_panel.sessions import Sessoes
 from lastrea.serving import analytics as analitico
+from lastrea.serving.models import roles as papeis
 
 LIVRES = {v.id for v in VARIANTES if v.livre}          # a Lastrea (automático), 21/11: fora das métricas da base
 
@@ -498,6 +502,52 @@ def registrar(app, estado, exigir_chave) -> None:
         if "t" not in tempo_do_experimento:
             tempo_do_experimento["t"] = tempos.do_experimento(Path(estado.cfg.codigo) / "dados" / "bronze" / "respostas.jsonl")
         return tempo_do_experimento["t"]
+
+    # os modelos de cada papel (22/11, decisão do Daniel; serving/models/roles.py): quem responde, quem gera as
+    # perguntas de um estudo e quem confere o gabarito. Trocar quem responde remonta a chamada ao modelo (como a troca
+    # de modo), e cada consulta grava o nome do modelo que a respondeu
+    def instalados() -> list[str]:
+        try:
+            with urllib.request.urlopen(f"{estado.cfg.ollama}/api/tags", timeout=3) as r:
+                return sorted({m.get("name") for m in json.loads(r.read()).get("models", []) if m.get("name")})
+        except (OSError, ValueError, AttributeError):
+            return []
+
+    def situacao_dos_papeis() -> dict:
+        atuais = papeis.ler(papeis.ARQUIVO(estado.cfg))
+        return {"papeis": atuais, "conhecidos": list(papeis.CONHECIDOS), "instalados": instalados(),
+                "do_experimento": papeis.DO_EXPERIMENTO, "fora_do_experimento": atuais["responder"] != papeis.DO_EXPERIMENTO}
+
+    @app.get("/admin/modelos")
+    def modelos_get(resposta: Response, _: dict = Depends(exigir_admin)):
+        sem_cache(resposta)
+        return situacao_dos_papeis()
+
+    @app.post("/admin/modelos")
+    async def modelos_post(request: Request, quem: dict = Depends(exigir_escrita)):
+        try:
+            corpo = await request.json()
+        except ValueError:
+            corpo = None
+        if not isinstance(corpo, dict):
+            return JSONResponse({"erro": "mande um JSON: {papel, modelo}"}, 400)
+        papel, modelo = corpo.get("papel"), corpo.get("modelo")
+        ha = await asyncio.to_thread(instalados)
+        if modelo not in ha and modelo not in papeis.CONHECIDOS:
+            return JSONResponse({"erro": f"o modelo {modelo!r} não está instalado no Ollama (ollama pull {modelo})"}, 400)
+        try:
+            papeis.gravar(papeis.ARQUIVO(estado.cfg), papel, modelo)
+        except ValueError as erro:
+            return JSONResponse({"erro": str(erro)}, 400)
+        if papel == "responder" and modelo != estado.cfg.modelo:
+            cfg = dataclasses.replace(estado.cfg, modelo=modelo)
+            with estado.trava:                                  # espera a consulta em andamento terminar
+                estado.cfg = cfg
+                if estado.modo != "reprodução":
+                    estado.chamar = analitico.montar_chamada(cfg)
+                    estado.conversar = ollama.montar_conversa(cfg)
+        estado.registro.auditar(ator(quem), "modelo_do_papel", papel, {"modelo": modelo})
+        return situacao_dos_papeis()
 
     # o console SQL (22/11): as tabelas Delta do lakehouse local, só para consultar (layers/lakehouse/console.py). O
     # DuckDB é importado só aqui: se ele não carregar (no Windows, o Controle Inteligente de Aplicativos já bloqueou a
