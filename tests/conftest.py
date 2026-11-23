@@ -39,7 +39,7 @@ PRIMEIROS = ["test_levels.py", "test_tools.py"]
 ULTIMOS = ["test_flow_3d.py", "test_panel_browser.py"]
 
 
-NATIVOS = {"test_levels.py", "test_paths.py", "test_ci.py", "test_update.py"}
+NATIVOS = {"test_levels.py", "test_paths.py", "test_ci.py", "test_update.py", "test_docker.py"}
 
 
 def eh_script(caminho: Path) -> bool:

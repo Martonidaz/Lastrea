@@ -288,6 +288,17 @@ async def eventos(trabalho, modelo: str, avisos: asyncio.Queue | None = None, de
             desistiu.set()
 
 
+def hosts_aceitos(host: str, extras: tuple[str, ...]) -> list[str]:
+    """Os nomes que a API aceita no cabeçalho Host (a defesa contra o DNS rebinding).
+
+    Escutando só neste computador: os de sempre (HOSTS) e o próprio endereço. Escutando em todos os endereços
+    (0.0.0.0): sem `extras`, qualquer nome (a rede local, ADR-0018); com `extras` (o Docker, doc 38, E6: a API escuta em
+    todos os endereços do contêiner, mas a porta só é publicada em 127.0.0.1), os de sempre mais os `extras`."""
+    if host in ("0.0.0.0", "::") and not extras:
+        return ["*"]
+    return sorted({*HOSTS, *extras} | ({host} - {"0.0.0.0", "::"}))
+
+
 def criar_app(estado: Estado) -> FastAPI:
     variantes = {v.id: v for v in VARIANTES}
     for v in VARIANTES:  # falha na subida, não na primeira pergunta
@@ -297,8 +308,7 @@ def criar_app(estado: Estado) -> FastAPI:
     criada = int(time.time())
     # sem /docs nem /openapi.json: a API é só para o Open WebUI, e não há por que expor o esquema
     app = FastAPI(title=NOME, docs_url=None, redoc_url=None, openapi_url=None)
-    hosts = ["*"] if estado.cfg.host in ("0.0.0.0", "::") else sorted({*HOSTS, estado.cfg.host})
-    app.add_middleware(TrustedHostMiddleware, allowed_hosts=hosts)
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=hosts_aceitos(estado.cfg.host, estado.cfg.hosts))
 
     @app.exception_handler(HTTPException)
     async def erro_http(_request, exc: HTTPException):

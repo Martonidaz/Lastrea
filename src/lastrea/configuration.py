@@ -121,6 +121,9 @@ class Configuracao:
     webui_db: Path  # o banco do chat (contas e senhas), para o painel e a redefinição de senha
     linhagem: Path  # a linhagem do experimento (lastrea/lineage), para o painel
     eventos: Path  # o log estruturado (uma linha JSON por consulta), ao lado do registro
+    # os nomes a mais que a API aceita no cabeçalho Host (LASTREA_HOSTS, separados por vírgula): no Docker, "lastrea",
+    # o nome pelo qual o chat a chama (doc 38, E6); vazio = só os de sempre (app.HOSTS)
+    hosts: tuple[str, ...] = ()
 
 
 def pasta_do_chat() -> Path:
@@ -161,4 +164,5 @@ def carregar() -> Configuracao:
         webui_db=Path(valor("WEBUI_DB", pasta_do_chat() / "dados" / "webui.db")),
         linhagem=Path(valor("LINHAGEM", paths.PACOTE / "lineage" / "lineage.json")),
         eventos=Path(valor("EVENTOS", banco.with_name("events.jsonl"))),
+        hosts=tuple(h.strip() for h in valor("HOSTS", "").split(",") if h.strip()),
     )

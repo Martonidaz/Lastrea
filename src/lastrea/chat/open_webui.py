@@ -145,12 +145,14 @@ def ip_na_rede() -> str | None:
     return next((ip for ip in candidatos if not ip.startswith("127.")), None)
 
 
-def ambiente(arquivo: Path = ENV, rede: str | None = None, publico: str | None = None) -> dict:
+def ambiente(
+    arquivo: Path = ENV, rede: str | None = None, publico: str | None = None, base: dict | None = None
+) -> dict:
     """As variáveis do Open WebUI: as do .env (que vencem as do terminal) e três padrões.
     Com `rede` (o IP do notebook na rede local), o endereço da rede entra no WEBUI_URL e na lista do CORS: sem isso,
     o navegador de outro aparelho abriria a página, mas o chat recusaria os pedidos dela (origem desconhecida).
     Com `publico` (o endereço https do túnel; o antigo passo 4 com --publico, ADR-0018), o mesmo para o endereço da internet."""
-    amb = {**os.environ, **ler_env(arquivo)}
+    amb = {**(os.environ if base is None else base), **ler_env(arquivo)}  # base={}: só o .env e os padrões (Docker)
     # o Open WebUI carregaria na partida um modelo próprio de busca em documentos, que a Lastrea não usa (o envio de
     # arquivos está desligado); sem internet (OFFLINE_MODE), isso apareceria como erro. Com "ollama", nada carrega.
     amb.setdefault("RAG_EMBEDDING_ENGINE", "ollama")

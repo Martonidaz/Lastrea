@@ -57,6 +57,7 @@ A ordem vai do mais básico ao mais completo: se o nível 0 falha, não adianta 
 | 4 | `tests/test_ci.py` | o GitHub Actions e o projeto usam o mesmo ruff, o mesmo Python e o `verify` inteiro; o workflow só lê | o ✓ do GitHub tem de dizer o mesmo que o `verify` do notebook |
 | 4 | `tests/test_rounds.py` | as Rodadas (Operação › Rodadas): o catálogo fechado, uma de cada vez, o Ollama ligado e os modelos baixados antes, a repetição do que "fica para a próxima execução", o cancelar | uma rodada longa não pode morrer porque o Ollama caiu nem rodar duas vezes ao mesmo tempo |
 | 4 | `tests/test_update.py` | o `python -m lastrea atualizar` num repositório de mentira (um "GitHub" local e dois clones): para com mudança local, `git pull --ff-only`, instala só se as dependências mudaram e roda o verify | o comando que substitui o `git pull` manual não pode apagar trabalho nem pular a conferência |
+| 4 | `tests/test_docker.py` | o Docker (doc 38, E6), sem o Docker: as portas só em 127.0.0.1, as imagens com versão fixa, a Lastrea na rede do Ollama (o `localhost` do código congelado), o mesmo comando do `python -m lastrea`, o serviço que só baixa o modelo que falta, o ambiente do chat igual ao sem Docker e o `python -m lastrea docker` na ordem (com um Docker de mentira) | o Docker tem de ser a mesma Lastrea, e não abrir nada para fora; subir de verdade é o job `docker` do GitHub Actions |
 
 **Palavras que aparecem aqui:**
 

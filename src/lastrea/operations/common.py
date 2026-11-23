@@ -21,13 +21,18 @@ from lastrea.configuration import carregar as _carregar
 
 RAIZ = paths.RAIZ  # a pasta do repositório (C:\Lastrea\lastrea)
 
-URL_CHAT = "http://127.0.0.1:3000"
+URL_CHAT = "http://127.0.0.1:3000"  # o chat sem Docker, só neste computador
 PORTA_CHAT = 3000
 # O que a API e os serviços escrevem (os registros e o link do painel) fica em lastrea/data, fora do Git, como o
 # registro das consultas. LASTREA_LOGS troca a pasta (os testes usam uma temporária).
 LOGS = Path(os.environ.get("LASTREA_LOGS") or paths.DADOS)
 LINK = LOGS / "panel_link.txt"  # o start.py grava o link de uso único do painel e o apaga ao abrir o navegador
 COMANDO = "python -m lastrea"  # o comando que sobe a Lastrea (de qualquer pasta, com o venv ativo; doc 38)
+
+
+def url_chat() -> str:
+    """Onde a API confere o chat: o de sempre, ou LASTREA_URL_CHAT (no Docker, http://chat:8080; doc 38, E6)."""
+    return os.environ.get("LASTREA_URL_CHAT", URL_CHAT)
 
 
 def local(url: str) -> str:
