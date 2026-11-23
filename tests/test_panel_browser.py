@@ -128,7 +128,8 @@ estado.servicos = servicos.Servicos(
 servidor = uvicorn.Server(
     uvicorn.Config(modulo_app.criar_app(estado), host="127.0.0.1", port=PORTA, log_level="warning")
 )
-threading.Thread(target=servidor.run, daemon=True).start()
+linha_do_servidor = threading.Thread(target=servidor.run, daemon=True)
+linha_do_servidor.start()
 while not servidor.started:
     time.sleep(0.05)
 BASE = f"http://127.0.0.1:{PORTA}"
@@ -1256,6 +1257,8 @@ with sync_playwright() as pw:
     navegador.close()
 
 servidor.should_exit = True
+# espera o uvicorn fechar: sem isso, o Python sai com uma requisição pela metade e imprime um erro que esconde o resto
+linha_do_servidor.join(timeout=10)
 esperados = [x for x in problemas if "401" in x or "Unauthorized" in x]  # o link usado de novo responde 401: esperado
 # a ida à Linhagem (23/11) desenha a cena em WebGL: o aviso do driver de software do Chromium de teste é esperado
 esperados += [x for x in problemas if "GPU stall due to ReadPixels" in x]

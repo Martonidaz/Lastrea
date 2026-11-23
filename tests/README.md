@@ -7,8 +7,22 @@ python tests\verify.py        # na raiz, com o ambiente do TCC ativo; 3 a 5 minu
 ```
 
 Tem de terminar em **"tudo ok"**. Ele roda cada conferência em ordem e **para na primeira que falhar**, mostrando as
-últimas 15 linhas do erro. Rode antes de cada commit (é a regra do repositório), depois de qualquer mudança no código
+últimas 40 linhas do erro. Rode antes de cada commit (é a regra do repositório), depois de qualquer mudança no código
 e na véspera da defesa.
+
+**Quem roda, desde 23/11, é o pytest** (doc 38, E5), a ferramenta padrão de testes do Python: `pytest -q` faz o mesmo
+que o `verify.py`, e o `verify.py` só acrescenta o "tudo ok" e o `--neo4j-senha`. Como os testes antigos são
+*scripts* (rodam de cima a baixo e terminam em "tudo ok"), o `tests/conftest.py` ensina o pytest a rodá-los, cada um
+num processo separado, como antes; os testes novos (`NATIVOS`, no `conftest.py`) são funções `def test_...` comuns. O
+que se ganha: um relatório por teste (`-v`), escolher o que rodar (`pytest tests/test_selic.py`,
+`-m "not navegador"`) e o formato que o GitHub Actions e qualquer ferramenta de CI entendem.
+
+```powershell
+pytest -q                                   # tudo, como o verify
+pytest tests	est_rounds.py                 # só um arquivo
+pytest -m "not navegador"                   # sem os dois testes que abrem o Chromium
+pytest --collect-only -q                    # só lista os 50 testes, na ordem em que rodam
+```
 
 ## 1. O que é conferido, em cinco níveis
 
@@ -39,6 +53,10 @@ A ordem vai do mais básico ao mais completo: se o nível 0 falha, não adianta 
 | 4 | `tests/test_metrics.py` | "Consultas por dia" no fuso de quem olha: duas consultas da mesma noite em Brasília (20h30 e 22h30) ficam no mesmo dia, sem fuso o dia é o de UTC, e um fuso mal escrito é recusado | o registro grava em UTC: sem o fuso, uma consulta feita depois das 21h de Brasília apareceria no dia seguinte |
 | 4 | `tests/test_script.py` | o roteiro da apresentação (`academic/docs/16`) é um contrato: as perguntas escritas como no gabarito, as respostas de cada variante iguais às da API no modo demonstração, as sugestões do chat, os comandos e os lugares do painel | um roteiro desatualizado trava a apresentação na frente da banca (o de 23/10 ainda citava a pasta antiga dos comandos) |
 | 4 | `tests/test_panel_browser.py` | o painel num Chromium de verdade: as 12 partes, nenhum erro no console, nenhuma violação da CSP, nenhum XSS, o celular no escuro | só um navegador mostra o que o usuário vê e o que a política de segurança barra |
+| 4 | `tests/test_paths.py` | o `lastrea.paths` (a única fonte dos lugares) acha a raiz, os dados e o experimento, e o `LASTREA_RAIZ` troca a raiz | depois da mudança de layout (doc 38, E0), nenhum código pode adivinhar caminhos por conta própria |
+| 4 | `tests/test_ci.py` | o GitHub Actions e o projeto usam o mesmo ruff, o mesmo Python e o `verify` inteiro; o workflow só lê | o ✓ do GitHub tem de dizer o mesmo que o `verify` do notebook |
+| 4 | `tests/test_rounds.py` | as Rodadas (Operação › Rodadas): o catálogo fechado, uma de cada vez, o Ollama ligado e os modelos baixados antes, a repetição do que "fica para a próxima execução", o cancelar | uma rodada longa não pode morrer porque o Ollama caiu nem rodar duas vezes ao mesmo tempo |
+| 4 | `tests/test_update.py` | o `python -m lastrea atualizar` num repositório de mentira (um "GitHub" local e dois clones): para com mudança local, `git pull --ff-only`, instala só se as dependências mudaram e roda o verify | o comando que substitui o `git pull` manual não pode apagar trabalho nem pular a conferência |
 
 **Palavras que aparecem aqui:**
 
@@ -104,7 +122,9 @@ A linha `FALHOU` diz qual nível e qual arquivo; as linhas de baixo, o erro. Os 
 
 ## 5. Para escrever um teste novo
 
-Siga o padrão dos que existem: um arquivo `test_<assunto>.py` aqui, que roda sozinho na raiz, usa `assert` com uma
-mensagem que diga o que se esperava, não precisa do Ollama nem da internet e termina com `print("tudo ok")`. Depois,
-acrescente o nome dele na lista do nível 4, no fim do `verify.py`. Se o teste criar arquivos, use uma pasta
-temporária (`tempfile.TemporaryDirectory()`), nunca a pasta `experimento`.
+Desde 23/11, escreva no formato do pytest: um arquivo `test_<assunto>.py` aqui, com funções `def test_...():` que usam
+`assert` com uma mensagem que diga o que se esperava, sem precisar do Ollama nem da internet; depois, acrescente o nome
+do arquivo em `NATIVOS`, no `tests/conftest.py` (os outros arquivos são lidos como *scripts*, do jeito antigo). Não há
+mais lista no `verify.py`: o pytest acha o arquivo sozinho. Se o teste precisar de uma pasta temporária, peça o
+`tmp_path` como argumento (o pytest cria e entrega); nunca use a pasta `experimento`.
+
