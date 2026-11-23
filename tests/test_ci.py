@@ -121,3 +121,13 @@ def test_o_terraform_do_github():
     assert re.search(r"proteger_main.*\n(.*\n)*?\s*default\s*=\s*false", hcl)  # o plano gratuito, privado: desligada
     ignorados = (paths.RAIZ / ".gitignore").read_text(encoding="utf-8")
     assert "*.tfstate" in ignorados and ".terraform/" in ignorados
+
+
+def test_todos_os_workflows_sao_yaml_valido():
+    """Um workflow com YAML inválido falha em 0 s no GitHub, sem rodar nada (o texto.yml em 23/11: um ": " no nome de
+    um passo). Lidos como o GitHub lê, antes do push."""
+    import yaml
+
+    for arquivo in sorted((paths.RAIZ / ".github").rglob("*.yml")):
+        documento = yaml.safe_load(arquivo.read_text(encoding="utf-8"))
+        assert isinstance(documento, dict), arquivo.name
