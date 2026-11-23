@@ -1129,7 +1129,23 @@ with sync_playwright() as pw:
     # instalado, o painel diz onde baixar; o chat liga, aparece "Desligar" e desliga; tudo vai para a auditoria
     expect(cartao("O modelo")).to_contain_text("ligue o Ollama e passe a API para o modo execução")
     cartao("A API").get_by_role("button", name="Passar para o modo execução").click()
-    expect(cartao("A API")).to_contain_text("Último pedido: a execução precisa do Ollama no ar")
+    try:
+        expect(cartao("A API")).to_contain_text("Último pedido: a execução precisa do Ollama no ar")
+    except AssertionError as erro:
+        # no Windows do GitHub (23/11), o pedido passou de 5 s e não se reproduziu no Linux nem com um Ollama de
+        # mentira de 3 s: a falha mede o que o Windows gasta, para a correção partir do número e não de um palpite
+        def medir(url):
+            inicio = time.perf_counter()
+            try:
+                urllib.request.urlopen(url, timeout=10).close()
+            except OSError as e:
+                return f"{type(e).__name__} em {time.perf_counter() - inicio:.2f} s"
+            return f"respondeu em {time.perf_counter() - inicio:.2f} s"
+
+        raise AssertionError(
+            f"{erro}\n  o Ollama desligado (127.0.0.1:9): {medir('http://127.0.0.1:9/api/tags')}"
+            f"\n  a /saude da API: {medir(BASE + '/saude')}; CPUs: {os.cpu_count()}"
+        ) from None
     expect(cartao("A API")).to_contain_text("Modo: demonstração")
     cartao("O modelo").get_by_role("button", name="Ligar o Ollama").click()
     expect(cartao("O modelo")).to_contain_text("não está instalado neste computador")
