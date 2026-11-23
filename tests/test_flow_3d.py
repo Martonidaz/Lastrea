@@ -1257,14 +1257,27 @@ with sync_playwright() as pw:
             return
         # quem estica a página de verdade: passa da borda e nenhum ancestral rola ou corta (uma tabela que rola dentro
         # da caixa dela não conta); os fixos também, que o offsetParent escondia
+        # quem estica a página: os elementos que passam da borda sem ancestral que role ou corte (os fixos também, que o
+        # offsetParent escondia) e o TEXTO que transborda da caixa dele (uma palavra longa sem quebra: a caixa fica
+        # dentro, o texto não; em 23/11, no Windows, a lista de elementos veio vazia com 4 px a mais)
         fora = p.evaluate(
-            """w => [...document.querySelectorAll('body *')].filter(e => {
-              const r = e.getBoundingClientRect();
-              if (r.right <= w + 0.5 || r.width === 0) return false;
-              for (let a = e.parentElement; a && a !== document.body; a = a.parentElement)
-                if (getComputedStyle(a).overflowX !== 'visible') return false;
-              return true;
-            }).slice(0, 8).map(e => `${e.tagName.toLowerCase()}#${e.id}.${e.className} (${getComputedStyle(e).position}) → ${Math.round(e.getBoundingClientRect().right)}`)""",
+            """w => {
+              const solto = e => { for (let a = e.parentElement; a && a !== document.body; a = a.parentElement)
+                if (getComputedStyle(a).overflowX !== 'visible') return false; return true; };
+              const nome = e => `${e.tagName.toLowerCase()}#${e.id}.${e.className}`;
+              const caixas = [...document.querySelectorAll('body *')].filter(e => {
+                const r = e.getBoundingClientRect(); return r.right > w + 0.5 && r.width > 0 && solto(e); })
+                .slice(0, 6).map(e => `${nome(e)} (${getComputedStyle(e).position}) → ${Math.round(e.getBoundingClientRect().right)}`);
+              const textos = [], andar = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+              while (andar.nextNode() && textos.length < 6) {
+                const n = andar.currentNode, faixa = document.createRange();
+                faixa.selectNodeContents(n);
+                const r = faixa.getBoundingClientRect();
+                if (r.right > w + 0.5 && n.parentElement && solto(n.parentElement))
+                  textos.push(`texto "${n.textContent.trim().slice(0, 40)}" em ${nome(n.parentElement)} → ${Math.round(r.right)}`);
+              }
+              return [...caixas, ...textos];
+            }""",
             larg[1],
         )
         raise AssertionError(f"{onde}: a página rola de lado ({larg[0]} > {larg[1]} px): {fora}")
