@@ -796,6 +796,14 @@ with sync_playwright() as pw:
     expect(p.locator("#sql-resultado tr")).to_have_count(6)                    # o cabeçalho e as 5 configurações
     expect(p.locator("#sql-resultado th")).to_have_text(["configuracao", "risco", "revocacao"])
     expect(p.locator("#sql-info")).to_contain_text("5 linhas")
+    # 23/11 (Daniel): na tela, até 4 casas, com a vírgula do painel e sem o ponto do milhar; o número inteiro fica na dica
+    # e nos downloads. O título de uma coluna de números fica à direita, em cima dos valores.
+    llm = p.locator("#sql-resultado tr", has_text="LLM").locator("td")
+    expect(llm.nth(1)).to_have_text("0,8929")
+    assert llm.nth(1).get_attribute("title") == "0.8928571428571429", llm.nth(1).get_attribute("title")
+    expect(p.locator("#sql-resultado tr", has_text="RAG+C+V").locator("td").nth(1)).to_have_text("0,375")
+    alinhamento = p.locator("#sql-resultado th").evaluate_all("ths => ths.map(th => getComputedStyle(th).textAlign)")
+    assert alinhamento[0] in ("left", "start") and alinhamento[1:] == ["right", "right"], alinhamento
     p.fill("#sql-consulta", "DROP TABLE gold_metricas")
     p.locator("#sql-consulta").press("Control+Enter")
     expect(p.locator("#sql-erro")).to_contain_text("só consultas")

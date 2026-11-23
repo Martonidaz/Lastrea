@@ -730,7 +730,7 @@ details.secao > summary:focus-visible { outline: 2px solid var(--acento); outlin
 .sql-baixar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; color: var(--suave); margin: 6px 0; }
 .sql-resultado { max-height: 60vh; }
 .sql-resultado table { font-size: 13px; }
-.sql-resultado td.num { font-variant-numeric: tabular-nums; text-align: right; }
+.sql-resultado td.num, .sql-resultado th.num { font-variant-numeric: tabular-nums; text-align: right; }   /* 23/11: o título em cima dos valores */
 .sql-resultado td, .sql-resultado th { white-space: nowrap; max-width: 28ch; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 767.98px) {
   .sql-grade { grid-template-columns: minmax(0, 1fr); }
