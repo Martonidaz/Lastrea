@@ -59,7 +59,7 @@ jobs:
       - name: as citações e as referências
         working-directory: academic/text/source
         run: python check_citations.py
-      - name: guardar o PDF e o .docx (também na falha: para ver onde a página estourou)
+      - name: "guardar o PDF e o .docx (também na falha: para ver onde a página estourou)"
         if: always()
         uses: actions/upload-artifact@v4
         with:
