@@ -60,6 +60,8 @@ os.environ.update(
         "LASTREA_OLLAMA": "http://127.0.0.1:9",
         "LASTREA_PAINEL_LINK": LINK,
         "LASTREA_CHAVE_API_SHA256": hashlib.sha256(CHAVE.encode()).hexdigest(),
+        "LASTREA_RODADAS_BANCO": str(TMP / "rodadas.sqlite"),  # 23/11: as Rodadas, numa pasta temporária
+        "LASTREA_ESTUDO3_PASTA": str(TMP / "estudo3"),
     }
 )
 
@@ -197,7 +199,7 @@ MAPA = {
     "visao": ("Visão geral", []),
     # 22/11 (Daniel): Consultas é uma sub-aba de Dados; as Camadas e os Portões foram para a Linhagem dos dados
     "dados": ("Dados", ["Fontes e frescor", "Consultas", "Console SQL"]),
-    "operacao": ("Operação", ["Serviços", "Fila e recursos", "Configuração"]),
+    "operacao": ("Operação", ["Serviços", "Rodadas", "Fila e recursos", "Configuração"]),
     "governanca": ("Governança", ["Usuários e acesso", "Dados pessoais", "Auditoria"]),
     "ajuda": ("Ajuda", []),
 }
@@ -903,6 +905,20 @@ with sync_playwright() as pw:
     assert "demonstração" in p.inner_text("#parametros") and "reprodução" not in p.inner_text("#parametros")
     assert p.locator("#parte-visao #parametros").count() == 0 and p.locator("#parte-config #camadas").count() == 0
     sem_referencia_ao_texto(p.inner_text("#parte-config"), "a configuração")
+
+    # 23/11 (doc 38c): Operação › Rodadas: as 8 etapas, cada uma com Começar; uma rodada de verdade (o avaliar do
+    # estudo 3, sem o selo numa pasta vazia) falha na 1ª passada e mostra o motivo e o registro
+    ir(p, "operacao", "rodadas")
+    expect(p.locator("#rodadas article.rodada")).to_have_count(8)
+    expect(p.locator('#rodadas [data-etapa="estudo1_segundo"] progress')).to_have_count(1)
+    expect(p.locator('#rodadas [data-etapa="estudo1_segundo"] .rodada-conta')).to_contain_text("de 78")
+    p.click('#rodadas button[data-rodada="estudo3_avaliar"]')
+    expect(p.locator('#rodadas [data-etapa="estudo3_avaliar"] .rodada-estado')).to_contain_text(
+        "falhou", timeout=30_000
+    )
+    expect(p.locator('#rodadas [data-etapa="estudo3_avaliar"] .rodada-log')).to_contain_text("passada 1 de 3")
+    expect(p.locator('#rodadas button[data-rodada="estudo3_avaliar"]')).to_be_enabled()
+    sem_referencia_ao_texto(p.inner_text("#parte-rodadas"), "as rodadas")
     if TELAS:
         p.screenshot(path=str(TELAS / "1b_configuracao.png"), full_page=True)
 

@@ -742,3 +742,16 @@ details.secao > summary:focus-visible { outline: 2px solid var(--acento); outlin
 #papeis td { vertical-align: middle; }
 .aviso-papel { color: var(--atencao); margin-top: 8px; }
 @media (max-width: 767.98px) { #papeis select { min-height: 44px; } }
+
+/* Operação › Rodadas (23/11, doc 38c) */
+#rodadas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 12px; }
+.rodada { border: 1px solid var(--borda); border-radius: 10px; padding: 14px 16px; display: grid; gap: 6px; align-content: start; }
+.rodada h3 { margin: 0; font-size: 15px; }
+.rodada p { margin: 0; }
+.rodada progress { width: 100%; height: 10px; }
+.rodada-conta { font-variant-numeric: tabular-nums; font-size: 13px; }
+.rodada-estado { font-size: 13px; }
+.rodada-estado.estado-terminada { color: var(--certo); }
+.rodada-estado.estado-falhou, .rodada-estado.estado-incompleta { color: var(--erro); }
+.rodada-log { max-height: 220px; overflow: auto; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; margin: 6px 0 0; }
+.rodada button { justify-self: start; min-height: 40px; margin-top: 4px; }

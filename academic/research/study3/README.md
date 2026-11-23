@@ -8,6 +8,21 @@ Tudo roda em `C:\Lastrea\lastrea`, com o venv ativo (`venv\Scripts\Activate.ps1`
 nesta pasta, e cada chamada ao modelo vai para um diário: se a etapa parar no meio, rodar o mesmo comando de novo
 continua de onde parou.
 
+**O jeito mais simples (23/11, doc 38c): pelo painel, em Operação › Rodadas.** Cada etapa que chama o modelo tem um
+botão **Começar**: ela roda em segundo plano (fechar o terminal não a interrompe), liga o Ollama se ele estiver
+parado, baixa o modelo que faltar, impede o notebook de suspender e repete as chamadas que falharem, até 3 vezes; o
+cartão mostra o progresso e o registro. Os comandos abaixo continuam valendo, para rodar à mão. A sua conferência
+(`conferir`) e o selo (`selar`) ficam no terminal: são você decidindo.
+
+| no painel | o comando |
+|---|---|
+| Estudo 1: o 2º conferente | `estudo3.py segundo --estudo1` |
+| Estudo 3: gerar as perguntas | `estudo3.py gerar` |
+| Estudo 3: tirar as paráfrases | `estudo3.py parafrases` |
+| Estudo 3: o 2º conferente | `estudo3.py segundo` |
+| Estudo 3: a rodada única | `avaliar3.py responder` |
+| Estudo 3: avaliar | `avaliar3.py avaliar` |
+
 ## 0. Os modelos
 
 ```powershell

@@ -1209,7 +1209,7 @@ const ABAS = {
   visao: [['visao', 'Visão geral']],
   // 22/11 (Daniel): Consultas virou sub-aba de Dados; 23/11: as Camadas e os Portões estão no cartão da base, na Linhagem
   dados: [['fontes', 'Fontes e frescor'], ['consultas', 'Consultas'], ['sql', 'Console SQL']],
-  operacao: [['servicos', 'Serviços'], ['fila', 'Fila e recursos'], ['config', 'Configuração']],
+  operacao: [['servicos', 'Serviços'], ['rodadas', 'Rodadas'], ['fila', 'Fila e recursos'], ['config', 'Configuração']],
   governanca: [['usuarios', 'Usuários e acesso'], ['dados-pessoais', 'Dados pessoais'], ['auditoria', 'Auditoria']],
   ajuda: [['ajuda', 'Ajuda']],
 };
@@ -1259,6 +1259,7 @@ function irParte(nome, { hash = true } = {}) {
   if (nome === 'auditoria') carregarAuditoria();
   if (nome === 'sql') carregarTabelasSql();
   if (nome === 'config') carregarPapeis();
+  if (nome === 'rodadas') carregarRodadas();
   if (['visao', 'config', 'consultas', 'fila', 'fluxo-consulta'].includes(nome)) desenharVisao();   // os gráficos pegam a largura da caixa, que só existe visível
 }
 $('#abas').addEventListener('click', e => {
@@ -1401,6 +1402,61 @@ async function carregarPapeis(msg = '') {
   if (!s.instalados.length) avisos.push(elemento('p', 'O Ollama não respondeu: a lista mostra os quatro modelos conhecidos.', 'nada'));
   caixa.replaceChildren(tabela, ...avisos, elemento('p', msg, 'nada'));
 }
+// ======================================================================================================
+// Operação › Rodadas (23/11, doc 38c): as etapas dos estudos, em segundo plano (operations/rounds.py). Só textContent.
+// ======================================================================================================
+const ESTADO_DA_RODADA = { na_fila: 'na fila', rodando: 'rodando', terminada: 'terminada', incompleta: 'incompleta: ainda faltam chamadas',
+  falhou: 'falhou', cancelada: 'cancelada' };
+async function carregarRodadas() {
+  const caixa = $('#rodadas');
+  let s;
+  try { s = await pedir('/admin/rodadas'); } catch (e) { if (!(e instanceof NaoAutorizado)) caixa.replaceChildren(elemento('p', e.message, 'erro')); return; }
+  const leitor = ESTADO?.quem?.papel === 'leitor';
+  caixa.replaceChildren(...s.etapas.map(e => {
+    const cartao = elemento('article', null, 'rodada');
+    cartao.dataset.etapa = e.id;
+    const u = e.ultima;
+    const rodandoEsta = s.rodando && s.rodando.etapa === e.id;
+    cartao.append(elemento('h3', e.rotulo), elemento('p', e.descricao, 'nada'));
+    if (e.total) {
+      const barra = elemento('progress');
+      barra.max = e.total; barra.value = Math.min(e.feitas, e.total);
+      barra.setAttribute('aria-label', `${e.rotulo}: ${e.feitas} de ${e.total}`);
+      cartao.append(barra, elemento('p', `${e.feitas} de ${e.total} (${Math.round(100 * Math.min(e.feitas, e.total) / e.total)}%)`, 'rodada-conta'));
+    } else if (e.feitas) {
+      cartao.append(elemento('p', `${e.feitas} chamadas gravadas`, 'rodada-conta'));
+    }
+    if (u) {
+      const linha = `Última: nº ${u.n}, ${ESTADO_DA_RODADA[u.estado] || u.estado}` + (u.passada ? `, passada ${u.passada} de 3` : '') + (u.mensagem ? `. ${u.mensagem}` : '');
+      cartao.append(elemento('p', linha, `rodada-estado estado-${u.estado}`));
+      if (u.log_fim && u.log_fim.length) {
+        const det = elemento('details');
+        det.append(elemento('summary', 'O registro (as últimas linhas)'), elemento('pre', u.log_fim.join('\n'), 'rodada-log'));
+        cartao.append(det);
+      }
+    }
+    const botao = elemento('button', rodandoEsta ? 'Cancelar' : 'Começar', rodandoEsta ? 'b perigo' : 'b principal');
+    botao.type = 'button';
+    if (rodandoEsta) botao.dataset.cancelar = String(s.rodando.n);
+    else botao.dataset.rodada = e.id;
+    botao.disabled = leitor || (!!s.rodando && !rodandoEsta);
+    if (!!s.rodando && !rodandoEsta) botao.title = 'Uma rodada por vez: espere a que está rodando';
+    cartao.append(botao);
+    return cartao;
+  }));
+}
+$('#rodadas').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-rodada], button[data-cancelar]');
+  if (!b) return;
+  b.disabled = true;
+  try {
+    if (b.dataset.rodada) await pedir(`/admin/rodadas/${encodeURIComponent(b.dataset.rodada)}`, { metodo: 'POST' });
+    else await pedir(`/admin/rodadas/cancelar/${encodeURIComponent(b.dataset.cancelar)}`, { metodo: 'POST' });
+  } catch (err) { if (!(err instanceof NaoAutorizado)) aviso(err.message); }
+  carregarRodadas();
+});
+setInterval(() => { if (TOKEN && !document.hidden && parte === 'rodadas') carregarRodadas(); }, 4000);
+
 $('#papeis').addEventListener('change', async e => {
   const sel = e.target.closest('select[data-papel]');
   if (!sel) return;

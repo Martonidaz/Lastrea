@@ -717,6 +717,37 @@ def registrar(app, estado, exigir_chave) -> None:
         estado.registro.auditar(ator(quem), "modelo_do_papel", papel, {"modelo": modelo})
         return situacao_dos_papeis()
 
+    # as Rodadas (23/11, doc 38c): uma etapa de estudo começa por aqui e termina sozinha (operations/rounds.py). O
+    # painel só escolhe a etapa pelo nome: o comando vem da lista fechada do executor
+    from lastrea.operations import rounds as rodadas  # noqa: PLC0415
+
+    @app.get("/admin/rodadas")
+    def rodadas_get(resposta: Response, _: dict = Depends(exigir_admin)):
+        sem_cache(resposta)
+        banco = rodadas.Banco()
+        atual = banco.rodando()
+        return {"etapas": rodadas.situacao(banco), "rodando": atual and {"n": atual["n"], "etapa": atual["etapa"]}}
+
+    @app.post("/admin/rodadas/{etapa}")
+    def rodadas_iniciar(etapa: str, quem: dict = Depends(exigir_escrita)):
+        if etapa not in rodadas.CATALOGO:
+            return JSONResponse({"erro": f"não há a etapa {etapa!r}: só as da lista"}, 404)
+        try:
+            n = rodadas.iniciar(etapa, ator(quem))
+        except rodadas.Ocupado as erro:
+            return JSONResponse({"erro": f"{erro}: espere ela terminar ou cancele"}, 409)
+        estado.registro.auditar(ator(quem), "rodada_iniciada", etapa, {"n": n})
+        return {"n": n}
+
+    @app.post("/admin/rodadas/cancelar/{n}")
+    def rodadas_cancelar(n: int, quem: dict = Depends(exigir_escrita)):
+        try:
+            final = rodadas.cancelar(n)
+        except KeyError:
+            return JSONResponse({"erro": f"não há a rodada {n}"}, 404)
+        estado.registro.auditar(ator(quem), "rodada_cancelada", final["etapa"], {"n": n})
+        return {"n": n, "estado": final["estado"]}
+
     # o console SQL (22/11): as tabelas Delta do lakehouse local, só para consultar (layers/lakehouse/console.py). O
     # DuckDB é importado só aqui: se ele não carregar (no Windows, o Controle Inteligente de Aplicativos já bloqueou a
     # DLL de uma versão nova), o console avisa, e o resto da API segue no ar
