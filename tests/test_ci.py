@@ -43,3 +43,59 @@ def test_o_docker_sobe_no_ci():
     )  # sem modelos
     assert "http://lastrea:8000/v1/models" in job and "evil.example" in job
     assert "docker compose logs" in job and "docker compose down -v" in job
+    assert job.index("df -h") < job.index("docker compose up")  # o espaço liberado antes (o disco encheu em 23/11)
+
+
+TEXTO = (paths.RAIZ / ".github" / "workflows" / "texto.yml").read_text(encoding="utf-8")
+
+
+def test_o_texto_do_tcc_no_ci():
+    """O texto do TCC (doc 38, E7): a cada mudança em academic/text, o .docx e o PDF gerados numa máquina limpa, o limite
+    de páginas e as citações conferidos, e o PDF guardado; uma tag tcc-v* cria o release. Só o release escreve."""
+    assert re.search(r"paths:\s*\n\s*- \"academic/text/\*\*\"", TEXTO)
+    assert 'tags: ["tcc-v*"]' in TEXTO
+    for passo in ("python build.py", "python measure.py", "python check_citations.py"):
+        assert passo in TEXTO, passo
+    assert "libreoffice-writer" in TEXTO and "fonts-liberation" in TEXTO  # Times New Roman → Liberation Serif
+    assert "actions/upload-artifact@v4" in TEXTO
+    assert TEXTO.count("contents: write") == 1 and "startsWith(github.ref, 'refs/tags/tcc-v')" in TEXTO
+    assert "permissions:\n  contents: read" in TEXTO  # o padrão do arquivo: só leitura
+
+
+def _ler(nome: str) -> str:
+    return (paths.RAIZ / ".github" / nome).read_text(encoding="utf-8")
+
+
+def test_o_dependabot():
+    """As bibliotecas, as actions e a imagem do Python conferidas toda semana; os pedidos vão para o ramo de trabalho
+    (nunca direto para o main) e nada entra sozinho: cada um é um pull request para o Daniel decidir."""
+    dependabot = _ler("dependabot.yml")
+    for ecossistema in ("pip", "github-actions", "docker"):
+        assert f'package-ecosystem: "{ecossistema}"' in dependabot, ecossistema
+    assert dependabot.count("target-branch: tcc18-plataforma") == 3
+
+
+def test_a_seguranca():
+    seguranca = _ler("workflows/seguranca.yml")
+    assert "pip-audit" in seguranca
+    assert "gitleaks" in seguranca and "--config .gitleaks.toml" in seguranca and "fetch-depth: 0" in seguranca
+    assert "trivy" in seguranca and " fs " in seguranca and " image " in seguranca
+    assert "permissions:\n  contents: read" in seguranca and "write" not in seguranca
+
+
+def test_a_recaptura_diaria():
+    recaptura = _ler("workflows/recaptura.yml")
+    assert re.search(r'cron: "\d+ \d+ \* \* \*"', recaptura)  # todo dia
+    assert "python -m lastrea.layers.recapture.recapture" in recaptura
+    assert recaptura.count("issues: write") == 1 and "permissions:\n  contents: read" in recaptura
+    assert "gh issue create" in recaptura and "gh issue comment" in recaptura  # uma issue aberta por vez
+
+
+def test_a_fumaca_semanal():
+    fumaca = _ler("workflows/fumaca.yml")
+    assert re.search(r'cron: "\d+ \d+ \* \* [0-6]"', fumaca)  # uma vez por semana
+    compose = (paths.RAIZ / "compose.yaml").read_text(encoding="utf-8")
+    versao = re.search(r"image: (ollama/ollama:[\d.]+)", compose).group(1)
+    assert f"image: {versao}" in fumaca  # o mesmo Ollama do Docker e do estudo 2
+    assert "qwen2.5:3b" in fumaca and "bge-m3" in fumaca
+    assert "python -m lastrea.operations.smoke" in fumaca
