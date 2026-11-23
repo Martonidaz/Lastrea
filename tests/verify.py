@@ -44,13 +44,21 @@ import subprocess
 import sys
 import tempfile
 import time
+import tomllib
 from pathlib import Path
 
-RAIZ = Path(__file__).resolve().parents[2]                       # a pasta de cima (C:\\Lastrea); o repositório é a pasta lastrea (22/11)
-TESTES = RAIZ / "lastrea" / "tests"
+from lastrea import paths
+
+RAIZ = paths.RAIZ                                           # a raiz do repositório (lastrea.paths, doc 38)
+TESTES = paths.RAIZ / "tests"
 ESTUDO2_NO_RAMO_DO_PROTOCOLO = ("test_study2.py", "test_evaluate2.py", "test_study2_closure.py", "test_prepare_run.py",
                                 "test_review_window.py")
-AMBIENTE = {**os.environ, "PYTHONIOENCODING": "utf-8"}          # acentos certos na saída dos scripts filhos
+# as pastas de scripts acadêmicos que os testes importam: a lista do pyproject.toml ([tool.pytest.ini_options]
+# pythonpath), a mesma que o pytest usa (doc 38)
+_PYPROJECT = tomllib.loads((paths.RAIZ / "pyproject.toml").read_text(encoding="utf-8"))
+SCRIPTS = [str(paths.RAIZ / p) for p in _PYPROJECT["tool"]["pytest"]["ini_options"]["pythonpath"]]
+AMBIENTE = {**os.environ, "PYTHONIOENCODING": "utf-8",                # acentos certos na saída dos scripts filhos
+            "PYTHONPATH": os.pathsep.join([*SCRIPTS, *filter(None, [os.environ.get("PYTHONPATH")])])}
 
 
 def rodar(rotulo: str, script: Path, argumentos: list[str] = (), pasta: Path | None = None) -> None:
@@ -73,13 +81,13 @@ def main() -> None:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     rodar(f"{'0. o congelamento':30} tests/check_freeze.py", TESTES / "check_freeze.py")
-    rodar(f"{'1. o artefato, com dublês':30} frozen_experiment/test_base.py", RAIZ / "lastrea" / "frozen_experiment" / "test_base.py")
+    rodar(f"{'1. o artefato, com dublês':30} frozen_experiment/test_base.py", paths.EXPERIMENTO / "test_base.py")
     rodar(f"{'2. os dados reais':30} tests/test_tools.py", TESTES / "test_tools.py", sys.argv[1:])
     with tempfile.TemporaryDirectory() as tmp:                     # os cadernos salvam gráficos na pasta atual
-        for caderno in sorted((RAIZ / "lastrea" / "academic" / "research" / "notebooks").glob("0*.ipynb")):
+        for caderno in sorted((paths.ACADEMICO / "research" / "notebooks").glob("0*.ipynb")):
             rodar(f"{'3. as contas do texto':30} academic/research/notebooks/{caderno.name}", TESTES / "run_notebook.py", [str(caderno)],
                   pasta=Path(tmp))
-    for teste in ("test_system.py", "test_value_role.py", "test_lakehouse.py", "test_recapture.py", "test_selic.py", "test_password.py", "test_operations.py", "test_panel_citation.py", "test_robustness.py", "test_sharing.py", "test_text.py", "test_traceability.py", "test_diagnostics.py", "test_violations.py", "test_queue.py", "test_metrics.py", "test_script.py", "test_conversation.py", "test_prov.py", "test_samples.py", "test_analytics.py", "test_sql_console.py", "test_model_roles.py", "test_estudo3.py", "test_flow_3d.py", "test_panel_browser.py"):
+    for teste in ("test_paths.py", "test_system.py", "test_value_role.py", "test_lakehouse.py", "test_recapture.py", "test_selic.py", "test_password.py", "test_operations.py", "test_panel_citation.py", "test_robustness.py", "test_sharing.py", "test_text.py", "test_traceability.py", "test_diagnostics.py", "test_violations.py", "test_queue.py", "test_metrics.py", "test_script.py", "test_conversation.py", "test_prov.py", "test_samples.py", "test_analytics.py", "test_sql_console.py", "test_model_roles.py", "test_estudo3.py", "test_flow_3d.py", "test_panel_browser.py"):
         rodar(f"{'4. a plataforma':30} tests/{teste}", TESTES / teste, pasta=RAIZ)
     # O estudo 2 roda no ramo tcc16-objetividade, com as pastas onde o protocolo as congelou (academic/docs/24, seção 11.1):
     # o avaliar2.py congelado procura experimento/ e importa sistema.*, que esta árvore renomeou. Depois da rodada,

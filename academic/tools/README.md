@@ -10,7 +10,7 @@ Cada script acha os seus arquivos pelo próprio caminho, então também funciona
 ```
 academic/tools/
 ├── linhagem/
-│   ├── export_lineage.py    lastrea/frozen_experiment/dados → lineage.json, conferindo 7 coisas antes de gravar
+│   ├── export_lineage.py    frozen_experiment/dados → lineage.json, conferindo 7 coisas antes de gravar
 │   ├── lineage.json           a linhagem inteira num arquivo (1,3 MB), gerada em 16/10; está no Git
 │   ├── explore.py             o explorador no terminal: resumo, etapas, fontes, pergunta, unidade, perguntas
 │   └── check_answer_key.py    a conferência humana do gabarito, no terminal → conferencias/<nome>.jsonl
@@ -37,33 +37,33 @@ academic/tools/
 | `neo4j/carregar.py` | a carga da linhagem num banco de grafos | você, com o Neo4j aberto | opcional (seção 5) |
 | `neo4j/consultas.cypher` | as consultas para colar no Neo4j Browser | você | opcional (seção 5) |
 | `gpu/comparar_processadores.py` | a medição da GPU, fora do protocolo | você | opcional, ~35 a 50 min (seção 6) |
-| `lakehouse/` | o L1: as 10 tabelas Delta, as 8 restrições de qualidade em SQL e a Tabela 2 recalculada | você | `python lastrea\layers\lakehouse\lakehouse.py exportar` (`lakehouse/README.md`) |
-| `recaptura/` | o R1: baixa as 4 fontes, compara o SHA-256 e põe em quarentena o que mudou | você (ou a tarefa diária, se você agendar) | `python lastrea\layers\recapture\recapture.py` (`recaptura/README.md`) |
-| `selic/` | o R2: a série 432 do Banco Central numa tabela Delta, consultada sem o LLM | você | `python lastrea\domain\brokerage\selic\selic.py atualizar` (`selic/README.md`) |
+| `lakehouse/` | o L1: as 10 tabelas Delta, as 8 restrições de qualidade em SQL e a Tabela 2 recalculada | você | `python -m lastrea.layers.lakehouse.lakehouse exportar` (`lakehouse/README.md`) |
+| `recaptura/` | o R1: baixa as 4 fontes, compara o SHA-256 e põe em quarentena o que mudou | você (ou a tarefa diária, se você agendar) | `python -m lastrea.layers.recapture.recapture` (`recaptura/README.md`) |
+| `selic/` | o R2: a série 432 do Banco Central numa tabela Delta, consultada sem o LLM | você | `python -m lastrea.domain.brokerage.selic.selic atualizar` (`selic/README.md`) |
 | `estudo2/` | a janela da sua conferência das candidatas e a conferência do ambiente antes da rodada única | você | `python academic\research\study2\ferramentas\conferir_janela.py` (`estudo2/README.md`) |
 
-Os testes: `lastrea/tests/test_tools.py` (linhagem, explorador, gabarito, Neo4j e GPU; seção 1), `test_lakehouse.py`,
+Os testes: `tests/test_tools.py` (linhagem, explorador, gabarito, Neo4j e GPU; seção 1), `test_lakehouse.py`,
 `test_recapture.py`, `test_selic.py`, `test_review_window.py` e `test_prepare_run.py`, todos no `verify.py`.
 
-**Dois nomes parecidos:** o `lastrea/lineage/check_answer_key.py` é a conferência **humana** (você lê e decide);
-o `lastrea/frozen_experiment/conferir.py`, congelado, foi a conferência **automática** do gabarito nos originais, em 15/10.
+**Dois nomes parecidos:** o `src/lastrea/lineage/check_answer_key.py` é a conferência **humana** (você lê e decide);
+o `frozen_experiment/conferir.py`, congelado, foi a conferência **automática** do gabarito nos originais, em 15/10.
 
 ## 1. Conferir que tudo funciona (cerca de 1 minuto)
 
 ```powershell
-python lastrea\tests\test_tools.py
+python tests\test_tools.py
 ```
 
-É o nível 2 do `python lastrea\tests\verify.py`, que já o roda. O teste:
+É o nível 2 do `python tests\verify.py`, que já o roda. O teste:
 
-1. roda o exportador sobre a pasta `lastrea\frozen_experiment\dados`, na memória (não regrava o `lineage.json`);
+1. roda o exportador sobre a pasta `frozen_experiment\dados`, na memória (não regrava o `lineage.json`);
 2. confere que os números saem iguais aos do TCC, como os 24 erros de RAG (G0) divididos em 14 + 2 + 4 + 3 + 1;
 3. confere os dois scripts de terminal: o resumo, as etapas, o caminho da p076, os filtros e uma conferência com um
    conferente falso, que tem de retomar de onde parou;
 4. confere as linhas da carga do Neo4j e, se houver um banco de grafos à mão, carrega o grafo duas vezes (a segunda
    não pode duplicar nada) e confere as 16 consultas contra os números do TCC;
 5. simula uma medição da GPU;
-6. confere no fim que a pasta `lastrea\frozen_experiment\dados` não mudou nenhum byte.
+6. confere no fim que a pasta `frozen_experiment\dados` não mudou nenhum byte.
 
 **Para conferir também as 16 consultas Cypher**, escolha uma das opções abaixo. Sem nenhuma, o teste confere só as
 linhas da carga e termina em "tudo ok" do mesmo jeito.
@@ -71,7 +71,7 @@ linhas da carga e termina em "tudo ok" do mesmo jeito.
 **a) Neo4j Desktop (recomendada).** O banco de verdade, já instalado no seu computador.
 
 1. Crie uma instância só para o TCC, defina a senha e inicie.
-2. Rode: `python lastrea\tests\test_tools.py --neo4j-senha SUA_SENHA`.
+2. Rode: `python tests\test_tools.py --neo4j-senha SUA_SENHA`.
 
 O teste carrega a linhagem no banco, como o `load.py`; por isso, use um banco sem outros dados com os mesmos
 rótulos (Pergunta, Unidade...).
@@ -81,7 +81,7 @@ rótulos (Pergunta, Unidade...).
 ```powershell
 docker run -d --name neo4j-tcc -p 7474:7474 -p 7687:7687 -e NEO4J_AUTH=neo4j/senha-de-teste neo4j:5.26
 # espere uns 30 s o banco subir
-python lastrea\tests\test_tools.py --neo4j-senha senha-de-teste
+python tests\test_tools.py --neo4j-senha senha-de-teste
 docker rm -f neo4j-tcc
 ```
 
@@ -108,11 +108,11 @@ O `PYTHONDONTWRITEBYTECODE=1` evita que o Python do Linux grave arquivos `.pyc` 
 ## 2. A linhagem: de onde veio cada número
 
 ```powershell
-python lastrea\lineage\export_lineage.py
+python -m lastrea.lineage.export_lineage
 ```
 
 Só **lê**: não chama o Ollama, não refaz a busca densa (o vetor de cada pergunta não foi gravado) e não grava nada em
-`lastrea\frozen_experiment\dados`. Recalcula, com as mesmas funções do código congelado (`base.py` e `avaliar.py`), o que já estava
+`frozen_experiment\dados`. Recalcula, com as mesmas funções do código congelado (`base.py` e `avaliar.py`), o que já estava
 decidido, e confere sete coisas no caminho. Se uma falhar, para sem gravar:
 
 1. o SHA-256 de cada arquivo da landing é o do manifesto (bronze);
@@ -125,7 +125,7 @@ decidido, e confere sete coisas no caminho. Se uma falhar, para sem gravar:
 
 **Precisa rodar?** Não. Os dados estão congelados, então o resultado é sempre o mesmo; rodar de novo só muda a data
 (`gerado_em`) dentro do `lineage.json`, e o Git vai mostrar o arquivo como modificado. Rode se quiser ver as sete
-conferências passando; depois, `git restore lastrea\lineage\lineage.json` volta a data.
+conferências passando; depois, `git restore src\lastrea\lineage\lineage.json` volta a data.
 
 ## 3. O explorador e a conferência do gabarito
 
@@ -134,19 +134,19 @@ abri-lo, todos sem o Ollama e sem o Claude:
 
 | Jeito | Comando | Para quê |
 |---|---|---|
-| **no painel** (o mais completo) | `python start.py` (a API no modo demonstração e o painel aberto) e, no painel, as partes 5 a 9 | ver com gráficos e clicar de uma coisa na outra; serve para a apresentação |
-| **no terminal** | `python lastrea\lineage\explore.py ...` (abaixo) | consultar rápido, copiar um trecho |
+| **no painel** (o mais completo) | `python -m lastrea` (a API no modo demonstração e o painel aberto) e, no painel, as partes 5 a 9 | ver com gráficos e clicar de uma coisa na outra; serve para a apresentação |
+| **no terminal** | `python -m lastrea.lineage.explore ...` (abaixo) | consultar rápido, copiar um trecho |
 | a página de 16/10, **com dois cliques** | `academic\history\explorador-html\explorador.html` | a versão antiga, com os dados embutidos; abre sem nada instalado |
 
 No terminal:
 
 ```powershell
-python lastrea\lineage\explore.py                    # resumo: camadas, conjuntos, configurações e hipóteses
-python lastrea\lineage\explore.py etapas             # o que cada etapa lê e grava, e com que comando
-python lastrea\lineage\explore.py fontes             # as 4 fontes, com o SHA-256 e as unidades em cada camada
-python lastrea\lineage\explore.py pergunta p076      # o caminho completo de uma pergunta
-python lastrea\lineage\explore.py unidade TD:s13.1   # uma unidade: o texto, a origem e as perguntas que a usaram
-python lastrea\lineage\explore.py perguntas --conjunto teste --so-erros   # filtros: --estrato, --tipo, --erro, --config
+python -m lastrea.lineage.explore                    # resumo: camadas, conjuntos, configurações e hipóteses
+python -m lastrea.lineage.explore etapas             # o que cada etapa lê e grava, e com que comando
+python -m lastrea.lineage.explore fontes             # as 4 fontes, com o SHA-256 e as unidades em cada camada
+python -m lastrea.lineage.explore pergunta p076      # o caminho completo de uma pergunta
+python -m lastrea.lineage.explore unidade TD:s13.1   # uma unidade: o texto, a origem e as perguntas que a usaram
+python -m lastrea.lineage.explore perguntas --conjunto teste --so-erros   # filtros: --estrato, --tipo, --erro, --config
 ```
 
 O `pergunta` mostra o caminho em 6 partes: (1) a busca, com os termos e o IDF, as 5 primeiras da BM25 (com a nota), da
@@ -158,15 +158,15 @@ gabarito entre «» e o valor respondido entre [].
 **A conferência do gabarito** (a mesa de revisão de 14/10, agora no terminal):
 
 ```powershell
-python lastrea\lineage\check_answer_key.py --conferente daniel              # as que faltam, retomando de onde parou
-python lastrea\lineage\check_answer_key.py --conferente ana --conjunto teste --estrato C
-python lastrea\lineage\check_answer_key.py --conferente daniel --resumo     # só as contagens
+python -m lastrea.lineage.check_answer_key --conferente daniel              # as que faltam, retomando de onde parou
+python -m lastrea.lineage.check_answer_key --conferente ana --conjunto teste --estrato C
+python -m lastrea.lineage.check_answer_key --conferente daniel --resumo     # só as contagens
 ```
 
 Cada pergunta aparece com a resposta esperada e a evidência marcada; nas do estrato C (a base não tem a resposta), o
 script procura na base os termos que não podem estar lá. Teclas: `c` confere, `x` corrige (pede o valor certo e o que
 estava errado), `d` descarta (pede o motivo), `p` pula, `s` sai. Cada decisão é gravada na hora em
-`lastrea\lineage\conferencias\<nome>.jsonl`; o gabarito congelado não muda. Serve para refazer a conferência ou
+`src\lastrea\lineage\conferencias\<nome>.jsonl`; o gabarito congelado não muda. Serve para refazer a conferência ou
 para o segundo conferente que o TCC propõe como continuidade.
 
 **Perguntas boas para a apresentação** (no painel, "Passo a passo"; no terminal, `explore.py pergunta ...`):
@@ -249,7 +249,7 @@ A seção 3.3 do TCC **estimou** que dividir o modelo entre a CPU e a GPU daria 
 recém-carregado. Só o processador muda.
 
 Ela não usa o `base.py responder --permitir-gpu`, por dois motivos: ele poria também o `bge-m3` na GPU, o que poderia
-mudar a busca e misturar dois efeitos; e ele gravaria na pasta `lastrea\frozen_experiment\dados`, que está congelada. Aqui, cada
+mudar a busca e misturar dois efeitos; e ele gravaria na pasta `frozen_experiment\dados`, que está congelada. Aqui, cada
 medição vai para `academic\tools\gpu\medicoes\`.
 
 ```powershell

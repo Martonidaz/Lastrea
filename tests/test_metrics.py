@@ -10,9 +10,9 @@ de tirar o dia. Sem fuso, continua em UTC (é o que o lastrea/tests/test_system.
 import sys
 from datetime import timedelta, timezone
 from pathlib import Path
+from lastrea import paths
 
-RAIZ = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(RAIZ))
+RAIZ = paths.RAIZ                                           # a raiz do repositório (lastrea.paths, doc 38)
 
 from lastrea.admin_panel import metrics as metricas  # noqa: E402
 

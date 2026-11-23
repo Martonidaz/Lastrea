@@ -24,14 +24,14 @@ import json
 import os
 import sys
 from pathlib import Path
+from lastrea import paths
 
 AQUI = Path(__file__).resolve().parent
-RAIZ = AQUI.parents[1]
-CODIGO = RAIZ / "lastrea" / "frozen_experiment"
+RAIZ = paths.RAIZ                                           # a raiz do repositório (lastrea.paths, doc 38)
+CODIGO = paths.EXPERIMENTO
 DADOS = CODIGO / "dados"
 os.environ.setdefault("LASTREA_CODIGO", str(CODIGO))
 os.environ.setdefault("LASTREA_DADOS", str(DADOS))
-sys.path.insert(0, str(RAIZ))
 
 from lastrea.frozen import base  # noqa: E402
 from lastrea.gates.delivery.value_role import Papel  # noqa: E402
@@ -98,7 +98,7 @@ assert "9h30" not in det["explicacao"] and det["regra"] == "R1", det          # 
 print("fora do papel dele: abstenção, sim/não, citação inválida e saída nula passam; a explicação não mostra o valor")
 
 # --------------------------------------------------------------------------- 2 e 3. as 106 perguntas gravadas
-LIN = json.loads((RAIZ / "lastrea" / "lineage" / "lineage.json").read_text(encoding="utf-8"))
+LIN = json.loads((paths.PACOTE / "lineage" / "lineage.json").read_text(encoding="utf-8"))
 UNIDADES = {u["id"]: u for u in base.ler_jsonl(DADOS / "gold" / "unidades.jsonl")}
 
 

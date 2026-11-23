@@ -20,9 +20,9 @@ import tempfile
 from pathlib import Path
 
 import bcrypt
+from lastrea import paths
 
-RAIZ = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(RAIZ))
+RAIZ = paths.RAIZ                                           # a raiz do repositório (lastrea.paths, doc 38)
 
 from lastrea.governance.access import password as senha  # noqa: E402
 

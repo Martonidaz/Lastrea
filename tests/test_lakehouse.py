@@ -9,15 +9,15 @@ import hashlib
 import sys
 import tempfile
 from pathlib import Path
+from lastrea import paths
 
-RAIZ = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(RAIZ / "lastrea" / "layers" / "lakehouse"))
-import lakehouse as lh  # noqa: E402
+RAIZ = paths.RAIZ                                           # a raiz do repositório (lastrea.paths, doc 38)
+from lastrea.layers.lakehouse import lakehouse as lh  # noqa: E402
 
 
 def impressao() -> dict:
     return {str(p): hashlib.sha256(p.read_bytes()).hexdigest()
-            for p in sorted((RAIZ / "lastrea" / "frozen_experiment").rglob("*")) if p.is_file() and "__pycache__" not in p.parts}
+            for p in sorted((paths.EXPERIMENTO).rglob("*")) if p.is_file() and "__pycache__" not in p.parts}
 
 
 antes = impressao()

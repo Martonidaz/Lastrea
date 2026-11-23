@@ -23,15 +23,15 @@ import os
 import sys
 import tempfile
 from pathlib import Path
+from lastrea import paths
 
-RAIZ = Path(__file__).resolve().parents[2]
+RAIZ = paths.RAIZ                                           # a raiz do repositório (lastrea.paths, doc 38)
 TMP = Path(tempfile.mkdtemp(prefix="analytics-"))
 CHAVE = "tcc-chave-so-do-teste-do-analytics"
 os.environ.update({"LASTREA_BANCO": str(TMP / "queries.sqlite"), "LASTREA_EVENTOS": str(TMP / "events.jsonl"),
                    "LASTREA_WEBUI_DB": str(TMP / "webui.db"), "LASTREA_OLLAMA": "http://127.0.0.1:9",
                    "LASTREA_LOGS": str(TMP / "data"),
                    "LASTREA_CHAVE_API_SHA256": hashlib.sha256(CHAVE.encode()).hexdigest()})
-sys.path[:0] = [str(RAIZ)]
 sys.dont_write_bytecode = True
 
 import openpyxl  # noqa: E402
@@ -60,7 +60,7 @@ assert analitico.medir_ollama() is None or set(analitico.medir_ollama()) == {"cp
 print("cpu: a CPU (em % da máquina) e a memória do Ollama em cada chamada; sem o medidor, None, e a resposta igual")
 
 # ---------------------------------------------------------------- 2. o tempo de uma pergunta no experimento
-t = tempos.do_experimento(RAIZ / "lastrea/frozen_experiment/dados/bronze/respostas.jsonl")
+t = tempos.do_experimento(paths.EXPERIMENTO / "dados/bronze/respostas.jsonl")
 assert t["perguntas"] == 106 and t["chamadas_por_pergunta"] == 7, t
 assert (round(t["media_s"], 1), round(t["leitura_s"], 1), round(t["geracao_s"], 1), round(t["outros_s"], 1)) == (142.6, 81.1, 35.0, 26.5), t
 assert round(t["fracao_leitura"] * 100) == 57 and round(t["ollama_s"], 1) == 116.6 and round(t["conexao_s"], 1) == 25.9, t

@@ -30,18 +30,18 @@ import time
 import warnings
 from datetime import datetime
 from pathlib import Path
+from lastrea import paths
 
 warnings.filterwarnings("ignore", message=".*httpx2.*")
-RAIZ = Path(__file__).resolve().parents[2]
-DADOS = RAIZ / "lastrea" / "frozen_experiment" / "dados"
+RAIZ = paths.RAIZ                                           # a raiz do repositório (lastrea.paths, doc 38)
+DADOS = paths.EXPERIMENTO / "dados"
 TMP = Path(tempfile.mkdtemp(prefix="fluxo3d-teste-"))
 CHAVE = "tcc-chave-so-do-teste-do-fluxo3d"
-os.environ.update({"LASTREA_CODIGO": str(RAIZ / "lastrea" / "frozen_experiment"), "LASTREA_DADOS": str(DADOS),
+os.environ.update({"LASTREA_CODIGO": str(paths.EXPERIMENTO), "LASTREA_DADOS": str(DADOS),
                    "LASTREA_BANCO": str(TMP / "queries.sqlite"), "LASTREA_OLLAMA": "http://127.0.0.1:9",
                    "LASTREA_CHAVE_API_SHA256": hashlib.sha256(CHAVE.encode()).hexdigest(),
                    "LASTREA_TAU": "0.4", "LASTREA_M": "5", "LASTREA_K": "5",
                    "LASTREA_EVENTOS": str(TMP / "events.jsonl"), "LASTREA_WEBUI_DB": str(TMP / "webui.db")})
-sys.path.insert(0, str(RAIZ))
 logging.getLogger("lastrea").addHandler(logging.NullHandler())        # os erros simulados não poluem a saída
 
 from fastapi.testclient import TestClient  # noqa: E402
@@ -645,7 +645,7 @@ with sync_playwright() as pw:
     # 22/11 (decisões do Daniel): a 4ª visão, "As medidas" (tecla 4). Os números saem da linhagem e do resultado oficial
     # do teste; a conta da curva feita no navegador tem de dar o mesmo que a do experimento (selecao.py)
     import json as _json
-    LIN = _json.loads((RAIZ / "lastrea/lineage/lineage.json").read_text(encoding="utf-8"))
+    LIN = _json.loads((paths.PACOTE / "lineage/lineage.json").read_text(encoding="utf-8"))
     OF = LIN["resumo"]["teste"]["oficial"]
     contas = p.evaluate("""async () => {
       const m = await import('/admin/estatico/flow_3d_measures.js');
@@ -677,7 +677,7 @@ with sync_playwright() as pw:
     assert abs(contas["p076"]["shannon"] - 0.5004) < 1e-4 and contas["p076"]["s"] == 0.8
     assert contas["p074"]["shannon"] == 0 and contas["p074"]["s"] == 0       # amostras iguais entre si, e todas contra a gulosa
     assert contas["marca_074"]["posicao"] == 41 and contas["marca_076"] is None, (contas["marca_074"], contas["marca_076"])
-    assert "\nB = 10_000" in (RAIZ / "lastrea/frozen_experiment/avaliar.py").read_text(encoding="utf-8")   # o B da tela
+    assert "\nB = 10_000" in (paths.EXPERIMENTO / "avaliar.py").read_text(encoding="utf-8")   # o B da tela
     mostrar(p, "p074", "base-com-controles")
     p.keyboard.press("2")
     expect(p.locator("body")).to_have_attribute("data-visao", "medidas")

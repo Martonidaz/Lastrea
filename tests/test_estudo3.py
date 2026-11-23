@@ -27,9 +27,10 @@ import tempfile
 from pathlib import Path
 
 import numpy as np
+from lastrea import paths
 
-RAIZ = Path(__file__).resolve().parents[2]
-REPO = RAIZ / "lastrea"
+RAIZ = paths.RAIZ                                           # a raiz do repositório (lastrea.paths, doc 38)
+REPO = paths.RAIZ
 TMP = Path(tempfile.mkdtemp(prefix="estudo3-"))
 os.environ.update({"LASTREA_ESTUDO3_PASTA": str(TMP / "study3"), "LASTREA_BANCO": str(TMP / "data" / "queries.sqlite")})
 sys.dont_write_bytecode = True

@@ -11,10 +11,10 @@ import sys
 import tempfile
 from datetime import date
 from pathlib import Path
+from lastrea import paths
 
-RAIZ = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(RAIZ / "lastrea" / "domain" / "brokerage" / "selic"))
-import selic  # noqa: E402
+RAIZ = paths.RAIZ                                           # a raiz do repositório (lastrea.paths, doc 38)
+from lastrea.domain.brokerage.selic import selic  # noqa: E402
 
 pasta = Path(tempfile.mkdtemp())
 assert selic.consultar(date(2026, 10, 26), pasta)["resposta"] is None

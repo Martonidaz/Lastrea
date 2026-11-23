@@ -20,13 +20,13 @@ import tempfile
 import types
 from collections import Counter
 from pathlib import Path
+from lastrea import paths
 
-RAIZ = Path(__file__).resolve().parents[2]                    # a raiz do repositório
-FERRAMENTAS = RAIZ / "lastrea" / "academic" / "tools"
-sys.path[:0] = [str(RAIZ / "lastrea" / "lineage"), str(FERRAMENTAS / "neo4j"), str(FERRAMENTAS / "gpu")]
+RAIZ = paths.RAIZ                                           # a raiz do repositório (lastrea.paths, doc 38)
+FERRAMENTAS = paths.ACADEMICO / "tools"
 
 p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-p.add_argument("--codigo", type=Path, default=RAIZ / "lastrea" / "frozen_experiment")
+p.add_argument("--codigo", type=Path, default=paths.EXPERIMENTO)
 p.add_argument("--dados", type=Path)
 p.add_argument("--neo4j-senha", help="confere as consultas num Neo4j de verdade: carrega a linhagem no banco (MERGE) e consulta")
 p.add_argument("--neo4j-uri", default="bolt://localhost:7687")
@@ -48,7 +48,7 @@ def impressao(pasta: Path) -> str:
 antes = impressao(DADOS)
 
 # ---------------------------------------------------------------- 1. exportador: as conferências e os números do TCC
-import export_lineage as ex  # noqa: E402
+from lastrea.lineage import export_lineage as ex  # noqa: E402
 
 lin = ex.sem_surrogatos(ex.exportar(CODIGO, DADOS))
 json.dumps(lin, ensure_ascii=False).encode("utf-8")            # sem surrogato sozinho: grava em UTF-8
@@ -71,7 +71,7 @@ assert p076["consistencia"]["s"] == 0.8 and p076["validacao"]["V3"] == "falhou" 
 assert p076["marcas"]["gabarito"]["TD:s13.1"] and not p076["decisao"]["entrega"]["A3"] and p076["decisao"]["entrega"]["A1"]
 assert any("\ufffd" in (c["citacao"] or "") for c in pq["p068"]["chamadas"])    # a metade de emoji, trocada por U+FFFD
 # as marcas apontam para o valor certo: o trecho marcado, lido pela base, é o próprio valor
-import base  # noqa: E402  (o exportador já pôs o código no caminho)
+from lastrea.frozen import base  # noqa: E402
 
 for q in lin["perguntas"]:
     for papel, alvo in (("resposta", q["consistencia"]["gulosa"]), ("gabarito", q["gabarito_valor"])):
@@ -81,7 +81,7 @@ for q in lin["perguntas"]:
 print("exportador: 7 conferências, contas do teste e tipologia ok")
 
 # o lineage.json gravado (o que o painel, os cadernos e o lakehouse leem) é o que o exportador gera hoje (academic/docs/21, M15)
-gravado = json.loads((RAIZ / "lastrea" / "lineage" / "lineage.json").read_text(encoding="utf-8"))
+gravado = json.loads((paths.PACOTE / "lineage" / "lineage.json").read_text(encoding="utf-8"))
 recalc = json.loads(json.dumps(lin, ensure_ascii=False))
 for d in (gravado, recalc):
     d.pop("gerado_em", None)
@@ -93,8 +93,7 @@ print("lineage.json gravado igual ao recalculado (teste dourado)")
 import contextlib  # noqa: E402
 import io  # noqa: E402
 
-import check_answer_key as cg  # noqa: E402
-import explore as explorar  # noqa: E402
+from lastrea.lineage import check_answer_key as cg, explore as explorar  # noqa: E402
 
 
 def saida_de(funcao, *args, **kw) -> str:

@@ -23,8 +23,10 @@ from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
+from lastrea import paths
+
 AQUI = Path(__file__).resolve().parent
-CODIGO = AQUI.parents[3] / "lastrea" / "frozen_experiment"
+CODIGO = paths.EXPERIMENTO
 CONFIGS = ("B0", "G0", "G1", "A1", "A3")
 NOME = {"B0": "LLM", "G0": "RAG", "G1": "RAG+V", "A1": "RAG+C", "A3": "RAG+C+V"}   # os nomes do texto, no relatório
 RE_GPU = re.compile(r"gpu (\d+)%")
@@ -33,11 +35,8 @@ RE_GPU = re.compile(r"gpu (\d+)%")
 def importar_codigo(codigo: Path):
     if not (codigo / "base.py").exists():
         raise SystemExit(f"não achei base.py em {codigo}: passe --codigo com a pasta experimento")
-    sys.path.insert(0, str(codigo))
-    import avaliar  # noqa: E402
-    import base  # noqa: E402
-    import tempos  # noqa: E402
-    return base, avaliar, tempos
+    from lastrea.frozen import importar                                  # a ponte para o congelado
+    return importar("base", codigo), importar("avaliar", codigo), importar("tempos", codigo)
 
 
 def selecionar(base, d: Path, n: int = 20, ids: list[str] | None = None) -> tuple[list[tuple[int, dict]], dict]:
@@ -143,7 +142,7 @@ def json_ou_none(texto: str):
 
 def caminho_do_resumo(medicao: Path, pasta: Path = AQUI / "medicoes") -> Path:
     """O resumo vai SEMPRE para medicoes/, nunca ao lado do arquivo comparado: comparar o próprio registro
-    (lastrea/frozen_experiment/dados/bronze/respostas.jsonl) gravaria dentro da pasta congelada e quebraria o nível 0."""
+    (frozen_experiment/dados/bronze/respostas.jsonl) gravaria dentro da pasta congelada e quebraria o nível 0."""
     return pasta / f"{medicao.stem}.resumo.json"
 
 

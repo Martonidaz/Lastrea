@@ -21,10 +21,11 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt                                     # noqa: E402
 from matplotlib.patches import Ellipse, FancyBboxPatch, Polygon    # noqa: E402
 
+from lastrea import paths                                          # noqa: E402
+
 AQUI = Path(__file__).resolve().parent
-RAIZ = AQUI.parents[4]                    # a pasta de cima: o repositório é a pasta lastrea (22/11)
-LINHAGEM = RAIZ / "lastrea" / "lineage" / "lineage.json"
-RASTREABILIDADE = RAIZ / "lastrea" / "lineage" / "traceability.json"
+LINHAGEM = paths.PACOTE / "lineage" / "lineage.json"
+RASTREABILIDADE = paths.PACOTE / "lineage" / "traceability.json"
 CM = 1 / 2.54
 CLARO, MEDIO, ESCURO, TINTA = "#f2f2f2", "#d9d9d9", "#a6a6a6", "#262626"
 

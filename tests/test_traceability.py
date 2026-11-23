@@ -7,10 +7,10 @@ texto continuam os mesmos.
 import json
 import sys
 from pathlib import Path
+from lastrea import paths
 
-RAIZ = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(RAIZ / "lastrea" / "lineage"))
-import traceability as r  # noqa: E402
+RAIZ = paths.RAIZ                                           # a raiz do repositório (lastrea.paths, doc 38)
+from lastrea.lineage import traceability as r  # noqa: E402
 
 linhagem = json.loads(r.LINHAGEM.read_text(encoding="utf-8"))
 resultados = json.loads(r.RESULTADOS.read_text(encoding="utf-8"))

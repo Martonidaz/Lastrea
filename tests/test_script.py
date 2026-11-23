@@ -20,18 +20,18 @@ import sys
 import tempfile
 import warnings
 from pathlib import Path
+from lastrea import paths
 
 warnings.filterwarnings("ignore", message=".*httpx2.*")
-RAIZ = Path(__file__).resolve().parents[2]
-DADOS = RAIZ / "lastrea" / "frozen_experiment" / "dados"
-ROTEIRO = (RAIZ / "lastrea" / "academic" / "docs" / "16_demo_script.md").read_text(encoding="utf-8")
+RAIZ = paths.RAIZ                                           # a raiz do repositório (lastrea.paths, doc 38)
+DADOS = paths.EXPERIMENTO / "dados"
+ROTEIRO = (paths.ACADEMICO / "docs" / "16_demo_script.md").read_text(encoding="utf-8")
 TMP = Path(tempfile.mkdtemp(prefix="roteiro-teste-"))
 CHAVE = "tcc-chave-so-do-teste-do-roteiro"
-os.environ.update({"LASTREA_CODIGO": str(RAIZ / "lastrea" / "frozen_experiment"), "LASTREA_DADOS": str(DADOS),
+os.environ.update({"LASTREA_CODIGO": str(paths.EXPERIMENTO), "LASTREA_DADOS": str(DADOS),
                    "LASTREA_BANCO": str(TMP / "queries.sqlite"), "LASTREA_OLLAMA": "http://127.0.0.1:9",
                    "LASTREA_CHAVE_API_SHA256": hashlib.sha256(CHAVE.encode()).hexdigest(),
                    "LASTREA_TAU": "0.4", "LASTREA_M": "5", "LASTREA_K": "5", "LASTREA_WEBUI_DB": str(TMP / "webui.db")})
-sys.path.insert(0, str(RAIZ))
 logging.getLogger("lastrea").addHandler(logging.NullHandler())
 
 from lastrea.chat.open_webui import SUGESTOES  # noqa: E402
@@ -99,20 +99,21 @@ assert citadas and citadas <= titulos, f"sugestões que o chat não tem: {sorted
 print(f"roteiro: as {len(citadas)} sugestões citadas existem no chat")
 
 # 4. os comandos: cada arquivo citado existe
-caminhos = set(re.findall(r"\b(lastrea\\[\w\\]+\.py)\b", ROTEIRO))     # 18/11: tudo mora em lastrea\
+caminhos = set(re.findall(r"\b((?:tests|src|academic)\\[\w\\]+\.py)\b", ROTEIRO))   # 23/11: a partir da raiz do repositório (doc 38)
 assert caminhos, "o roteiro não cita nenhum comando"
 faltam = sorted(c for c in caminhos if not (RAIZ / c.replace("\\", "/")).exists())
 assert not faltam, f"comandos que apontam para arquivos que não existem: {faltam}"
 assert "executar\\" not in ROTEIRO, "a pasta executar\\ virou lastrea\\operations\\ (29/10)"
 for velho in ("operacao\\", "testes\\", "plataforma\\", "OneDrive"):   # 18/11: os nomes de antes e a pasta antiga
-    assert velho not in ROTEIRO, f"o roteiro ainda cita {velho!r} (desde 18/11: lastrea\\..., em C:\\Lastrea)"
-assert "python start.py" in ROTEIRO and not re.search(r"step[1-5]_|start_api|start_chat|open_browser", ROTEIRO), \
-    "desde 18/11 (ADR-0018), a Lastrea sobe com python start.py, e o painel liga o resto"
-print(f"roteiro: os {len(caminhos)} arquivos dos comandos existem; a Lastrea sobe com python start.py")
+    assert velho not in ROTEIRO, f"o roteiro ainda cita {velho!r} (desde 23/11: a partir de C:\\Lastrea\\lastrea, doc 38)"
+assert "python -m lastrea" in ROTEIRO and "python start.py" not in ROTEIRO, \
+    "desde 23/11 (doc 38), a Lastrea sobe com python -m lastrea, e o painel liga o resto"
+assert not re.search(r"step[1-5]_|start_api|start_chat|open_browser", ROTEIRO), "os cinco passos saíram (ADR-0018)"
+print(f"roteiro: os {len(caminhos)} arquivos dos comandos existem; a Lastrea sobe com python -m lastrea")
 
 # 5. os lugares do painel: "Aba › Sub-aba"
-html = (RAIZ / "lastrea" / "admin_panel" / "static" / "panel.html").read_text(encoding="utf-8")
-js = (RAIZ / "lastrea" / "admin_panel" / "static" / "panel.js").read_text(encoding="utf-8")
+html = (paths.PACOTE / "admin_panel" / "static" / "panel.html").read_text(encoding="utf-8")
+js = (paths.PACOTE / "admin_panel" / "static" / "panel.js").read_text(encoding="utf-8")
 nome_da_aba = dict(re.findall(r'data-aba="([^"]+)"[^>]*title="([^"]+)"', html))
 bloco = re.search(r"const ABAS = \{(.+?)\n\};", js, re.S).group(1)
 lugares = set()

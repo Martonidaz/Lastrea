@@ -27,59 +27,62 @@ FGC, Tesouro Direto e B3); nenhum dado de empresa entra aqui.
 |---|---|
 | ler o TCC | `academic/text/tcc_24.pdf`; a errata, a revisão e as notas estão ao lado, e o guia do texto, em `academic/text/README.md` |
 | estudar para a defesa | o **Guia de estudo do TCC 24** (no Claude Docs) e as contas em `academic/research/notebooks/equations.md` |
-| instalar e subir a Lastrea | a seção 3 deste arquivo: `python start.py`, e o painel liga o resto |
+| instalar e subir a Lastrea | a seção 3 deste arquivo: `python -m lastrea`, e o painel liga o resto |
 | ver o sistema por dentro | o painel, em `http://127.0.0.1:8000/admin`, e a Linhagem, pelo botão "Linhagem" no topo dele |
 | achar no código o que o texto diz | a seção 4 deste arquivo |
 | saber o que está pronto e o que falta | `academic/docs/13_where_we_are.md` e o diário, `academic/docs/11_knowledge_base_pivot.md` (o "Andamento" mais novo no topo) |
 | saber por que cada decisão foi tomada | as decisões de arquitetura, `academic/docs/adr/` |
 | ver como o trabalho evoluiu | `academic/history/` e o histórico do Git (as versões antigas do texto saíram do ramo em 22/11, mas estão lá) |
 
-## 1. A pasta: o repositório é a pasta `lastrea`
+## 1. A pasta: o repositório `lastrea`, com o pacote em `src\lastrea`
 
-**Desde 22/11/2026** (pedido do Daniel), tudo fica dentro de uma pasta só: no Windows, `C:\Lastrea\lastrea`, com o
-ambiente Python (`venv`) dentro dela. A pasta é, ao mesmo tempo, o repositório Git e o pacote Python `lastrea`: o
-código importa `from lastrea.serving import ...`, e quem roda põe a pasta de cima (`C:\Lastrea`) no caminho do Python
-(o `start.py` faz isso sozinho e, na primeira vez, deixa o `venv` sabendo disso: depois, `python -m lastrea.algo`
-funciona de dentro da pasta). Os nomes das pastas e dos arquivos estão em inglês, com snake_case; dentro do código, as
+**Desde 23/11/2026** (pedido do Daniel, doc 38: "nenhuma gambiarra"), o repositório segue o layout padrão do Python: o
+pacote `lastrea` mora em `src\lastrea` e é **instalado** no ambiente (`pip install -e .`, uma vez). Com isso, `import
+lastrea` funciona de qualquer pasta, sem ajustar o caminho do Python à mão, e um módulo só, `lastrea.paths`, sabe onde
+ficam a raiz, os dados, o experimento congelado e a pasta acadêmica. No Windows, o repositório é `C:\Lastrea\lastrea`,
+com o `venv` dentro dele. Os nomes das pastas e dos arquivos estão em inglês, com snake_case; dentro do código, as
 funções, as variáveis e o texto da tela continuam em português.
 
 ```
-C:\Lastrea\lastrea\           O REPOSITÓRIO E O PACOTE lastrea
-├── start.py                  SOBE A LASTREA: a API e o painel; pelo painel, o Ollama, o chat, o modo execução e a internet
-├── README.md · requirements.txt · .gitignore · .gitattributes · .env.example
+C:\Lastrea\lastrea\           O REPOSITÓRIO
+├── pyproject.toml            o projeto: o pacote, as dependências (lidas do requirements.txt) e o pytest
+├── README.md · requirements.txt · .gitignore · .gitattributes · .env.example · .env.chat.example
 ├── venv\                     o ambiente Python (fora do Git)
-├── layers\                   a arquitetura medalhão: Landing → Bronze → Silver → Gold; lakehouse\ e recapture\
-├── gates\                    os portões: data.py (as camadas) e delivery\ (a resposta do LLM: V, C e P)
-├── lineage\                  o quê, quando e onde: o registro (registry.py), a linhagem, o PROV e as amostras
-├── observability\            eventos, métricas, alertas e as avaliações 👍/👎
-├── diagnostics\              o catálogo de falhas: causa provável, sugestão e a ordem de correção
-├── governance\               a ficha das fontes, a LGPD, a retenção, a auditoria e o acesso
-├── serving\                  a busca, o modelo, o caminho de uma resposta, a Lastrea (automático), a fila e o analítico
-├── api\ · chat\ · admin_panel\   as interfaces: para outros sistemas, para quem pergunta e para o engenheiro de dados
-├── configuration.py · frozen.py · contracts.py
-├── domain\brokerage\         o que muda ao trocar de domínio: a política de dados e a Selic
-├── frozen_experiment\        O EXPERIMENTO, CONGELADO (nunca muda): o código que a plataforma importa e os dados
-├── operations\               o que o start.py usa: common, prepare, services (o painel liga) e sharing\
+├── src\lastrea\              O PACOTE (python -m lastrea sobe a Lastrea)
+│   ├── __main__.py · start.py   SOBE A LASTREA: a API e o painel; pelo painel, o Ollama, o chat, o modo execução e a internet
+│   ├── paths.py              onde fica cada coisa (a raiz, data\, o experimento, academic\)
+│   ├── layers\               a arquitetura medalhão: Landing → Bronze → Silver → Gold; lakehouse\ e recapture\
+│   ├── gates\                os portões: data.py (as camadas) e delivery\ (a resposta do LLM: V, C e P)
+│   ├── lineage\              o quê, quando e onde: o registro (registry.py), a linhagem, o PROV e as amostras
+│   ├── observability\        eventos, métricas, alertas e as avaliações 👍/👎
+│   ├── diagnostics\          o catálogo de falhas: causa provável, sugestão e a ordem de correção
+│   ├── governance\           a ficha das fontes, a LGPD, a retenção, a auditoria e o acesso
+│   ├── serving\              a busca, o modelo, o caminho de uma resposta, a Lastrea (automático), a fila e o analítico
+│   ├── api\ · chat\ · admin_panel\   as interfaces: para outros sistemas, para quem pergunta e para o engenheiro de dados
+│   ├── configuration.py · frozen.py (a ponte para o congelado) · contracts.py
+│   ├── domain\brokerage\     o que muda ao trocar de domínio: a política de dados e a Selic
+│   └── operations\           o que o start.py usa: common, prepare, services (o painel liga) e sharing\
+├── frozen_experiment\        O EXPERIMENTO, CONGELADO (nunca muda nem sai do lugar): o código que a plataforma importa e os dados
 ├── tests\                    todas as conferências: python tests\verify.py
-├── data\                     o registro das consultas, os logs e o analítico (fora do Git: e-mails e perguntas)
+├── data\                     o que a Lastrea grava: as consultas, os logs, o analítico, o lakehouse e a recaptura (fora do Git)
 └── academic\                 O QUE A PLATAFORMA NÃO USA PARA FUNCIONAR (academic\README.md)
     ├── text\                 o TCC 24 (.pdf), a errata, a revisão, as notas e a fonte do texto
     ├── docs\                 o diário, as propostas, as decisões (adr\), os diagramas e onde estamos
-    ├── research\             notebooks\ (os cadernos e as equações à mão) e study2\ (pré-registrado, trabalho futuro)
+    ├── research\             notebooks\, study2\ e study3\ (os congelados não saem do lugar: acham a raiz pela posição)
     ├── tools\                avulsas: a simulação da fila, a GPU, o Neo4j e o fluxograma
     └── history\              o que não se usa mais
 ```
 
 Fora do repositório, em `C:\Lastrea\consultas`, ficam as capturas e os arquivos de consulta do Daniel (fora do Git).
-Ficam **fora do Git**, e por isso não aparecem no GitHub: os segredos (`.env` e `chat\.env`), o registro das consultas
+Ficam **fora do Git**, e por isso não aparecem no GitHub: os segredos (`.env` e `.env.chat`), o registro das consultas
 (`data\`), o `venv\`, a saída do build do texto e o ambiente do chat (em `%LOCALAPPDATA%\tcc-open-webui`).
 
 | Pasta | O que é | Você roda alguma coisa aqui? | Explicação de cada arquivo |
 |---|---|---|---|
-| a raiz | a plataforma inteira | `python start.py` | este arquivo |
+| a raiz | a plataforma inteira | `python -m lastrea` | este arquivo |
 | `frozen_experiment\` | o código e os dados que produziram os resultados do TCC; a plataforma importa as funções dele e lê a Gold e a gravação | não: só se lê (o `verify` roda o autoteste dele) | a seção 7 deste arquivo |
 | `domain\brokerage\` | a política de dados (donos, recortes, vigências, retenção, limites dos alertas) e a Selic pela API do Banco Central | `python domain\brokerage\selic\selic.py atualizar` | `domain\brokerage\README.md` |
-| `operations\` | o que o `start.py` usa: a preparação, os serviços que o painel liga e o compartilhamento | não: `python start.py` | `operations\README.md` |
+| `operations\` | o que o `start.py` usa: a preparação, os serviços que o painel liga e o compartilhamento | não: `python -m lastrea` | `operations\README.md` |
 | `chat\` | o Open WebUI: o ambiente próprio, as contas e os casos da demonstração | não: o painel liga | `chat\README.md` |
 | `tests\` | as conferências, do congelamento ao painel | `python tests\verify.py` | `tests\README.md` |
 | `academic\text\` | o documento entregue, a errata, a revisão e a fonte | `python build.py`, na `academic\text\source` | `academic\text\README.md` |
@@ -131,7 +134,7 @@ git clone -b tcc18-plataforma https://github.com/Martonidaz/Lastrea.git C:\Lastr
 cd C:\Lastrea\lastrea
 python -m venv venv                               # o ambiente Python, dentro da pasta (fora do Git)
 venv\Scripts\Activate.ps1                         # o terminal passa a mostrar (venv) no começo da linha
-python -m pip install -r requirements.txt         # tudo: a plataforma, o experimento, os cadernos e o texto
+python -m pip install -e .         # tudo: a plataforma, o experimento, os cadernos e o texto
 ollama pull qwen2.5:3b                            # o modelo que responde (~1,9 GB)
 ollama pull bge-m3                                # o modelo da busca densa (~1,2 GB)
 python tests\verify.py                            # 3 a 5 min, sem o Ollama: tem de terminar em "tudo ok"
@@ -151,13 +154,13 @@ Lastrea automático buscar no DuckDuckGo quando a pessoa pedir). O Ctrl+C fecha 
 ```powershell
 cd C:\Lastrea\lastrea; venv\Scripts\Activate.ps1
 git pull                                          # o chat do Claude também faz commits
-python start.py                                   # a API e o painel (fica aberto; o Ctrl+C fecha tudo)
-python start.py --share                           # o mesmo, e o painel só de leitura pela internet
+python -m lastrea                                   # a API e o painel (fica aberto; o Ctrl+C fecha tudo)
+python -m lastrea --share                           # o mesmo, e o painel só de leitura pela internet
 python -m lastrea.governance.access.password      # "esqueci a senha" (só com o login do chat ligado)
 ```
 
 O chat pede login: **a primeira conta criada é a do administrador**, e é você quem a cria (`chat\README.md`, seção 4).
-O painel entra com essa conta, pelo link que o `start.py` abre ou pela chave da API (`OPENAI_API_KEY`, no `chat\.env`).
+O painel entra com essa conta, pelo link que o `start.py` abre ou pela chave da API (`OPENAI_API_KEY`, no `.env.chat`).
 
 ## 4. Cada seção do TCC 24 no repositório
 
@@ -271,6 +274,7 @@ linha: cada arquivo vai para o Git byte a byte, porque o manifesto da Bronze gua
 | 07/11/2026 | os guias e os scripts da raiz foram para `academic/history/raiz/` |
 | 18/11/2026 | os nomes em inglês, com snake_case (`plataforma/` → `lastrea/`, `servico/` → `serving/`…; a tabela completa em `academic/docs/37_en_us_reorganization.md`), e os cinco passos de subir viraram o `start.py` (ADR-0018) |
 | 22/11/2026 | **o repositório é a pasta `lastrea`** (`C:\Lastrea\lastrea`), com o `venv` dentro: o código saiu de `lastrea/` para a raiz, sem mudar nenhum import; o texto ficou só com o TCC 24, a errata, a revisão e as notas (as versões 12 a 23 continuam no histórico do Git); o README do pacote (TCC 18) foi para `academic/history/README_plataforma_tcc18.md` |
+| 23/11/2026 | **o layout `src`** (doc 38, "nenhuma gambiarra"): o pacote em `src/lastrea`, instalado com `pip install -e .`; `lastrea.paths` sabe onde fica cada coisa; a Lastrea sobe com `python -m lastrea`, de qualquer pasta; o `chat/.env` vira `.env.chat` (a migração é automática, na primeira subida); o lakehouse e a recaptura gravam em `data/`; o congelado e `academic/` não saem do lugar |
 
 Os documentos numerados de `academic/docs/` e o `academic/history/` guardam os caminhos de quando foram escritos: são
-o registro. Num deles, `lastrea/api/app.py` quer dizer, hoje, `api/app.py` desta pasta (ou `C:\Lastrea\lastrea\api\app.py`).
+o registro. Num deles, `src/lastrea/api/app.py` quer dizer, hoje, `api/app.py` desta pasta (ou `C:\Lastrea\lastrea\api\app.py`).

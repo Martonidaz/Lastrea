@@ -32,8 +32,9 @@ import urllib.parse
 import urllib.request
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
+from lastrea import paths
 
-RAIZ = Path(__file__).resolve().parents[2]
+RAIZ = paths.RAIZ                                           # a raiz do repositório (lastrea.paths, doc 38)
 try:
     # Para esperar, só `expect` e seletores, nunca wait_for_function("..."): ele avalia o texto com eval a cada
     # tentativa, e a CSP do painel (sem 'unsafe-eval') o barra, como barraria um script injetado.
@@ -52,7 +53,6 @@ os.environ.update({"LASTREA_BANCO": str(TMP / "queries.sqlite"), "LASTREA_WEBUI_
                    "LASTREA_LAKEHOUSE_TABELAS": str(TMP / "tables"), "LASTREA_LAKEHOUSE_HISTORICO": str(TMP / "history"),
                    "LASTREA_OLLAMA": "http://127.0.0.1:9", "LASTREA_PAINEL_LINK": LINK,
                    "LASTREA_CHAVE_API_SHA256": hashlib.sha256(CHAVE.encode()).hexdigest()})
-sys.path.insert(0, str(RAIZ))
 
 import uvicorn  # noqa: E402
 
@@ -86,8 +86,7 @@ with socket.socket() as s:
 estado = modulo_app.montar_estado(carregar(), reproducao=True)
 # ADR-0018: como o start.py sobe, com os serviços; o chat é um dublê (um servidor que responde ao /health) e não há
 # Ollama instalado (o painel tem de dizer isso, sem abrir nada)
-sys.path.insert(0, str(RAIZ / "lastrea" / "operations"))
-import services as servicos  # noqa: E402
+from lastrea.operations import services as servicos  # noqa: E402
 DUBLE_CHAT = TMP / "chat_duble.py"
 DUBLE_CHAT.write_text("import http.server, sys\nclass H(http.server.BaseHTTPRequestHandler):\n"
                       "    def do_GET(self):\n        self.send_response(200); self.end_headers(); self.wfile.write(b'{}')\n"
@@ -112,7 +111,7 @@ def perguntar(pergunta, variante, email):
     return json.loads(urllib.request.urlopen(pedido, timeout=60).read())["choices"][0]["message"]["content"]
 
 
-gabarito = {q["id"]: q["pergunta"] for q in map(json.loads, (RAIZ / "lastrea/frozen_experiment/dados/laboratorio/perguntas.jsonl").read_text(encoding="utf-8").splitlines())}
+gabarito = {q["id"]: q["pergunta"] for q in map(json.loads, (paths.EXPERIMENTO / "dados/laboratorio/perguntas.jsonl").read_text(encoding="utf-8").splitlines())}
 for pid, variante in (("p016", "base-com-controles"), ("p074", "base-com-controles"), ("p076", "base-so-validacao"),
                       ("p007", "base-sem-controles"), ("p012", "base-com-controles")):
     perguntar(gabarito[pid], variante, "admin@exemplo.com")

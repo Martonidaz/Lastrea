@@ -30,20 +30,18 @@ import tempfile
 import threading
 import time
 from pathlib import Path
+from lastrea import paths
 
-RAIZ = Path(__file__).resolve().parents[2]
+RAIZ = paths.RAIZ                                           # a raiz do repositório (lastrea.paths, doc 38)
 TMP = Path(tempfile.mkdtemp(prefix="operacoes-"))
 CHAVE = "tcc-chave-so-do-teste-de-operacoes"
 os.environ.update({"LASTREA_LOGS": str(TMP / "data"),        # antes de importar o comum: nada vai para lastrea/data
                    "LASTREA_BANCO": str(TMP / "queries.sqlite"), "LASTREA_EVENTOS": str(TMP / "events.jsonl"),
                    "LASTREA_WEBUI_DB": str(TMP / "webui.db"), "LASTREA_OLLAMA": "http://127.0.0.1:9",
                    "LASTREA_CHAVE_API_SHA256": hashlib.sha256(CHAVE.encode()).hexdigest()})
-sys.path[:0] = [str(RAIZ), str(RAIZ / "lastrea" / "operations")]
 sys.dont_write_bytecode = True
 
-import common as comum  # noqa: E402
-import prepare as preparar  # noqa: E402
-import services as servicos  # noqa: E402
+from lastrea.operations import common as comum, prepare as preparar, services as servicos  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
 from lastrea.api import app as modulo_app  # noqa: E402
@@ -80,8 +78,8 @@ http.server.HTTPServer(("127.0.0.1", porta), H).serve_forever()
 ''', encoding="utf-8")
 
 # ---------------------------------------------------------------- 1. o comum
-assert comum.COMANDO == "python start.py" and (RAIZ / "lastrea" / "start.py").is_file()
-assert not (RAIZ / "lastrea" / "operations" / "step3_api").exists(), "os cinco passos saíram (ADR-0018)"
+assert comum.COMANDO == "python -m lastrea" and (paths.PACOTE / "start.py").is_file() and (paths.PACOTE / "__main__.py").is_file()
+assert not (paths.PACOTE / "operations" / "step3_api").exists(), "os cinco passos saíram (ADR-0018)"
 with socket.socket() as s:
     s.bind(("127.0.0.1", 0))
     s.listen()
@@ -98,37 +96,38 @@ assert not log.exists() and sorted(p.name for p in log.parent.iterdir()) == ["ap
 assert (log.parent / "api.log.1").read_text(encoding="utf-8").startswith("rodada 4")
 assert comum.local("http://localhost:11434") == "http://127.0.0.1:11434" and comum.local("http://localhostx:1") == "http://localhostx:1"
 assert "localhost" not in comum.carregar().ollama
-fonte = (RAIZ / "lastrea" / "operations" / "services.py").read_text(encoding="utf-8")
+fonte = (paths.PACOTE / "operations" / "services.py").read_text(encoding="utf-8")
 assert "subprocess.CREATE_NO_WINDOW |" in fonte and "subprocess.DETACHED_PROCESS" not in fonte   # sem janelas de cmd
-print("comum: portas, link de uso único, o log que gira e o 127.0.0.1; o comando é um só: python start.py")
+print("comum: portas, link de uso único, o log que gira e o 127.0.0.1; o comando é um só: python -m lastrea")
 
 # ---------------------------------------------------------------- 2. a preparação
 assert preparar.faltando(("json", "biblioteca_que_nao_existe")) == ["biblioteca_que_nao_existe"]
 pasta = TMP / "lastrea"
-(pasta / "chat").mkdir(parents=True)
+pasta.mkdir(parents=True)
 assert preparar.preparar_chaves(pasta) is True and preparar.preparar_chaves(pasta) is False   # cria uma vez
+assert (pasta / ".env").exists() and (pasta / ".env.chat").exists() and not (pasta / "chat").exists()
+# 23/11 (doc 38): o .env do chat, que morava em chat/, vai para a raiz como .env.chat; nunca sobrescreve
 antiga = TMP / "antiga"
-(antiga / "plataforma" / "dados").mkdir(parents=True)
-(antiga / "plataforma" / "dados" / "consultas.sqlite").write_text("x", encoding="utf-8")
-assert preparar.migrar_da_pasta_antiga(antiga) == ["plataforma/dados -> lastrea/data"]
-assert (antiga / "lastrea" / "data" / "consultas.sqlite").exists()
-# 22/11: o repositório é a pasta do pacote lastrea; o venv dela ganha uma linha (um .pth) com a pasta de cima, para que
-# "python -m lastrea.algo" funcione de dentro de C:\Lastrea\lastrea; só dentro de um venv, e uma vez
+(antiga / "chat").mkdir(parents=True)
+(antiga / "chat" / ".env").write_text("OPENAI_API_KEY=a-antiga\n", encoding="utf-8")
+assert preparar.migrar_da_pasta_antiga(antiga) == ["chat/.env -> .env.chat"]
+assert (antiga / ".env.chat").read_text(encoding="utf-8") == "OPENAI_API_KEY=a-antiga\n" and not (antiga / "chat" / ".env").exists()
+(antiga / "chat" / ".env").write_text("OPENAI_API_KEY=outra\n", encoding="utf-8")
+assert preparar.migrar_da_pasta_antiga(antiga) == [] and "a-antiga" in (antiga / ".env.chat").read_text(encoding="utf-8")
+# 23/11: o atalho antigo do venv (lastrea_repositorio.pth, que punha C:\Lastrea no caminho) sai: o pacote é instalado
 site = TMP / "site-packages"
 site.mkdir()
-pth = preparar.apontar_o_venv(site, dentro_de_venv=True)
-assert pth == site / "lastrea_repositorio.pth" and pth.read_text(encoding="utf-8").strip() == str(RAIZ), pth.read_text(encoding="utf-8")
-assert preparar.apontar_o_venv(site, dentro_de_venv=True) is None                 # já aponta: nada a fazer
-assert preparar.apontar_o_venv(TMP / "outro-site", dentro_de_venv=False) is None   # fora de um venv: não mexe no Python
-assert not (TMP / "outro-site").exists()
+(site / "lastrea_repositorio.pth").write_text("C:\\Lastrea\n", encoding="utf-8")
+assert preparar.remover_pth_antigo(site) == site / "lastrea_repositorio.pth" and not (site / "lastrea_repositorio.pth").exists()
+assert preparar.remover_pth_antigo(site) is None                                  # já saiu: nada a fazer
 # 22/11: o Controle Inteligente de Aplicativos do Windows bloqueou a DLL da duckdb 2.0.1 (nova, sem reputação); a 1.5.6
 # carrega: o requirements.txt põe o teto <2; e o venv do README chama-se só venv (o terminal mostra "(venv)")
-requisitos = (RAIZ / "lastrea" / "requirements.txt").read_text(encoding="utf-8").splitlines()
+requisitos = (paths.RAIZ / "requirements.txt").read_text(encoding="utf-8").splitlines()
 assert "duckdb>=1.3,<2" in requisitos, [r for r in requisitos if "duckdb" in r]
-leia = (RAIZ / "lastrea" / "README.md").read_text(encoding="utf-8")
+leia = (paths.RAIZ / "README.md").read_text(encoding="utf-8")
 assert "python -m venv venv" in leia and "--prompt" not in leia
-print("preparação: a biblioteca que falta, as chaves criadas uma vez, os dados da pasta antiga levados para lastrea/data; "
-      "o venv aponta para a pasta de cima uma vez (python -m lastrea... de dentro da pasta)")
+print("preparação: a biblioteca que falta, as chaves criadas uma vez (.env e .env.chat), o chat/.env antigo levado para "
+      ".env.chat sem sobrescrever; o atalho antigo do venv removido")
 
 # ---------------------------------------------------------------- 3. os serviços
 p_ollama, p_chat = porta_livre(), porta_livre()
@@ -248,7 +247,7 @@ porta = porta_livre()
 ambiente = {**os.environ, "LASTREA_PORTA": str(porta), "BROWSER": "true" if os.name != "nt" else "",
             "LASTREA_SEM_NAVEGADOR": "1" if os.name == "nt" else "", "PYTHONIOENCODING": "utf-8"}
 grupo = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {}
-inicio = subprocess.Popen([sys.executable, "-u", str(RAIZ / "lastrea" / "start.py")], cwd=RAIZ, env=ambiente, stdout=subprocess.PIPE,
+inicio = subprocess.Popen([sys.executable, "-u", "-m", "lastrea"], cwd=TMP, env=ambiente, stdout=subprocess.PIPE,
                           stderr=subprocess.STDOUT, text=True, encoding="utf-8", **grupo)
 try:
     comeco, saida = time.time(), []

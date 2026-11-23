@@ -3,11 +3,11 @@ aceita. Antes, "[[T1]]" aparecia como citado (a V2 o barra) e "T²" derrubava a 
 import os
 import sys
 from pathlib import Path
+from lastrea import paths
 
-RAIZ = Path(__file__).resolve().parents[2]
-os.environ.setdefault("LASTREA_CODIGO", str(RAIZ / "lastrea" / "frozen_experiment"))
-os.environ.setdefault("LASTREA_DADOS", str(RAIZ / "lastrea" / "frozen_experiment" / "dados"))
-sys.path.insert(0, str(RAIZ))
+RAIZ = paths.RAIZ                                           # a raiz do repositório (lastrea.paths, doc 38)
+os.environ.setdefault("LASTREA_CODIGO", str(paths.EXPERIMENTO))
+os.environ.setdefault("LASTREA_DADOS", str(paths.EXPERIMENTO / "dados"))
 sys.dont_write_bytecode = True
 from lastrea.frozen import base  # noqa: E402
 from lastrea.admin_panel.routes import citado_pela_v2  # noqa: E402
