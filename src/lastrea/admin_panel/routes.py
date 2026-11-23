@@ -674,12 +674,14 @@ def registrar(app, estado, exigir_chave) -> None:
         except (OSError, ValueError, AttributeError):
             return []
 
-    def situacao_dos_papeis() -> dict:
+    def situacao_dos_papeis(ja_instalados: list[str] | None = None) -> dict:
+        """Com `ja_instalados`, não pergunta ao Ollama de novo: no Windows, cada pergunta a um Ollama desligado leva
+        ~2 s (23/11), e a troca já perguntou para validar."""
         atuais = papeis.ler(papeis.ARQUIVO(estado.cfg))
         return {
             "papeis": atuais,
             "conhecidos": list(papeis.CONHECIDOS),
-            "instalados": instalados(),
+            "instalados": instalados() if ja_instalados is None else ja_instalados,
             "do_experimento": papeis.DO_EXPERIMENTO,
             "fora_do_experimento": atuais["responder"] != papeis.DO_EXPERIMENTO,
         }
@@ -715,7 +717,7 @@ def registrar(app, estado, exigir_chave) -> None:
                     estado.chamar = analitico.montar_chamada(cfg)
                     estado.conversar = ollama.montar_conversa(cfg)
         estado.registro.auditar(ator(quem), "modelo_do_papel", papel, {"modelo": modelo})
-        return situacao_dos_papeis()
+        return situacao_dos_papeis(ha)
 
     # as Rodadas (23/11, doc 38c): uma etapa de estudo começa por aqui e termina sozinha (operations/rounds.py). O
     # painel só escolhe a etapa pelo nome: o comando vem da lista fechada do executor

@@ -905,8 +905,19 @@ with sync_playwright() as pw:
     expect(p.locator("#papel-responder")).to_have_value("qwen2.5:3b")
     expect(p.locator("#papel-gerar")).to_have_value("gemma2:9b")
     expect(p.locator("#papel-conferir")).to_have_value("mistral:7b")
+    # a troca é UM pedido (23/11): o POST devolve a situação e o painel desenha com ela, sem outro GET (no Windows, cada
+    # pergunta a um Ollama desligado leva ~2 s, e as três de antes passavam do prazo; tests/test_model_roles.py, 5)
+    pedidos_dos_modelos = []
+
+    def anotar_modelos(pedido):
+        if pedido.url.endswith("/admin/modelos"):
+            pedidos_dos_modelos.append(pedido.method)
+
+    p.on("request", anotar_modelos)
     p.select_option("#papel-responder", "llama3.1:8b")
     expect(p.locator("#papeis .aviso-papel")).to_contain_text("fora do experimento")
+    p.remove_listener("request", anotar_modelos)
+    assert pedidos_dos_modelos == ["POST"], pedidos_dos_modelos
     p.select_option("#papel-responder", "qwen2.5:3b")
     expect(p.locator("#papeis .aviso-papel")).to_have_count(0)
     assert "demonstração" in p.inner_text("#parametros") and "reprodução" not in p.inner_text("#parametros")

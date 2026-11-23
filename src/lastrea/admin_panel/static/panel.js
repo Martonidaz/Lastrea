@@ -1369,9 +1369,14 @@ const PAPEIS = [['responder', 'Responde as consultas', 'o chat; o experimento av
   ['gerar', 'Gera as perguntas de um estudo', 'o estudo 3: de outra família, que nunca respondeu'],
   ['conferir', 'Confere a resposta certa de cada pergunta, às cegas', 'o estudo 3 e as 106 do estudo 1: de uma terceira família']];
 async function carregarPapeis(msg = '') {
-  const caixa = $('#papeis');
   let s;
-  try { s = await pedir('/admin/modelos'); } catch (e) { if (!(e instanceof NaoAutorizado)) caixa.replaceChildren(elemento('p', e.message, 'erro')); return; }
+  try { s = await pedir('/admin/modelos'); } catch (e) { if (!(e instanceof NaoAutorizado)) $('#papeis').replaceChildren(elemento('p', e.message, 'erro')); return; }
+  desenharPapeis(s, msg);
+}
+// Desenha a partir da situação já recebida: a troca (o POST) devolve a situação inteira, e o painel não pede outra
+// (23/11: no Windows, cada pergunta a um Ollama desligado leva ~2 s)
+function desenharPapeis(s, msg = '') {
+  const caixa = $('#papeis');
   const leitor = ESTADO?.quem?.papel === 'leitor';
   const opcoes = [...new Set([...s.instalados, ...s.conhecidos])];
   const tabela = elemento('table');
@@ -1461,8 +1466,8 @@ $('#papeis').addEventListener('change', async e => {
   const sel = e.target.closest('select[data-papel]');
   if (!sel) return;
   try {
-    await pedir('/admin/modelos', { metodo: 'POST', corpo: { papel: sel.dataset.papel, modelo: sel.value } });
-    await carregarPapeis(`Gravado: ${sel.value} agora ${PAPEIS.find(p => p[0] === sel.dataset.papel)[1].toLowerCase()}.`);
+    const s = await pedir('/admin/modelos', { metodo: 'POST', corpo: { papel: sel.dataset.papel, modelo: sel.value } });
+    desenharPapeis(s, `Gravado: ${sel.value} agora ${PAPEIS.find(p => p[0] === sel.dataset.papel)[1].toLowerCase()}.`);
   } catch (err) { if (!(err instanceof NaoAutorizado)) { aviso(err.message); carregarPapeis(); } }
 });
 
