@@ -1,0 +1,66 @@
+# A qualidade a cada mudança (doc 38, E2): o "verificar de novo" do ciclo de DataOps (TCC, seção 2.2, Figura 2),
+# rodando sozinho numa máquina limpa a cada push e a cada pull request para o main.
+#   - ruff: o padrão do código (Linux, segundos);
+#   - verify: o congelamento, o experimento com dublês, os dados reais, as contas do texto (os cadernos) e a
+#     plataforma, num Windows limpo, com o Python 3.13 e exatamente o requirements.txt. Sem o Ollama: os testes usam
+#     o modo demonstração e dublês; os modelos de verdade rodam no notebook (Operação › Rodadas).
+name: qualidade
+
+on:
+  push:
+    branches: [tcc18-plataforma, main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qualidade-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ruff:
+    name: ruff (o padrão do código)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: python -m pip install ruff==0.17.6
+      - run: ruff check --output-format=github .
+      - run: ruff format --check .
+
+  verify:
+    name: verify (Windows, sem o Ollama)
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      PYTHONIOENCODING: utf-8
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            pyproject.toml
+      - name: instalar a Lastrea e as ferramentas de desenvolvimento
+        run: python -m pip install -e ".[dev]"
+      - name: instalar o Chromium (os testes do painel no navegador)
+        run: python -m playwright install chromium
+      - name: verify
+        run: python tests/verify.py
+      - name: guardar os registros, se falhar
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verify-falhou
+          path: data/*.log
+          if-no-files-found: ignore
+          retention-days: 7
