@@ -36,6 +36,11 @@ html, body { height: 100%; overflow: hidden; }
 
 /* o meio: a cena e, ao lado, o resumo (visão geral) ou o texto de apoio (as outras duas) */
 .fx-meio { display: grid; grid-template-columns: minmax(0, 1fr) 380px; min-height: 0; padding: 0; }   /* o main do painel tem margens */
+/* 23/11: o meio e o tocador presos às linhas 4 e 5 da grade da página. Com o aviso escondido ([hidden] tira o elemento
+   da grade), o meio caía na linha 3, a "do tamanho do conteúdo", e a cena encolhia para 70 px com a Observabilidade
+   recolhida */
+.fx-meio { grid-row: 4; }
+.fx-player { grid-row: 5; }
 /* 22/11: a Observabilidade recolhida fica só com o botão de expandir, numa faixa de 52 px */
 body.sem-apoio .fx-meio { grid-template-columns: minmax(0, 1fr) 52px; }
 body.sem-apoio .fx-lado { padding: 12px 8px; }
