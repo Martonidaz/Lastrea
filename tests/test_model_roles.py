@@ -98,4 +98,28 @@ assert r.json()["fora_do_experimento"] is False and estado.cfg.modelo == "qwen2.
 acoes = [a["acao"] for a in cliente.get("/admin/auditoria", headers=S).json()["acoes"]]
 assert acoes.count("modelo_do_papel") == 3, acoes
 print("responder: trocar muda o modelo da API e marca fora do experimento; voltar ao qwen2.5:3b desfaz; na auditoria")
+
+# ---------------------------------------------------------------- 5. uma consulta ao Ollama por troca (23/11)
+# No Windows, perguntar a um Ollama desligado leva ~2 s (ele tenta de novo depois da recusa). A troca perguntava três
+# vezes (validar, responder e o GET do painel) e passou do prazo do teste no navegador, no GitHub Actions; agora o POST
+# pergunta uma vez e devolve a situação inteira, e o painel desenha com ela (sem outro GET).
+import urllib.request  # noqa: E402
+
+consultas, original = [], urllib.request.urlopen
+
+
+def contar(url, *argumentos, **nomeados):
+    if "/api/tags" in str(getattr(url, "full_url", url)):
+        consultas.append(url)
+    return original(url, *argumentos, **nomeados)
+
+
+urllib.request.urlopen = contar
+try:
+    r = cliente.post("/admin/modelos", json={"papel": "conferir", "modelo": "mistral:7b"}, headers=S)
+finally:
+    urllib.request.urlopen = original
+assert r.status_code == 200 and r.json()["papeis"]["conferir"] == "mistral:7b" and "instalados" in r.json(), r.text
+assert len(consultas) == 1, f"a troca perguntou ao Ollama {len(consultas)} vezes"
+print("troca: uma consulta ao Ollama só (no Windows, cada uma a um Ollama desligado leva ~2 s)")
 print("tudo ok")
