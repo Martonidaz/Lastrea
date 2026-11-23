@@ -15,8 +15,10 @@ import json
 import subprocess
 from pathlib import Path
 
+from lastrea import paths  # noqa: E402
+
 AQUI = Path(__file__).resolve().parent
-DADOS = AQUI.parents[4] / "lastrea" / "frozen_experiment" / "dados"
+DADOS = paths.EXPERIMENTO / "dados"
 LARGURA_UTIL_CM = 16.0
 FONTE = "TeX Gyre Termes"
 CABECALHO = f"""  graph [splines=true, outputorder=edgesfirst, pad=0.03];

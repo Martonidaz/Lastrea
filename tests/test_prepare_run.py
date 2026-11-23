@@ -5,9 +5,9 @@ na memória; a porta 8000 está ocupada; o Ollama não responde; há mudança n�
 import os
 import sys
 from pathlib import Path
+from lastrea import paths
 
-RAIZ = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(RAIZ / "lastrea" / "academic" / "research" / "study2" / "ferramentas"))
+RAIZ = paths.RAIZ                                           # a raiz do repositório (lastrea.paths, doc 38)
 sys.dont_write_bytecode = True
 import preparar_rodada as pr  # noqa: E402
 

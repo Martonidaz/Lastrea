@@ -13,10 +13,10 @@ import shutil
 import sys
 import tempfile
 from pathlib import Path
+from lastrea import paths
 
-RAIZ = Path(__file__).resolve().parents[2]
+RAIZ = paths.RAIZ                                           # a raiz do repositório (lastrea.paths, doc 38)
 sys.dont_write_bytecode = True
-sys.path.insert(0, str(RAIZ / "lastrea" / "academic" / "research" / "study2" / "ferramentas"))
 import conferir_janela as cj  # noqa: E402
 
 e2 = cj.e2
@@ -29,12 +29,12 @@ def sha(p: Path) -> str:
 
 
 def impressao_experimento() -> dict:
-    return {str(p): sha(p) for p in sorted((RAIZ / "lastrea" / "frozen_experiment").rglob("*")) if p.is_file() and "__pycache__" not in p.parts}
+    return {str(p): sha(p) for p in sorted((paths.EXPERIMENTO).rglob("*")) if p.is_file() and "__pycache__" not in p.parts}
 
 
-REAL = RAIZ / "lastrea" / "academic" / "research" / "study2" / "conferencia.jsonl"
+REAL = paths.ACADEMICO / "research" / "study2" / "conferencia.jsonl"
 antes_real, antes_exp = sha(REAL), impressao_experimento()
-antes_e1 = sha(RAIZ / "lastrea" / "academic" / "research" / "study2" / "conferencia_estudo1.jsonl")
+antes_e1 = sha(paths.ACADEMICO / "research" / "study2" / "conferencia_estudo1.jsonl")
 tmp = Path(tempfile.mkdtemp())
 mesa = cj.Mesa("Teste", arquivo=tmp / "conferencia.jsonl")
 
@@ -113,13 +113,13 @@ print(f"a marca amarela acha o valor no original em {com_valor} de {com_valor + 
 # (2b) de ponta a ponta: as 214 decididas pela Mesa, e o selar do estudo2.py lê e sorteia 88 A + 32 C
 pasta = tmp / "selo"
 pasta.mkdir()
-shutil.copy(RAIZ / "lastrea" / "academic" / "research" / "study2" / "filtradas.jsonl", pasta / "filtradas.jsonl")
+shutil.copy(paths.ACADEMICO / "research" / "study2" / "filtradas.jsonl", pasta / "filtradas.jsonl")
 arq_antes, aqui_antes = dict(e2.ARQ), e2.AQUI
 try:
     setattr(e2, "ARQ", {k: pasta / f"{k}.jsonl" for k in e2.ARQ})
     setattr(e2, "AQUI", pasta)
     m2 = cj.Mesa("Teste", arquivo=e2.ARQ["conferencia"], filtradas=e2.ARQ["filtradas"],
-                 segundo=RAIZ / "lastrea" / "academic" / "research" / "study2" / "segundo_estudo2.jsonl")
+                 segundo=paths.ACADEMICO / "research" / "study2" / "segundo_estudo2.jsonl")
     while (k := m2.proxima_pendente()) is not None:
         c = m2.por_id[k]
         if c["tipo"] == "percentual":
@@ -145,8 +145,8 @@ for c in m1.candidatas:
     assert "valor" in marcas, f"{c['id']}: o valor do gabarito marcado no original"
 m1.decidir(m1.candidatas[0]["id"], "aprovada")
 assert cj.mesa_estudo1("Teste", arquivo=tmp / "conferencia_estudo1.jsonl").contagem()["feitas"] == 1
-assert not (RAIZ / "lastrea" / "academic" / "research" / "study2" / "conferencia_estudo1.jsonl").exists() or sha(
-    RAIZ / "lastrea" / "academic" / "research" / "study2" / "conferencia_estudo1.jsonl") == antes_e1
+assert not (paths.ACADEMICO / "research" / "study2" / "conferencia_estudo1.jsonl").exists() or sha(
+    paths.ACADEMICO / "research" / "study2" / "conferencia_estudo1.jsonl") == antes_e1
 print("o modo do estudo 1: as 13 divergências, com o valor do gabarito marcado no original, num arquivo à parte")
 
 # (6) nada de verdade mudou

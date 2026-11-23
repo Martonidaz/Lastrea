@@ -20,8 +20,9 @@ import os
 import sys
 import tempfile
 from pathlib import Path
+from lastrea import paths
 
-RAIZ = Path(__file__).resolve().parents[2]
+RAIZ = paths.RAIZ                                           # a raiz do repositório (lastrea.paths, doc 38)
 TMP = Path(tempfile.mkdtemp(prefix="console-sql-"))
 CHAVE = "tcc-chave-so-do-teste-do-console"
 os.environ.update({"LASTREA_BANCO": str(TMP / "queries.sqlite"), "LASTREA_EVENTOS": str(TMP / "events.jsonl"),
@@ -29,11 +30,9 @@ os.environ.update({"LASTREA_BANCO": str(TMP / "queries.sqlite"), "LASTREA_EVENTO
                    "LASTREA_LOGS": str(TMP / "data"),
                    "LASTREA_LAKEHOUSE_TABELAS": str(TMP / "tables"), "LASTREA_LAKEHOUSE_HISTORICO": str(TMP / "history"),
                    "LASTREA_CHAVE_API_SHA256": hashlib.sha256(CHAVE.encode()).hexdigest()})
-sys.path[:0] = [str(RAIZ), str(RAIZ / "lastrea" / "layers" / "lakehouse")]
 sys.dont_write_bytecode = True
 
-import console  # noqa: E402
-import lakehouse as lh  # noqa: E402
+from lastrea.layers.lakehouse import console, lakehouse as lh  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
 from lastrea.api import app as modulo_app  # noqa: E402

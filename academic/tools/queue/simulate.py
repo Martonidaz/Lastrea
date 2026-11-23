@@ -2,10 +2,10 @@
 
     python academic/tools/queue/simulate.py            (grava simulation.json ao lado; ~10 s)
 
-Não chama o modelo: os tempos de serviço são os medidos nas 106 perguntas do experimento (lastrea/lineage/
+Não chama o modelo: os tempos de serviço são os medidos nas 106 perguntas do experimento (src/lastrea/lineage/
 lineage.json). Na Lastrea com os dois portões (RAG+C+V), uma consulta leva a gulosa e, se a validação aprovar, as
 cinco amostras; com a degradação para RAG+V, só a gulosa. A estimativa do custo, a que a fila conhece ANTES de rodar,
-é a de lastrea/serving/queue.py (pelo tamanho do contexto); o oráculo conhece o tempo verdadeiro (o limite do que
+é a de src/lastrea/serving/queue.py (pelo tamanho do contexto); o oráculo conhece o tempo verdadeiro (o limite do que
 uma estimativa poderia dar).
 
 Um servidor (o Ollama na CPU atende uma consulta por vez), sem preempção. Dois cenários:
@@ -22,16 +22,15 @@ import statistics as st
 import sys
 from pathlib import Path
 
-RAIZ = Path(__file__).resolve().parents[4]      # a pasta de cima: o repositório é a pasta lastrea (22/11)
-sys.path.insert(0, str(RAIZ))
-from lastrea.serving import queue as F  # noqa: E402
+from lastrea import paths
+from lastrea.serving import queue as F
 
 SAIDA = Path(__file__).with_name("simulation.json")
 
 
 def tarefas() -> list[dict]:
     """As 106 perguntas: o tempo verdadeiro (RAG+C+V e RAG+V) e o estimado, em segundos."""
-    lin = json.loads((RAIZ / "lastrea" / "lineage" / "lineage.json").read_text(encoding="utf-8"))
+    lin = json.loads((paths.PACOTE / "lineage" / "lineage.json").read_text(encoding="utf-8"))
     saida = []
     for q in lin["perguntas"]:
         rag = [c for c in q["chamadas"] if c["execucao"] == "rag"]

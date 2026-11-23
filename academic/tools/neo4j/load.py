@@ -24,6 +24,8 @@ import re
 import sys
 from pathlib import Path
 
+from lastrea import paths
+
 AQUI = Path(__file__).resolve().parent
 LOTE = 500                                   # linhas por transação: grande o bastante para ser rápido
 CONFIGS = ("B0", "G0", "G1", "A1", "A3")
@@ -177,7 +179,7 @@ def carregar(executar, lin: dict, limpar: bool = False, restricoes: bool = True,
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    p.add_argument("--linhagem", type=Path, default=AQUI.parents[3] / "lastrea" / "lineage" / "lineage.json")
+    p.add_argument("--linhagem", type=Path, default=paths.PACOTE / "lineage" / "lineage.json")
     p.add_argument("--uri", default="bolt://localhost:7687")
     p.add_argument("--usuario", default="neo4j")
     p.add_argument("--senha", required=True, help="a senha que você definiu ao criar o banco no Neo4j Desktop")

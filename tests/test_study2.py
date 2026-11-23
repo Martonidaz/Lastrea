@@ -9,21 +9,21 @@ import json
 import sys
 import tempfile
 from pathlib import Path
+from lastrea import paths
 
-RAIZ = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(RAIZ / "lastrea" / "academic" / "research" / "study2"))
+RAIZ = paths.RAIZ                                           # a raiz do repositório (lastrea.paths, doc 38)
 sys.dont_write_bytecode = True                                 # nada de __pycache__ em lastrea/frozen_experiment/
 import estudo2 as e2  # noqa: E402
 
 
 def impressao_experimento() -> dict:
     return {str(p): hashlib.sha256(p.read_bytes()).hexdigest()
-            for p in sorted((RAIZ / "lastrea" / "frozen_experiment").rglob("*")) if p.is_file() and "__pycache__" not in p.parts}
+            for p in sorted((paths.EXPERIMENTO).rglob("*")) if p.is_file() and "__pycache__" not in p.parts}
 
 
 def test_congelamento():
     """Os arquivos que decidem as configurações do estudo 2 continuam com o SHA-256 de 24/10 (PROTOCOLO.md, seção 6)."""
-    c = json.loads((RAIZ / "lastrea" / "academic" / "research" / "study2" / "freeze.json").read_text(encoding="utf-8"))
+    c = json.loads((paths.ACADEMICO / "research" / "study2" / "freeze.json").read_text(encoding="utf-8"))
     for arquivo, sha in c["sha256"].items():
         assert hashlib.sha256((RAIZ / arquivo).read_bytes()).hexdigest() == sha, f"{arquivo} mudou depois do congelamento"
 

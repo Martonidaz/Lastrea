@@ -3,7 +3,7 @@
 **Refeito em 13/11/2026** para o painel novo (o roteiro de 23/10 citava a pasta antiga dos comandos, as partes numeradas
 do painel antigo e o "Passo a passo" do experimento, que saiu do painel). **Para:** a apresentação de 30/11/2026.
 
-**Este roteiro é um contrato.** O `lastrea\tests\test_script.py`, que roda no `verify.py`, confere:
+**Este roteiro é um contrato.** O `tests\test_script.py`, que roda no `verify.py`, confere:
 - as perguntas, escritas como no gabarito;
 - as respostas de cada variante, iguais às da API no modo demonstração;
 - as sugestões do chat;
@@ -63,7 +63,7 @@ Conferido pelo `test_roteiro.py` no modo demonstração.
 ## A véspera (domingo, 29/11)
 
 1. Na pasta da Lastrea, com o ambiente do TCC ativo (os dois primeiros comandos da seção abaixo), `git pull` e
-   `python lastrea\tests\verify.py`: tem de terminar em **"tudo ok"**.
+   `python tests\verify.py`: tem de terminar em **"tudo ok"**.
 2. Suba tudo como no dia (a seção abaixo) e faça **uma pergunta de cada destino** na **Base com controles (RAG+C+V)**:
    - a p016, **liberada** com a fonte;
    - a p015, **sem base**;
@@ -73,7 +73,7 @@ Conferido pelo `test_roteiro.py` no modo demonstração.
    Em **Dados › Consultas**, as quatro aparecem com a decisão.
 3. Ensaie o roteiro inteiro uma vez, cronometrado.
 4. Grave as telas do painel como plano C. No PowerShell, com o ambiente ativo:
-   `$env:LASTREA_TELAS = "$PWD\telas"; python lastrea\tests\test_panel_browser.py` (as telas ficam na pasta `telas\`).
+   `$env:LASTREA_TELAS = "$PWD\telas"; python tests\test_panel_browser.py` (as telas ficam na pasta `telas\`).
    Isso exige o Playwright (`pip install playwright` e `playwright install chromium`).
 5. Se quiser começar a apresentação com o registro vazio, apague as consultas do ensaio em
    **Governança › Dados pessoais**, com o seu e-mail.
@@ -81,10 +81,10 @@ Conferido pelo `test_roteiro.py` no modo demonstração.
 ## No dia: 15 min antes de entrar na sala
 
 ```powershell
-cd C:\Lastrea                                           # a pasta da Lastrea
-venv\Scripts\Activate.ps1                                # o ambiente do TCC (C:\Lastrea\venv)
-python lastrea\tests\verify.py                        # tem de terminar em "tudo ok"
-python start.py                                          # a API (modo demonstração) e o painel; fica aberto
+cd C:\Lastrea\lastrea                                   # a pasta do repositório
+venv\Scripts\Activate.ps1                                # o ambiente do TCC (C:\Lastrea\lastrea\venv)
+python tests\verify.py                                # tem de terminar em "tudo ok"
+python -m lastrea                                        # a API (modo demonstração) e o painel; fica aberto
 ```
 
 - O painel abre sozinho, já dentro (o link de uso único). Em **Operação › Serviços**, no cartão do chat, clique em
@@ -118,12 +118,12 @@ python start.py                                          # a API (modo demonstra
 |---|---|
 | O chat não abre | Mostre só o painel. O `start.py` abre o painel mesmo sem o chat. No Fluxo 3D, no ato Experimento, as perguntas do gabarito mostram os mesmos casos; o clique numa peça abre o detalhe no painel. |
 | A resposta diz "esta pergunta não está entre as 106" | Ela foi escrita diferente: cole de novo, do bloco de notas. |
-| O painel pede a entrada | A conta de administrador do chat. Sem o chat, a chave da API (`OPENAI_API_KEY` em `lastrea\chat\.env`), no botão "Entrar com a chave da API". |
-| A API não sobe ("a porta 8000 já está ocupada") | Ela já está aberta em outro terminal: use aquela, ou feche-a com Ctrl+C e suba de novo (`lastrea\operations\README.md`, "Quando algo dá errado"). |
+| O painel pede a entrada | A conta de administrador do chat. Sem o chat, a chave da API (`OPENAI_API_KEY` em `.env.chat`), no botão "Entrar com a chave da API". |
+| A API não sobe ("a porta 8000 já está ocupada") | Ela já está aberta em outro terminal: use aquela, ou feche-a com Ctrl+C e suba de novo (`src\lastrea\operations\README.md`, "Quando algo dá errado"). |
 | A banca quer uma pergunta nova | Diga que, no modo execução, ela leva cerca de 2 min na RAG+C+V. Se der tempo, em **Operação › Serviços**: "Ligar o Ollama", espere "no ar" e "Passar para o modo execução" (a troca espera a consulta em andamento). Para voltar: "Voltar para o modo demonstração". |
 | Nada funciona | As telas gravadas na véspera (a pasta `telas\` da Lastrea) e os slides contam a mesma história. |
 
 ## Depois da apresentação
 
 O 👎 e as consultas da apresentação ficam no registro. Para limpar, use **Governança › Dados pessoais** e apague as
-consultas do seu e-mail. A outra opção é apagar `lastrea\dados\consultas.sqlite` com tudo fechado.
+consultas do seu e-mail. A outra opção é apagar `data\queries.sqlite` com tudo fechado.

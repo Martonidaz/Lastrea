@@ -19,15 +19,15 @@ import os
 import sys
 import tempfile
 from pathlib import Path
+from lastrea import paths
 
-RAIZ = Path(__file__).resolve().parents[2]
+RAIZ = paths.RAIZ                                           # a raiz do repositório (lastrea.paths, doc 38)
 TMP = Path(tempfile.mkdtemp(prefix="prov-"))
 CHAVE = "tcc-chave-so-do-teste-do-prov"
 os.environ.update({"LASTREA_BANCO": str(TMP / "queries.sqlite"), "LASTREA_EVENTOS": str(TMP / "events.jsonl"),
                    "LASTREA_WEBUI_DB": str(TMP / "webui.db"), "LASTREA_OLLAMA": "http://127.0.0.1:9",
                    "LASTREA_LOGS": str(TMP / "data"),
                    "LASTREA_CHAVE_API_SHA256": hashlib.sha256(CHAVE.encode()).hexdigest()})
-sys.path[:0] = [str(RAIZ)]
 sys.dont_write_bytecode = True
 
 from fastapi.testclient import TestClient  # noqa: E402
@@ -41,7 +41,7 @@ app = modulo_app.criar_app(estado)
 cliente = TestClient(app, base_url="http://127.0.0.1:8000")
 variante = {v.id: v for v in VARIANTES}
 P = {json.loads(x)["id"]: json.loads(x)["pergunta"]
-     for x in open(RAIZ / "lastrea/frozen_experiment/dados/laboratorio/perguntas.jsonl", encoding="utf-8")}
+     for x in open(paths.EXPERIMENTO / "dados/laboratorio/perguntas.jsonl", encoding="utf-8")}
 for pid, vid, quem in (("p016", "base-com-controles", "usuaria@exemplo.com"), ("p076", "base-com-controles", None),
                        ("p032", "modelo-sozinho", None)):
     app.state.consultar(variante[vid], P[pid], quem)

@@ -26,15 +26,15 @@ import sys
 import tempfile
 from datetime import datetime
 from pathlib import Path
+from lastrea import paths
 
-RAIZ = Path(__file__).resolve().parents[2]
+RAIZ = paths.RAIZ                                           # a raiz do repositório (lastrea.paths, doc 38)
 TMP = Path(tempfile.mkdtemp(prefix="conversa-"))
 CHAVE = "tcc-chave-so-do-teste-da-conversa"
 os.environ.update({"LASTREA_BANCO": str(TMP / "queries.sqlite"), "LASTREA_EVENTOS": str(TMP / "events.jsonl"),
                    "LASTREA_WEBUI_DB": str(TMP / "webui.db"), "LASTREA_OLLAMA": "http://127.0.0.1:9",
                    "LASTREA_LOGS": str(TMP / "data"),
                    "LASTREA_CHAVE_API_SHA256": hashlib.sha256(CHAVE.encode()).hexdigest()})
-sys.path[:0] = [str(RAIZ), str(RAIZ / "lastrea" / "operations")]
 sys.dont_write_bytecode = True
 
 from fastapi.testclient import TestClient  # noqa: E402
@@ -49,7 +49,7 @@ AGORA = datetime(2026, 11, 21, 21, 55)            # sábado
 estado = modulo_app.montar_estado(carregar(), reproducao=True)
 auto = next(v for v in VARIANTES if v.id == "lastrea-automatico")
 P = {json.loads(x)["id"]: json.loads(x)["pergunta"]
-     for x in open(RAIZ / "lastrea/frozen_experiment/dados/laboratorio/perguntas.jsonl", encoding="utf-8")}
+     for x in open(paths.EXPERIMENTO / "dados/laboratorio/perguntas.jsonl", encoding="utf-8")}
 LORENA = "Como está o clima em Lorena?"
 NAO_ACHEI = "Não encontrei na fonte uma resposta para essa pergunta."
 
@@ -182,7 +182,7 @@ m = cliente.get("/admin/metricas", headers=S).json()
 assert m["total"] == 0 and "lastrea-automatico" not in m["fluxo"], (m["total"], list(m["fluxo"]))
 assert len(cliente.get("/admin/consultas", headers=S).json()["consultas"]) == 3
 # a internet do painel: só com os serviços (start.py); ligar e desligar vão para a auditoria
-import services  # noqa: E402
+from lastrea.operations import services  # noqa: E402
 
 estado.internet = False
 estado.servicos = services.Servicos(estado, tem_ollama=lambda: False)

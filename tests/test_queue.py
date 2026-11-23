@@ -24,9 +24,9 @@ import tempfile
 import threading
 import time
 from pathlib import Path
+from lastrea import paths
 
-RAIZ = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(RAIZ))
+RAIZ = paths.RAIZ                                           # a raiz do repositório (lastrea.paths, doc 38)
 from lastrea.serving import queue as F  # noqa: E402
 
 
@@ -95,7 +95,7 @@ trava.release()
 print("fila: quem desiste sai da fila e não pega a trava")
 
 # 5. o custo estimado bate com os tempos medidos no experimento
-lin = json.loads((RAIZ / "lastrea" / "lineage" / "lineage.json").read_text(encoding="utf-8"))
+lin = json.loads((paths.PACOTE / "lineage" / "lineage.json").read_text(encoding="utf-8"))
 media_chars = sum(q["contexto_caracteres"] for q in lin["perguntas"]) / len(lin["perguntas"])
 assert abs(F.custo_estimado(media_chars, False) - 87.7) < 1.0
 assert abs(F.custo_estimado(media_chars, True) - 112.9) < 1.5
@@ -106,9 +106,9 @@ print(f"fila: o custo estimado do contexto médio ({media_chars:.0f} caracteres)
 # 6. na API, no modo reprodução
 TMP = Path(tempfile.mkdtemp(prefix="fila-"))
 CHAVE = "tcc-chave-do-teste-da-fila"
-TAU = json.loads((RAIZ / "lastrea" / "frozen_experiment" / "dados" / "laboratorio" / "tau.json").read_text(encoding="utf-8"))["tau"]
-os.environ.update({"LASTREA_CODIGO": str(RAIZ / "lastrea" / "frozen_experiment"),
-                   "LASTREA_DADOS": str(RAIZ / "lastrea" / "frozen_experiment" / "dados"),
+TAU = json.loads((paths.EXPERIMENTO / "dados" / "laboratorio" / "tau.json").read_text(encoding="utf-8"))["tau"]
+os.environ.update({"LASTREA_CODIGO": str(paths.EXPERIMENTO),
+                   "LASTREA_DADOS": str(paths.EXPERIMENTO / "dados"),
                    "LASTREA_BANCO": str(TMP / "queries.sqlite"), "LASTREA_OLLAMA": "http://127.0.0.1:9",
                    "LASTREA_CHAVE_API_SHA256": hashlib.sha256(CHAVE.encode()).hexdigest(),
                    "LASTREA_TAU": str(TAU), "LASTREA_M": "5", "LASTREA_K": "5",
@@ -120,7 +120,7 @@ estado = A.montar_estado(carregar(), reproducao=True)
 app = A.criar_app(estado)
 consultar = app.state.consultar
 perguntas = {json.loads(l)["id"]: json.loads(l)["pergunta"] for l in
-             (RAIZ / "lastrea" / "frozen_experiment" / "dados" / "laboratorio" / "perguntas.jsonl").read_text(encoding="utf-8").splitlines()}
+             (paths.EXPERIMENTO / "dados" / "laboratorio" / "perguntas.jsonl").read_text(encoding="utf-8").splitlines()}
 dois, so_v = VARIANTES[0], VARIANTES[1]
 assert dois.controles == ("validacao", "consistencia") and so_v.controles == ("validacao",)
 
@@ -194,7 +194,6 @@ assert c["api"]["fila"]["na_fila"] == 0 and c["api"]["fila"]["limite"] == F.LIMI
 print("painel: o frescor de cada fonte, a situação da fila e o aviso de mudança, que recusa fonte desconhecida")
 shutil.rmtree(TMP, ignore_errors=True)
 # a simulação (academic/tools/queue/simulate.py): refeita aqui, tem de dar o simulation.json gravado
-sys.path.insert(0, str(RAIZ / "lastrea" / "academic" / "tools" / "queue"))
 import simulate as simular  # noqa: E402
 
 gravada = json.loads(simular.SAIDA.read_text(encoding="utf-8"))

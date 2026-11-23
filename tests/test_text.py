@@ -12,10 +12,10 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+from lastrea import paths
 
-RAIZ = Path(__file__).resolve().parents[2]
-FONTE = RAIZ / "lastrea" / "academic" / "text" / "source"
-sys.path.insert(0, str(FONTE))
+RAIZ = paths.RAIZ                                           # a raiz do repositório (lastrea.paths, doc 38)
+FONTE = paths.ACADEMICO / "text" / "source"
 sys.dont_write_bytecode = True
 texto = (FONTE / "content.txt").read_text(encoding="utf-8")
 
@@ -50,7 +50,7 @@ print(f"glossário: {len(glossario_fonte.TERMOS)} termos, igual ao gerado")
 
 fig3 = (FONTE / "figures" / "figure3.py").read_text(encoding="utf-8")
 teste = dict(re.findall(r'"(p\d{3})": \(([\d.]+), [01]\)', fig3.split("TESTE =", 1)[1].split("\n", 1)[0]))
-lin = json.loads((RAIZ / "lastrea" / "lineage" / "lineage.json").read_text(encoding="utf-8"))
+lin = json.loads((paths.PACOTE / "lineage" / "lineage.json").read_text(encoding="utf-8"))
 validadas = {q["id"]: q for q in lin["perguntas"] if q["conjunto"] == "teste" and q["decisao"]["entrega"]["G1"]}
 assert set(teste) == set(validadas), set(teste) ^ set(validadas)
 for pid, s in teste.items():

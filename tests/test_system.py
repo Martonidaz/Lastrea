@@ -43,11 +43,12 @@ from pathlib import Path
 warnings.filterwarnings("ignore", message=".*httpx2.*")
 
 import numpy as np
+from lastrea import paths
 
 AQUI = Path(__file__).resolve().parent
-RAIZ = AQUI.parents[1]                                             # a raiz do repositório (a que contém lastrea/)
+RAIZ = paths.RAIZ                                           # a raiz do repositório (lastrea.paths, doc 38)
 p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-p.add_argument("--codigo", type=Path, default=RAIZ / "lastrea" / "frozen_experiment")
+p.add_argument("--codigo", type=Path, default=paths.EXPERIMENTO)
 p.add_argument("--dados", type=Path)
 a = p.parse_args()
 CODIGO, DADOS = a.codigo.resolve(), (a.dados or a.codigo / "dados").resolve()
@@ -62,7 +63,6 @@ os.environ.update({"LASTREA_CODIGO": str(CODIGO), "LASTREA_DADOS": str(DADOS),
                    "LASTREA_CHAVE_API_SHA256": hashlib.sha256(CHAVE.encode()).hexdigest(),
                    "LASTREA_TAU": str(TAU), "LASTREA_M": "5", "LASTREA_K": "5",
                    "LASTREA_WEBUI_DB": str(TMP / "webui.db")})
-sys.path.insert(0, str(RAIZ))
 logging.getLogger("lastrea").addHandler(logging.NullHandler())       # os erros simulados não poluem a saída
 
 from lastrea.serving import search as registro_buscas  # noqa: E402
@@ -213,18 +213,18 @@ h1 = chave_api.resumo(k1)
 assert len(h1) == 64 and chave_api.confere(k1, h1) and not chave_api.confere(k2, h1)
 assert not chave_api.confere("", h1) and not chave_api.confere(None, h1) and not chave_api.confere(k1, "")
 pasta = TMP / "plataforma"
-(pasta / "chat").mkdir(parents=True)
-(pasta / "chat" / ".env.example").write_text("# OAuth do Google\nGOOGLE_CLIENT_ID=\nOPENAI_API_KEY=\n",
+pasta.mkdir(parents=True)
+(pasta / ".env.chat.example").write_text("# OAuth do Google\nGOOGLE_CLIENT_ID=\nOPENAI_API_KEY=\n",
                                                           encoding="utf-8")
 with contextlib.redirect_stdout(io.StringIO()):
     gravar_chaves(pasta)
-    env1, web1 = ler_env(pasta / ".env"), ler_env(pasta / "chat" / ".env")
+    env1, web1 = ler_env(pasta / ".env"), ler_env(pasta / ".env.chat")
     gravar_chaves(pasta)                                       # de novo: troca a chave, mantém o segredo das sessões
-env2, web2 = ler_env(pasta / ".env"), ler_env(pasta / "chat" / ".env")
+env2, web2 = ler_env(pasta / ".env"), ler_env(pasta / ".env.chat")
 assert chave_api.confere(web1["OPENAI_API_KEY"], env1["LASTREA_CHAVE_API_SHA256"])
 assert chave_api.confere(web2["OPENAI_API_KEY"], env2["LASTREA_CHAVE_API_SHA256"])
 assert web2["OPENAI_API_KEY"] != web1["OPENAI_API_KEY"] and web2["WEBUI_SECRET_KEY"] == web1["WEBUI_SECRET_KEY"]
-texto_env = (pasta / "chat" / ".env").read_text(encoding="utf-8")
+texto_env = (pasta / ".env.chat").read_text(encoding="utf-8")
 assert texto_env.count("OPENAI_API_KEY=") == 1 and "# OAuth do Google" in texto_env and "GOOGLE_CLIENT_ID=" in texto_env
 assert k1 not in (pasta / ".env").read_text(encoding="utf-8")
 # um .env de antes de 22/10 (PLATAFORMA_...): a chave nova sai com o nome novo, e a linha antiga some
@@ -233,7 +233,7 @@ with contextlib.redirect_stdout(io.StringIO()):
     gravar_chaves(pasta)
 env3 = ler_env(pasta / ".env")
 assert "PLATAFORMA_CHAVE_API_SHA256" not in env3 and env3["PLATAFORMA_PORTA"] == "8123" and "# comentário" in (pasta / ".env").read_text(encoding="utf-8")
-assert chave_api.confere(ler_env(pasta / "chat" / ".env")["OPENAI_API_KEY"], env3["LASTREA_CHAVE_API_SHA256"])
+assert chave_api.confere(ler_env(pasta / ".env.chat")["OPENAI_API_KEY"], env3["LASTREA_CHAVE_API_SHA256"])
 os.environ["PLATAFORMA_PORTA"] = "8123"                        # o nome antigo ainda vale, se o novo não estiver
 assert carregar().porta == 8123
 os.environ["LASTREA_PORTA"] = "8124"                           # e o novo vence o antigo
@@ -256,12 +256,12 @@ assert Path(amb["DATA_DIR"]) == TMP / "local" / "tcc-open-webui" / "dados" == op
 assert open_webui.comando(Path("python.exe")) == ["python.exe", "-c", "from open_webui import app; app()",
                                                  "serve", "--host", "127.0.0.1", "--port", "3000"]
 assert "open_webui" not in open_webui.caminhos() and not any("open-webui" in x for x in open_webui.comando(Path("python.exe")))
-_gab = {q["pergunta"]: q["id"] for q in map(json.loads, (RAIZ / "lastrea/frozen_experiment/dados/laboratorio/perguntas.jsonl")
+_gab = {q["pergunta"]: q["id"] for q in map(json.loads, (paths.EXPERIMENTO / "dados/laboratorio/perguntas.jsonl")
                                              .read_text(encoding="utf-8").splitlines())}
 # as sugestões são os quatro casos da demonstração (chat/README.md, seção 7), e têm uma fonte só: o código
 assert [_gab[x["content"]] for x in json.loads(amb["DEFAULT_PROMPT_SUGGESTIONS"])] == ["p016", "p074", "p076", "p007"]
 assert "DEFAULT_PROMPT_SUGGESTIONS" not in "\n".join(
-    l for l in (RAIZ / "lastrea/chat/.env.example").read_text(encoding="utf-8").splitlines() if not l.startswith("#"))
+    l for l in (paths.RAIZ / ".env.chat.example").read_text(encoding="utf-8").splitlines() if not l.startswith("#"))
 assert all(len(x["title"]) == 2 for x in json.loads(amb["DEFAULT_PROMPT_SUGGESTIONS"]))   # o formato do Open WebUI
 assert json.loads(amb["WEBUI_BANNERS"])[0]["id"] == "lastrea-escopo" and "Não encontrei" in amb["WEBUI_BANNERS"]
 # 22/11 (decisão do Daniel): o login voltou, o padrão do Open WebUI. O sem login (21/11) deixava o cookie de uma conta
@@ -269,7 +269,7 @@ assert json.loads(amb["WEBUI_BANNERS"])[0]["id"] == "lastrea-escopo" and "Não e
 assert "WEBUI_AUTH" not in amb and not hasattr(open_webui, "arquivar_contas"), amb.get("WEBUI_AUTH")
 (TMP / "chat-sem-login.env").write_text("WEBUI_AUTH=False\n", encoding="utf-8")
 assert open_webui.ambiente(TMP / "chat-sem-login.env")["WEBUI_AUTH"] == "False"     # o .env ainda decide, se alguém quiser
-assert "WEBUI_AUTH" not in (RAIZ / "lastrea/chat/.env.example").read_text(encoding="utf-8")
+assert "WEBUI_AUTH" not in (paths.RAIZ / ".env.chat.example").read_text(encoding="utf-8")
 del os.environ["OPENAI_API_KEY"]
 if local_antes is None:
     del os.environ["LOCALAPPDATA"]

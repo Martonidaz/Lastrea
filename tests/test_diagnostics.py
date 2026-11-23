@@ -6,23 +6,23 @@ nenhuma entrada do catálogo fica órfã. Escrito antes de ligar o catálogo ao 
 import re
 import sys
 from pathlib import Path
+from lastrea import paths
 
-RAIZ = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(RAIZ))
+RAIZ = paths.RAIZ                                           # a raiz do repositório (lastrea.paths, doc 38)
 from lastrea import diagnostics as diagnostico  # noqa: E402
 
 cat = diagnostico.catalogo()
 
 # 1. cada motivo que a entrega grava (servico/resposta/responder.py e os portões) tem uma sugestão
 motivos_do_codigo = {"nao_consta", "falha_tecnica", "consistencia"}
-codigo_v = (RAIZ / "lastrea" / "frozen_experiment" / "base.py").read_text(encoding="utf-8")
+codigo_v = (paths.EXPERIMENTO / "base.py").read_text(encoding="utf-8")
 for m in ("formato", "citacao_inexistente", "sem_ancoragem"):
     assert f'"{m}"' in codigo_v, f"o base.validar congelado não grava mais {m}"
     motivos_do_codigo.add(f"validacao:{m}")
-codigo_validacao = (RAIZ / "lastrea" / "gates" / "delivery" / "validation.py").read_text(encoding="utf-8")
+codigo_validacao = (paths.PACOTE / "gates" / "delivery" / "validation.py").read_text(encoding="utf-8")
 assert '"nao_conferida"' in codigo_validacao                # a V3 que depende de V1 ou V2 (TCC 20)
 motivos_do_codigo.add("validacao:nao_conferida")
-papel = (RAIZ / "lastrea" / "gates" / "delivery" / "value_role.py").read_text(encoding="utf-8")
+papel = (paths.PACOTE / "gates" / "delivery" / "value_role.py").read_text(encoding="utf-8")
 motivos_do_codigo |= {f"papel:{m}" for m in re.findall(r'"motivo": "(\w+)"', papel)}
 for m in sorted(motivos_do_codigo):
     s = diagnostico.sugerir_motivo(m)

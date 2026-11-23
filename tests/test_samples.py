@@ -22,15 +22,15 @@ import os
 import sys
 import tempfile
 from pathlib import Path
+from lastrea import paths
 
-RAIZ = Path(__file__).resolve().parents[2]
+RAIZ = paths.RAIZ                                           # a raiz do repositório (lastrea.paths, doc 38)
 TMP = Path(tempfile.mkdtemp(prefix="amostras-"))
 CHAVE = "tcc-chave-so-do-teste-das-amostras"
 os.environ.update({"LASTREA_BANCO": str(TMP / "queries.sqlite"), "LASTREA_EVENTOS": str(TMP / "events.jsonl"),
                    "LASTREA_WEBUI_DB": str(TMP / "webui.db"), "LASTREA_OLLAMA": "http://127.0.0.1:9",
                    "LASTREA_LOGS": str(TMP / "data"),
                    "LASTREA_CHAVE_API_SHA256": hashlib.sha256(CHAVE.encode()).hexdigest()})
-sys.path[:0] = [str(RAIZ)]
 sys.dont_write_bytecode = True
 
 from fastapi.testclient import TestClient  # noqa: E402
@@ -43,8 +43,8 @@ app = modulo_app.criar_app(estado)
 cliente = TestClient(app, base_url="http://127.0.0.1:8000")
 variante = {v.id: v for v in VARIANTES}
 P = {json.loads(x)["id"]: json.loads(x)["pergunta"]
-     for x in open(RAIZ / "lastrea/frozen_experiment/dados/laboratorio/perguntas.jsonl", encoding="utf-8")}
-LIN = {q["id"]: q for q in json.loads((RAIZ / "lastrea/lineage/lineage.json").read_text(encoding="utf-8"))["perguntas"]}
+     for x in open(paths.EXPERIMENTO / "dados/laboratorio/perguntas.jsonl", encoding="utf-8")}
+LIN = {q["id"]: q for q in json.loads((paths.PACOTE / "lineage/lineage.json").read_text(encoding="utf-8"))["perguntas"]}
 ids = {}
 for pid, vid in (("p076", "base-so-consistencia"), ("p074", "base-com-controles"), ("p076", "base-com-controles"),
                  ("p032", "modelo-sozinho")):

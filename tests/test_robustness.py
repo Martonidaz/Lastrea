@@ -39,12 +39,13 @@ import threading
 import time
 import warnings
 from pathlib import Path
+from lastrea import paths
 
 warnings.filterwarnings("ignore", message=".*httpx2.*")
 
 AQUI = Path(__file__).resolve().parent
-RAIZ = AQUI.parents[1]
-ORIGINAL = RAIZ / "lastrea" / "frozen_experiment" / "dados"
+RAIZ = paths.RAIZ                                           # a raiz do repositório (lastrea.paths, doc 38)
+ORIGINAL = paths.EXPERIMENTO / "dados"
 TMP = Path(tempfile.mkdtemp(prefix="robustez-"))
 DADOS = TMP / "dados_do_experimento"                      # uma cópia: o teste corrompe arquivos dela
 shutil.copytree(ORIGINAL, DADOS)
@@ -52,14 +53,13 @@ PRIVADO = TMP / "dados"                                   # o papel de lastrea/d
 PRIVADO.mkdir()
 CHAVE = "tcc-chave-do-teste-de-robustez"
 TAU = json.loads((ORIGINAL / "laboratorio" / "tau.json").read_text(encoding="utf-8"))["tau"]
-os.environ.update({"LASTREA_CODIGO": str(RAIZ / "lastrea" / "frozen_experiment"), "LASTREA_DADOS": str(DADOS),
+os.environ.update({"LASTREA_CODIGO": str(paths.EXPERIMENTO), "LASTREA_DADOS": str(DADOS),
                    "LASTREA_BANCO": str(PRIVADO / "queries.sqlite"), "LASTREA_OLLAMA": "http://127.0.0.1:9",
                    "LASTREA_CHAVE_API_SHA256": hashlib.sha256(CHAVE.encode()).hexdigest(),
                    "LASTREA_TAU": str(TAU), "LASTREA_M": "5", "LASTREA_K": "5",
                    "LASTREA_WEBUI_DB": str(TMP / "chat" / "webui.db")})
 for nome in ("LASTREA_PORTA", "PLATAFORMA_PORTA", "LASTREA_PAINEL_LINK"):
     os.environ.pop(nome, None)
-sys.path.insert(0, str(RAIZ))
 
 import bcrypt  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402

@@ -11,20 +11,20 @@ import json
 import sys
 import tempfile
 from pathlib import Path
+from lastrea import paths
 
-RAIZ = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(RAIZ / "lastrea" / "layers" / "recapture"))
+RAIZ = paths.RAIZ                                           # a raiz do repositório (lastrea.paths, doc 38)
 sys.dont_write_bytecode = True
-import recapture as r1  # noqa: E402
+from lastrea.layers.recapture import recapture as r1  # noqa: E402
 from deltalake import DeltaTable  # noqa: E402
-import delta_table as tabela_delta  # noqa: E402  (o recapturar já pôs lastrea/layers/lakehouse no caminho)
+from lastrea.layers.lakehouse import delta_table as tabela_delta  # noqa: E402
 
-LANDING = RAIZ / "lastrea" / "frozen_experiment" / "dados" / "landing"
+LANDING = paths.EXPERIMENTO / "dados" / "landing"
 
 
 def impressao_experimento() -> dict:
     return {str(p): hashlib.sha256(p.read_bytes()).hexdigest()
-            for p in sorted((RAIZ / "lastrea" / "frozen_experiment").rglob("*")) if p.is_file() and "__pycache__" not in p.parts}
+            for p in sorted((paths.EXPERIMENTO).rglob("*")) if p.is_file() and "__pycache__" not in p.parts}
 
 
 def pelo_disco(trocas: dict | None = None, fora: str | None = None):

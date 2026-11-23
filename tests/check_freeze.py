@@ -24,10 +24,11 @@ import json
 import subprocess
 import sys
 from pathlib import Path
+from lastrea import paths
 
-RAIZ = Path(__file__).resolve().parents[2]                                 # a raiz do repositório
+RAIZ = paths.RAIZ                                           # a raiz do repositório (lastrea.paths, doc 38)
 CONGELAMENTO = json.loads(Path(__file__).with_name("freeze.json").read_text(encoding="utf-8"))
-PASTA = RAIZ / CONGELAMENTO["pasta_no_lastrea"]                            # Lastrea/experimento
+PASTA = paths.EXPERIMENTO       # a pasta congelada (o freeze.json, que não muda, guarda onde ela estava em 05/11)
 DO_SISTEMA = {"Thumbs.db", "desktop.ini", ".DS_Store"}
 
 

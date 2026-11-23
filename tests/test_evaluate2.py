@@ -14,9 +14,9 @@ import tempfile
 from pathlib import Path
 
 import numpy as np
+from lastrea import paths
 
-RAIZ = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(RAIZ / "lastrea" / "academic" / "research" / "study2"))
+RAIZ = paths.RAIZ                                           # a raiz do repositório (lastrea.paths, doc 38)
 sys.dont_write_bytecode = True
 import avaliar2 as a2  # noqa: E402
 
@@ -28,7 +28,7 @@ UNIDADES = {"X:1": {"id": "X:1", "titulo": "Horários", "secao": "", "texto": MA
 
 def impressao_experimento() -> dict:
     return {str(p): hashlib.sha256(p.read_bytes()).hexdigest()
-            for p in sorted((RAIZ / "lastrea" / "frozen_experiment").rglob("*")) if p.is_file() and "__pycache__" not in p.parts}
+            for p in sorted((paths.EXPERIMENTO).rglob("*")) if p.is_file() and "__pycache__" not in p.parts}
 
 
 def g(resposta, citacao="T1", status="RESPONDE"):
@@ -55,7 +55,7 @@ RESPOSTAS = {
 
 
 def test_congelado():
-    c = json.loads((RAIZ / "lastrea" / "academic" / "research" / "study2" / "congelamento_avaliar2.json").read_text(encoding="utf-8"))
+    c = json.loads((paths.ACADEMICO / "research" / "study2" / "congelamento_avaliar2.json").read_text(encoding="utf-8"))
     for arquivo, sha in c["sha256"].items():
         assert hashlib.sha256((RAIZ / arquivo).read_bytes()).hexdigest() == sha, f"{arquivo} mudou depois do congelamento"
 
@@ -89,7 +89,7 @@ def test_contas_de_h2():
 
 def test_rodada_retomavel():
     from lastrea.frozen import base
-    unidades = base.ler_jsonl(RAIZ / "lastrea" / "frozen_experiment" / "dados" / "gold" / "unidades.jsonl")
+    unidades = base.ler_jsonl(paths.EXPERIMENTO / "dados" / "gold" / "unidades.jsonl")
     indice = base.Indice(unidades, np.zeros((len(unidades), 1), np.float32), embedder=None)
     setattr(indice, "densa", lambda pergunta, n: [])
     from lastrea.serving.search import montar
@@ -115,7 +115,7 @@ def test_rodada_retomavel():
 
 def test_igual_ao_estudo1():
     from lastrea.frozen import base
-    d = RAIZ / "lastrea" / "frozen_experiment" / "dados"
+    d = paths.EXPERIMENTO / "dados"
     perguntas, unidades, vigentes = a2.lab.carregar(d)
     alvo = a2.lab.selecionar(d, perguntas, "teste", vigentes)
     antigo = {l["id"]: l for l in a2.lab.julgar(alvo, vigentes, unidades, 0.4)}

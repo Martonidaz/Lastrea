@@ -1,9 +1,13 @@
 # Lastrea: o que não vai para o Git (README, seção "O repositório")
-# 22/11/2026: o repositório é a pasta lastrea (C:\Lastrea\lastrea), com o venv dentro dela (venv/, abaixo)
+# 22/11/2026: o repositório é a pasta lastrea (C:\Lastrea\lastrea), com o venv dentro dela (venv/, abaixo); 23/11: o
+# pacote em src/lastrea, instalado com pip install -e . (doc 38)
+*.egg-info/
 
-# segredos: a chave da API, o segredo das sessões do chat e o OAuth (os modelos .env.example vão)
+# segredos: a chave da API, o segredo das sessões do chat e o OAuth (os modelos .env.example e .env.chat.example vão)
 .env
-# o registro das consultas (perguntas e e-mails: LGPD)
+.env.chat
+# o que a Lastrea grava ao rodar: o registro das consultas (perguntas e e-mails: LGPD), os registros, o lakehouse e a
+# recaptura (23/11, doc 38: tudo em data/, fora do pacote)
 /data/
 # os pacotes para instalar sem internet (COMO_EXECUTAR.md): baixáveis de novo a qualquer hora
 pacotes/
@@ -27,9 +31,6 @@ academic/text/source/modelo11/
 
 # os intermediários do LaTeX das equações (o equations.py os refaz)
 academic/text/source/equations/src/
-
-# TCC 20: os validadores do GET condicional da recaptura (ETag e Last-Modified de cada fonte)
-/layers/recapture/validators.json
 
 # as telas do painel gravadas na véspera da apresentação (academic/docs/16): só no computador
 /telas/

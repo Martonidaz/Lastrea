@@ -26,9 +26,10 @@ import threading
 import time
 import warnings
 from pathlib import Path
+from lastrea import paths
 
 warnings.filterwarnings("ignore", message=".*httpx2.*")
-RAIZ = Path(__file__).resolve().parents[2]
+RAIZ = paths.RAIZ                                           # a raiz do repositório (lastrea.paths, doc 38)
 TMP = Path(tempfile.mkdtemp(prefix="compartilhar-"))
 CHAVE = "tcc-chave-do-teste-de-compartilhar"
 os.environ.update({"LASTREA_BANCO": str(TMP / "dados" / "queries.sqlite"), "LASTREA_WEBUI_DB": str(TMP / "webui.db"),
@@ -36,14 +37,12 @@ os.environ.update({"LASTREA_BANCO": str(TMP / "dados" / "queries.sqlite"), "LAST
                    "LASTREA_CHAVE_API_SHA256": hashlib.sha256(CHAVE.encode()).hexdigest()})
 for nome in ("LASTREA_PORTA", "PLATAFORMA_PORTA", "LASTREA_PAINEL_LINK"):
     os.environ.pop(nome, None)
-sys.path.insert(0, str(RAIZ))
-sys.path.insert(0, str(RAIZ / "lastrea" / "operations"))
 
 import bcrypt  # noqa: E402
 import httpx  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
-import common as comum  # noqa: E402  (lastrea/operations/common.py)
+from lastrea.operations import common as comum  # noqa: E402
 from lastrea.api import app as modulo_app  # noqa: E402
 from lastrea.chat import open_webui  # noqa: E402
 from lastrea.configuration import carregar  # noqa: E402
@@ -76,12 +75,12 @@ with contextlib.closing(sqlite3.connect(TMP / "webui.db")) as con, con:
         con.execute("INSERT INTO auth VALUES (?,?,?,1,NULL,?)",
                     (uid, email, bcrypt.hashpw(b"senha-do-admin", bcrypt.gensalt(rounds=4)).decode(), "c-" + uid))
 estado = modulo_app.montar_estado(carregar(), reproducao=True)
-import services as servicos  # noqa: E402
+from lastrea.operations import services as servicos  # noqa: E402
 estado.servicos = servicos.Servicos(estado, tem_ollama=lambda: False)     # como o start.py sobe: com os botões (ADR-0018)
 api = modulo_app.criar_app(estado)
 cliente = TestClient(api, base_url="http://127.0.0.1:8000")
 H = {"Authorization": f"Bearer {CHAVE}", "X-OpenWebUI-User-Email": EMAIL}
-perguntas = [json.loads(x)["pergunta"] for x in (RAIZ / "lastrea/frozen_experiment/dados/laboratorio/perguntas.jsonl")
+perguntas = [json.loads(x)["pergunta"] for x in (paths.EXPERIMENTO / "dados/laboratorio/perguntas.jsonl")
              .read_text(encoding="utf-8").splitlines()[:3]]
 for p in perguntas:
     assert cliente.post("/perguntar", headers=H, json={"pergunta": p}).status_code == 200

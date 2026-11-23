@@ -14,9 +14,9 @@ ordena pela dependência (a que bloqueia as outras primeiro). Escrito antes do c
 import json
 import sys
 from pathlib import Path
+from lastrea import paths
 
-RAIZ = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(RAIZ))
+RAIZ = paths.RAIZ                                           # a raiz do repositório (lastrea.paths, doc 38)
 from lastrea import diagnostics as diagnostico  # noqa: E402
 from lastrea.layers import ArmazenamentoLocal  # noqa: E402
 from lastrea.configuration import carregar  # noqa: E402
@@ -24,7 +24,7 @@ from lastrea.frozen import base  # noqa: E402
 from lastrea.gates.delivery.validation import Validacao, violacoes  # noqa: E402
 
 unidades = {u["id"]: u for u in ArmazenamentoLocal(carregar().dados).unidades_publicadas()}
-lin = json.loads((RAIZ / "lastrea" / "lineage" / "lineage.json").read_text(encoding="utf-8"))
+lin = json.loads((paths.PACOTE / "lineage" / "lineage.json").read_text(encoding="utf-8"))
 v = Validacao()
 
 # 1. o mesmo motivo e a mesma decisão do experimento, nas 106 perguntas
