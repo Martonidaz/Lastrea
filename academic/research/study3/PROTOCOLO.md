@@ -73,7 +73,7 @@ olha no original cada divergência.
 ## 5. Ordem dos passos (cada um registrado no Git)
 
 1. ✅ Aprovar este protocolo (o Daniel, 22/11).
-2. **Congelar**: os SHA-256 do `estudo3.py` e do `avaliar3.py` num `congelamento.json`, conferidos a cada `verify`.
+2. ✅ **Congelar** (22/11): os SHA-256 do `estudo3.py` e do `avaliar3.py` no `congelamento.json`, conferidos a cada `verify` (`tests/test_estudo3.py`).
 3. Gerar as candidatas (o `gemma2:9b`) e a lista de exclusão (os estudos 1 e 2).
 4. Conferir (o Daniel) e rodar o segundo conferente (o `mistral:7b`); filtrar as paráfrases.
 5. **Selar** a lista final por SHA-256 (o *hash* entra no Git antes de qualquer resposta).
@@ -86,9 +86,12 @@ Em paralelo, a qualquer momento: o Mistral nas 106 do estudo 1 (~30 a 60 min de 
 cada uma no original). Antes da defesa cabe, com folga, o passo 3 e o Mistral no estudo 1; a conferência e a rodada
 do estudo 3 podem ficar para depois dela, relatadas como trabalho em andamento.
 
-## 6. Arquivos congelados
+## 6. Arquivos congelados (SHA-256 em 22/11/2026)
 
-(preenchidos no passo 2)
+| Arquivo | SHA-256 |
+|---|---|
+| `estudo3.py` | `c8025439d959706bc3095d1ed1bb2bbc55db0207db661901af105097ed0350e6` |
+| `avaliar3.py` | `a39b9a63ddf987cb6f428581f66d2ba4c95ce56a4da670dd2d206e561a4dda99` |
 
 ## 9. Desvios
 
