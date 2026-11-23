@@ -60,6 +60,11 @@ def test_o_texto_do_tcc_no_ci():
     assert "actions/upload-artifact@v4" in TEXTO
     assert TEXTO.count("contents: write") == 1 and "startsWith(github.ref, 'refs/tags/tcc-v')" in TEXTO
     assert "permissions:\n  contents: read" in TEXTO  # o padrão do arquivo: só leitura
+    # o LibreOffice muda a paginação entre versões: o 24.2 (Ubuntu 24.04) dá as 30 páginas conferidas; o 26.2 do
+    # ubuntu-latest (26.04) deu 31 com o mesmo .docx (23/11). O runner fica fixo, e o PDF é guardado mesmo na falha
+    texto = TEXTO[TEXTO.index("  texto:") : TEXTO.index("  release:")]
+    assert re.findall(r"runs-on: (\S+)", texto) == ["ubuntu-24.04"], texto
+    assert re.search(r"if: always\(\)\n\s+uses: actions/upload-artifact@v4", texto)
 
 
 def _ler(nome: str) -> str:
@@ -99,3 +104,20 @@ def test_a_fumaca_semanal():
     assert f"image: {versao}" in fumaca  # o mesmo Ollama do Docker e do estudo 2
     assert "qwen2.5:3b" in fumaca and "bge-m3" in fumaca
     assert "python -m lastrea.operations.smoke" in fumaca
+
+
+def test_o_terraform_do_github():
+    """O Terraform (doc 38, E9; infra/github): as verificações que o main exige são os nomes dos jobs da qualidade (um
+    nome trocado num lado deixaria o main esperando para sempre um job que não existe); o rótulo é o da recaptura; o
+    estado do Terraform fica fora do Git."""
+    pasta = paths.RAIZ / "infra" / "github"
+    hcl = "\n".join(f.read_text(encoding="utf-8") for f in sorted(pasta.glob("*.tf")))
+    jobs = re.findall(r"^  \w[\w-]*:\n    name: (.+)$", WORKFLOW, re.M)
+    exigidas = re.findall(r'^\s+"(.+)",\s*#\s*job', hcl, re.M)
+    assert exigidas and set(exigidas) == set(jobs), (exigidas, jobs)
+    assert (
+        'name        = "recaptura"' in hcl and '"FBCA04"' in hcl and "--color FBCA04" in _ler("workflows/recaptura.yml")
+    )
+    assert re.search(r"proteger_main.*\n(.*\n)*?\s*default\s*=\s*false", hcl)  # o plano gratuito, privado: desligada
+    ignorados = (paths.RAIZ / ".gitignore").read_text(encoding="utf-8")
+    assert "*.tfstate" in ignorados and ".terraform/" in ignorados
