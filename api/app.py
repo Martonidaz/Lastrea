@@ -63,6 +63,7 @@ from lastrea.serving.answer.without_base import responder_sem_base
 from lastrea.serving.answer import conversation as conversa
 from lastrea.serving.web_search import buscar_duckduckgo
 from lastrea.serving import analytics as analitico
+from lastrea.serving.models import roles as papeis
 from lastrea.serving import queue as modulo_fila
 from lastrea.serving.progress import FRASE_RESERVA, Andamento
 from lastrea.api import formatting as formato
@@ -161,6 +162,7 @@ def email_do_cabecalho(valor: str | None) -> str | None:
 
 
 def montar_estado(cfg: Configuracao, reproducao: bool = False) -> Estado:
+    cfg = papeis.aplicar(cfg)               # o modelo que responde, se o engenheiro trocou no painel (22/11)
     armazenamento = ArmazenamentoLocal(cfg.dados)
     unidades = armazenamento.unidades_publicadas()
     if reproducao:                  # a densa e o LLM vêm da gravação; os vetores nem são lidos

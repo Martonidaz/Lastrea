@@ -1421,6 +1421,7 @@ function irParte(nome, { hash = true } = {}) {
   if (DA_SAUDE.has(nome)) atualizarSaude();
   if (nome === 'auditoria') carregarAuditoria();
   if (nome === 'sql') carregarTabelasSql();
+  if (nome === 'config') carregarPapeis();
   if (['visao', 'fluxo', 'config', 'consultas', 'fila', 'fluxo-consulta'].includes(nome)) desenharVisao();   // os gráficos pegam a largura da caixa, que só existe visível
 }
 $('#abas').addEventListener('click', e => {
@@ -1521,6 +1522,55 @@ document.addEventListener('click', e => {
 // ======================================================================================================
 // O começo: a entrada (ou o link de uso único que o passo 3 cria e o passo 5 abre) e a primeira carga
 // ======================================================================================================
+// ======================================================================================================
+// Operação › Configuração › Os modelos de cada papel (22/11, decisão do Daniel; serving/models/roles.py)
+// ======================================================================================================
+const PAPEIS = [['responder', 'Responde as consultas', 'o chat; o experimento avaliou o qwen2.5:3b'],
+  ['gerar', 'Gera as perguntas de um estudo', 'o estudo 3: de outra família, que nunca respondeu'],
+  ['conferir', 'Confere a resposta certa de cada pergunta, às cegas', 'o estudo 3 e as 106 do estudo 1: de uma terceira família']];
+async function carregarPapeis(msg = '') {
+  const caixa = $('#papeis');
+  let s;
+  try { s = await pedir('/admin/modelos'); } catch (e) { if (!(e instanceof NaoAutorizado)) caixa.replaceChildren(elemento('p', e.message, 'erro')); return; }
+  const leitor = ESTADO?.quem?.papel === 'leitor';
+  const opcoes = [...new Set([...s.instalados, ...s.conhecidos])];
+  const tabela = elemento('table');
+  for (const [papel, nome, nota] of PAPEIS) {
+    const tr = elemento('tr');
+    const rotulo = elemento('td');
+    const id = `papel-${papel}`;
+    const label = elemento('label', nome);
+    label.htmlFor = id;
+    rotulo.append(label, elemento('br'), elemento('span', nota, 'nada'));
+    const sel = elemento('select');
+    sel.id = id;
+    sel.dataset.papel = papel;
+    sel.disabled = leitor;
+    for (const m of opcoes) {
+      const o = elemento('option', s.instalados.length && !s.instalados.includes(m) ? `${m} (não instalado)` : m);
+      o.value = m;
+      o.selected = m === s.papeis[papel];
+      sel.append(o);
+    }
+    const td = elemento('td');
+    td.append(sel);
+    tr.append(rotulo, td);
+    tabela.append(tr);
+  }
+  const avisos = [];
+  if (s.fora_do_experimento) avisos.push(elemento('p', `Quem responde é o ${s.papeis.responder}, e não o ${s.do_experimento} do experimento: as consultas de agora ficam fora do experimento.`, 'aviso-papel'));
+  if (!s.instalados.length) avisos.push(elemento('p', 'O Ollama não respondeu: a lista mostra os quatro modelos conhecidos.', 'nada'));
+  caixa.replaceChildren(tabela, ...avisos, elemento('p', msg, 'nada'));
+}
+$('#papeis').addEventListener('change', async e => {
+  const sel = e.target.closest('select[data-papel]');
+  if (!sel) return;
+  try {
+    await pedir('/admin/modelos', { metodo: 'POST', corpo: { papel: sel.dataset.papel, modelo: sel.value } });
+    await carregarPapeis(`Gravado: ${sel.value} agora ${PAPEIS.find(p => p[0] === sel.dataset.papel)[1].toLowerCase()}.`);
+  } catch (err) { if (!(err instanceof NaoAutorizado)) { aviso(err.message); carregarPapeis(); } }
+});
+
 // ======================================================================================================
 // Dados › Console SQL (22/11, pedido do Daniel): as tabelas Delta do lakehouse, consultadas pelo DuckDB. A API só
 // aceita consultas (layers/lakehouse/console.py); aqui, a lista das tabelas, o editor e o resultado, tudo por

@@ -710,6 +710,15 @@ with sync_playwright() as pw:
     # ("artefato", "gulosa") e sem os nomes antigos dos controles (C1, C2 e C3, que viraram C, V e P em 29/10)
     assert not re.search(r"artefato|gulosa|\bC[123]\b|experimental", p.inner_text("#parte-config"), re.I), p.inner_text("#parte-config")
     assert "qwen2.5:3b" in p.inner_text("#parametros") and p.locator("#algoritmos").count() == 0
+    # 22/11 (decisão do Daniel): os modelos de cada papel; trocar quem responde avisa que fica fora do experimento
+    expect(p.locator("#papeis select[data-papel]")).to_have_count(3)
+    expect(p.locator("#papel-responder")).to_have_value("qwen2.5:3b")
+    expect(p.locator("#papel-gerar")).to_have_value("gemma2:9b")
+    expect(p.locator("#papel-conferir")).to_have_value("mistral:7b")
+    p.select_option("#papel-responder", "llama3.1:8b")
+    expect(p.locator("#papeis .aviso-papel")).to_contain_text("fora do experimento")
+    p.select_option("#papel-responder", "qwen2.5:3b")
+    expect(p.locator("#papeis .aviso-papel")).to_have_count(0)
     assert "demonstração" in p.inner_text("#parametros") and "reprodução" not in p.inner_text("#parametros")
     assert p.locator("#parte-visao #parametros").count() == 0 and p.locator("#parte-config #camadas").count() == 0
     sem_referencia_ao_texto(p.inner_text("#parte-config"), "a configuração")
