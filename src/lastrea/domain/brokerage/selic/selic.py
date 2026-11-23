@@ -16,12 +16,13 @@ máximo 10 anos). A tabela fica em lastrea/layers/lakehouse/historico/fonte_seli
 NÃO regenerável: lakehouse/README.md), uma versão Delta por atualização.
 Teste: lastrea/tests/test_selic.py (sem rede).
 """
+
 import argparse
 import json
 import sys
 import urllib.error
 import urllib.request
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import duckdb
@@ -29,19 +30,29 @@ import pyarrow as pa
 from deltalake import write_deltalake
 
 from lastrea import paths
-from lastrea.layers.lakehouse import delta_table as tabela_delta   # a leitura sem o sistema de arquivos do deltalake
+from lastrea.layers.lakehouse import delta_table as tabela_delta  # a leitura sem o sistema de arquivos do deltalake
 
-TABELAS = paths.LAKEHOUSE / "history"                   # o histórico: não se regenera (layers/lakehouse/README.md)
+TABELAS = paths.LAKEHOUSE / "history"  # o histórico: não se regenera (layers/lakehouse/README.md)
 SERIE = 432
 NOME = "Meta Selic definida pelo Copom"
 API = "https://api.bcb.gov.br/dados/serie/bcdata.sgs.{serie}/dados?formato=json&dataInicial={ini}&dataFinal={fim}"
-ESQUEMA = pa.schema([("serie", pa.int32()), ("data", pa.date32()), ("valor", pa.float64()), ("unidade", pa.string()),
-                     ("capturado_em", pa.string()), ("url", pa.string())])
+ESQUEMA = pa.schema(
+    [
+        ("serie", pa.int32()),
+        ("data", pa.date32()),
+        ("valor", pa.float64()),
+        ("unidade", pa.string()),
+        ("capturado_em", pa.string()),
+        ("url", pa.string()),
+    ]
+)
 DIAS_DE_FRESCOR = 3
 
 
 def buscar_http(url: str) -> list[dict]:
-    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (Lastrea; TCC)", "Accept": "application/json"})
+    req = urllib.request.Request(
+        url, headers={"User-Agent": "Mozilla/5.0 (Lastrea; TCC)", "Accept": "application/json"}
+    )
     with urllib.request.urlopen(req, timeout=60) as r:
         return json.loads(r.read())
 
@@ -71,7 +82,7 @@ def atualizar(buscar=buscar_http, hoje: date | None = None, pasta: Path = TABELA
     if inicio > hoje:
         return 0
     url = API.format(serie=SERIE, ini=inicio.strftime("%d/%m/%Y"), fim=hoje.strftime("%d/%m/%Y"))
-    agora = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    agora = datetime.now(UTC).isoformat(timespec="seconds")
     try:
         dados = buscar(url)
     except urllib.error.HTTPError as erro:
@@ -84,9 +95,17 @@ def atualizar(buscar=buscar_http, hoje: date | None = None, pasta: Path = TABELA
     linhas = []
     for x in conferir_resposta(dados):
         d = datetime.strptime(x["data"], "%d/%m/%Y").date()
-        if (ultima is None or d > ultima) and d <= hoje:         # nunca duplica uma data já gravada
-            linhas.append({"serie": SERIE, "data": d, "valor": float(x["valor"]), "unidade": "% a.a.",
-                           "capturado_em": agora, "url": url})
+        if (ultima is None or d > ultima) and d <= hoje:  # nunca duplica uma data já gravada
+            linhas.append(
+                {
+                    "serie": SERIE,
+                    "data": d,
+                    "valor": float(x["valor"]),
+                    "unidade": "% a.a.",
+                    "capturado_em": agora,
+                    "url": url,
+                }
+            )
     if linhas:
         pasta.mkdir(parents=True, exist_ok=True)
         write_deltalake(str(pasta / "fonte_selic"), pa.Table.from_pylist(linhas, schema=ESQUEMA), mode="append")
@@ -99,20 +118,32 @@ def consultar(em: date | None = None, pasta: Path = TABELAS, versao: int | None 
     if not (pasta / "fonte_selic" / "_delta_log").is_dir():
         return {"resposta": None, "motivo": "a tabela fonte_selic ainda não existe: rode `selic.py atualizar`"}
     dt = tabela_delta.abrir(pasta / "fonte_selic", versao)
-    with duckdb.connect() as con:                     # a tabela é pequena (~3.650 linhas): lida inteira
+    with duckdb.connect() as con:  # a tabela é pequena (~3.650 linhas): lida inteira
         con.register("fonte_selic", tabela_delta.ler(pasta / "fonte_selic", versao))
-        linha = con.execute("SELECT data, valor, capturado_em, url FROM fonte_selic WHERE serie = ? AND data <= ? "
-                            "ORDER BY data DESC LIMIT 1", [SERIE, em]).fetchall()
+        linha = con.execute(
+            "SELECT data, valor, capturado_em, url FROM fonte_selic WHERE serie = ? AND data <= ? "
+            "ORDER BY data DESC LIMIT 1",
+            [SERIE, em],
+        ).fetchall()
         ultima = con.execute("SELECT max(data) FROM fonte_selic WHERE serie = ?", [SERIE]).fetchall()[0][0]
     if not linha:
         return {"resposta": None, "motivo": f"não há valor da série {SERIE} até {em.isoformat()}"}
     data_ref, valor, capturado, url = linha[0]
     texto = f"{valor:.2f}".replace(".", ",") + "% ao ano"
-    aviso = (f"a tabela vai só até {ultima:%d/%m/%Y}: rode `selic.py atualizar`"     # dado velho, não data antiga
-             if (em - ultima).days > DIAS_DE_FRESCOR else None)
-    return {"resposta": texto, "data_referencia": data_ref.isoformat(), "versao_tabela": dt.version(), "aviso": aviso,
-            "citacao": f"Banco Central do Brasil, SGS série {SERIE} ({NOME}), valor de {data_ref:%d/%m/%Y}; "
-                       f"capturado em {capturado[:10]}", "url": url}
+    aviso = (
+        f"a tabela vai só até {ultima:%d/%m/%Y}: rode `selic.py atualizar`"  # dado velho, não data antiga
+        if (em - ultima).days > DIAS_DE_FRESCOR
+        else None
+    )
+    return {
+        "resposta": texto,
+        "data_referencia": data_ref.isoformat(),
+        "versao_tabela": dt.version(),
+        "aviso": aviso,
+        "citacao": f"Banco Central do Brasil, SGS série {SERIE} ({NOME}), valor de {data_ref:%d/%m/%Y}; "
+        f"capturado em {capturado[:10]}",
+        "url": url,
+    }
 
 
 def main() -> None:
@@ -127,7 +158,7 @@ def main() -> None:
     if a.etapa == "atualizar":
         try:
             n = atualizar()
-        except (OSError, ValueError) as erro:         # sem rede, fora do ar ou resposta de erro (conferir_resposta)
+        except (OSError, ValueError) as erro:  # sem rede, fora do ar ou resposta de erro (conferir_resposta)
             print(f"a API do Banco Central não respondeu com a série ({erro}); nada foi gravado")
             sys.exit(1)
         print(f"{n} valor(es) novo(s) da série {SERIE}; última data gravada: {ultima_data(TABELAS)}")

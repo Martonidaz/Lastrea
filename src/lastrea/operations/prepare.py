@@ -9,9 +9,9 @@ Só faz algo de verdade na primeira vez; nas outras, só confere:
   3. leva o que mudou de lugar no layout novo (23/11, doc 38) para o lugar novo, sem sobrescrever: o chat/.env vira
      .env.chat; e tira o atalho antigo do venv (lastrea_repositorio.pth), que o pip install -e . substituiu.
 """
+
 import importlib.util
 import shutil
-import sys
 import sysconfig
 from pathlib import Path
 

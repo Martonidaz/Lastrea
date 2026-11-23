@@ -17,21 +17,29 @@ Os três papéis e o padrão de cada um:
      consulta) e marca fora do experimento; voltar ao qwen2.5:3b desfaz.
 Termina em "tudo ok".
 """
+
 import hashlib
 import json
 import os
 import sys
 import tempfile
 from pathlib import Path
+
 from lastrea import paths
 
-RAIZ = paths.RAIZ                                           # a raiz do repositório (lastrea.paths, doc 38)
+RAIZ = paths.RAIZ  # a raiz do repositório (lastrea.paths, doc 38)
 TMP = Path(tempfile.mkdtemp(prefix="papeis-"))
 CHAVE = "tcc-chave-so-do-teste-dos-papeis"
-os.environ.update({"LASTREA_BANCO": str(TMP / "data" / "queries.sqlite"), "LASTREA_EVENTOS": str(TMP / "events.jsonl"),
-                   "LASTREA_WEBUI_DB": str(TMP / "webui.db"), "LASTREA_OLLAMA": "http://127.0.0.1:9",
-                   "LASTREA_LOGS": str(TMP / "data"),
-                   "LASTREA_CHAVE_API_SHA256": hashlib.sha256(CHAVE.encode()).hexdigest()})
+os.environ.update(
+    {
+        "LASTREA_BANCO": str(TMP / "data" / "queries.sqlite"),
+        "LASTREA_EVENTOS": str(TMP / "events.jsonl"),
+        "LASTREA_WEBUI_DB": str(TMP / "webui.db"),
+        "LASTREA_OLLAMA": "http://127.0.0.1:9",
+        "LASTREA_LOGS": str(TMP / "data"),
+        "LASTREA_CHAVE_API_SHA256": hashlib.sha256(CHAVE.encode()).hexdigest(),
+    }
+)
 sys.dont_write_bytecode = True
 
 from fastapi.testclient import TestClient  # noqa: E402
@@ -50,8 +58,13 @@ assert json.loads(arquivo.read_text(encoding="utf-8"))["gerar"] == "llama3.1:8b"
 print("papéis: os padrões (qwen2.5:3b, gemma2:9b, mistral:7b); a escolha gravada em modelos.json")
 
 # ---------------------------------------------------------------- 2. as recusas
-for papel, modelo in (("gerar", "gemma2:9b; rm -rf"), ("gerar", "../../x"), ("gerar", ""), ("pintar", "gemma2:9b"),
-                      ("gerar", "a" * 80)):
+for papel, modelo in (
+    ("gerar", "gemma2:9b; rm -rf"),
+    ("gerar", "../../x"),
+    ("gerar", ""),
+    ("pintar", "gemma2:9b"),
+    ("gerar", "a" * 80),
+):
     try:
         papeis.gravar(arquivo, papel, modelo)
         raise AssertionError(f"aceitou {papel} = {modelo!r}")

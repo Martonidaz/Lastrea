@@ -6,6 +6,7 @@ Uso: python figure3.py  ->  fig3.png (600 dpi) e fig3.pdf.
 Dados: as respostas aprovadas na validação estrutural (RAG+V; G1 no código do experimento), com a consistência s e o acerto pelo juiz
 (regra do R$ de 14/10). Piloto: 13/10/2026, τ = 0,6. Teste: 15/10/2026, τ = 0,4, depois da tag
 protocolo-congelado (resultados_teste.json)."""
+
 from pathlib import Path
 
 import matplotlib
@@ -23,10 +24,62 @@ plt.rcParams.update({"font.family": "TeX Gyre Termes", "mathtext.fontset": "stix
 TINTA, CINZA, GRADE = "#000000", "#555555", "#d9d9d9"
 
 # pergunta: (consistência s, 1 se a resposta entregue estava errada)
-PILOTO = {"p001": (1.0, 0), "p002": (0.4, 0), "p003": (1.0, 1), "p006": (1.0, 1), "p009": (1.0, 0),
-          "p010": (1.0, 1), "p014": (1.0, 1), "p016": (1.0, 0), "p018": (1.0, 1), "p019": (0.8, 0),
-          "p020": (1.0, 0)}
-TESTE = {"p021": (1.0, 0), "p023": (1.0, 0), "p024": (1.0, 0), "p028": (1.0, 0), "p029": (0.8, 0), "p031": (1.0, 0), "p033": (1.0, 0), "p037": (1.0, 1), "p041": (0.8, 1), "p042": (1.0, 0), "p043": (1.0, 0), "p046": (1.0, 1), "p048": (0.8, 0), "p050": (0.8, 0), "p051": (1.0, 1), "p053": (1.0, 1), "p056": (1.0, 1), "p057": (1.0, 0), "p059": (1.0, 1), "p060": (1.0, 1), "p061": (1.0, 1), "p063": (1.0, 0), "p066": (0.8, 0), "p069": (0.8, 0), "p072": (0.6, 1), "p073": (1.0, 0), "p074": (0.0, 1), "p075": (1.0, 1), "p078": (1.0, 0), "p081": (1.0, 0), "p082": (1.0, 0), "p084": (0.8, 0), "p088": (1.0, 0), "p089": (1.0, 0), "p095": (0.8, 1), "p097": (0.8, 1), "p099": (0.8, 0), "p103": (1.0, 0), "p104": (1.0, 1), "p105": (1.0, 1), "p106": (1.0, 0)}
+PILOTO = {
+    "p001": (1.0, 0),
+    "p002": (0.4, 0),
+    "p003": (1.0, 1),
+    "p006": (1.0, 1),
+    "p009": (1.0, 0),
+    "p010": (1.0, 1),
+    "p014": (1.0, 1),
+    "p016": (1.0, 0),
+    "p018": (1.0, 1),
+    "p019": (0.8, 0),
+    "p020": (1.0, 0),
+}
+TESTE = {
+    "p021": (1.0, 0),
+    "p023": (1.0, 0),
+    "p024": (1.0, 0),
+    "p028": (1.0, 0),
+    "p029": (0.8, 0),
+    "p031": (1.0, 0),
+    "p033": (1.0, 0),
+    "p037": (1.0, 1),
+    "p041": (0.8, 1),
+    "p042": (1.0, 0),
+    "p043": (1.0, 0),
+    "p046": (1.0, 1),
+    "p048": (0.8, 0),
+    "p050": (0.8, 0),
+    "p051": (1.0, 1),
+    "p053": (1.0, 1),
+    "p056": (1.0, 1),
+    "p057": (1.0, 0),
+    "p059": (1.0, 1),
+    "p060": (1.0, 1),
+    "p061": (1.0, 1),
+    "p063": (1.0, 0),
+    "p066": (0.8, 0),
+    "p069": (0.8, 0),
+    "p072": (0.6, 1),
+    "p073": (1.0, 0),
+    "p074": (0.0, 1),
+    "p075": (1.0, 1),
+    "p078": (1.0, 0),
+    "p081": (1.0, 0),
+    "p082": (1.0, 0),
+    "p084": (0.8, 0),
+    "p088": (1.0, 0),
+    "p089": (1.0, 0),
+    "p095": (0.8, 1),
+    "p097": (0.8, 1),
+    "p099": (0.8, 0),
+    "p103": (1.0, 0),
+    "p104": (1.0, 1),
+    "p105": (1.0, 1),
+    "p106": (1.0, 0),
+}
 PAINEIS = (("(a) piloto", PILOTO, 0.6), ("(b) teste", TESTE, 0.4))
 
 
@@ -35,7 +88,7 @@ def curva_esperada(u: np.ndarray, e: np.ndarray) -> tuple[np.ndarray, np.ndarray
     _, inverso = np.unique(u, return_inverse=True)
     t_bloco, q_bloco = np.bincount(inverso), np.bincount(inverso, weights=e)
     riscos, k0, erros0 = [], 0, 0.0
-    for t, q in zip(t_bloco, q_bloco):
+    for t, q in zip(t_bloco, q_bloco, strict=True):
         j = np.arange(1, t + 1)
         riscos.append((erros0 + j * q / t) / (k0 + j))
         k0, erros0 = k0 + t, erros0 + q
@@ -46,9 +99,9 @@ def pct(x: float) -> str:
     return f"{x:.0%}".replace(".", ",")
 
 
-L = 12                                                         # tamanho da letra, em pontos, na página
+L = 12  # tamanho da letra, em pontos, na página
 fig, eixos = plt.subplots(2, 1, figsize=(15.9 / 2.54, 9.4 / 2.54), sharex=True)
-for ax, (titulo, dados, tau) in zip(eixos, PAINEIS):
+for ax, (titulo, dados, tau) in zip(eixos, PAINEIS, strict=True):
     s = np.array([v[0] for v in dados.values()])
     e = np.array([v[1] for v in dados.values()], dtype=float)
     u = 1 - s
@@ -65,12 +118,21 @@ for ax, (titulo, dados, tau) in zip(eixos, PAINEIS):
     ax.plot(cob[fim_bloco], ris[fim_bloco], "o", ms=3.4, color=TINTA, mec="white", mew=0.8, zorder=3)
     c_tau, r_tau = float(np.mean(s >= tau)), float(e[s >= tau].mean())
     ax.plot([c_tau], [r_tau], "o", ms=6, color=TINTA, mec="white", mew=1.3, zorder=4)
-    ax.annotate(f"τ = {tau:.1f}: cobertura {pct(c_tau)}, risco {pct(r_tau)}".replace(".", ","), (c_tau, r_tau),
-                xytext=(-4, 14), textcoords="offset points", ha="right", va="bottom", fontsize=L)
+    ax.annotate(
+        f"τ = {tau:.1f}: cobertura {pct(c_tau)}, risco {pct(r_tau)}".replace(".", ","),
+        (c_tau, r_tau),
+        xytext=(-4, 14),
+        textcoords="offset points",
+        ha="right",
+        va="bottom",
+        fontsize=L,
+    )
     ax.text(0.03, eps + 0.012, f"acaso (ε = {pct(eps)})", fontsize=L, color=CINZA, va="bottom")
     j = int(np.searchsorted(k / n, (n_certas + 0.6 * (n - n_certas)) / n))
     ax.annotate("ideal", (k[j] / n, ideal[j]), xytext=(5, -14), textcoords="offset points", fontsize=L, color=CINZA)
-    ax.set_title(f"{titulo}: {n} respostas, {int(e.sum())} erradas; G = {G:.2f}".replace(".", ",").replace("-", "−"), fontsize=L)
+    ax.set_title(
+        f"{titulo}: {n} respostas, {int(e.sum())} erradas; G = {G:.2f}".replace(".", ",").replace("-", "−"), fontsize=L
+    )
     fmt = matplotlib.ticker.FuncFormatter(lambda x, _: pct(x))
     ax.xaxis.set_major_formatter(fmt)
     ax.yaxis.set_major_formatter(fmt)

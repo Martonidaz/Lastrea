@@ -18,6 +18,7 @@ como o `make`), porque é ele que grava as camadas. O sistema só lê dados cong
 copiados, sincronizados pelo OneDrive ou extraídos de um zip, e tudo isso muda as datas sem mudar um byte. Por
 isso ele confere o que a publicação da gold gravou em `gold/indice.json`: o hash dos ids das unidades, quantas
 são e a dimensão dos vetores."""
+
 import json
 from collections import Counter
 from pathlib import Path
@@ -37,8 +38,10 @@ class ArmazenamentoLocal:
         """As unidades da gold, na ordem publicada (a ordem importa: a vizinha de uma unidade é a seguinte)."""
         unidades = base.ler_jsonl(self.dados / "gold" / "unidades.jsonl")
         if base.sha12("\n".join(u["id"] for u in unidades)) != self.indice_info()["ids_sha"]:
-            raise SystemExit("gold/unidades.jsonl não é o que a gold publicou (o hash dos ids não bate com "
-                             "gold/indice.json): rode `python base.py gold` na pasta experimento")
+            raise SystemExit(
+                "gold/unidades.jsonl não é o que a gold publicou (o hash dos ids não bate com "
+                "gold/indice.json): rode `python base.py gold` na pasta experimento"
+            )
         return unidades
 
     def embeddings(self) -> np.ndarray:
@@ -46,8 +49,10 @@ class ArmazenamentoLocal:
         arquivo, info = self.dados / "gold" / "embeddings.npy", self.indice_info()
         e = np.load(arquivo) if arquivo.exists() else None
         if e is None or e.shape != (info["unidades"], info["dimensao"]):
-            raise SystemExit(f"{arquivo} ausente ou de outro tamanho que o publicado em gold/indice.json: "
-                             "rode `python base.py gold` na pasta experimento")
+            raise SystemExit(
+                f"{arquivo} ausente ou de outro tamanho que o publicado em gold/indice.json: "
+                "rode `python base.py gold` na pasta experimento"
+            )
         return e
 
     def quarentena(self) -> list[dict]:
@@ -68,7 +73,16 @@ def catalogo(armazenamento) -> list[dict]:
     e na quarentena. Aparece no "Não encontrei" do chat ("a base responde sobre...") e no painel."""
     publicadas = Counter(u["fonte"] for u in armazenamento.unidades_publicadas())
     quarentena = Counter(u["fonte"] for u in armazenamento.quarentena())
-    ultima = {e["fonte"]: e for e in armazenamento.manifesto()}       # a ingestão mais recente de cada fonte vale
-    return [{"fonte": f, "nome": e["nome"], "url": e["url"], "conferida_em": e.get("vigencia_conferida_em"),
-             "formato": e["tipo"], "unidades": publicadas[f], "quarentena": quarentena[f]}
-            for f, e in sorted(ultima.items())]
+    ultima = {e["fonte"]: e for e in armazenamento.manifesto()}  # a ingestão mais recente de cada fonte vale
+    return [
+        {
+            "fonte": f,
+            "nome": e["nome"],
+            "url": e["url"],
+            "conferida_em": e.get("vigencia_conferida_em"),
+            "formato": e["tipo"],
+            "unidades": publicadas[f],
+            "quarentena": quarentena[f],
+        }
+        for f, e in sorted(ultima.items())
+    ]

@@ -16,6 +16,7 @@ novas; para conferir os números, basta o Python e o numpy.
 
 Cada célula é compilada com o nome "caderno [célula N]": um erro aponta a célula, como no Jupyter.
 """
+
 import json
 import os
 import sys
@@ -35,7 +36,7 @@ def celulas_de_codigo(caderno: Path) -> list[tuple[int, str]]:
 
 
 def rodar(caderno: Path) -> None:
-    os.environ.setdefault("MPLBACKEND", "Agg")                 # matplotlib sem janela (grava os PNG)
+    os.environ.setdefault("MPLBACKEND", "Agg")  # matplotlib sem janela (grava os PNG)
     caderno = caderno.resolve()
     globais = {"__name__": "__main__", "__file__": str(caderno)}
     for n, codigo in celulas_de_codigo(caderno):

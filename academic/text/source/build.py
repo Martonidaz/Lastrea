@@ -5,13 +5,14 @@ Saída:   build/TCC_18_artigo.docx e a cópia que vale, ../TCC_18.docx (na pasta
          com --glossario: build/TCC_18_com_glossario.docx e ../TCC_18_com_glossario.docx
 Depois:  python measure.py (o PDF e as 25 páginas) e python check_citations.py
 """
+
 from __future__ import annotations
 
 import re
-import sys
 import shutil
+import sys
 import zipfile
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from lxml import etree
@@ -20,22 +21,25 @@ from PIL import Image
 BASE = Path(__file__).resolve().parent
 MODELO = BASE / "modelo11"
 PKG = BASE / "build" / "pkg"
-VERSAO = 24                                                  # o número do TCC: muda o nome dos arquivos gerados
+VERSAO = 24  # o número do TCC: muda o nome dos arquivos gerados
 # python build.py --glossario  -> o mesmo documento com o GLOSSÁRIO (glossary.txt) depois das referências
 COM_GLOSSARIO = "--glossario" in sys.argv
 SAIDA = BASE / "build" / f"tcc_{VERSAO}_{'with_glossary' if COM_GLOSSARIO else 'article'}.docx"
 COPIA = BASE.parent / (f"tcc_{VERSAO}_with_glossary.docx" if COM_GLOSSARIO else f"tcc_{VERSAO}.docx")
-SE_MEDIA = "e3b30ddc761f65986e96b389afc75a27a4e920fe.png"   # Eq. da entropia semântica do TCC 11 (reaproveitada)
-EMU_POR_PX_600DPI = 1524                                    # mesma escala das equações do TCC 11
-TITULO_DOC = ("LASTREA: BASE DE CONHECIMENTO COM CONTROLE DE QUALIDADE DE DADOS PARA MITIGAR "
-              "ALUCINAÇÕES DE MODELOS DE LINGUAGEM")
+SE_MEDIA = "e3b30ddc761f65986e96b389afc75a27a4e920fe.png"  # Eq. da entropia semântica do TCC 11 (reaproveitada)
+EMU_POR_PX_600DPI = 1524  # mesma escala das equações do TCC 11
+TITULO_DOC = (
+    "LASTREA: BASE DE CONHECIMENTO COM CONTROLE DE QUALIDADE DE DADOS PARA MITIGAR ALUCINAÇÕES DE MODELOS DE LINGUAGEM"
+)
 AUTOR = "Daniel Marton Barbosa"
 
 # ----------------------------------------------------------------------------------------------
 # Formatação de caractere (idêntica à do TCC 11: Times New Roman, b/i explícitos)
 # ----------------------------------------------------------------------------------------------
-RF = ('<w:rFonts w:ascii="Times New Roman" w:cs="Times New Roman" '
-      'w:eastAsia="Times New Roman" w:hAnsi="Times New Roman"/>')
+RF = (
+    '<w:rFonts w:ascii="Times New Roman" w:cs="Times New Roman" '
+    'w:eastAsia="Times New Roman" w:hAnsi="Times New Roman"/>'
+)
 
 
 def rpr(b=False, i=False, sz=24, sc=False, va=None, hl=False) -> str:
@@ -74,20 +78,41 @@ def inline(texto: str, **base) -> list[tuple[str, dict]]:
     while j < n:
         c = texto[j]
         if c == "\\" and j + 1 < n:
-            buf.append(texto[j + 1]); j += 2; continue
+            buf.append(texto[j + 1])
+            j += 2
+            continue
         if texto.startswith("**", j):
-            flush(); st["b"] = not st["b"]; j += 2; continue
+            flush()
+            st["b"] = not st["b"]
+            j += 2
+            continue
         if c == "*":
-            flush(); st["i"] = not st["i"]; j += 1; continue
+            flush()
+            st["i"] = not st["i"]
+            j += 1
+            continue
         if c == "~":
-            flush(); st["sub"] = not st["sub"]; j += 1; continue
+            flush()
+            st["sub"] = not st["sub"]
+            j += 1
+            continue
         if c == "^":
-            flush(); st["sup"] = not st["sup"]; j += 1; continue
+            flush()
+            st["sup"] = not st["sup"]
+            j += 1
+            continue
         if texto.startswith("{{", j):
-            flush(); st["hl"] = True; j += 2; continue
+            flush()
+            st["hl"] = True
+            j += 2
+            continue
         if texto.startswith("}}", j):
-            flush(); st["hl"] = ini["hl"]; j += 2; continue
-        buf.append(c); j += 1
+            flush()
+            st["hl"] = ini["hl"]
+            j += 2
+            continue
+        buf.append(c)
+        j += 1
     flush()
     for k in ("b", "i", "sub", "sup", "hl"):
         if st[k] != ini[k]:
@@ -107,8 +132,7 @@ def runs_xml(runs, sz=24) -> str:
     xs = []
     for t, f in runs:
         va = "subscript" if f["sub"] else "superscript" if f["sup"] else None
-        xs.append(f'<w:r>{rpr(f["b"], f["i"], sz, f["sc"], va, f["hl"])}'
-                  f'<w:t xml:space="preserve">{esc(t)}</w:t></w:r>')
+        xs.append(f'<w:r>{rpr(f["b"], f["i"], sz, f["sc"], va, f["hl"])}<w:t xml:space="preserve">{esc(t)}</w:t></w:r>')
     return "".join(xs)
 
 
@@ -128,19 +152,27 @@ PP = {
     "vazio": '<w:spacing w:after="0" w:line="240"/>',
     "resumo_titulo": '<w:keepNext/><w:spacing w:after="0" w:line="240" w:lineRule="auto"/><w:jc w:val="both"/>',
     "resumo": '<w:spacing w:after="0" w:line="240" w:lineRule="auto"/><w:jc w:val="both"/>',
-    "palavras": '<w:spacing w:before="240" w:after="0" w:line="240" w:lineRule="auto"/><w:jc w:val="both"/>',   # a linha em branco do TCC 7
-    "secao": ('<w:keepNext/><w:spacing w:before="280" w:after="140" w:line="360" w:lineRule="auto"/>'
-              '<w:jc w:val="left"/><w:outlineLvl w:val="0"/>'),
-    "secao_np": ('<w:keepNext/><w:pageBreakBefore/><w:spacing w:before="280" w:after="140" w:line="360" '
-                 'w:lineRule="auto"/><w:jc w:val="left"/><w:outlineLvl w:val="0"/>'),
-    "subsecao": ('<w:keepNext/><w:spacing w:before="220" w:after="110" w:line="360" w:lineRule="auto"/>'
-                 '<w:jc w:val="left"/><w:outlineLvl w:val="1"/>'),
-    "p": '<w:spacing w:after="0" w:line="360" w:lineRule="auto"/><w:jc w:val="both"/>',   # sem recuo, como no TCC 7
+    "palavras": '<w:spacing w:before="240" w:after="0" w:line="240" w:lineRule="auto"/><w:jc w:val="both"/>',  # a linha em branco do TCC 7
+    "secao": (
+        '<w:keepNext/><w:spacing w:before="280" w:after="140" w:line="360" w:lineRule="auto"/>'
+        '<w:jc w:val="left"/><w:outlineLvl w:val="0"/>'
+    ),
+    "secao_np": (
+        '<w:keepNext/><w:pageBreakBefore/><w:spacing w:before="280" w:after="140" w:line="360" '
+        'w:lineRule="auto"/><w:jc w:val="left"/><w:outlineLvl w:val="0"/>'
+    ),
+    "subsecao": (
+        '<w:keepNext/><w:spacing w:before="220" w:after="110" w:line="360" w:lineRule="auto"/>'
+        '<w:jc w:val="left"/><w:outlineLvl w:val="1"/>'
+    ),
+    "p": '<w:spacing w:after="0" w:line="360" w:lineRule="auto"/><w:jc w:val="both"/>',  # sem recuo, como no TCC 7
     "alinea": '<w:spacing w:after="120" w:line="360" w:lineRule="auto"/><w:ind w:firstLine="708"/><w:jc w:val="both"/>',
     "hipotese": '<w:spacing w:after="120" w:line="360" w:lineRule="auto"/><w:ind w:left="708"/><w:jc w:val="both"/>',
-    "lista": ('<w:pStyle w:val="ListParagraph"/><w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr>'
-              '<w:spacing w:after="100" w:line="360" w:lineRule="auto"/><w:ind w:left="708" w:hanging="283"/>'
-              '<w:jc w:val="both"/>'),
+    "lista": (
+        '<w:pStyle w:val="ListParagraph"/><w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr>'
+        '<w:spacing w:after="100" w:line="360" w:lineRule="auto"/><w:ind w:left="708" w:hanging="283"/>'
+        '<w:jc w:val="both"/>'
+    ),
     "leg_eq": '<w:keepNext/><w:spacing w:before="160" w:after="60" w:line="360" w:lineRule="auto"/><w:jc w:val="left"/>',
     "leg_tab": '<w:keepNext/><w:spacing w:before="200" w:after="80" w:line="360" w:lineRule="auto"/><w:jc w:val="left"/>',
     "img_eq": '<w:keepNext/><w:spacing w:before="80" w:after="80" w:line="360" w:lineRule="auto"/><w:jc w:val="center"/>',
@@ -169,33 +201,37 @@ def rotulo(label: str, texto: str, sz=24, i=False) -> list:
 # ----------------------------------------------------------------------------------------------
 class Midia:
     def __init__(self):
-        self.rels: list[tuple[str, str]] = []   # (rId, alvo)
+        self.rels: list[tuple[str, str]] = []  # (rId, alvo)
         self.copias: list[tuple[Path, str]] = []
         self.prox_rid = 20
         self.prox_id = 1
 
     def registrar(self, origem: Path | None, alvo: str) -> str:
-        rid = f"rId{self.prox_rid}"; self.prox_rid += 1
+        rid = f"rId{self.prox_rid}"
+        self.prox_rid += 1
         self.rels.append((rid, alvo))
         if origem is not None:
             self.copias.append((origem, alvo))
         return rid
 
     def drawing(self, rid: str, cx: int, cy: int, nome: str, descr: str) -> str:
-        did = self.prox_id; self.prox_id += 1
+        did = self.prox_id
+        self.prox_id += 1
         A = 'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"'
         PIC = 'xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"'
-        return (f'<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0">'
-                f'<wp:extent cx="{cx}" cy="{cy}"/><wp:effectExtent l="0" t="0" r="0" b="0"/>'
-                f'<wp:docPr id="{did}" name="{esc(nome)}" descr="{esc(descr)}"/>'
-                f'<wp:cNvGraphicFramePr><a:graphicFrameLocks {A} noChangeAspect="1"/></wp:cNvGraphicFramePr>'
-                f'<a:graphic {A}><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">'
-                f'<pic:pic {PIC}><pic:nvPicPr><pic:cNvPr id="{did}" name="{esc(nome)}" descr="{esc(descr)}"/>'
-                f'<pic:cNvPicPr><a:picLocks noChangeAspect="1" noChangeArrowheads="1"/></pic:cNvPicPr></pic:nvPicPr>'
-                f'<pic:blipFill><a:blip r:embed="{rid}"/><a:srcRect/><a:stretch><a:fillRect/></a:stretch>'
-                f'</pic:blipFill><pic:spPr bwMode="auto"><a:xfrm><a:off x="0" y="0"/><a:ext cx="{cx}" cy="{cy}"/>'
-                f'</a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic>'
-                f'</a:graphicData></a:graphic></wp:inline></w:drawing></w:r>')
+        return (
+            f'<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0">'
+            f'<wp:extent cx="{cx}" cy="{cy}"/><wp:effectExtent l="0" t="0" r="0" b="0"/>'
+            f'<wp:docPr id="{did}" name="{esc(nome)}" descr="{esc(descr)}"/>'
+            f'<wp:cNvGraphicFramePr><a:graphicFrameLocks {A} noChangeAspect="1"/></wp:cNvGraphicFramePr>'
+            f'<a:graphic {A}><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">'
+            f'<pic:pic {PIC}><pic:nvPicPr><pic:cNvPr id="{did}" name="{esc(nome)}" descr="{esc(descr)}"/>'
+            f'<pic:cNvPicPr><a:picLocks noChangeAspect="1" noChangeArrowheads="1"/></pic:cNvPicPr></pic:nvPicPr>'
+            f'<pic:blipFill><a:blip r:embed="{rid}"/><a:srcRect/><a:stretch><a:fillRect/></a:stretch>'
+            f'</pic:blipFill><pic:spPr bwMode="auto"><a:xfrm><a:off x="0" y="0"/><a:ext cx="{cx}" cy="{cy}"/>'
+            f'</a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic>'
+            f"</a:graphicData></a:graphic></wp:inline></w:drawing></w:r>"
+        )
 
 
 # ----------------------------------------------------------------------------------------------
@@ -205,28 +241,37 @@ def tabela_xml(tipo: str, larguras: list[int], alinh: list[str], linhas: list[li
     """Células: "^^" continua a de cima (mesclagem vertical); "<<" continua a da esquerda (horizontal).
     As n_cab primeiras linhas são cabeçalho (negrito, fundo cinza, repetidas em nova página)."""
     total = sum(larguras)
-    if tipo == "quadro":       # quadro: bordas fechadas
-        bord = ('<w:top w:val="single" w:sz="6" w:space="0" w:color="000000"/>'
-                '<w:left w:val="single" w:sz="6" w:space="0" w:color="000000"/>'
-                '<w:bottom w:val="single" w:sz="6" w:space="0" w:color="000000"/>'
-                '<w:right w:val="single" w:sz="6" w:space="0" w:color="000000"/>'
-                '<w:insideH w:val="single" w:sz="4" w:space="0" w:color="000000"/>'
-                '<w:insideV w:val="single" w:sz="4" w:space="0" w:color="000000"/>')
-    else:                      # tabela: laterais abertas (igual ao TCC 11)
-        bord = ('<w:top w:val="single" w:sz="6"/><w:left w:val="none"/><w:bottom w:val="single" w:sz="6"/>'
-                '<w:right w:val="none"/><w:insideH w:val="single" w:sz="2"/><w:insideV w:val="none"/>')
-    xs = [f'<w:tbl><w:tblPr><w:tblW w:type="dxa" w:w="{total}"/><w:tblBorders>{bord}</w:tblBorders>'
-          f'<w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>'
-          + "".join(f'<w:gridCol w:w="{w}"/>' for w in larguras) + "</w:tblGrid>"]
-    mar = ('<w:tcMar><w:top w:type="dxa" w:w="30"/><w:left w:type="dxa" w:w="100"/>'
-           '<w:bottom w:type="dxa" w:w="30"/><w:right w:type="dxa" w:w="100"/></w:tcMar>')
+    if tipo == "quadro":  # quadro: bordas fechadas
+        bord = (
+            '<w:top w:val="single" w:sz="6" w:space="0" w:color="000000"/>'
+            '<w:left w:val="single" w:sz="6" w:space="0" w:color="000000"/>'
+            '<w:bottom w:val="single" w:sz="6" w:space="0" w:color="000000"/>'
+            '<w:right w:val="single" w:sz="6" w:space="0" w:color="000000"/>'
+            '<w:insideH w:val="single" w:sz="4" w:space="0" w:color="000000"/>'
+            '<w:insideV w:val="single" w:sz="4" w:space="0" w:color="000000"/>'
+        )
+    else:  # tabela: laterais abertas (igual ao TCC 11)
+        bord = (
+            '<w:top w:val="single" w:sz="6"/><w:left w:val="none"/><w:bottom w:val="single" w:sz="6"/>'
+            '<w:right w:val="none"/><w:insideH w:val="single" w:sz="2"/><w:insideV w:val="none"/>'
+        )
+    xs = [
+        f'<w:tbl><w:tblPr><w:tblW w:type="dxa" w:w="{total}"/><w:tblBorders>{bord}</w:tblBorders>'
+        f'<w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>'
+        + "".join(f'<w:gridCol w:w="{w}"/>' for w in larguras)
+        + "</w:tblGrid>"
+    ]
+    mar = (
+        '<w:tcMar><w:top w:type="dxa" w:w="30"/><w:left w:type="dxa" w:w="100"/>'
+        '<w:bottom w:type="dxa" w:w="30"/><w:right w:type="dxa" w:w="100"/></w:tcMar>'
+    )
     for li, linha in enumerate(linhas):
         if len(linha) != len(larguras):
             raise SystemExit(f"linha com {len(linha)} células (esperado {len(larguras)}): {linha}")
         cab = li < n_cab
         xs.append("<w:tr><w:trPr><w:cantSplit/>" + ("<w:tblHeader/>" if cab else "") + "</w:trPr>")
-        celulas = []                                   # [ci, texto, largura, colunas] com as mesclas horizontais
-        for ci, (cel, w) in enumerate(zip(linha, larguras)):
+        celulas = []  # [ci, texto, largura, colunas] com as mesclas horizontais
+        for ci, (cel, w) in enumerate(zip(linha, larguras, strict=True)):
             if cel == "<<":
                 celulas[-1][2] += w
                 celulas[-1][3] += 1
@@ -234,7 +279,7 @@ def tabela_xml(tipo: str, larguras: list[int], alinh: list[str], linhas: list[li
                 celulas.append([ci, cel, w, 1])
         for ci, cel, w, span in celulas:
             continua = cel == "^^"
-            inicia = (not continua and li + 1 < len(linhas) and linhas[li + 1][ci] == "^^")
+            inicia = not continua and li + 1 < len(linhas) and linhas[li + 1][ci] == "^^"
             vm = '<w:vMerge w:val="restart"/>' if inicia else "<w:vMerge/>" if continua else ""
             shd = '<w:shd w:val="clear" w:color="auto" w:fill="F2F2F2"/>' if cab else ""
             va = '<w:vAlign w:val="center"/>' if (inicia or cab) else ""
@@ -245,8 +290,10 @@ def tabela_xml(tipo: str, larguras: list[int], alinh: list[str], linhas: list[li
             gs = f'<w:gridSpan w:val="{span}"/>' if span > 1 else ""
             al = "center" if span > 1 else al
             ppr = PP["celula"].format(al=al)
-            xs.append(f'<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="{w}"/>{gs}{vm}{shd}{mar}{va}</w:tcPr>'
-                      f"<w:p><w:pPr>{ppr}</w:pPr>{corpo}</w:p></w:tc>")
+            xs.append(
+                f'<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="{w}"/>{gs}{vm}{shd}{mar}{va}</w:tcPr>'
+                f"<w:p><w:pPr>{ppr}</w:pPr>{corpo}</w:p></w:tc>"
+            )
         xs.append("</w:tr>")
     xs.append("</w:tbl>")
     return "".join(xs)
@@ -282,9 +329,14 @@ def montar_corpo(blocos, midia: Midia) -> str:
             out.append(p(PP["titulo"], inline(texto, b=True, sc=True), sz=28))
         elif tipo == "autor":
             rot, nome = [x.strip() for x in texto.split("|")]
-            out.append(p(PP["autor"], [(rot + " ", dict(b=True, i=False, sub=False, sup=False, hl=False, sc=True))]
-                         + inline(nome, sc=True)))
-        elif tipo == "vazio":   # linha em branco de 11 pt (marca de parágrafo com o tamanho do resumo)
+            out.append(
+                p(
+                    PP["autor"],
+                    [(rot + " ", dict(b=True, i=False, sub=False, sup=False, hl=False, sc=True))]
+                    + inline(nome, sc=True),
+                )
+            )
+        elif tipo == "vazio":  # linha em branco de 11 pt (marca de parágrafo com o tamanho do resumo)
             out.append(p(PP["vazio"] + '<w:rPr><w:sz w:val="22"/><w:szCs w:val="22"/></w:rPr>', ""))
         elif tipo == "resumo-titulo":
             out.append(p(PP["resumo_titulo"], inline(texto, b=True), sz=22))
@@ -314,7 +366,7 @@ def montar_corpo(blocos, midia: Midia) -> str:
             out.append(p(PP["hipotese"], inline(texto)))
         elif tipo == "lista":
             out.append(p(PP["lista"], inline(texto)))
-        elif tipo == "termo":          # glossário: "Termo | definição" -> **Termo:** definição
+        elif tipo == "termo":  # glossário: "Termo | definição" -> **Termo:** definição
             nome, definicao = [x.strip() for x in texto.split(" | ", 1)]
             out.append(p(PP["glossario"], inline(nome + ": ", b=True) + inline(definicao), sz=22))
         elif tipo == "ref":
@@ -323,7 +375,7 @@ def montar_corpo(blocos, midia: Midia) -> str:
             out.append(p(PP["nota"], rotulo("Nota: ", texto)))
         elif tipo == "equacao":
             num, titulo, arq, fonte, alt = [x.strip() for x in texto.split(" | ")]
-            if arq == "SE":                                    # imagem original do TCC 11, se ainda for usada
+            if arq == "SE":  # imagem original do TCC 11, se ainda for usada
                 origem, alvo = MODELO / "word" / "media" / SE_MEDIA, f"media/{SE_MEDIA}"
                 px = Image.open(origem).size
             else:
@@ -338,7 +390,8 @@ def montar_corpo(blocos, midia: Midia) -> str:
             num, titulo, arq, larg_cm, fonte, alt = [x.strip() for x in texto.split(" | ")]
             origem = BASE / "figures" / arq
             w, h = Image.open(origem).size
-            cx = int(float(larg_cm) * 360000); cy = int(cx * h / w)
+            cx = int(float(larg_cm) * 360000)
+            cy = int(cx * h / w)
             rid = midia.registrar(origem, f"media/{arq}")
             out.append(p(PP["leg_tab"], rotulo(f"Figura {num}: ", titulo)))
             out.append(p(PP["img_fig"], midia.drawing(rid, cx, cy, f"Figura {num}", alt)))
@@ -346,22 +399,26 @@ def montar_corpo(blocos, midia: Midia) -> str:
         elif tipo == "figura-vazia":
             # reserva a altura real da figura que ainda será gerada, para a contagem de páginas não enganar
             num, titulo, aviso, altura_cm, fonte = [x.strip() for x in texto.split(" | ")]
-            folga = max(80, int((float(altura_cm) * 567 - 280) / 2))      # 1 cm = 567 twips; 1 linha ~ 280
+            folga = max(80, int((float(altura_cm) * 567 - 280) / 2))  # 1 cm = 567 twips; 1 linha ~ 280
             out.append(p(PP["leg_tab"], rotulo(f"Figura {num}: ", titulo)))
-            out.append(p(PP["img_fig"].replace('w:before="80" w:after="80"', f'w:before="{folga}" w:after="{folga}"'),
-                         inline(aviso)))
+            out.append(
+                p(
+                    PP["img_fig"].replace('w:before="80" w:after="80"', f'w:before="{folga}" w:after="{folga}"'),
+                    inline(aviso),
+                )
+            )
             out.append(p(PP["fonte"], rotulo("Fonte: ", fonte)))
         elif tipo == "tabela":
             cab = [x.strip() for x in linhas[0].split(" | ")]
             tp, num, titulo, specs, fonte = cab[:5]
-            n_cab = int(cab[5].split("=")[1]) if len(cab) > 5 else 1          # 6º campo opcional: "cab=2"
+            n_cab = int(cab[5].split("=")[1]) if len(cab) > 5 else 1  # 6º campo opcional: "cab=2"
             nome = "Quadro" if tp == "quadro" else "Tabela"
             larg, alinh = [], []
             for s in specs.split(","):
                 s = s.strip()
                 alinh.append("center" if s.endswith("c") else "left")
                 larg.append(int(s.rstrip("c")))
-            rows = [[c.strip() for c in l.split(" | ")] for l in linhas[1:]]
+            rows = [[c.strip() for c in item.split(" | ")] for item in linhas[1:]]
             out.append(p(PP["leg_tab"], rotulo(f"{nome} {num}: ", titulo)))
             out.append(tabela_xml(tp, larg, alinh, rows, n_cab))
             out.append(p(PP["fonte_antes_nota"] if prox == "nota" else PP["fonte"], rotulo("Fonte: ", fonte)))
@@ -374,7 +431,7 @@ def montar_corpo(blocos, midia: Midia) -> str:
 # Pacote
 # ----------------------------------------------------------------------------------------------
 def montar():
-    if not MODELO.exists():                       # primeira execução: desempacota o .docx do TCC 11
+    if not MODELO.exists():  # primeira execução: desempacota o .docx do TCC 11
         with zipfile.ZipFile(BASE / "template" / "tcc_11_full_article.docx") as z:
             z.extractall(MODELO)
     if PKG.exists():
@@ -421,23 +478,27 @@ def montar():
     # idioma padrão: português do Brasil (o TCC 11 não declarava idioma nos estilos)
     est = (word / "styles.xml").read_text(encoding="utf-8")
     if "<w:lang " not in est.split("</w:docDefaults>")[0]:
-        est = est.replace("<w:szCs w:val=\"24\"/></w:rPr></w:rPrDefault>",
-                          '<w:szCs w:val="24"/><w:lang w:val="pt-BR" w:eastAsia="pt-BR" w:bidi="ar-SA"/>'
-                          "</w:rPr></w:rPrDefault>", 1)
+        est = est.replace(
+            '<w:szCs w:val="24"/></w:rPr></w:rPrDefault>',
+            '<w:szCs w:val="24"/><w:lang w:val="pt-BR" w:eastAsia="pt-BR" w:bidi="ar-SA"/></w:rPr></w:rPrDefault>',
+            1,
+        )
         assert "<w:lang " in est.split("</w:docDefaults>")[0], "não achei o rPrDefault esperado em styles.xml"
         (word / "styles.xml").write_text(est, encoding="utf-8")
 
     # propriedades
-    agora = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    core = (f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
-            f'<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" '
-            f'xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" '
-            f'xmlns:dcmitype="http://purl.org/dc/dcmitype/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">'
-            f"<dc:title>{esc(TITULO_DOC)}</dc:title><dc:creator>{AUTOR}</dc:creator>"
-            f"<cp:lastModifiedBy>{AUTOR}</cp:lastModifiedBy><cp:revision>{VERSAO}</cp:revision>"
-            f'<dc:language>pt-BR</dc:language>'
-            f'<dcterms:created xsi:type="dcterms:W3CDTF">{agora}</dcterms:created>'
-            f'<dcterms:modified xsi:type="dcterms:W3CDTF">{agora}</dcterms:modified></cp:coreProperties>')
+    agora = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+    core = (
+        f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        f'<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" '
+        f'xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" '
+        f'xmlns:dcmitype="http://purl.org/dc/dcmitype/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">'
+        f"<dc:title>{esc(TITULO_DOC)}</dc:title><dc:creator>{AUTOR}</dc:creator>"
+        f"<cp:lastModifiedBy>{AUTOR}</cp:lastModifiedBy><cp:revision>{VERSAO}</cp:revision>"
+        f"<dc:language>pt-BR</dc:language>"
+        f'<dcterms:created xsi:type="dcterms:W3CDTF">{agora}</dcterms:created>'
+        f'<dcterms:modified xsi:type="dcterms:W3CDTF">{agora}</dcterms:modified></cp:coreProperties>'
+    )
     (PKG / "docProps" / "core.xml").write_text(core, encoding="utf-8")
 
     # conferência de boa formação de todas as partes XML
@@ -454,7 +515,7 @@ def montar():
             if f.is_file() and f.name != "[Content_Types].xml":
                 z.write(f, f.relative_to(PKG).as_posix())
     print(f"ok: {SAIDA} ({SAIDA.stat().st_size // 1024} KB, {len(midia.rels)} imagens)")
-    shutil.copy(SAIDA, COPIA)                     # a cópia que vale fica na pasta tcc, fora de build (que o Git ignora)
+    shutil.copy(SAIDA, COPIA)  # a cópia que vale fica na pasta tcc, fora de build (que o Git ignora)
     print(f"cópia: {COPIA}")
 
 

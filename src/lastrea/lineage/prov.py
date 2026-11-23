@@ -13,10 +13,11 @@ Tudo sai do registro da consulta (o que rodou de verdade, com o modelo e os embe
 recalculado. O e-mail de quem perguntou vira o pseudônimo (governança), e o valor barrado não entra: o PROV é para ver
 o caminho, e o valor barrado fica só no registro.
 """
+
 from lastrea.configuration import VARIANTES
 from lastrea.governance import pseudonimo
 
-RELACOES = {                      # tipo: (o tipo do elemento de origem, o do elemento de destino)
+RELACOES = {  # tipo: (o tipo do elemento de origem, o do elemento de destino)
     "used": ("atividade", "entidade"),
     "wasGeneratedBy": ("entidade", "atividade"),
     "wasDerivedFrom": ("entidade", "entidade"),
@@ -34,21 +35,33 @@ def da_consulta(linha: dict, detalhe: dict) -> dict:
     v = next((x for x in VARIANTES if x.id == linha["variante"]), None)
     controles = d.get("controles") or {}
     entidades, atividades, agentes, relacoes = [], [], [], []
-    ent = lambda i, rotulo, detalhe="", **extra: entidades.append({"id": i, "rotulo": rotulo, "detalhe": detalhe, **extra})  # noqa: E731
-    ati = lambda i, rotulo, detalhe="", **extra: atividades.append({"id": i, "rotulo": rotulo, "detalhe": detalhe, **extra})  # noqa: E731
-    age = lambda i, rotulo, detalhe="", **extra: agentes.append({"id": i, "rotulo": rotulo, "detalhe": detalhe, **extra})  # noqa: E731
-    r = lambda tipo, de, para: relacoes.append({"tipo": tipo, "de": de, "para": para})  # noqa: E731
+
+    def ent(i, rotulo, detalhe="", **extra):
+        entidades.append({"id": i, "rotulo": rotulo, "detalhe": detalhe, **extra})
+
+    def ati(i, rotulo, detalhe="", **extra):
+        atividades.append({"id": i, "rotulo": rotulo, "detalhe": detalhe, **extra})
+
+    def age(i, rotulo, detalhe="", **extra):
+        agentes.append({"id": i, "rotulo": rotulo, "detalhe": detalhe, **extra})
+
+    def r(tipo, de, para):
+        relacoes.append({"tipo": tipo, "de": de, "para": para})
 
     # os agentes
     quem = pseudonimo(linha.get("usuario")) if linha.get("usuario") else None
     # na tela, "quem perguntou": o pseudônimo (pessoa:xxxx) fica num campo à parte, para quem administra (22/11)
-    age("pessoa", "quem perguntou" if quem else "quem perguntou (anônimo)",
-        "a identidade fica protegida (um pseudônimo)" if quem else "o chat sem login não diz quem", pseudonimo=quem)
+    age(
+        "pessoa",
+        "quem perguntou" if quem else "quem perguntou (anônimo)",
+        "a identidade fica protegida (um pseudônimo)" if quem else "o chat sem login não diz quem",
+        pseudonimo=quem,
+    )
     age("lastrea", "API da Lastrea", f"a variante {v.nome if v else linha['variante']}")
     age("modelo", ex.get("modelo") or "o modelo", "o modelo de linguagem, neste computador")
 
     # a pergunta e a recepção
-    ent("pergunta", "a pergunta", linha["pergunta"])               # o texto inteiro aparece uma vez, no começo da história
+    ent("pergunta", "a pergunta", linha["pergunta"])  # o texto inteiro aparece uma vez, no começo da história
     r("wasAttributedTo", "pergunta", "pessoa")
     ati("recepcao", "Recepção", "a API conferiu a chave e pôs a pergunta na fila")
     r("used", "recepcao", "pergunta")
@@ -57,8 +70,16 @@ def da_consulta(linha: dict, detalhe: dict) -> dict:
     # a busca e o contexto (só nas variantes com a base)
     contexto = detalhe.get("contexto") or []
     if detalhe.get("busca"):
-        age("embeddings", ex.get("embed") or "o modelo de vetores", "transforma a pergunta e os trechos em vetores (a busca densa)")
-        ent("indice", "o índice da base", "a camada Serving: a busca por palavras e por significado, feita antes, uma vez")
+        age(
+            "embeddings",
+            ex.get("embed") or "o modelo de vetores",
+            "transforma a pergunta e os trechos em vetores (a busca densa)",
+        )
+        ent(
+            "indice",
+            "o índice da base",
+            "a camada Serving: a busca por palavras e por significado, feita antes, uma vez",
+        )
         ati("busca", "Busca", f"as duas buscas e a fusão; os {len(contexto)} trechos do contexto")
         r("used", "busca", "pergunta")
         r("used", "busca", "indice")
@@ -72,8 +93,13 @@ def da_consulta(linha: dict, detalhe: dict) -> dict:
             if t.get("ausente"):
                 continue
             # o rótulo em palavras ("trecho T2, de Regras do Tesouro Direto, Horários"); o identificador fica no detalhe
-            ent(f"trecho:{t['id']}", f"trecho {t['rotulo']}, de {t.get('nome_fonte') or t['fonte']}"
-                + (f": {t['titulo']}" if t.get("titulo") else ""), f"o trecho {t['id']} da base", fonte=t["fonte"])
+            ent(
+                f"trecho:{t['id']}",
+                f"trecho {t['rotulo']}, de {t.get('nome_fonte') or t['fonte']}"
+                + (f": {t['titulo']}" if t.get("titulo") else ""),
+                f"o trecho {t['id']} da base",
+                fonte=t["fonte"],
+            )
             r("wasDerivedFrom", "contexto", f"trecho:{t['id']}")
             fontes.setdefault(t["fonte"], t.get("nome_fonte") or t["fonte"])
             r("wasDerivedFrom", f"trecho:{t['id']}", f"fonte:{t['fonte']}")
@@ -103,7 +129,11 @@ def da_consulta(linha: dict, detalhe: dict) -> dict:
             ent("amostras", "As amostras", "as respostas sorteadas, comparadas com a primeira")
             r("wasGeneratedBy", "amostras", "amostragem")
         c = controles[nome]
-        ati(nome, PORTOES[nome], ("aprovou" if c.get("aprovou") else "barrou") + (f": {c['explicacao']}" if c.get("explicacao") else ""))
+        ati(
+            nome,
+            PORTOES[nome],
+            ("aprovou" if c.get("aprovou") else "barrou") + (f": {c['explicacao']}" if c.get("explicacao") else ""),
+        )
         r("used", nome, "gulosa")
         if nome == "consistencia":
             r("used", nome, "amostras")
@@ -116,12 +146,23 @@ def da_consulta(linha: dict, detalhe: dict) -> dict:
     r("used", "entrega", "gulosa")
     r("wasAssociatedWith", "entrega", "lastrea")
     if linha["entregou"]:
-        ent("resposta", f"Resposta: {linha.get('resposta')}", "entregue ao usuário, com a fonte" if detalhe.get("busca")
-            else "entregue ao usuário, sem fonte (o modelo sozinho)")
+        ent(
+            "resposta",
+            f"Resposta: {linha.get('resposta')}",
+            "entregue ao usuário, com a fonte"
+            if detalhe.get("busca")
+            else "entregue ao usuário, sem fonte (o modelo sozinho)",
+        )
         r("wasDerivedFrom", "resposta", "gulosa")
     else:
         motivo = d.get("explicacao") or linha.get("motivo") or "não entregue"
         ent("resposta", "Não encontrei", f"abstenção: {motivo}")
     r("wasGeneratedBy", "resposta", "entrega")
     r("wasAttributedTo", "resposta", "lastrea")
-    return {"consulta": linha["id"], "entidades": entidades, "atividades": atividades, "agentes": agentes, "relacoes": relacoes}
+    return {
+        "consulta": linha["id"],
+        "entidades": entidades,
+        "atividades": atividades,
+        "agentes": agentes,
+        "relacoes": relacoes,
+    }

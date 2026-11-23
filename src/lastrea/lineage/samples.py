@@ -14,6 +14,7 @@ As amostras vêm do analítico da consulta (serving/analytics.py): as chamadas g
 experimento e no modo execução as do modelo. Quem usa: GET /admin/consultas/{id}/amostras (admin_panel/routes.py), que
 o Fluxo mostra no cartão da Consistência e nas medidas.
 """
+
 import math
 from collections import Counter
 
@@ -31,10 +32,12 @@ def _grupos(chaves: list[str], textos: list[str]) -> list[dict]:
     """Os grupos de mesma chave, do maior para o menor, com p = n/M e o termo −p·ln p (0 quando p = 1)."""
     m = len(chaves)
     exemplo = {}
-    for c, t in zip(chaves, textos):
+    for c, t in zip(chaves, textos, strict=True):
         exemplo.setdefault(c, t)
-    return [{"valor": c, "texto": exemplo[c], "n": n, "p": n / m, "termo": -(n / m) * math.log(n / m) if n < m else 0.0}
-            for c, n in Counter(chaves).most_common()]
+    return [
+        {"valor": c, "texto": exemplo[c], "n": n, "p": n / m, "termo": -(n / m) * math.log(n / m) if n < m else 0.0}
+        for c, n in Counter(chaves).most_common()
+    ]
 
 
 def da_consulta(linha: dict, analitico: dict | None, tau: float) -> dict:
@@ -45,23 +48,45 @@ def da_consulta(linha: dict, analitico: dict | None, tau: float) -> dict:
     if v is not None and "consistencia" not in v.controles:
         return {"rodou": False, "amostras": [], "motivo": f"a variante {v.nome} não usa a consistência"}
     if "consistencia" not in controles:
-        motivo = ("o modelo disse que a resposta não está nos trechos: não havia valor para conferir"
-                  if linha.get("motivo") == "nao_consta" else "não chegou a rodar: a validação barrou a resposta antes")
+        motivo = (
+            "o modelo disse que a resposta não está nos trechos: não havia valor para conferir"
+            if linha.get("motivo") == "nao_consta"
+            else "não chegou a rodar: a validação barrou a resposta antes"
+        )
         return {"rodou": False, "amostras": [], "motivo": motivo}
-    tipo = d.get("tipo") or "numero"                       # como a consistência faz (gates/delivery/consistency.py)
+    tipo = d.get("tipo") or "numero"  # como a consistência faz (gates/delivery/consistency.py)
     gulosa = d.get("gulosa") or {}
     valor_g = base.canonico(gulosa if gulosa.get("status") else None, tipo)
     chamadas = (analitico or {}).get("chamadas") or []
     primeira = next((c for c in chamadas if c.get("temperatura") == 0), {})
-    saidas = [(c, base.ler_saida({"conteudo": c.get("conteudo", "")})) for c in chamadas if (c.get("temperatura") or 0) > 0]
-    amostras = [{"n": i, "semente": c.get("semente"), "temperatura": c.get("temperatura"), "texto": _texto(s),
-                 "valor": base.canonico(s, tipo), "repete": base.canonico(s, tipo) == valor_g}
-                for i, (c, s) in enumerate(saidas, 1)]
-    r = {"rodou": True, "tipo": tipo, "tau": tau,
-         "gulosa": {"texto": _texto(gulosa if gulosa.get("status") else None), "valor": valor_g, "temperatura": 0,
-                    "semente": primeira.get("semente")},
-         "amostras": amostras, "s": controles["consistencia"].get("s")}
-    if not amostras:                                       # o registro tem o s, mas as amostras não foram gravadas
+    saidas = [
+        (c, base.ler_saida({"conteudo": c.get("conteudo", "")})) for c in chamadas if (c.get("temperatura") or 0) > 0
+    ]
+    amostras = [
+        {
+            "n": i,
+            "semente": c.get("semente"),
+            "temperatura": c.get("temperatura"),
+            "texto": _texto(s),
+            "valor": base.canonico(s, tipo),
+            "repete": base.canonico(s, tipo) == valor_g,
+        }
+        for i, (c, s) in enumerate(saidas, 1)
+    ]
+    r = {
+        "rodou": True,
+        "tipo": tipo,
+        "tau": tau,
+        "gulosa": {
+            "texto": _texto(gulosa if gulosa.get("status") else None),
+            "valor": valor_g,
+            "temperatura": 0,
+            "semente": primeira.get("semente"),
+        },
+        "amostras": amostras,
+        "s": controles["consistencia"].get("s"),
+    }
+    if not amostras:  # o registro tem o s, mas as amostras não foram gravadas
         return {**r, "aviso": "as amostras desta consulta não foram gravadas no analítico"}
     valores, textos = [a["valor"] for a in amostras], [a["texto"] for a in amostras]
     m = len(amostras)
@@ -69,6 +94,14 @@ def da_consulta(linha: dict, analitico: dict | None, tau: float) -> dict:
     literais = _grupos(textos, textos)
     s = base.consistencia(valor_g, valores)
     minimo = math.ceil(tau * m - 1e-9)
-    return {**r, "m": m, "iguais": sum(a["repete"] for a in amostras), "s": s, "minimo": minimo, "passou": s >= tau - 1e-9,
-            "classes": classes, "entropia_semantica": base.entropia_semantica(valores) + 0.0,
-            "shannon": {"grupos": literais, "valor": sum(g["termo"] for g in literais) + 0.0}}
+    return {
+        **r,
+        "m": m,
+        "iguais": sum(a["repete"] for a in amostras),
+        "s": s,
+        "minimo": minimo,
+        "passou": s >= tau - 1e-9,
+        "classes": classes,
+        "entropia_semantica": base.entropia_semantica(valores) + 0.0,
+        "shannon": {"grupos": literais, "valor": sum(g["termo"] for g in literais) + 0.0},
+    }

@@ -18,9 +18,9 @@ Confere, com dublês no lugar do Ollama e do Open WebUI (dois servidores HTTP pe
      abre o painel (o navegador é um comando mudo) e o Ctrl+C a fecha.
 Termina em "tudo ok".
 """
+
 import dataclasses
 import hashlib
-import json
 import os
 import signal
 import socket
@@ -30,22 +30,31 @@ import tempfile
 import threading
 import time
 from pathlib import Path
+
 from lastrea import paths
 
-RAIZ = paths.RAIZ                                           # a raiz do repositório (lastrea.paths, doc 38)
+RAIZ = paths.RAIZ  # a raiz do repositório (lastrea.paths, doc 38)
 TMP = Path(tempfile.mkdtemp(prefix="operacoes-"))
 CHAVE = "tcc-chave-so-do-teste-de-operacoes"
-os.environ.update({"LASTREA_LOGS": str(TMP / "data"),        # antes de importar o comum: nada vai para lastrea/data
-                   "LASTREA_BANCO": str(TMP / "queries.sqlite"), "LASTREA_EVENTOS": str(TMP / "events.jsonl"),
-                   "LASTREA_WEBUI_DB": str(TMP / "webui.db"), "LASTREA_OLLAMA": "http://127.0.0.1:9",
-                   "LASTREA_CHAVE_API_SHA256": hashlib.sha256(CHAVE.encode()).hexdigest()})
+os.environ.update(
+    {
+        "LASTREA_LOGS": str(TMP / "data"),  # antes de importar o comum: nada vai para lastrea/data
+        "LASTREA_BANCO": str(TMP / "queries.sqlite"),
+        "LASTREA_EVENTOS": str(TMP / "events.jsonl"),
+        "LASTREA_WEBUI_DB": str(TMP / "webui.db"),
+        "LASTREA_OLLAMA": "http://127.0.0.1:9",
+        "LASTREA_CHAVE_API_SHA256": hashlib.sha256(CHAVE.encode()).hexdigest(),
+    }
+)
 sys.dont_write_bytecode = True
 
-from lastrea.operations import common as comum, prepare as preparar, services as servicos  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
 from lastrea.api import app as modulo_app  # noqa: E402
 from lastrea.configuration import carregar  # noqa: E402
+from lastrea.operations import common as comum  # noqa: E402
+from lastrea.operations import prepare as preparar
+from lastrea.operations import services as servicos
 
 
 def porta_livre() -> int:
@@ -65,7 +74,8 @@ def esperar_ate(condicao, limite: float = 20) -> bool:
 
 # os dublês: um "Ollama" que lista os dois modelos e um "chat" que responde ao /health, cada um numa porta
 DUBLE = TMP / "duble.py"
-DUBLE.write_text('''import http.server, json, sys
+DUBLE.write_text(
+    """import http.server, json, sys
 porta, papel = int(sys.argv[1]), sys.argv[2]
 class H(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
@@ -75,10 +85,16 @@ class H(http.server.BaseHTTPRequestHandler):
         self.wfile.write(corpo)
     def log_message(self, *a): pass
 http.server.HTTPServer(("127.0.0.1", porta), H).serve_forever()
-''', encoding="utf-8")
+""",
+    encoding="utf-8",
+)
 
 # ---------------------------------------------------------------- 1. o comum
-assert comum.COMANDO == "python -m lastrea" and (paths.PACOTE / "start.py").is_file() and (paths.PACOTE / "__main__.py").is_file()
+assert (
+    comum.COMANDO == "python -m lastrea"
+    and (paths.PACOTE / "start.py").is_file()
+    and (paths.PACOTE / "__main__.py").is_file()
+)
 assert not (paths.PACOTE / "operations" / "step3_api").exists(), "os cinco passos saíram (ADR-0018)"
 with socket.socket() as s:
     s.bind(("127.0.0.1", 0))
@@ -94,40 +110,52 @@ for n in range(5):
     comum.girar(log, maximo=50)
 assert not log.exists() and sorted(p.name for p in log.parent.iterdir()) == ["api.log.1", "api.log.2", "api.log.3"]
 assert (log.parent / "api.log.1").read_text(encoding="utf-8").startswith("rodada 4")
-assert comum.local("http://localhost:11434") == "http://127.0.0.1:11434" and comum.local("http://localhostx:1") == "http://localhostx:1"
+assert (
+    comum.local("http://localhost:11434") == "http://127.0.0.1:11434"
+    and comum.local("http://localhostx:1") == "http://localhostx:1"
+)
 assert "localhost" not in comum.carregar().ollama
 fonte = (paths.PACOTE / "operations" / "services.py").read_text(encoding="utf-8")
-assert "subprocess.CREATE_NO_WINDOW |" in fonte and "subprocess.DETACHED_PROCESS" not in fonte   # sem janelas de cmd
+assert "subprocess.CREATE_NO_WINDOW |" in fonte and "subprocess.DETACHED_PROCESS" not in fonte  # sem janelas de cmd
 print("comum: portas, link de uso único, o log que gira e o 127.0.0.1; o comando é um só: python -m lastrea")
 
 # ---------------------------------------------------------------- 2. a preparação
 assert preparar.faltando(("json", "biblioteca_que_nao_existe")) == ["biblioteca_que_nao_existe"]
 pasta = TMP / "lastrea"
 pasta.mkdir(parents=True)
-assert preparar.preparar_chaves(pasta) is True and preparar.preparar_chaves(pasta) is False   # cria uma vez
+assert preparar.preparar_chaves(pasta) is True and preparar.preparar_chaves(pasta) is False  # cria uma vez
 assert (pasta / ".env").exists() and (pasta / ".env.chat").exists() and not (pasta / "chat").exists()
 # 23/11 (doc 38): o .env do chat, que morava em chat/, vai para a raiz como .env.chat; nunca sobrescreve
 antiga = TMP / "antiga"
 (antiga / "chat").mkdir(parents=True)
 (antiga / "chat" / ".env").write_text("OPENAI_API_KEY=a-antiga\n", encoding="utf-8")
 assert preparar.migrar_da_pasta_antiga(antiga) == ["chat/.env -> .env.chat"]
-assert (antiga / ".env.chat").read_text(encoding="utf-8") == "OPENAI_API_KEY=a-antiga\n" and not (antiga / "chat" / ".env").exists()
+assert (antiga / ".env.chat").read_text(encoding="utf-8") == "OPENAI_API_KEY=a-antiga\n" and not (
+    antiga / "chat" / ".env"
+).exists()
 (antiga / "chat" / ".env").write_text("OPENAI_API_KEY=outra\n", encoding="utf-8")
-assert preparar.migrar_da_pasta_antiga(antiga) == [] and "a-antiga" in (antiga / ".env.chat").read_text(encoding="utf-8")
+assert preparar.migrar_da_pasta_antiga(antiga) == [] and "a-antiga" in (antiga / ".env.chat").read_text(
+    encoding="utf-8"
+)
 # 23/11: o atalho antigo do venv (lastrea_repositorio.pth, que punha C:\Lastrea no caminho) sai: o pacote é instalado
 site = TMP / "site-packages"
 site.mkdir()
 (site / "lastrea_repositorio.pth").write_text("C:\\Lastrea\n", encoding="utf-8")
-assert preparar.remover_pth_antigo(site) == site / "lastrea_repositorio.pth" and not (site / "lastrea_repositorio.pth").exists()
-assert preparar.remover_pth_antigo(site) is None                                  # já saiu: nada a fazer
+assert (
+    preparar.remover_pth_antigo(site) == site / "lastrea_repositorio.pth"
+    and not (site / "lastrea_repositorio.pth").exists()
+)
+assert preparar.remover_pth_antigo(site) is None  # já saiu: nada a fazer
 # 22/11: o Controle Inteligente de Aplicativos do Windows bloqueou a DLL da duckdb 2.0.1 (nova, sem reputação); a 1.5.6
 # carrega: o requirements.txt põe o teto <2; e o venv do README chama-se só venv (o terminal mostra "(venv)")
 requisitos = (paths.RAIZ / "requirements.txt").read_text(encoding="utf-8").splitlines()
 assert "duckdb>=1.3,<2" in requisitos, [r for r in requisitos if "duckdb" in r]
 leia = (paths.RAIZ / "README.md").read_text(encoding="utf-8")
 assert "python -m venv venv" in leia and "--prompt" not in leia
-print("preparação: a biblioteca que falta, as chaves criadas uma vez (.env e .env.chat), o chat/.env antigo levado para "
-      ".env.chat sem sobrescrever; o atalho antigo do venv removido")
+print(
+    "preparação: a biblioteca que falta, as chaves criadas uma vez (.env e .env.chat), o chat/.env antigo levado para "
+    ".env.chat sem sobrescrever; o atalho antigo do venv removido"
+)
 
 # ---------------------------------------------------------------- 3. os serviços
 p_ollama, p_chat = porta_livre(), porta_livre()
@@ -144,10 +172,16 @@ def montar_dublê(cfg_, reproducao):
     return dataclasses.replace(novo, modo="reprodução" if reproducao else "ao vivo")
 
 
-s = servicos.Servicos(estado, programa_ollama=[sys.executable, str(DUBLE), str(p_ollama), "ollama"],
-                      programa_chat=lambda: [sys.executable, str(DUBLE), str(p_chat), "chat"],
-                      url_chat=f"http://127.0.0.1:{p_chat}", montar=montar_dublê, tem_ollama=lambda: True,
-                      espera_ollama=20, espera_chat=20)
+s = servicos.Servicos(
+    estado,
+    programa_ollama=[sys.executable, str(DUBLE), str(p_ollama), "ollama"],
+    programa_chat=lambda: [sys.executable, str(DUBLE), str(p_chat), "chat"],
+    url_chat=f"http://127.0.0.1:{p_chat}",
+    montar=montar_dublê,
+    tem_ollama=lambda: True,
+    espera_ollama=20,
+    espera_chat=20,
+)
 estado.servicos = s
 QUEM = "teste@exemplo.com"
 assert s.situacao()["ollama"]["estado"] == "desligado" and s.situacao()["chat"]["estado"] == "desligado"
@@ -164,7 +198,7 @@ assert esperar_ate(lambda: s.situacao()["ollama"]["estado"] == "no ar"), s.situa
 assert s.situacao()["ollama"]["nosso"] is True and comum.responde(f"{cfg.ollama}/api/tags")
 
 # 3c. o modo execução, agora: a troca espera a consulta em andamento (a trava da fila)
-lugar = estado.fila.entrar(0, 5)                 # uma "consulta" segurando a vez
+lugar = estado.fila.entrar(0, 5)  # uma "consulta" segurando a vez
 assert lugar is not None
 resultado = {}
 fio = threading.Thread(target=lambda: resultado.update(s.agir("modo", "execucao", QUEM)))
@@ -215,10 +249,16 @@ for nome, acao in (("ollama", "apagar"), ("bash", "ligar"), ("modo", "ligar")):
     except KeyError:
         pass
 auditadas = [a for a in estado.registro.auditoria(50) if a["acao"] == "servico"]
-assert {a["alvo"] for a in auditadas} == {"modo/execucao", "modo/demonstracao", "ollama/ligar", "ollama/desligar",
-                                         "chat/ligar", "chat/desligar"}, auditadas
+assert {a["alvo"] for a in auditadas} == {
+    "modo/execucao",
+    "modo/demonstracao",
+    "ollama/ligar",
+    "ollama/desligar",
+    "chat/ligar",
+    "chat/desligar",
+}, auditadas
 assert all(a["quem"] == QUEM and isinstance(a["detalhe"]["ok"], bool) and a["detalhe"]["mensagem"] for a in auditadas)
-recusada = next(a for a in reversed(auditadas) if a["alvo"] == "modo/execucao")      # a primeira: sem o Ollama
+recusada = next(a for a in reversed(auditadas) if a["alvo"] == "modo/execucao")  # a primeira: sem o Ollama
 assert recusada["detalhe"]["ok"] is False and "Ollama" in recusada["detalhe"]["mensagem"]
 print("serviços: só as ações da lista; cada uma na trilha de auditoria, com quem pediu e o resultado")
 
@@ -234,21 +274,36 @@ assert cliente.post("/admin/servicos/bash/ligar", headers=S).status_code == 404
 assert cliente.post("/admin/servicos/ollama/rm", headers=S).status_code == 404
 leitor = estado.sessoes.criar({"nome": "link de leitura", "papel": "leitor", "como": "leitura"})["token"]
 assert cliente.post("/admin/servicos/ollama/ligar", headers={"Authorization": f"Bearer {leitor}"}).status_code == 403
-estado_sem = modulo_app.montar_estado(cfg, reproducao=True)                 # a API sem os serviços (sem --servicos)
+estado_sem = modulo_app.montar_estado(cfg, reproducao=True)  # a API sem os serviços (sem --servicos)
 sem_servicos = TestClient(modulo_app.criar_app(estado_sem), base_url="http://127.0.0.1:8000")
 T = {"Authorization": f"Bearer {sem_servicos.post('/admin/entrar', json={'chave': CHAVE}).json()['token']}"}
 assert sem_servicos.post("/admin/servicos/ollama/ligar", headers=T).status_code == 404
 assert sem_servicos.get("/admin/componentes", headers=T).json()["servicos"] is None
-print("rota: 401 sem sessão, 403 só de leitura, 404 fora da lista e sem --servicos; o /admin/componentes mostra os serviços")
+print(
+    "rota: 401 sem sessão, 403 só de leitura, 404 fora da lista e sem --servicos; o /admin/componentes mostra os serviços"
+)
 s.desligar_tudo()
 
 # ---------------------------------------------------------------- 5. o start.py, de ponta a ponta
 porta = porta_livre()
-ambiente = {**os.environ, "LASTREA_PORTA": str(porta), "BROWSER": "true" if os.name != "nt" else "",
-            "LASTREA_SEM_NAVEGADOR": "1" if os.name == "nt" else "", "PYTHONIOENCODING": "utf-8"}
+ambiente = {
+    **os.environ,
+    "LASTREA_PORTA": str(porta),
+    "BROWSER": "true" if os.name != "nt" else "",
+    "LASTREA_SEM_NAVEGADOR": "1" if os.name == "nt" else "",
+    "PYTHONIOENCODING": "utf-8",
+}
 grupo = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {}
-inicio = subprocess.Popen([sys.executable, "-u", "-m", "lastrea"], cwd=TMP, env=ambiente, stdout=subprocess.PIPE,
-                          stderr=subprocess.STDOUT, text=True, encoding="utf-8", **grupo)
+inicio = subprocess.Popen(
+    [sys.executable, "-u", "-m", "lastrea"],
+    cwd=TMP,
+    env=ambiente,
+    stdout=subprocess.PIPE,
+    stderr=subprocess.STDOUT,
+    text=True,
+    encoding="utf-8",
+    **grupo,
+)
 try:
     comeco, saida = time.time(), []
     for linha in inicio.stdout:
@@ -260,17 +315,19 @@ try:
     assert "modo demonstração" in texto, texto[-2000:]
     import urllib.error
     import urllib.request
+
     try:
-        urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{porta}/admin/servicos/ollama/ligar",
-                                                      method="POST"), timeout=10)
+        urllib.request.urlopen(
+            urllib.request.Request(f"http://127.0.0.1:{porta}/admin/servicos/ollama/ligar", method="POST"), timeout=10
+        )
         raise AssertionError("sem sessão, a rota dos serviços tem de recusar")
     except urllib.error.HTTPError as erro:
-        assert erro.code == 401, erro.code                        # 401, e não 404: a rota existe (--servicos)
+        assert erro.code == 401, erro.code  # 401, e não 404: a rota existe (--servicos)
     inicio.send_signal(signal.CTRL_BREAK_EVENT if os.name == "nt" else signal.SIGINT)
     codigo = inicio.wait(30)
     resto = inicio.stdout.read() if inicio.stdout else ""
     fechou = "Finished server process" in texto + resto
-    assert codigo == 0 or (os.name == "nt" and fechou), (texto[-800:] + resto[-1500:] + f"\ncódigo {codigo}")
+    assert codigo == 0 or (os.name == "nt" and fechou), texto[-800:] + resto[-1500:] + f"\ncódigo {codigo}"
 finally:
     if inicio.poll() is None:
         inicio.kill()

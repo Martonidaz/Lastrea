@@ -7,20 +7,29 @@ os 10 primeiros caracteres desse texto ("2026-11-09"), e uma consulta feita às 
 dia 09/11. Agora o painel manda o fuso de quem olha ("-03:00") e a conta converte cada instante para esse fuso antes
 de tirar o dia. Sem fuso, continua em UTC (é o que o lastrea/tests/test_system.py e quem já chamava esperam).
 """
-import sys
-from datetime import timedelta, timezone
-from pathlib import Path
+
+from datetime import UTC, timedelta, timezone
+
 from lastrea import paths
 
-RAIZ = paths.RAIZ                                           # a raiz do repositório (lastrea.paths, doc 38)
+RAIZ = paths.RAIZ  # a raiz do repositório (lastrea.paths, doc 38)
 
 from lastrea.admin_panel import metrics as metricas  # noqa: E402
 
 
 def consulta(n, em, entregou):
     """Uma linha do registro com só as colunas que a conta usa."""
-    return {"id": n, "em": em, "usuario": "a@exemplo.com", "variante": "base-com-controles", "entregou": entregou,
-            "segundos": 1.0, "chamadas": 1, "motivo": None if entregou else "nao_consta", "s": None}
+    return {
+        "id": n,
+        "em": em,
+        "usuario": "a@exemplo.com",
+        "variante": "base-com-controles",
+        "entregou": entregou,
+        "segundos": 1.0,
+        "chamadas": 1,
+        "motivo": None if entregou else "nao_consta",
+        "s": None,
+    }
 
 
 # duas consultas da mesma noite em Brasília (08/11): 20h30 e 22h30. Em UTC, a segunda já é 09/11, 1h30.
@@ -30,8 +39,8 @@ CONTROLES = {"base-com-controles": ("validacao", "consistencia")}
 # 1. o fuso de quem olha: "±HH:MM", o mesmo formato do fim do ?desde=
 assert metricas.ler_fuso("-03:00") == timezone(timedelta(hours=-3))
 assert metricas.ler_fuso("+05:30") == timezone(timedelta(hours=5, minutes=30))
-assert metricas.ler_fuso("+00:00") == timezone.utc
-for ruim in ("ontem", "-3", "-03", "−03:00", "-0300", "+15:00", "-03:60", ""):     # "−" é o sinal de menos tipográfico
+assert metricas.ler_fuso("+00:00") == UTC
+for ruim in ("ontem", "-3", "-03", "−03:00", "-0300", "+15:00", "-03:60", ""):  # "−" é o sinal de menos tipográfico
     try:
         metricas.ler_fuso(ruim)
         raise AssertionError(f"aceitou o fuso {ruim!r}")
@@ -55,5 +64,7 @@ for f in ("-03:00", "+12:00", "+00:00"):
     m = metricas.calcular(NOITE, CONTROLES, 5, fuso=metricas.ler_fuso(f))
     assert sum(d["n"] for d in m["por_dia"]) == m["total"] == 2, (f, m["por_dia"])
 
-print("métricas por dia: o fuso de quem olha (Brasília junta 20h30 e 22h30 de 08/11), UTC sem fuso, fusos inválidos recusados")
+print(
+    "métricas por dia: o fuso de quem olha (Brasília junta 20h30 e 22h30 de 08/11), UTC sem fuso, fusos inválidos recusados"
+)
 print("tudo ok")

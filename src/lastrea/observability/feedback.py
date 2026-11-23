@@ -21,13 +21,13 @@ candidata, a avaliação vai marcada como `ambigua`: o painel avisa que a ligaç
 
 Só leitura: o banco do chat é aberto em modo somente leitura (mode=ro), e nada aqui o altera. Conferido com o
 Open WebUI 0.12.3; uma versão sem a tabela `feedback` devolve uma lista vazia."""
+
 import json
 import re
 import sqlite3
 from contextlib import closing
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-
 
 RE_RACIOCINIO = re.compile(r"<details\b[^>]*>.*?</details>", re.DOTALL | re.IGNORECASE)
 
@@ -96,8 +96,10 @@ def avaliacoes(webui_db: Path, textos: dict[str, list[dict]] | None = None) -> l
         if "feedback" not in tabelas:
             return []
         emails = dict(con.execute('SELECT id, email FROM "user"').fetchall()) if "user" in tabelas else {}
-        linhas = con.execute("SELECT user_id, data, meta, created_at FROM feedback "
-                             "WHERE type = 'rating' OR type IS NULL ORDER BY created_at").fetchall()
+        linhas = con.execute(
+            "SELECT user_id, data, meta, created_at FROM feedback "
+            "WHERE type = 'rating' OR type IS NULL ORDER BY created_at"
+        ).fetchall()
         saida = []
         for usuario, data, meta, criado in linhas:
             data, meta = _json(data), _json(meta)
@@ -105,11 +107,20 @@ def avaliacoes(webui_db: Path, textos: dict[str, list[dict]] | None = None) -> l
             if nota is None:
                 continue
             texto = _texto_da_mensagem(con, tabelas, meta)
-            em = datetime.fromtimestamp(int(criado or 0), timezone.utc).isoformat(timespec="seconds")
+            em = datetime.fromtimestamp(int(criado or 0), UTC).isoformat(timespec="seconds")
             consulta, ambigua = ligar(textos.get(resposta_lida(texto)) or [], emails.get(usuario), em)
-            saida.append({"em": em, "email": emails.get(usuario), "variante": data.get("model_id"), "nota": nota,
-                          "motivo": data.get("reason") or None, "comentario": data.get("comment") or None,
-                          "consulta": consulta, "ambigua": ambigua})
+            saida.append(
+                {
+                    "em": em,
+                    "email": emails.get(usuario),
+                    "variante": data.get("model_id"),
+                    "nota": nota,
+                    "motivo": data.get("reason") or None,
+                    "comentario": data.get("comment") or None,
+                    "consulta": consulta,
+                    "ambigua": ambigua,
+                }
+            )
     return saida
 
 

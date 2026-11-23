@@ -6,6 +6,7 @@ lastrea/.env vazar, o hash não serve para entrar: seria preciso achar uma chave
 Senhas de pessoas são outra coisa (curtas e previsíveis, "Daniel2026!"): um hash rápido deixaria testar
 bilhões de palpites por segundo; por isso senhas usam hashes lentos de propósito, como bcrypt e argon2 — e é
 com bcrypt que o Open WebUI guarda as senhas das contas do chat."""
+
 import hashlib
 import hmac
 import secrets
@@ -13,12 +14,12 @@ from pathlib import Path
 
 from lastrea.configuration import ler_env
 
-PREFIXO = "tcc-"        # só para reconhecer a chave num arquivo; não acrescenta segurança
-NOMES_ANTIGOS = frozenset({"PLATAFORMA_CHAVE_API_SHA256"})      # o nome da variável até 22/10/2026
+PREFIXO = "tcc-"  # só para reconhecer a chave num arquivo; não acrescenta segurança
+NOMES_ANTIGOS = frozenset({"PLATAFORMA_CHAVE_API_SHA256"})  # o nome da variável até 22/10/2026
 
 
 def gerar() -> str:
-    return PREFIXO + secrets.token_urlsafe(32)       # `secrets` usa o gerador do sistema, próprio para segredos
+    return PREFIXO + secrets.token_urlsafe(32)  # `secrets` usa o gerador do sistema, próprio para segredos
 
 
 def resumo(chave: str) -> str:
@@ -35,6 +36,7 @@ def confere(chave: str | None, resumo_gravado: str) -> bool:
 
 # ---------------------------------------------------------------- os dois .env (.env e .env.chat, na raiz do repositório)
 
+
 def chaves_existem(pasta: Path) -> bool:
     """As duas metades da chave estão no lugar? O hash no lastrea/.env (para a API conferir) e a chave no
     .env.chat (para o chat mandar em cada pedido). Sem uma delas, o chat não consegue falar com a API."""
@@ -43,8 +45,9 @@ def chaves_existem(pasta: Path) -> bool:
     return bool(tem_hash and chat.get("OPENAI_API_KEY"))
 
 
-def atualizar_env(arquivo: Path, valores: dict, so_se_faltar: frozenset = frozenset(),
-                  remover: frozenset = frozenset()) -> None:
+def atualizar_env(
+    arquivo: Path, valores: dict, so_se_faltar: frozenset = frozenset(), remover: frozenset = frozenset()
+) -> None:
     """Troca (ou acrescenta no fim) as linhas CHAVE=valor, mantendo as outras linhas e os comentários. As
     chaves em `so_se_faltar` só são escritas se ainda não tiverem valor; as em `remover` saem do arquivo."""
     linhas = arquivo.read_text(encoding="utf-8").splitlines() if arquivo.exists() else []
@@ -71,10 +74,13 @@ def gravar_chave_nova(pasta: Path) -> tuple[Path, Path]:
     chave = gerar()
     api, chat = pasta / ".env", pasta / ".env.chat"
     for arquivo in (api, chat):
-        exemplo = arquivo.with_name(arquivo.name + ".example")        # .env.example e .env.chat.example
+        exemplo = arquivo.with_name(arquivo.name + ".example")  # .env.example e .env.chat.example
         if not arquivo.exists() and exemplo.exists():
             arquivo.write_text(exemplo.read_text(encoding="utf-8"), encoding="utf-8")
     atualizar_env(api, {"LASTREA_CHAVE_API_SHA256": resumo(chave)}, remover=NOMES_ANTIGOS)
-    atualizar_env(chat, {"OPENAI_API_KEY": chave, "WEBUI_SECRET_KEY": secrets.token_urlsafe(32)},
-                  so_se_faltar=frozenset({"WEBUI_SECRET_KEY"}))
+    atualizar_env(
+        chat,
+        {"OPENAI_API_KEY": chave, "WEBUI_SECRET_KEY": secrets.token_urlsafe(32)},
+        so_se_faltar=frozenset({"WEBUI_SECRET_KEY"}),
+    )
     return api, chat

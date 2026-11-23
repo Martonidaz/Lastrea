@@ -9,7 +9,7 @@ class HibridaRRF:
     descricao = "BM25 + densa (bge-m3), fundidas pela posição (RRF, k = 60): a busca do experimento"
 
     def __init__(self, indice):
-        self.indice = indice                         # o Indice congelado: unidades, BM25 e vetores
+        self.indice = indice  # o Indice congelado: unidades, BM25 e vetores
 
     def buscar(self, pergunta: str, n: int = 20) -> list[str]:
         return self.indice.buscar(pergunta, n=n)["hibrida"]

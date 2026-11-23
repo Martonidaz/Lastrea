@@ -9,6 +9,7 @@ nem portão: nada liga a resposta a uma fonte, e o texto do chat diz isso (api/f
 
 Por que um arquivo à parte, e não uma opção do `responder()`: o respond.py não muda (ele busca sempre, e o
 lastrea/tests/test_system.py prova a equivalência dele nas 106 perguntas); este caminho tem uma chamada só."""
+
 import time
 
 from lastrea.frozen import base
@@ -36,7 +37,20 @@ def responder_sem_base(pergunta: str, chamar, aviso=None) -> Resultado:
         motivo, explicacao = "falha_tecnica", "a resposta do modelo veio cortada ou fora do formato"
     else:
         motivo, explicacao = "nao_consta", "o modelo, sem a base, disse que não sabe"
-    return Resultado(pergunta=pergunta, entregou=entregou, resposta=saida["resposta"] if entregou else None,
-                     citacao=None, motivo=motivo, explicacao=explicacao, tipo=tipo, s=None, controles={},
-                     contexto=[], busca=[], gulosa=saida, chamadas=1, segundos=segundos,
-                     etapas={"gulosa": round(segundos, 3)})
+    return Resultado(
+        pergunta=pergunta,
+        entregou=entregou,
+        resposta=saida["resposta"] if entregou else None,
+        citacao=None,
+        motivo=motivo,
+        explicacao=explicacao,
+        tipo=tipo,
+        s=None,
+        controles={},
+        contexto=[],
+        busca=[],
+        gulosa=saida,
+        chamadas=1,
+        segundos=segundos,
+        etapas={"gulosa": round(segundos, 3)},
+    )

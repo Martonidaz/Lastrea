@@ -21,6 +21,7 @@ banco do chat, com os hashes das senhas, não vai para a nuvem nem para o Git.
 Por que não `pip install open-webui` no ambiente do TCC: além do Python 3.13, o Open WebUI traz centenas de
 dependências com versões fixas, que brigariam com as do TCC (numpy, fastapi...). Ambientes separados não brigam.
 """
+
 import json
 import os
 import shutil
@@ -32,11 +33,11 @@ from pathlib import Path
 from lastrea import paths
 from lastrea.configuration import ler_env, pasta_do_chat
 
-VERSAO = "0.12.3"            # a versão testada com a Lastrea (lastrea/chat/README.md, "Conferir depois de trocar")
+VERSAO = "0.12.3"  # a versão testada com a Lastrea (lastrea/chat/README.md, "Conferir depois de trocar")
 PYTHON_DO_CHAT = "3.12"
 HOST, PORTA = "127.0.0.1", 3000
-TODOS = "0.0.0.0"           # todos os endereços do computador: o da rede local também (o antigo passo 4 com --rede; ADR-0018)
-ENV = paths.ENV_CHAT                                   # .env.chat, na raiz do repositório (23/11, doc 38)
+TODOS = "0.0.0.0"  # todos os endereços do computador: o da rede local também (o antigo passo 4 com --rede; ADR-0018)
+ENV = paths.ENV_CHAT  # .env.chat, na raiz do repositório (23/11, doc 38)
 # A conta automática do Open WebUI sem login (WEBUI_AUTH=False): este e-mail e a senha "admin", escritos no código dele
 # (routers/auths.py). Desde 22/11 o chat volta a pedir login (o padrão), mas a defesa fica: essa conta nunca entra no
 # painel (a senha é pública), e a consulta dela fica anônima no registro (api/app.py, email_do_cabecalho).
@@ -46,7 +47,7 @@ CONTA_SEM_LOGIN = "admin@localhost"
 def caminhos() -> dict:
     pasta = pasta_do_chat()
     venv = pasta / "venv"
-    scripts = venv / ("Scripts" if os.name == "nt" else "bin")           # no Windows, os executáveis ficam em Scripts
+    scripts = venv / ("Scripts" if os.name == "nt" else "bin")  # no Windows, os executáveis ficam em Scripts
     exe = ".exe" if os.name == "nt" else ""
     return {"pasta": pasta, "venv": venv, "dados": pasta / "dados", "python": scripts / f"python{exe}"}
 
@@ -64,8 +65,11 @@ def comando_uv() -> list[str]:
 
 
 def versao_instalada(python: Path) -> str | None:
-    r = subprocess.run([str(python), "-c", "import importlib.metadata as m; print(m.version('open-webui'))"],
-                       capture_output=True, text=True)
+    r = subprocess.run(
+        [str(python), "-c", "import importlib.metadata as m; print(m.version('open-webui'))"],
+        capture_output=True,
+        text=True,
+    )
     return r.stdout.strip() if r.returncode == 0 else None
 
 
@@ -79,29 +83,44 @@ def preparar() -> Path:
         subprocess.run([*comando_uv(), "venv", "--python", PYTHON_DO_CHAT, "--seed", str(c["venv"])], check=True)
     if versao_instalada(c["python"]) != VERSAO:
         print(f"Instalando o Open WebUI {VERSAO} no ambiente do chat (alguns GB e alguns minutos, uma vez só) ...")
-        subprocess.run([*comando_uv(), "pip", "install", "--python", str(c["python"]), f"open-webui=={VERSAO}"],
-                       check=True)
+        subprocess.run(
+            [*comando_uv(), "pip", "install", "--python", str(c["python"]), f"open-webui=={VERSAO}"], check=True
+        )
     if versao_instalada(c["python"]) != VERSAO:
-        raise SystemExit(f"a instalação terminou, mas o Open WebUI {VERSAO} não está em {c['venv']}: veja as mensagens acima")
+        raise SystemExit(
+            f"a instalação terminou, mas o Open WebUI {VERSAO} não está em {c['venv']}: veja as mensagens acima"
+        )
     return c["python"]
 
 
-SUGESTOES = [   # os quatro casos da demonstração (chat/README.md, seção 7): um acerto, dois barrados e um sem resposta
-    {"title": ["Taxa de custódia", "da B3 no Tesouro Direto"],                                  # p016: entregue certo
-     "content": "Qual a taxa de custódia anual cobrada pela B3 no Tesouro Direto?"},
-    {"title": ["Juros semestrais", "quando o título sai da lista"],                           # p074: a consistência barra
-     "content": "Quantos dias úteis antes do pagamento de juros semestrais o título sai da lista de títulos disponíveis "
-                "para compra?"},
-    {"title": ["Extrato do Tesouro", "aplicação feita às 10h"],                                 # p076: a V3 barra
-     "content": "Aplicação feita às 10h de um dia útil: a partir de que horas do dia útil seguinte ela aparece no extrato?"},
-    {"title": ["Cooperativas de crédito", "garantia do FGCoop"],                                # p007: sem resposta na base
-     "content": "Até quanto o FGCoop garante os depósitos em cooperativas de crédito?"},
+SUGESTOES = [  # os quatro casos da demonstração (chat/README.md, seção 7): um acerto, dois barrados e um sem resposta
+    {
+        "title": ["Taxa de custódia", "da B3 no Tesouro Direto"],  # p016: entregue certo
+        "content": "Qual a taxa de custódia anual cobrada pela B3 no Tesouro Direto?",
+    },
+    {
+        "title": ["Juros semestrais", "quando o título sai da lista"],  # p074: a consistência barra
+        "content": "Quantos dias úteis antes do pagamento de juros semestrais o título sai da lista de títulos disponíveis "
+        "para compra?",
+    },
+    {
+        "title": ["Extrato do Tesouro", "aplicação feita às 10h"],  # p076: a V3 barra
+        "content": "Aplicação feita às 10h de um dia útil: a partir de que horas do dia útil seguinte ela aparece no extrato?",
+    },
+    {
+        "title": ["Cooperativas de crédito", "garantia do FGCoop"],  # p007: sem resposta na base
+        "content": "Até quanto o FGCoop garante os depósitos em cooperativas de crédito?",
+    },
 ]
 AVISO_DO_ESCOPO = {
-    "id": "lastrea-escopo", "type": "info", "title": "", "dismissible": True, "timestamp": 1792800000,
+    "id": "lastrea-escopo",
+    "type": "info",
+    "title": "",
+    "dismissible": True,
+    "timestamp": 1792800000,
     "content": "A Lastrea responde sobre o IR de aplicações financeiras e renda variável (Receita Federal), a garantia "
-               "do FGC e as regras e tarifas do Tesouro Direto. Cada resposta cita a fonte; sem lastro na base, ela "
-               "diz \"Não encontrei\" em vez de arriscar.",
+    "do FGC e as regras e tarifas do Tesouro Direto. Cada resposta cita a fonte; sem lastro na base, ela "
+    'diz "Não encontrei" em vez de arriscar.',
 }
 
 
@@ -151,8 +170,9 @@ def ambiente(arquivo: Path = ENV, rede: str | None = None, publico: str | None =
         endereco = publico.rstrip("/") if publico else f"http://{rede}:{PORTA}"
         amb["WEBUI_URL"] = endereco
         origens = [o for o in amb.get("CORS_ALLOW_ORIGIN", "").split(";") if o and o != "*"]
-        amb["CORS_ALLOW_ORIGIN"] = ";".join(dict.fromkeys(
-            [*origens, f"http://127.0.0.1:{PORTA}", f"http://localhost:{PORTA}", endereco]))
+        amb["CORS_ALLOW_ORIGIN"] = ";".join(
+            dict.fromkeys([*origens, f"http://127.0.0.1:{PORTA}", f"http://localhost:{PORTA}", endereco])
+        )
     return amb
 
 

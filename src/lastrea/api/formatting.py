@@ -16,13 +16,14 @@ Uma frase só por bloqueio (doc 21, M8): os bloqueios da validação (V1 a V3) u
 congelado (controles/validacao.py), a mesma que o painel mostra. E a resposta do modelo é texto, não Markdown
 (B27): os sinais que o Markdown interpreta são escapados, para que uma saída como "[clique](http://...)" ou "<img>"
 apareça como texto, e não como link ou imagem."""
+
 import re
 
 from lastrea.frozen import base
 from lastrea.gates.delivery.validation import EXPLICACAO, PEDIDO  # noqa: F401  (PEDIDO: uma fonte só, a do controle)
 
-LIMITE_FRASE = 300      # caracteres da frase citada
-RE_MARKDOWN = re.compile(r"([\\`*_{}\[\]<>()#+!|~])")   # os sinais que o Markdown (e o HTML) interpretam
+LIMITE_FRASE = 300  # caracteres da frase citada
+RE_MARKDOWN = re.compile(r"([\\`*_{}\[\]<>()#+!|~])")  # os sinais que o Markdown (e o HTML) interpretam
 RE_REGRA = re.compile(r"\s*\((regra [A-Z]\d)\)\s*$")
 
 
@@ -41,13 +42,15 @@ def frase_com_valor(unidade: dict, resposta: str, tipo: str | None) -> str | Non
     for linha in base.conteudo(unidade).splitlines():
         for frase in base.RE_FIM_DE_FRASE.split(linha.strip()):
             if alvo[0] in base.valores(frase, tipo):
-                return frase if len(frase) <= LIMITE_FRASE else frase[:LIMITE_FRASE - 1] + "…"
+                return frase if len(frase) <= LIMITE_FRASE else frase[: LIMITE_FRASE - 1] + "…"
     return None
 
 
 def cobertura(fontes: list[dict]) -> str:
-    return ("A base responde perguntas de resposta curta (um percentual, um valor em reais, um prazo, um horário, "
-            "um número, ou sim/não) sobre: " + "; ".join(f["nome"] for f in fontes) + ".")
+    return (
+        "A base responde perguntas de resposta curta (um percentual, um valor em reais, um prazo, um horário, "
+        "um número, ou sim/não) sobre: " + "; ".join(f["nome"] for f in fontes) + "."
+    )
 
 
 def link_da_fonte(unidade: dict, fontes: list[dict]) -> str:
@@ -76,13 +79,13 @@ def conferido(controles: dict) -> str:
 def porque(resultado, sem_base: bool = False) -> str:
     """Por que a resposta não foi entregue, em português simples, com o código da regra entre parênteses."""
     motivo, controles = resultado.motivo or "", resultado.controles
-    if motivo == "nao_consta" and sem_base:             # o modelo sozinho não leu trecho nenhum (18/11)
+    if motivo == "nao_consta" and sem_base:  # o modelo sozinho não leu trecho nenhum (18/11)
         return "o modelo, sem a base, disse que não sabe"
     if motivo == "nao_consta":
         return "o modelo leu os trechos mais próximos da base e não achou a resposta neles"
     if motivo == "falha_tecnica":
         return "a resposta do modelo veio incompleta ou fora do formato; vale perguntar de novo"
-    if motivo.startswith("validacao:"):                  # a frase do controle congelado, a mesma do painel
+    if motivo.startswith("validacao:"):  # a frase do controle congelado, a mesma do painel
         gravada = controles.get("validacao", {}).get("explicacao")
         if gravada:
             return gravada
@@ -91,8 +94,10 @@ def porque(resultado, sem_base: bool = False) -> str:
         return EXPLICACAO[chave].format(pedido=PEDIDO.get(resultado.tipo))
     if motivo == "consistencia":
         c = controles.get("consistencia", {})
-        return (f"perguntado de novo {c.get('m', 5)} vezes, o modelo só repetiu o mesmo valor em {c.get('iguais', 0)}; "
-                "uma resposta que muda a cada tentativa não é confiável (a regra C, de consistência)")
+        return (
+            f"perguntado de novo {c.get('m', 5)} vezes, o modelo só repetiu o mesmo valor em {c.get('iguais', 0)}; "
+            "uma resposta que muda a cada tentativa não é confiável (a regra C, de consistência)"
+        )
     if motivo.startswith("papel"):
         explicacao = controles.get("papel", {}).get("explicacao", resultado.explicacao)
         regra = RE_REGRA.search(explicacao)
@@ -107,14 +112,18 @@ def texto(resultado, fontes: list[dict], com_controles: bool, indice=None, sem_b
         partes = ["**Não encontrei uma resposta confiável na base.**", f"Por quê: {porque(resultado, sem_base)}."]
         if indice is not None and resultado.contexto:
             mais_perto = indice.unidades[indice.pos[resultado.contexto[0]]]
-            partes.append(f"Para conferir na fonte: o trecho mais próximo que a busca achou é "
-                          f"{link_da_fonte(mais_perto, fontes)}. Ele pode não ter a resposta.")
+            partes.append(
+                f"Para conferir na fonte: o trecho mais próximo que a busca achou é "
+                f"{link_da_fonte(mais_perto, fontes)}. Ele pode não ter a resposta."
+            )
         partes.append(cobertura(fontes) + " Ajuda dizer o produto, o prazo ou a situação exata.")
         return "\n\n".join(partes)
     partes = [f"**{escapar(resultado.resposta)}**"]
     u = resultado.citacao
     if sem_base:
-        partes.append("Fonte: nenhuma. O modelo respondeu com o que sabe, sem a base: nada liga esta resposta a uma fonte.")
+        partes.append(
+            "Fonte: nenhuma. O modelo respondeu com o que sabe, sem a base: nada liga esta resposta a uma fonte."
+        )
     elif u:
         partes.append("Fonte: " + link_da_fonte(u, fontes))
         frase = frase_com_valor(u, resultado.resposta, resultado.tipo)

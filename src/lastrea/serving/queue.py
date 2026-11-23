@@ -25,6 +25,7 @@ O que os clássicos ensinam, e o que se faz aqui:
 A fila governa a mesma trava (`estado.trava`) que a API já usava: quem está na cabeça da fila tenta a trava; os
 demais esperam a vez. O lastrea/tests/test_queue.py confere a ordem, o envelhecimento, a recusa e a desistência, sem Ollama.
 A simulação com os tempos medidos no experimento está em academic/tools/queue/simulate.py."""
+
 import heapq
 import itertools
 import threading
@@ -35,11 +36,11 @@ from dataclasses import dataclass, field
 # lineage.json): a gulosa leva 26,1 s + 0,0119 s por caractere do contexto (r = 0,75; erro médio de 6,4 s); as
 # cinco amostras, 46,0 s, mas só correm se a validação aprovar a gulosa (55% das perguntas).
 CUSTO = {"fixo": 26.14, "por_caractere": 0.01187, "amostras": 46.0, "passa_validacao": 0.547}
-ALFA = 0.1              # o envelhecimento: 10 s de espera valem 1 s a menos de custo. Escolhido na simulação
-                        # (academic/tools/queue/simulate.py): quando a banca pergunta junta, a ordem é a da mais
-                        # leve; numa sessão longa, uma consulta só é passada por outra que chegue até ~18 min depois
-                        # ((171 − 62) s ÷ 0,1), e a espera máxima fica perto da ordem de chegada (sem inanição)
-LIMITE = 8              # consultas esperando, no máximo; a nona é recusada na hora
+ALFA = 0.1  # o envelhecimento: 10 s de espera valem 1 s a menos de custo. Escolhido na simulação
+# (academic/tools/queue/simulate.py): quando a banca pergunta junta, a ordem é a da mais
+# leve; numa sessão longa, uma consulta só é passada por outra que chegue até ~18 min depois
+# ((171 − 62) s ÷ 0,1), e a espera máxima fica perto da ordem de chegada (sem inanição)
+LIMITE = 8  # consultas esperando, no máximo; a nona é recusada na hora
 VERIFICAR_A_CADA = 0.1  # segundos: de quanto em quanto a cabeça da fila tenta a trava
 
 
@@ -68,7 +69,7 @@ class Fila:
         self._heap: list[Lugar] = []
         self._cond = threading.Condition()
         self._seq = itertools.count()
-        self.em_andamento: tuple[float, float] | None = None     # (início, custo estimado) da consulta que roda
+        self.em_andamento: tuple[float, float] | None = None  # (início, custo estimado) da consulta que roda
 
     def __len__(self) -> int:
         with self._cond:
@@ -85,12 +86,12 @@ class Fila:
         que ficariam à frente dela."""
         k = chave(custo, self.relogio() if chegada is None else chegada, self.alfa)
         with self._cond:
-            return self._restante() + sum(l.custo for l in self._heap if l.chave <= k)
+            return self._restante() + sum(linha.custo for linha in self._heap if linha.chave <= k)
 
     def posicao(self, lugar: Lugar) -> int:
         """1 = a próxima."""
         with self._cond:
-            return 1 + sum(1 for l in self._heap if l < lugar)
+            return 1 + sum(1 for linha in self._heap if linha < lugar)
 
     def admitir(self, custo: float, espera_max: float) -> tuple[bool, float]:
         """(entra?, espera estimada). Recusa se a fila está cheia ou se a espera passaria do máximo."""
@@ -132,5 +133,10 @@ class Fila:
     def situacao(self) -> dict:
         with self._cond:
             fila = sorted(self._heap)
-        return {"na_fila": len(fila), "custos_estimados_s": [round(l.custo) for l in fila],
-                "restante_da_atual_s": round(self._restante()), "alfa": self.alfa, "limite": self.limite}
+        return {
+            "na_fila": len(fila),
+            "custos_estimados_s": [round(linha.custo) for linha in fila],
+            "restante_da_atual_s": round(self._restante()),
+            "alfa": self.alfa,
+            "limite": self.limite,
+        }

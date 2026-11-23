@@ -17,6 +17,7 @@ valor fora do trecho (V3) passam. E não são completas, nem podem ser: decidir 
 uma resposta não é um problema que regras resolvam (seção 4.3 do TCC). Os testes estão em
 lastrea/tests/test_value_role.py (em C:\\Lastrea\\lastrea, a pasta do repositório), escritos antes deste arquivo.
 """
+
 import re
 
 from lastrea.frozen import base
@@ -30,7 +31,7 @@ def _norm(texto: str) -> str:
     return base.por_extenso(base.normalizar(texto or ""))
 
 
-RE_FIM_DE_ORACAO = re.compile(r"(?<=[.;!?])\s+|\n+")      # frases e itens de lista ("i. 22,5% ...; ii. 20% ...")
+RE_FIM_DE_ORACAO = re.compile(r"(?<=[.;!?])\s+|\n+")  # frases e itens de lista ("i. 22,5% ...; ii. 20% ...")
 
 
 def _oracoes(t: str) -> list[tuple[int, int]]:
@@ -48,7 +49,7 @@ def _oracoes(t: str) -> list[tuple[int, int]]:
 _PADROES = {
     "percentual": r"(\d+(?:[.,]\d+)?)\s*(?:%|por cento)",
     "valor": r"(r\$\s*)?(\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:,\d+)?)\s*(mil|milhao|milhoes|bilhao|bilhoes)?\b"
-             r"(\s*(?:de\s+)?reais)?",
+    r"(\s*(?:de\s+)?reais)?",
     "prazo": r"(\d+)(?:\s*o\b)?\s*(?:\([^)]*\)\s*)?(dias? uteis|dias? util|dias? corridos?|dias?|meses|mes|anos?|horas?)\b",
     "horario": r"\b(\d{1,2})\s*(?:h|:)\s*(\d{2})?\b",
     "numero": r"\d+(?:[.,]\d+)?",
@@ -60,7 +61,7 @@ def _canonico(m: re.Match, tipo: str) -> str | None:
         return f"pct:{base._g(base._num(m.group(1)))}"
     if tipo == "valor":
         if not (m.group(1) or m.group(3) or m.group(4)):
-            return None                                        # número solto não é valor em reais
+            return None  # número solto não é valor em reais
         return f"brl:{base._g(base._num(m.group(2)) * base._MULT.get(m.group(3), 1))}"
     if tipo == "prazo":
         return f"prazo:{m.group(1)}:{base._unidade(m.group(2))}"
@@ -81,9 +82,12 @@ def _ocorrencias(t: str, tipo: str) -> list[tuple[int, int, str]]:
 
 # ---------------------------------------------------------------------------------- R1: o extremo pedido
 PEDE = (
-    ("inicio", r"\ba partir de que\b|\bdesde que hora|\bque horas? (?:comeca|inicia|abre)\b|\bquando (?:comeca|abre|inicia)\b"),
+    (
+        "inicio",
+        r"\ba partir de que\b|\bdesde que hora|\bque horas? (?:comeca|inicia|abre)\b|\bquando (?:comeca|abre|inicia)\b",
+    ),
     ("fim", r"\bate que (?:hora|horas|horario|dia)\b|\bate quando\b|\bque horas? (?:termina|fecha|encerra)\b"),
-    ("min", r"(?<!salario )(?<!salarios )\bminim[oa]s?\b|\bpelo menos\b"),   # "salário mínimo" não é extremo
+    ("min", r"(?<!salario )(?<!salarios )\bminim[oa]s?\b|\bpelo menos\b"),  # "salário mínimo" não é extremo
     ("max", r"\bmaxim[oa]s?\b|\bate quant[oa]s?\b"),
 )
 OPOSTO = {"inicio": "fim", "fim": "inicio", "min": "max", "max": "min"}
@@ -110,17 +114,17 @@ def _papel_no_intervalo(t, oracao, ocorrencias, alvo) -> str | None:
     dentro = [o for o in ocorrencias if a <= o[0] < b]
     for i, (s1, e1, _) in enumerate(dentro[:-1]):
         s2, e2, _ = dentro[i + 1]
-        if RE_LIGA_INTERVALO.match(t[e1:s2]) and RE_ABRE_INTERVALO.search(t[max(a, s1 - 8):s1]):
+        if RE_LIGA_INTERVALO.match(t[e1:s2]) and RE_ABRE_INTERVALO.search(t[max(a, s1 - 8) : s1]):
             if alvo[0] == s1:
                 return "inicio"
             if alvo[0] == s2:
                 return "fim"
-    perto = t[max(a, alvo[0] - 15):alvo[0]]
-    if re.search(r"\ba partir d[aeo]s?\s*$", perto):    # "a partir das 18h": o valor marca um início
+    perto = t[max(a, alvo[0] - 15) : alvo[0]]
+    if re.search(r"\ba partir d[aeo]s?\s*$", perto):  # "a partir das 18h": o valor marca um início
         return "inicio"
-    if re.search(r"\bate (?:as\s*)?$", perto):            # "até as 18h": o valor marca um fim
+    if re.search(r"\bate (?:as\s*)?$", perto):  # "até as 18h": o valor marca um fim
         return "fim"
-    antes = re.sub(r"salarios?[- ]minimos?", "", t[max(a, alvo[0] - 80):alvo[0]])
+    antes = re.sub(r"salarios?[- ]minimos?", "", t[max(a, alvo[0] - 80) : alvo[0]])
     if re.search(r"\bmaxim", antes):
         return "max"
     if re.search(r"\bminim", antes):
@@ -132,26 +136,29 @@ def _r1(pergunta_n, t, oracoes, ocorrencias, alvos) -> dict | None:
     pede = next((nome for nome, padrao in PEDE if re.search(padrao, pergunta_n)), None)
     if pede is None:
         return None
-    papeis = []                                          # (sobreposição com a pergunta, papel) de cada ocorrência
+    papeis = []  # (sobreposição com a pergunta, papel) de cada ocorrência
     for alvo in alvos:
         oracao = next((o for o in oracoes if o[0] <= alvo[0] < o[1]), (0, len(t)))
         papel = _papel_no_intervalo(t, oracao, ocorrencias, alvo)
-        papeis.append((_sobreposicao(pergunta_n, t[oracao[0]:oracao[1]]), papel))
+        papeis.append((_sobreposicao(pergunta_n, t[oracao[0] : oracao[1]]), papel))
     familia = {pede, OPOSTO[pede]}
-    if pede in {"inicio", "fim"}:                        # início e fim valem para intervalos; mínimo e máximo também
+    if pede in {"inicio", "fim"}:  # início e fim valem para intervalos; mínimo e máximo também
         papeis = [(s, {"min": "inicio", "max": "fim"}.get(p, p)) for s, p in papeis]
     else:
         papeis = [(s, {"inicio": "min", "fim": "max"}.get(p, p)) for s, p in papeis]
     com_papel = [(s, p) for s, p in papeis if p in familia]
     if not com_papel:
         return None
-    melhor = max(s for s, _ in com_papel)                # a ocorrência na oração que mais fala do assunto
+    melhor = max(s for s, _ in com_papel)  # a ocorrência na oração que mais fala do assunto
     escolhidos = {p for s, p in com_papel if s == melhor}
     if pede in escolhidos:
         return None
-    return {"regra": "R1", "motivo": "extremo",
-            "explicacao": f"a pergunta pede {NOME[pede]}, e, no trecho citado, o valor da resposta é "
-                          f"{NOME[OPOSTO[pede]]} (regra R1)"}
+    return {
+        "regra": "R1",
+        "motivo": "extremo",
+        "explicacao": f"a pergunta pede {NOME[pede]}, e, no trecho citado, o valor da resposta é "
+        f"{NOME[OPOSTO[pede]]} (regra R1)",
+    }
 
 
 # ----------------------------------------------------------------------------------- R2: a faixa de prazo
@@ -207,12 +214,15 @@ def _r2(pergunta_n, t, oracoes, alvos) -> dict | None:
     faixas = []
     for alvo in alvos:
         a, b = next((o for o in oracoes if o[0] <= alvo[0] < o[1]), (0, len(t)))
-        faixas.append(_faixa_do_valor(t[alvo[0]:b]) or _faixa_do_valor(t[a:b]))
+        faixas.append(_faixa_do_valor(t[alvo[0] : b]) or _faixa_do_valor(t[a:b]))
     if any(f is None or (f[0] <= q[0] and q[1] <= f[1]) for f in faixas):
-        return None                                      # alguma ocorrência vale para o prazo da pergunta
-    return {"regra": "R2", "motivo": "faixa",
-            "explicacao": "no trecho citado, o valor da resposta vale para uma faixa de prazo que não é a da "
-                          "pergunta (regra R2)"}
+        return None  # alguma ocorrência vale para o prazo da pergunta
+    return {
+        "regra": "R2",
+        "motivo": "faixa",
+        "explicacao": "no trecho citado, o valor da resposta vale para uma faixa de prazo que não é a da "
+        "pergunta (regra R2)",
+    }
 
 
 # --------------------------------------------------------------------------------------- R3: o assunto
@@ -242,8 +252,11 @@ def _r3(pergunta_n, unidade) -> dict | None:
     fonte = _norm(" ".join(unidade.get(c) or "" for c in ("nome_fonte", "secao", "titulo", "texto")))
     for assunto, padrao in ASSUNTOS.items():
         if re.search(padrao, pergunta_n) and not re.search(padrao, fonte):
-            return {"regra": "R3", "motivo": "assunto",
-                    "explicacao": f"a pergunta trata de {assunto}, e o trecho citado não fala disso (regra R3)"}
+            return {
+                "regra": "R3",
+                "motivo": "assunto",
+                "explicacao": f"a pergunta trata de {assunto}, e o trecho citado não fala disso (regra R3)",
+            }
     return None
 
 
@@ -255,7 +268,7 @@ FORA = {"regra": None, "motivo": None, "explicacao": "papel do valor: nada a con
 class Papel:
     nome = "papel"
     descricao = "Papel do valor (P): o papel do valor na frase da fonte, extremo (R1), faixa (R2) e assunto (R3); fora do protocolo"
-    precisa_amostras = False                 # olha só a resposta gulosa e o trecho citado
+    precisa_amostras = False  # olha só a resposta gulosa e o trecho citado
 
     def avaliar(self, gulosa, amostras, tipo, contexto, tau, pergunta=""):
         if not gulosa or gulosa.get("status") != "RESPONDE" or not pergunta:
@@ -265,18 +278,21 @@ class Papel:
             return True, FORA
         rotulo = re.fullmatch(r"\s*\[?T(\d+)\]?\s*", gulosa.get("citacao") or "", re.IGNORECASE)
         if not rotulo or not 1 <= int(rotulo.group(1)) <= len(contexto):
-            return True, FORA                    # citação inválida: é a V2 que barra
+            return True, FORA  # citação inválida: é a V2 que barra
         unidade = contexto[int(rotulo.group(1)) - 1]
         valor = base.valores(gulosa["resposta"], tipo)
         t = _norm(f"{unidade.get('titulo') or ''}\n{unidade.get('texto') or ''}")
         ocorrencias = _ocorrencias(t, tipo)
         alvos = [o for o in ocorrencias if valor and o[2] == valor[0]]
         if not alvos:
-            return True, FORA                    # valor fora do trecho: é a V3 que barra
+            return True, FORA  # valor fora do trecho: é a V3 que barra
         p = _norm(pergunta)
         oracoes = _oracoes(t)
-        for regra in (lambda: _r1(p, t, oracoes, ocorrencias, alvos), lambda: _r2(p, t, oracoes, alvos),
-                      lambda: _r3(p, unidade)):
+        for regra in (
+            lambda: _r1(p, t, oracoes, ocorrencias, alvos),
+            lambda: _r2(p, t, oracoes, alvos),
+            lambda: _r3(p, unidade),
+        ):
             reprovacao = regra()
             if reprovacao:
                 return False, reprovacao

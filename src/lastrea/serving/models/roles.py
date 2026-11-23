@@ -8,6 +8,7 @@
 A escolha fica em data/modelos.json, ao lado do registro (fora do Git), e o engenheiro a troca no painel (Operação ›
 Configuração); cada troca vai para a trilha de auditoria. Um nome de modelo do Ollama tem letras, números, ponto,
 dois-pontos, hífen e sublinhado (e uma barra, no nome de quem publicou: "usuario/modelo"); nada mais passa."""
+
 import dataclasses
 import json
 import re
@@ -19,7 +20,7 @@ DO_EXPERIMENTO = PADRAO["responder"]
 NOME_VALIDO = re.compile(r"[a-z0-9][a-z0-9._-]*(/[a-z0-9][a-z0-9._-]*)?(:[a-z0-9][a-z0-9._-]*)?")
 
 
-def ARQUIVO(cfg) -> Path:          # noqa: N802 (o caminho do arquivo, ao lado do registro)
+def ARQUIVO(cfg) -> Path:  # noqa: N802 (o caminho do arquivo, ao lado do registro)
     return Path(cfg.banco).parent / "modelos.json"
 
 
@@ -29,8 +30,10 @@ def ler(arquivo: Path) -> dict:
         gravado = json.loads(Path(arquivo).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         gravado = {}
-    return {p: gravado.get(p) if isinstance(gravado.get(p), str) and NOME_VALIDO.fullmatch(gravado[p]) else m
-            for p, m in PADRAO.items()}
+    return {
+        p: gravado.get(p) if isinstance(gravado.get(p), str) and NOME_VALIDO.fullmatch(gravado[p]) else m
+        for p, m in PADRAO.items()
+    }
 
 
 def gravar(arquivo: Path, papel: str, modelo: str) -> dict:

@@ -17,6 +17,7 @@ Como conferir (as regras da página):
   - pergunta ambígua, de opinião ou com duas respostas possíveis: descarte, com o motivo;
   - no original (PDF ou HTML), procure só o valor ("0,20%"), nunca a frase inteira: o PDF quebra as linhas.
 """
+
 import argparse
 import json
 import re
@@ -42,12 +43,12 @@ def normalizar(s: str) -> str:
 def procurar(termos: list[str], unidades: list[dict]) -> list[tuple[str, str, str]]:
     """(unidade, termo, trecho em volta) para cada termo achado numa unidade publicada."""
     achados = []
-    termos = [normalizar(t) for t in termos]          # os dois lados na mesma forma: "Cooperativa" acha "cooperativa"
+    termos = [normalizar(t) for t in termos]  # os dois lados na mesma forma: "Cooperativa" acha "cooperativa"
     for u in unidades:
         texto = normalizar(u["cabecalho"] + "\n" + u["conteudo"])
         for t in termos:
             if (k := texto.find(t)) >= 0:
-                achados.append((u["id"], t, "..." + texto[max(0, k - 60):k + len(t) + 60].replace("\n", " ") + "..."))
+                achados.append((u["id"], t, "..." + texto[max(0, k - 60) : k + len(t) + 60].replace("\n", " ") + "..."))
     return achados
 
 
@@ -57,31 +58,41 @@ def ler_decisoes(arquivo: Path) -> dict:
     fechado no meio da gravação) também, com aviso: a pergunta dela volta para a fila. Uma linha ruim no meio é erro."""
     if not arquivo.exists():
         return {}
-    linhas = [l for l in arquivo.read_text(encoding="utf-8").splitlines() if l.strip()]
+    linhas = [item for item in arquivo.read_text(encoding="utf-8").splitlines() if item.strip()]
     decisoes = {}
     for n, linha in enumerate(linhas, 1):
         try:
             d = json.loads(linha)
         except json.JSONDecodeError:
             if n < len(linhas):
-                raise SystemExit(f"{arquivo}: a linha {n} não é JSON e não é a última; corrija o arquivo à mão")
-            print(f"aviso: a última linha de {arquivo.name} está incompleta e foi ignorada (a pergunta volta para a fila)")
+                raise SystemExit(
+                    f"{arquivo}: a linha {n} não é JSON e não é a última; corrija o arquivo à mão"
+                ) from None
+            print(
+                f"aviso: a última linha de {arquivo.name} está incompleta e foi ignorada (a pergunta volta para a fila)"
+            )
             continue
         decisoes[d["id"]] = d
     return decisoes
 
 
 def fila(lin: dict, conjunto=None, estrato=None, fonte=None) -> list[dict]:
-    return [q for q in lin["perguntas"]
-            if (not conjunto or q["conjunto"] == conjunto or (conjunto == "piloto" and q["piloto"]))
-            and (not estrato or q["estrato"] == estrato)
-            and (not fonte or any(e.split(":")[0] == fonte for e in q["evidencias"]))]
+    return [
+        q
+        for q in lin["perguntas"]
+        if (not conjunto or q["conjunto"] == conjunto or (conjunto == "piloto" and q["piloto"]))
+        and (not estrato or q["estrato"] == estrato)
+        and (not fonte or any(e.split(":")[0] == fonte for e in q["evidencias"]))
+    ]
 
 
 def indices(lin: dict) -> dict:
     """Os dicionários que a ficha consulta, montados uma vez por conferência (e não a cada pergunta)."""
-    return {"unid": {u["id"]: u for u in lin["unidades"]}, "fontes": {f["fonte"]: f for f in lin["fontes"]},
-            "publicadas": [u for u in lin["unidades"] if u["camada"] == "gold"]}
+    return {
+        "unid": {u["id"]: u for u in lin["unidades"]},
+        "fontes": {f["fonte"]: f for f in lin["fontes"]},
+        "publicadas": [u for u in lin["unidades"] if u["camada"] == "gold"],
+    }
 
 
 def ficha(q: dict, lin: dict, posicao: str, ind: dict | None = None) -> None:
@@ -113,30 +124,38 @@ def conferir(lin: dict, arquivo: Path, conferente: str, perguntas: list[dict], e
     """O laço da conferência. `entrada` é a função que lê a tecla (o input do terminal; nos testes, uma lista)."""
     feitas = ler_decisoes(arquivo)
     pendentes = [q for q in perguntas if refazer or q["id"] not in feitas]
-    print(f"{len(perguntas)} pergunta(s) no filtro; {len(perguntas) - len(pendentes)} já decidida(s); faltam {len(pendentes)}")
+    print(
+        f"{len(perguntas)} pergunta(s) no filtro; {len(perguntas) - len(pendentes)} já decidida(s); faltam {len(pendentes)}"
+    )
     contagem, ind = Counter(), indices(lin)
     for n, q in enumerate(pendentes, 1):
         ficha(q, lin, f"{n}/{len(pendentes)}", ind)
         try:
-            while (tecla := entrada("\n  [c] confere  [x] corrige  [d] descarta  [p] pula  [s] sai > ").strip().lower()) \
-                    not in ("c", "x", "d", "p", "s"):
+            while (
+                tecla := entrada("\n  [c] confere  [x] corrige  [d] descarta  [p] pula  [s] sai > ").strip().lower()
+            ) not in ("c", "x", "d", "p", "s"):
                 print("  tecla não reconhecida")
             if tecla == "s":
                 break
             if tecla == "p":
                 continue
-            decisao = {"id": q["id"], "conferente": conferente, "decisao": DECISOES[tecla], "gabarito": q["gabarito"],
-                       "em": datetime.now().astimezone().isoformat(timespec="seconds")}
+            decisao = {
+                "id": q["id"],
+                "conferente": conferente,
+                "decisao": DECISOES[tecla],
+                "gabarito": q["gabarito"],
+                "em": datetime.now().astimezone().isoformat(timespec="seconds"),
+            }
             if tecla == "x":
                 decisao["valor"] = entrada("  valor certo: ").strip()
                 decisao["motivo"] = entrada("  o que estava errado: ").strip()
             elif tecla == "d":
                 decisao["motivo"] = entrada("  motivo do descarte: ").strip()
-        except EOFError:                                   # a entrada acabou (Ctrl+Z / Ctrl+D): sai sem perder nada
+        except EOFError:  # a entrada acabou (Ctrl+Z / Ctrl+D): sai sem perder nada
             print()
             break
         arquivo.parent.mkdir(parents=True, exist_ok=True)  # a pasta nasce com a primeira decisão, nunca vazia
-        with arquivo.open("a", encoding="utf-8") as f:     # grava na hora: fechar o terminal não perde decisão
+        with arquivo.open("a", encoding="utf-8") as f:  # grava na hora: fechar o terminal não perde decisão
             f.write(json.dumps(decisao, ensure_ascii=False) + "\n")
         contagem[decisao["decisao"]] += 1
     return contagem
@@ -161,7 +180,9 @@ def main() -> None:
     p.add_argument("--saida", type=Path, help="outro arquivo de decisões (padrão: conferencias/<conferente>.jsonl)")
     p.add_argument("--conjunto", choices=("piloto", "validacao", "teste"))
     p.add_argument("--estrato", choices=("A", "C", "com", "sem"), help="com (A) ou sem (C) resposta na base")
-    p.add_argument("--fonte", choices=("RFB-IRPF", "FGC", "TD", "B3-TD"), help="só as com resposta na base e evidência nesta fonte")
+    p.add_argument(
+        "--fonte", choices=("RFB-IRPF", "FGC", "TD", "B3-TD"), help="só as com resposta na base e evidência nesta fonte"
+    )
     p.add_argument("--refazer", action="store_true", help="mostra também as já decididas (a nova decisão vale)")
     p.add_argument("--resumo", action="store_true", help="só as contagens do que já foi decidido")
     a = p.parse_args()
@@ -170,7 +191,13 @@ def main() -> None:
     lin = json.loads(a.linhagem.read_text(encoding="utf-8"))
     arquivo = a.saida or AQUI / "conferencias" / f"{a.conferente}.jsonl"
     if not a.resumo:
-        conferir(lin, arquivo, a.conferente, fila(lin, a.conjunto, {"com": "A", "sem": "C"}.get(a.estrato, a.estrato), a.fonte), refazer=a.refazer)
+        conferir(
+            lin,
+            arquivo,
+            a.conferente,
+            fila(lin, a.conjunto, {"com": "A", "sem": "C"}.get(a.estrato, a.estrato), a.fonte),
+            refazer=a.refazer,
+        )
     resumo(arquivo, lin)
 
 

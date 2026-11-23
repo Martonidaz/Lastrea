@@ -13,22 +13,25 @@ FICA ABERTO neste terminal; Ctrl+C fecha o link na hora. O que faz:
 Quem abre o link vê o painel inteiro, sem os e-mails (viram pseudônimos) e sem nenhum botão que mude algo. Ao fechar,
 o código é apagado e o link deixa de valer.
 """
+
 import argparse
 import secrets
 import sys
 import threading
 import time
-from pathlib import Path
 
-from lastrea.admin_panel import read_only as leitura, showcase as vitrine
+from lastrea.admin_panel import read_only as leitura
+from lastrea.admin_panel import showcase as vitrine
 from lastrea.operations import common as comum
 
 
 def subir_vitrine(porta: int = vitrine.PORTA, api: str | None = None):
     """A vitrine numa thread deste processo (o uvicorn), para fechar junto com o terminal."""
     import uvicorn
-    servidor = uvicorn.Server(uvicorn.Config(vitrine.criar_vitrine(api or comum.url_api()), host="127.0.0.1",
-                                             port=porta, log_level="warning"))
+
+    servidor = uvicorn.Server(
+        uvicorn.Config(vitrine.criar_vitrine(api or comum.url_api()), host="127.0.0.1", port=porta, log_level="warning")
+    )
     threading.Thread(target=servidor.run, daemon=True).start()
     for _ in range(100):
         if comum.responde(f"http://127.0.0.1:{porta}/admin"):
@@ -47,19 +50,22 @@ def main() -> None:
     if not comum.responde(f"{comum.url_api()}/saude"):
         raise SystemExit(f"  a API não responde em {comum.url_api()}: suba-a antes, num terminal: {comum.COMANDO}")
     comum.achar_cloudflared()
-    pasta = comum.carregar().banco.parent             # onde a API procura o read_only.json (lastrea\data)
-    codigo = secrets.token_urlsafe(16)                # 128 bits: não se adivinha
+    pasta = comum.carregar().banco.parent  # onde a API procura o read_only.json (lastrea\data)
+    codigo = secrets.token_urlsafe(16)  # 128 bits: não se adivinha
     leitura.gravar(pasta, codigo, a.horas)
     tunel = None
     try:
-        servidor = subir_vitrine()
+        subir_vitrine()
         print("  abrindo o túnel para a internet ...", flush=True)
         tunel, endereco = comum.abrir_tunel(vitrine.PORTA, comum.LOGS / "tunel_painel.log")
-        print(f"\n  Link do painel, só de leitura (vale {a.horas:g} h ou até você fechar aqui):\n\n"
-              f"    {endereco}/admin#leitura={codigo}\n\n"
-              "  Quem abre vê tudo, sem os e-mails (viram pseudônimos) e sem botão que mude alguma coisa. Mande o\n"
-              "  link só a quem deve vê-lo: com ele, qualquer pessoa entra, até o link vencer ou você fechar aqui.\n"
-              "  Deixe este terminal aberto. Ctrl+C fecha o link na hora.", flush=True)
+        print(
+            f"\n  Link do painel, só de leitura (vale {a.horas:g} h ou até você fechar aqui):\n\n"
+            f"    {endereco}/admin#leitura={codigo}\n\n"
+            "  Quem abre vê tudo, sem os e-mails (viram pseudônimos) e sem botão que mude alguma coisa. Mande o\n"
+            "  link só a quem deve vê-lo: com ele, qualquer pessoa entra, até o link vencer ou você fechar aqui.\n"
+            "  Deixe este terminal aberto. Ctrl+C fecha o link na hora.",
+            flush=True,
+        )
         while tunel.poll() is None:
             time.sleep(1)
         print("  o túnel caiu (a internet oscilou?): rode de novo para um link novo.")
@@ -68,7 +74,7 @@ def main() -> None:
     finally:
         if tunel is not None:
             comum.fechar(tunel)
-        leitura.apagar(pasta)                         # o código deixa de valer, mesmo com a API aberta
+        leitura.apagar(pasta)  # o código deixa de valer, mesmo com a API aberta
         print("  link fechado: o código de leitura foi apagado.")
 
 

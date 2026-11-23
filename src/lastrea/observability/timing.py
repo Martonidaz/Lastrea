@@ -19,11 +19,12 @@ Por pergunta, somam-se as 7 chamadas; depois, a média nas perguntas:
 Nas 106 perguntas: 142,6 = 81,1 + 35,0 + 26,5 s; a leitura é 81,1 ÷ 142,6 = 57%; e dos 26,5 s de "outros", 25,9 são a
 conexão (no Windows, o "localhost" tentava primeiro o IPv6, que o Ollama não escuta). Uma pergunta extra do registro
 (uma consulta de antes, com 6 chamadas) fica de fora: só entram as perguntas com as 7."""
+
 import json
 from collections import defaultdict
 from pathlib import Path
 
-NS = 1e9                                 # o Ollama mede em nanossegundos
+NS = 1e9  # o Ollama mede em nanossegundos
 CHAMADAS = 7
 
 
@@ -44,14 +45,33 @@ def do_experimento(arquivo: Path) -> dict:
     media = sum(total.values()) / n
     perto = min(completas, key=lambda k: (abs(total[k] - media), k))
     ordem = {"sem_base": 0, "rag": 1}
-    exemplo = [{"chamada": "o modelo sozinho" if c["execucao"] == "sem_base" else "a resposta" if c["amostra"] < 0
-                else f"amostra {c['amostra'] + 1}",
-                "temperatura": c["temperatura"], "semente": c["semente"],
-                "tokens_lidos": c["prompt_eval_count"], "tokens_gerados": c["eval_count"],
-                "leitura_s": round(c["prompt_eval_duration"] / NS, 2), "geracao_s": round(c["eval_duration"] / NS, 2),
-                "carga_s": round(c["load_duration"] / NS, 2), "segundos": c["segundos"]}
-               for c in sorted(completas[perto], key=lambda c: (ordem[c["execucao"]], c["amostra"]))]
-    return {"perguntas": n, "chamadas_por_pergunta": CHAMADAS, "media_s": media, "leitura_s": leitura,
-            "geracao_s": geracao, "outros_s": media - leitura - geracao, "fracao_leitura": leitura / media,
-            "ollama_s": ollama, "conexao_s": media - ollama,
-            "exemplo": {"pergunta_id": perto, "total_s": round(total[perto], 2), "chamadas": exemplo}}
+    exemplo = [
+        {
+            "chamada": "o modelo sozinho"
+            if c["execucao"] == "sem_base"
+            else "a resposta"
+            if c["amostra"] < 0
+            else f"amostra {c['amostra'] + 1}",
+            "temperatura": c["temperatura"],
+            "semente": c["semente"],
+            "tokens_lidos": c["prompt_eval_count"],
+            "tokens_gerados": c["eval_count"],
+            "leitura_s": round(c["prompt_eval_duration"] / NS, 2),
+            "geracao_s": round(c["eval_duration"] / NS, 2),
+            "carga_s": round(c["load_duration"] / NS, 2),
+            "segundos": c["segundos"],
+        }
+        for c in sorted(completas[perto], key=lambda c: (ordem[c["execucao"]], c["amostra"]))
+    ]
+    return {
+        "perguntas": n,
+        "chamadas_por_pergunta": CHAMADAS,
+        "media_s": media,
+        "leitura_s": leitura,
+        "geracao_s": geracao,
+        "outros_s": media - leitura - geracao,
+        "fracao_leitura": leitura / media,
+        "ollama_s": ollama,
+        "conexao_s": media - ollama,
+        "exemplo": {"pergunta_id": perto, "total_s": round(total[perto], 2), "chamadas": exemplo},
+    }

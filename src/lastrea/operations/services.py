@@ -16,19 +16,22 @@ caminho ou um argumento; os programas estão escritos aqui.
 Ligar volta na hora ("ligando"): o painel pergunta de novo (GET /admin/componentes) até ver "no ar". Trocar o modo
 espera a consulta em andamento terminar: a troca pega a mesma trava das consultas.
 """
+
 import os
 import shutil
 import signal
 import subprocess
-import sys
 import threading
-from pathlib import Path
 
 from lastrea.operations import common as comum
 from lastrea.serving.models import ollama
 
-ACOES = {"ollama": ("ligar", "desligar"), "chat": ("ligar", "desligar"), "modo": ("execucao", "demonstracao"),
-         "internet": ("ligar", "desligar")}       # a internet da Lastrea (automático), 21/11: desligada a cada partida
+ACOES = {
+    "ollama": ("ligar", "desligar"),
+    "chat": ("ligar", "desligar"),
+    "modo": ("execucao", "demonstracao"),
+    "internet": ("ligar", "desligar"),
+}  # a internet da Lastrea (automático), 21/11: desligada a cada partida
 NOME_DO_MODO = {"reprodução": "demonstração", "ao vivo": "execução"}
 # o que muda no estado da API quando o modo troca (o resto, como o registro e as sessões, fica)
 CAMPOS_DO_MODO = ("indice", "recuperadores", "chamar", "modo", "integridade", "conversar")
@@ -62,22 +65,33 @@ def encerrar(p: subprocess.Popen) -> None:
 def comando_do_chat() -> list[str]:
     """O Open WebUI, instalado na 1ª vez (lastrea/chat/open_webui.py), só neste computador (127.0.0.1:3000)."""
     from lastrea.chat import open_webui
-    python = open_webui.preparar()          # o Python do ambiente do chat (sem o atalho open-webui.exe; 21/11)
+
+    python = open_webui.preparar()  # o Python do ambiente do chat (sem o atalho open-webui.exe; 21/11)
     open_webui.caminhos()["dados"].mkdir(parents=True, exist_ok=True)
     return open_webui.comando(python, open_webui.HOST)
 
 
 def ambiente_do_chat() -> dict:
     from lastrea.chat import open_webui
+
     return open_webui.ambiente()
 
 
 class Servicos:
     """Os parâmetros com padrão existem para o teste trocar o Ollama e o chat por dublês."""
 
-    def __init__(self, estado, programa_ollama=("ollama", "serve"), programa_chat=comando_do_chat,
-                 ambiente_chat=ambiente_do_chat, url_chat=comum.URL_CHAT, montar=None,
-                 tem_ollama=lambda: shutil.which("ollama") is not None, espera_ollama=180, espera_chat=600):
+    def __init__(
+        self,
+        estado,
+        programa_ollama=("ollama", "serve"),
+        programa_chat=comando_do_chat,
+        ambiente_chat=ambiente_do_chat,
+        url_chat=comum.URL_CHAT,
+        montar=None,
+        tem_ollama=lambda: shutil.which("ollama") is not None,
+        espera_ollama=180,
+        espera_chat=600,
+    ):
         if montar is None:
             from lastrea.api.app import montar_estado as montar
         self.estado, self.montar, self.tem_ollama = estado, montar, tem_ollama
@@ -89,7 +103,7 @@ class Servicos:
         self.ligando: dict[str, bool] = {"ollama": False, "chat": False}
         self.mensagem: dict[str, str | None] = {"ollama": None, "chat": None, "modo": None, "internet": None}
         self.trocando = False
-        self.trava = threading.Lock()                 # uma ação de cada vez em cada serviço
+        self.trava = threading.Lock()  # uma ação de cada vez em cada serviço
 
     # ------------------------------------------------------------ o que o painel mostra
 
@@ -107,10 +121,19 @@ class Servicos:
         return {"estado": estado, "nosso": self._nosso(nome), "mensagem": self.mensagem[nome]}
 
     def situacao(self) -> dict:
-        return {"ollama": self._situacao_de("ollama"), "chat": self._situacao_de("chat"),
-                "internet": {"estado": "ligada" if self.estado.internet else "desligada", "mensagem": self.mensagem["internet"]},
-                "modo": {"atual": NOME_DO_MODO.get(self.estado.modo, self.estado.modo),
-                         "estado": "trocando" if self.trocando else "pronto", "mensagem": self.mensagem["modo"]}}
+        return {
+            "ollama": self._situacao_de("ollama"),
+            "chat": self._situacao_de("chat"),
+            "internet": {
+                "estado": "ligada" if self.estado.internet else "desligada",
+                "mensagem": self.mensagem["internet"],
+            },
+            "modo": {
+                "atual": NOME_DO_MODO.get(self.estado.modo, self.estado.modo),
+                "estado": "trocando" if self.trocando else "pronto",
+                "mensagem": self.mensagem["modo"],
+            },
+        }
 
     # ------------------------------------------------------------ as ações
 
@@ -122,8 +145,12 @@ class Servicos:
             r = self._trocar_modo(acao == "demonstracao")
         elif nome == "internet":
             self.estado.internet = acao == "ligar"
-            r = {"ok": True, "mensagem": "a Lastrea (automático) pode buscar na internet, quando a pessoa pedir"
-                 if self.estado.internet else "a Lastrea (automático) não busca na internet"}
+            r = {
+                "ok": True,
+                "mensagem": "a Lastrea (automático) pode buscar na internet, quando a pessoa pedir"
+                if self.estado.internet
+                else "a Lastrea (automático) não busca na internet",
+            }
         elif acao == "ligar":
             r = self._ligar(nome)
         else:
@@ -137,11 +164,16 @@ class Servicos:
             if self.ligando[nome]:
                 return {"ok": True, "mensagem": "já está ligando"}
             if comum.responde(self.url[nome], 1):
-                return {"ok": True, "mensagem": "já estava no ar" + ("" if self._nosso(nome) else
-                                                                     " (aberto fora do painel)")}
+                return {
+                    "ok": True,
+                    "mensagem": "já estava no ar" + ("" if self._nosso(nome) else " (aberto fora do painel)"),
+                }
             if nome == "ollama" and not self.tem_ollama():
-                return {"ok": False, "mensagem": "o Ollama não está instalado neste computador: instale-o "
-                                                 "(https://ollama.com) e tente de novo; a demonstração não precisa dele"}
+                return {
+                    "ok": False,
+                    "mensagem": "o Ollama não está instalado neste computador: instale-o "
+                    "(https://ollama.com) e tente de novo; a demonstração não precisa dele",
+                }
             self.ligando[nome] = True
         threading.Thread(target=self._abrir, args=(nome,), daemon=True).start()
         return {"ok": True, "mensagem": "ligando: o painel mostra quando estiver no ar"}
@@ -154,15 +186,22 @@ class Servicos:
             registro = comum.LOGS / f"{nome}.log"
             comum.girar(registro)
             with registro.open("a", encoding="utf-8") as arquivo:
-                self.processo[nome] = subprocess.Popen(comando, cwd=comum.RAIZ, env=self.ambiente[nome](),
-                                                       stdin=subprocess.DEVNULL, stdout=arquivo,
-                                                       stderr=subprocess.STDOUT, **separado())
+                self.processo[nome] = subprocess.Popen(
+                    comando,
+                    cwd=comum.RAIZ,
+                    env=self.ambiente[nome](),
+                    stdin=subprocess.DEVNULL,
+                    stdout=arquivo,
+                    stderr=subprocess.STDOUT,
+                    **separado(),
+                )
             if comum.esperar(self.url[nome], self.espera[nome]):
                 self.mensagem[nome] = "no ar"
             else:
-                self.mensagem[nome] = (f"não respondeu em {self.espera[nome] // 60:.0f} min: veja o fim do "
-                                       f"lastrea/data/{nome}.log")
-        except Exception as erro:                       # o chat não instalou, o programa não abriu ...
+                self.mensagem[nome] = (
+                    f"não respondeu em {self.espera[nome] // 60:.0f} min: veja o fim do lastrea/data/{nome}.log"
+                )
+        except Exception as erro:  # o chat não instalou, o programa não abriu ...
             self.mensagem[nome] = f"não abriu: {erro}"
         finally:
             self.ligando[nome] = False
@@ -170,8 +209,12 @@ class Servicos:
     def _desligar(self, nome: str) -> dict:
         with self.trava:
             if not self._nosso(nome):
-                return {"ok": False, "mensagem": "não foi aberto pelo painel: feche-o por onde foi aberto"
-                        if comum.responde(self.url[nome], 1) else "já estava desligado"}
+                return {
+                    "ok": False,
+                    "mensagem": "não foi aberto pelo painel: feche-o por onde foi aberto"
+                    if comum.responde(self.url[nome], 1)
+                    else "já estava desligado",
+                }
             encerrar(self.processo[nome])
             self.processo[nome] = None
         return {"ok": True, "mensagem": "desligado"}
@@ -184,15 +227,17 @@ class Servicos:
                 return {"ok": False, "mensagem": "a execução precisa do Ollama no ar: ligue o Ollama antes"}
             faltam = [nome for papel, nome in (("modelo", cfg.modelo), ("embed", cfg.embed)) if not s[papel]]
             if faltam:
-                return {"ok": False, "mensagem": "faltam modelos no Ollama: " +
-                                                 "; ".join(f"ollama pull {nome}" for nome in faltam)}
+                return {
+                    "ok": False,
+                    "mensagem": "faltam modelos no Ollama: " + "; ".join(f"ollama pull {nome}" for nome in faltam),
+                }
         self.trocando = True
         try:
-            novo = self.montar(cfg, reproducao=demonstracao)    # fora da trava: carregar os vetores leva segundos
-            with self.estado.trava:                             # espera a consulta em andamento terminar
+            novo = self.montar(cfg, reproducao=demonstracao)  # fora da trava: carregar os vetores leva segundos
+            with self.estado.trava:  # espera a consulta em andamento terminar
                 for campo in CAMPOS_DO_MODO:
                     setattr(self.estado, campo, getattr(novo, campo))
-                self.estado.reserva, self.estado.modelo_fora_ate = None, 0.0   # o disjuntor recomeça
+                self.estado.reserva, self.estado.modelo_fora_ate = None, 0.0  # o disjuntor recomeça
         except Exception as erro:
             return {"ok": False, "mensagem": f"a troca falhou e a API continua como estava: {erro}"}
         finally:

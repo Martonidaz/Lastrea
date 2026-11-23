@@ -24,19 +24,19 @@ fonte de cada unidade); aqui o sistema em uso confere isso a cada subida e o mos
 
 Nada aqui muda a base de conhecimento: as camadas do experimento só são lidas. O que pode apagar é só o registro
 de consultas do sistema, e cada apagamento fica na trilha de auditoria."""
+
 import argparse
 import hashlib
 import json
 import sys
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
-
-from lastrea.layers import ArmazenamentoLocal
 from lastrea import paths
 from lastrea.configuration import carregar
+from lastrea.layers import ArmazenamentoLocal
 
-POLITICA = paths.PACOTE / "domain" / "brokerage" / "data_policy.json"   # a política é do domínio, não da plataforma
+POLITICA = paths.PACOTE / "domain" / "brokerage" / "data_policy.json"  # a política é do domínio, não da plataforma
 
 
 def politica(arquivo: Path = POLITICA) -> dict:
@@ -58,12 +58,12 @@ def ficha_das_fontes(armazenamento, pol: dict, hoje: date | None = None) -> list
     hoje = hoje or date.today()
     aviso = pol["alertas"]["fonte_revisar_aviso_dias"]
     publicadas, quarentena = {}, {}
-    try:                                     # uma gold corrompida não derruba a ficha: as contagens ficam vazias
+    try:  # uma gold corrompida não derruba a ficha: as contagens ficam vazias
         for u in armazenamento.unidades_publicadas():
             publicadas[u["fonte"]] = publicadas.get(u["fonte"], 0) + 1
         for u in armazenamento.quarentena():
             quarentena[u["fonte"]] = quarentena.get(u["fonte"], 0) + 1
-    except (Exception, SystemExit):          # as verificações de dados mostram o que houve
+    except (Exception, SystemExit):  # as verificações de dados mostram o que houve
         publicadas, quarentena = {}, {}
     ficha = []
     for f, e in sorted({e["fonte"]: e for e in armazenamento.manifesto()}.items()):
@@ -72,16 +72,38 @@ def ficha_das_fontes(armazenamento, pol: dict, hoje: date | None = None) -> list
         prazo = regra.get("revisar_a_cada_dias")
         vence = conferida + timedelta(days=prazo) if conferida and prazo else None
         faltam = (vence - hoje).days if vence else None
-        situacao = ("sem regra" if faltam is None else "vencida" if faltam < 0
-                    else "revisar em breve" if faltam <= aviso else "em dia")
-        ficha.append({"fonte": f, "nome": e["nome"], "dono": regra.get("dono"), "dominio": regra.get("dominio"),
-                      "classificacao": regra.get("classificacao"),
-                      "recorte": regra.get("recorte"), "url": e["url"], "arquivo": e["arquivo"], "formato": e["tipo"],
-                      "sha256": e["sha256"], "capturado_em": e.get("capturado_em"),
-                      "conferida_em": e.get("vigencia_conferida_em"), "revisar_a_cada_dias": prazo,
-                      "por_que": regra.get("por_que"), "revisar_ate": vence.isoformat() if vence else None,
-                      "faltam_dias": faltam, "situacao": situacao,
-                      "unidades": publicadas.get(f, 0), "quarentena": quarentena.get(f, 0)})
+        situacao = (
+            "sem regra"
+            if faltam is None
+            else "vencida"
+            if faltam < 0
+            else "revisar em breve"
+            if faltam <= aviso
+            else "em dia"
+        )
+        ficha.append(
+            {
+                "fonte": f,
+                "nome": e["nome"],
+                "dono": regra.get("dono"),
+                "dominio": regra.get("dominio"),
+                "classificacao": regra.get("classificacao"),
+                "recorte": regra.get("recorte"),
+                "url": e["url"],
+                "arquivo": e["arquivo"],
+                "formato": e["tipo"],
+                "sha256": e["sha256"],
+                "capturado_em": e.get("capturado_em"),
+                "conferida_em": e.get("vigencia_conferida_em"),
+                "revisar_a_cada_dias": prazo,
+                "por_que": regra.get("por_que"),
+                "revisar_ate": vence.isoformat() if vence else None,
+                "faltam_dias": faltam,
+                "situacao": situacao,
+                "unidades": publicadas.get(f, 0),
+                "quarentena": quarentena.get(f, 0),
+            }
+        )
     return ficha
 
 
@@ -93,7 +115,7 @@ from lastrea.gates.data import _sha256, verificacoes  # noqa: E402,F401
 # ------------------------------------------------------------------------------------- retenção e titulares (LGPD)
 def limite_da_retencao(pol: dict, agora: datetime | None = None) -> str:
     """A data (ISO, UTC) antes da qual uma consulta já passou do prazo de retenção."""
-    agora = agora or datetime.now(timezone.utc)
+    agora = agora or datetime.now(UTC)
     return (agora - timedelta(days=pol["registro_de_consultas"]["retencao_dias"])).isoformat(timespec="seconds")
 
 
@@ -103,13 +125,19 @@ def exportar_titular(registro, email: str, quem: str) -> dict:
     email = (email or "").strip().lower()
     linhas = registro.exportar_usuario(email)
     registro.auditar(quem, "exportar", email, {"consultas": len(linhas)})
-    return {"email": email, "exportado_em": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-            "politica": "lastrea/domain/brokerage/data_policy.json", "consultas": linhas}
+    return {
+        "email": email,
+        "exportado_em": datetime.now(UTC).isoformat(timespec="seconds"),
+        "politica": "lastrea/domain/brokerage/data_policy.json",
+        "consultas": linhas,
+    }
 
 
-AVISO_DO_CHAT = ("As consultas saíram do registro da Lastrea. As conversas desta pessoa e as avaliações (👍/👎) "
-                 "ficam no banco do Open WebUI, que a Lastrea só lê: apague-as no chat (Painel do administrador › "
-                 "Usuários › a conta › apagar), e o próprio usuário pode apagar as conversas dele.")
+AVISO_DO_CHAT = (
+    "As consultas saíram do registro da Lastrea. As conversas desta pessoa e as avaliações (👍/👎) "
+    "ficam no banco do Open WebUI, que a Lastrea só lê: apague-as no chat (Painel do administrador › "
+    "Usuários › a conta › apagar), e o próprio usuário pode apagar as conversas dele."
+)
 
 
 def apagar_titular(registro, email: str, quem: str, confirmar: bool) -> dict:
@@ -158,12 +186,15 @@ def main(argumentos: list[str] | None = None) -> int:
     args = p.parse_args(argumentos)
 
     from lastrea.lineage.registry import Registro  # aqui, para o módulo ser importado sem abrir o banco
+
     cfg, pol = carregar(), politica()
     armazenamento = ArmazenamentoLocal(cfg.dados)
     if args.comando == "ficha":
         for f in ficha_das_fontes(armazenamento, pol):
-            print(f"{f['fonte']:9} {f['situacao']:17} conferida em {f['conferida_em']}, revisar até {f['revisar_ate']} "
-                  f"({f['dono']}; {f['unidades']} unidades, {f['quarentena']} na quarentena)")
+            print(
+                f"{f['fonte']:9} {f['situacao']:17} conferida em {f['conferida_em']}, revisar até {f['revisar_ate']} "
+                f"({f['dono']}; {f['unidades']} unidades, {f['quarentena']} na quarentena)"
+            )
         return 0
     registro = Registro(cfg.banco)
     if args.comando == "verificar":
@@ -176,15 +207,20 @@ def main(argumentos: list[str] | None = None) -> int:
         r = aplicar_retencao(registro, pol, "terminal", args.aplicar)
         dias = pol["registro_de_consultas"]["retencao_dias"]
         if not args.aplicar:
-            print(f"{r['passaram']} consultas são anteriores a {r['antes_de'][:10]} (prazo de {dias} dias); "
-                  "para apagar: --aplicar")
+            print(
+                f"{r['passaram']} consultas são anteriores a {r['antes_de'][:10]} (prazo de {dias} dias); "
+                "para apagar: --aplicar"
+            )
         else:
             print(f"{r['apagadas']} consultas apagadas (anteriores a {r['antes_de'][:10]})")
         return 0
     if args.comando == "exportar":
         if args.saida and not saida_permitida(args.saida):
-            print(f"Não gravei: {args.saida} fica dentro do repositório, onde o Git veria os dados pessoais. Use uma "
-                  "pasta fora dele ou data\\ (fora do Git).", file=sys.stderr)
+            print(
+                f"Não gravei: {args.saida} fica dentro do repositório, onde o Git veria os dados pessoais. Use uma "
+                "pasta fora dele ou data\\ (fora do Git).",
+                file=sys.stderr,
+            )
             return 2
         r = exportar_titular(registro, args.email, "terminal")
         texto = json.dumps(r, ensure_ascii=False, indent=2)
@@ -196,7 +232,9 @@ def main(argumentos: list[str] | None = None) -> int:
         return 0
     r = apagar_titular(registro, args.email, "terminal", args.confirmar)
     if not args.confirmar:
-        print(f"{r['seriam_apagadas']} consultas de {r['email']} seriam apagadas; para apagar: --confirmar (não tem volta)")
+        print(
+            f"{r['seriam_apagadas']} consultas de {r['email']} seriam apagadas; para apagar: --confirmar (não tem volta)"
+        )
         return 0
     print(f"{r['apagadas']} consultas de {r['email']} apagadas. {r['aviso']}")
     return 0

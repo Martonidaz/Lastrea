@@ -7,13 +7,14 @@ citação da série e da data; (4) o time travel: a versão antiga da tabela res
 aviso de frescor quando o último valor está velho; (6) sem tabela, a resposta é "não encontrei", nunca um número;
 (7) se a API devolver um dicionário de erro no lugar da lista, nada é gravado (ValueError); (8) um 404 num intervalo
 curto (o valor do dia ainda não saiu) é "nada novo"; num intervalo longo, é erro."""
-import sys
+
 import tempfile
 from datetime import date
 from pathlib import Path
+
 from lastrea import paths
 
-RAIZ = paths.RAIZ                                           # a raiz do repositório (lastrea.paths, doc 38)
+RAIZ = paths.RAIZ  # a raiz do repositório (lastrea.paths, doc 38)
 from lastrea.domain.brokerage.selic import selic  # noqa: E402
 
 pasta = Path(tempfile.mkdtemp())
@@ -26,11 +27,15 @@ def api(serie_valores):
     def buscar(url):
         pedidos.append(url)
         return [{"data": d, "valor": v} for d, v in serie_valores]
+
     return buscar
 
 
-n = selic.atualizar(api([("17/09/2025", "15.00"), ("18/09/2025", "15.00"), ("05/11/2025", "14.75")]),
-                    hoje=date(2025, 11, 5), pasta=pasta)
+n = selic.atualizar(
+    api([("17/09/2025", "15.00"), ("18/09/2025", "15.00"), ("05/11/2025", "14.75")]),
+    hoje=date(2025, 11, 5),
+    pasta=pasta,
+)
 assert n == 3 and "bcdata.sgs.432" in pedidos[0] and "dataInicial=08/11/2015&dataFinal=05/11/2025" in pedidos[0]
 print("1ª carga: 3.650 dias (dentro do limite de 10 anos da API), com as datas no formato dela")
 
@@ -53,9 +58,13 @@ print("time travel: a versão 0 da tabela responde com o que se sabia em 05/11/2
 assert "selic.py atualizar" in selic.consultar(date(2026, 1, 30), pasta)["aviso"]
 print("aviso de frescor quando o último valor gravado está velho")
 
-for ruim in ({"error": "O sistema aceita uma janela de consulta de, no máximo, 10 anos"}, [{"data": "01/01/2026"}], "x"):
+for ruim in (
+    {"error": "O sistema aceita uma janela de consulta de, no máximo, 10 anos"},
+    [{"data": "01/01/2026"}],
+    "x",
+):
     try:
-        selic.atualizar(lambda url: ruim, hoje=date(2026, 1, 30), pasta=pasta)
+        selic.atualizar(lambda url, ruim=ruim: ruim, hoje=date(2026, 1, 30), pasta=pasta)
         raise AssertionError(f"aceitou {ruim!r}")
     except ValueError:
         pass
@@ -66,9 +75,9 @@ def nao_achou(url):
     raise selic.urllib.error.HTTPError(url, 404, "Not Found", {}, None)
 
 
-assert selic.atualizar(nao_achou, hoje=date(2025, 12, 12), pasta=pasta) == 0      # 2 dias sem valor: nada novo
+assert selic.atualizar(nao_achou, hoje=date(2025, 12, 12), pasta=pasta) == 0  # 2 dias sem valor: nada novo
 try:
-    selic.atualizar(nao_achou, hoje=date(2026, 1, 30), pasta=pasta)                # 51 dias: erro de verdade
+    selic.atualizar(nao_achou, hoje=date(2026, 1, 30), pasta=pasta)  # 51 dias: erro de verdade
     raise AssertionError("um 404 num intervalo longo passou calado")
 except selic.urllib.error.HTTPError:
     pass

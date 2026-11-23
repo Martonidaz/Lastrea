@@ -11,6 +11,7 @@ import ...`). Transformá-la em pacote mudaria o SHA-256 dos arquivos. Esta pont
 caminho uma vez, sem gravar __pycache__ dentro dela, e devolve o módulo pedido.
 
 Quem usa: `from lastrea.frozen import base` (ou `importar("avaliar")`, `importar("selecao")`)."""
+
 import importlib
 import sys
 from pathlib import Path
@@ -26,7 +27,7 @@ def importar(nome: str = "base", codigo: Path | None = None) -> ModuleType:
         raise RuntimeError(f"não achei base.py em {codigo}: ajuste LASTREA_CODIGO no .env")
     if str(codigo) not in sys.path:
         sys.path.insert(0, str(codigo))
-    antes, sys.dont_write_bytecode = sys.dont_write_bytecode, True     # nada de __pycache__ na pasta congelada
+    antes, sys.dont_write_bytecode = sys.dont_write_bytecode, True  # nada de __pycache__ na pasta congelada
     try:
         return importlib.import_module(nome)
     finally:
