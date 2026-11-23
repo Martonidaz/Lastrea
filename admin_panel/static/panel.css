@@ -56,13 +56,14 @@ p { margin: 0; }
    primeira aba. Recolhidas, só o ícone; o nome fica no title e no aria-label. */
 .abas { display: flex; justify-content: safe center; align-items: center; gap: 4px; overflow-x: auto; scrollbar-width: none;
   padding: 8px max(16px, env(safe-area-inset-right, 0px)) 8px max(16px, env(safe-area-inset-left, 0px)); border-bottom: 1px solid #1A222D; }
-.abas button { all: unset; box-sizing: border-box; cursor: pointer; flex: none; display: flex; align-items: center; justify-content: center; gap: 8px;
+.abas button, .abas .aba-link { all: unset; box-sizing: border-box; cursor: pointer; flex: none; display: flex; align-items: center; justify-content: center; gap: 8px;
   height: 40px; min-width: 40px; padding: 0 14px; border-radius: 10px; font-size: 15px; color: var(--suave); white-space: nowrap; }
-.abas.recolhidas button { width: 40px; padding: 0; }
-.abas button:hover { background: var(--tela); color: var(--texto); }
+.abas.recolhidas button, .abas.recolhidas .aba-link { width: 40px; padding: 0; }
+.abas button:hover, .abas .aba-link:hover { background: var(--tela); color: var(--texto); }
 .abas button[aria-current="true"] { background: var(--realce); color: var(--texto); font-weight: 600; }
-.abas button:focus-visible, .subabas button:focus-visible { outline: 2px solid var(--acento); outline-offset: 1px; }
+.abas button:focus-visible, .abas .aba-link:focus-visible, .subabas button:focus-visible { outline: 2px solid var(--acento); outline-offset: 1px; }
 .abas.recolhidas .rotulo { display: none; }
+/* 23/11: a Linhagem, um link entre as abas (leva à outra página), com a mesma cara dos botões */
 .abas .divisor { flex: none; width: 1px; height: 22px; margin: 0 6px; background: var(--borda-forte); }
 .abas.recolhidas #nomes-abas .ic { transform: scaleX(-1); }       /* a seta vira: "mostrar" em vez de "esconder" */
 /* As sub-abas: só o texto; a atual em negrito, com o traço azul embaixo (como no desenho da Operação). */
@@ -504,47 +505,25 @@ th .sub { display: block; font-weight: 400; font-size: 11.5px; color: var(--suav
 .fazer p.impacto { margin-top: 6px; color: var(--texto-2); }
 .fazer .acoes { display: flex; flex-wrap: wrap; gap: 10px; }
 
-/* Dados › Camadas (08/11): o fluxo da captura à consulta. Cada camada é um passo, com o papel, o número, o que faz e
-   para quê; a quarentena fica entre a silver e a gold, com a borda tracejada de quem está de fora do caminho. No
-   celular, um embaixo do outro. A seta entre os passos é desenhada pelo CSS, sem imagem. */
-.fluxo-camadas { list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; counter-reset: camada; }
-.etapa-camada { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 14px 14px 16px; background: var(--tela); border: 1px solid var(--borda-forte); border-radius: 12px; }
-.etapa-camada + .etapa-camada::before { content: "→"; position: absolute; left: -13px; top: 22px; color: var(--suave); font-size: 14px; }
-.etapa-camada .funcao { font-size: 12.5px; color: var(--suave); }
-.etapa-camada h4 { font: 500 20px/1.2 var(--t-titulo); }
-.etapa-camada .v { font: 600 17px/1.2 var(--t-texto); font-variant-numeric: tabular-nums; color: var(--texto); }
-.etapa-camada .faz { font-size: 13.5px; color: var(--texto-2); }
-.etapa-camada .para { font-size: 13px; color: var(--suave); border-top: 1px solid var(--borda); padding-top: 8px; margin-top: auto; }
-.etapa-camada[data-camada="quarentena"] { border-style: dashed; border-color: color-mix(in srgb, var(--atencao) 55%, var(--borda-forte)); background: color-mix(in srgb, var(--atencao) 5%, var(--tela)); }
-.etapa-camada[data-camada="quarentena"] h4 { color: var(--atencao); }
 .retidas { margin: 4px 0 0; padding-left: 16px; font-size: 13px; color: var(--texto-2); display: flex; flex-direction: column; gap: 4px; }
-.sub-camadas { margin-top: 22px; font: 500 18px/1.2 var(--t-titulo); }
-#verificacoes .contexto { color: var(--texto-2); max-width: 90ch; margin-bottom: 10px; }
-@media (max-width: 1100px) { .fluxo-camadas { grid-template-columns: repeat(3, minmax(0, 1fr)); } .etapa-camada:nth-child(3n + 1)::before { display: none; } }
-@media (max-width: 640px) { .fluxo-camadas { grid-template-columns: minmax(0, 1fr); } .etapa-camada + .etapa-camada::before { content: "↓"; left: 18px; top: -16px; } .etapa-camada:nth-child(3n + 1)::before { display: block; } }
 
-.etapa-camada .funcao { font-size: 12.5px; color: var(--suave); }
-.etapa-camada .por-arquivo { font-size: 12.5px; color: var(--suave); }
 
 /* Recolher e expandir (08/11): as camadas e as fontes são <details>; recolhidas, mostram o nome e o número, na ordem
    do fluxo; a seta gira quando abrem. Sem a borda e o fundo do <details> genérico (a caixa é o próprio cartão). */
 .titulo-com-acao { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 20px 22px 0; }
 .titulo-com-acao h3 { font: 500 21px/1.3 var(--t-titulo); color: var(--texto); }
 .titulo-com-acao.so-acao { justify-content: flex-end; padding-top: 14px; }   /* as camadas: sem o título (08/11) */
-.etapa-camada { padding: 0; }
-.etapa-camada details, .fonte details { border: 0; background: none; border-radius: 0; }
-.etapa-camada details { display: flex; flex-direction: column; gap: 6px; padding: 14px 14px 16px; height: 100%; }
-.etapa-camada summary, .fonte summary { list-style: none; display: flex; flex-direction: column; gap: 6px; padding: 0; color: inherit; font-size: inherit; cursor: pointer; position: relative; }
-.etapa-camada summary::-webkit-details-marker, .fonte summary::-webkit-details-marker { display: none; }
-.etapa-camada summary::after, .fonte summary::after { content: "›"; position: absolute; right: 0; top: -2px; color: var(--suave); font-size: 18px; transition: transform .15s; }
-.etapa-camada details[open] summary::after, .fonte details[open] summary::after { transform: rotate(90deg); }
-.etapa-camada details[open] summary, .fonte details[open] summary { border-bottom: 0; }
-.etapa-camada summary:focus-visible, .fonte summary:focus-visible { outline: 2px solid var(--acento); outline-offset: 4px; border-radius: 4px; }
-.fluxo-camadas { align-items: start; }
+.fonte details { border: 0; background: none; border-radius: 0; }
+.fonte summary { list-style: none; display: flex; flex-direction: column; gap: 6px; padding: 0; color: inherit; font-size: inherit; cursor: pointer; position: relative; }
+.fonte summary::-webkit-details-marker { display: none; }
+.fonte summary::after { content: "›"; position: absolute; right: 0; top: -2px; color: var(--suave); font-size: 18px; transition: transform .15s; }
+.fonte details[open] summary::after { transform: rotate(90deg); }
+.fonte details[open] summary { border-bottom: 0; }
+.fonte summary:focus-visible { outline: 2px solid var(--acento); outline-offset: 4px; border-radius: 4px; }
 .fonte details { padding: 12px 14px 14px; }
 .fonte .nome-fonte { font: 500 17px/1.3 var(--t-titulo); display: flex; gap: 8px; align-items: center; padding-right: 18px; }
 .fonte details[open] dl { margin-top: 10px; }
-@media (prefers-reduced-motion: reduce) { .etapa-camada summary::after, .fonte summary::after { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .fonte summary::after { transition: none; } }
 
 /* Consultas › Fluxo da consulta (08/11, 20h47): o fluxograma de uma pergunta, da chegada ao destino. As etapas em
    uma coluna, ligadas por setas; a explicação ao lado, parada logo abaixo do topo fixo enquanto a página rola (no
@@ -677,19 +656,6 @@ details.secao > summary:focus-visible { outline: 2px solid var(--acento); outlin
 .painel > details.secao > summary h3 { font: 500 21px/1.3 var(--t-titulo); color: var(--texto); }
 #parte-fontes .filtro-dominio { margin: 0 0 14px; }
 
-/* Consultas › Linhagem dos dados (13/11, a P2): as camadas no mesmo desenho do Fluxo da consulta (.fc, .fc-no,
-   .fc-lado); a seta entre duas camadas leva, ao lado, o que a etapa faz com o dado */
-.lin-retrato { margin: 0; padding: 16px 20px 0; font-size: 13px; color: var(--suave); }
-.lin-retrato:empty { display: none; }
-.fc.lin { gap: 46px; }
-.fc.lin > li + li::before { top: -44px; height: 36px; }
-.lin-passo { position: absolute; left: 44px; top: -33px; font-size: 12.5px; color: var(--texto-2); line-height: 1.2; }
-.lin-funcao { font-size: 12px; color: var(--suave); }
-.lin-no[aria-pressed="true"] .lin-funcao { color: var(--acento); }
-.lin-par { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px 24px; align-items: start; }
-.lin-ramo .fc-no, .lin-uso .fc-no { border-style: dashed; }
-.lin-lado .faz { color: var(--texto-2); }
-.lin-lado .fora { color: var(--suave); border: 1px dashed var(--borda-controle); border-radius: 6px; padding: 0 6px; font-size: 12px; }
 @media (max-width: 900px) {
   .fc-corpo { grid-template-columns: minmax(0, 1fr); padding: 16px 12px 8px; }
   .fc-controles { padding: 14px 12px 0; }
@@ -700,10 +666,6 @@ details.secao > summary:focus-visible { outline: 2px solid var(--acento); outlin
   .fc-base::before { content: "↑"; left: 4px; top: -18px; }
   .fc-destinos { grid-template-columns: minmax(0, 1fr); }
   #fc-legenda { padding: 4px 12px 14px; }
-  .lin-retrato { padding: 14px 12px 0; }
-  /* no celular, os retidos vêm antes da gold, recuados (um desvio do caminho): a seta que sai para a Serving parte da
-     gold, e não deles; e o texto de cada seta tem lugar para duas linhas */
-  .lin-par { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   /* a ficha das fontes em cartões (13/11): cada linha vira um cartão; cada célula, o rótulo e o valor lado a lado */
   #ficha-fontes thead { display: none; }
   #ficha-fontes table, #ficha-fontes tbody, #ficha-fontes tr { display: block; width: auto; }
@@ -711,10 +673,6 @@ details.secao > summary:focus-visible { outline: 2px solid var(--acento); outlin
   #ficha-fontes td { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 10px; padding: 5px 0; border: 0; white-space: normal !important; }
   #ficha-fontes td::before { content: attr(data-rotulo); color: var(--suave); font-family: var(--t-texto); font-size: 12.5px; }
   #ficha-fontes td .v { min-width: 0; overflow-wrap: anywhere; }
-  .lin-ramo { order: -1; margin-left: 28px; }
-  .fc.lin { gap: 60px; }
-  .fc.lin > li + li::before { top: -58px; height: 50px; }
-  .lin-passo { top: -50px; left: 40px; right: 0; }
 }
 
 /* 21/11: o botão de volta do detalhe aberto pelo Fluxo 3D (panel.js, abrirEndereco) */

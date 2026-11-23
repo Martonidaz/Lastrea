@@ -5,12 +5,14 @@ import { codigoDoExperimento, deExperimento, deRegistro, ICONE, nomeMotivo, nosD
 import { criarCena } from './flow_3d_scene.js';
 import { amostrasDoExperimento, desenharMedidas } from './flow_3d_measures.js';
 import { desenharCartao } from './flow_3d_card.js';
+import { detalhesDaBase } from './flow_3d_base.js';
 
 const $ = s => document.querySelector(s);
 let TOKEN = null;
 try { TOKEN = sessionStorage.getItem('lastrea-sessao'); } catch (e) { /* sem armazenamento: sem sessão */ }
 const D = { estado: null, linhagem: null, ato: 'experimento', consulta: null, cena: null, cartao: null, pecas: [], amostras: {}, esperando: {},
   tempo: null, analitico: null,                                   // o Analytics: o tempo do experimento; as chamadas ao vivo
+  saude: null, pedindoSaude: null,                                // os portões, no cartão da base (23/11)
   maisNova: 0, chat: false, relogio: null, atualizando: false };   // o ato ao vivo: a consulta mais nova e o chat
 const A_CADA = 3000;                                               // de quanto em quanto o ato ao vivo pergunta à API (ms)
 const FAIXA = {
@@ -227,12 +229,21 @@ function trocarAto(ato, escolhida = null) {
 }
 
 // --- o detalhe de uma peça, no painel (21/11, decisão do Daniel) ---------------------------------------------------
-// O Fluxo da consulta e a Linhagem dos dados saíram do menu do painel e viraram o detalhe das peças daqui: o clique numa
-// peça abre a parte certa do painel, na mesma aba (a sessão vale por aba), e o botão "Voltar à Linhagem" de lá volta a
-// este endereço, que guarda o ato, a pergunta e a variante, ou a consulta.
+// O Fluxo da consulta saiu do menu do painel e virou o detalhe das peças daqui: o clique numa peça abre a parte certa
+// do painel, na mesma aba (a sessão vale por aba), e o botão "Voltar à Linhagem" de lá volta a este endereço, que
+// guarda o ato, a pergunta e a variante, ou a consulta. A base não vai ao painel (23/11): as camadas, os arquivos e os
+// portões estão no próprio cartão dela (flow_3d_base.js).
 const ETAPA_DO_PAINEL = { chat: 'pergunta', api: 'recepcao', busca: 'recuperacao', contexto: 'contextualizacao',
   modelo: 'geracao', validacao: 'validacoes', consistencia: 'consistencia' };
-const CAMADAS_DO_PAINEL = new Set(['base']);
+// As verificações dos portões (/admin/saude), pedidas uma vez, quando o cartão da base abre (null: carregando).
+function saudeDaBase(aoCarregar) {
+  if (D.saude) return D.saude;
+  if (!D.pedindoSaude) {
+    D.pedindoSaude = pedir('/admin/saude').then(s => { D.saude = s; aoCarregar(); })
+      .catch(e => { D.pedindoSaude = null; falhou(e); });
+  }
+  return null;
+}
 // O cartão da peça (22/11, decisão do Daniel): no lugar do resumo, ao lado da cena; o Esc ou "Voltar ao resumo" fecham.
 // As amostras da consistência da consulta mostrada (22/11): no experimento, da linhagem; ao vivo, da rota (uma vez por
 // consulta). undefined: a consistência não rodou aqui, e o cartão diz por quê; null: ainda carregando.
@@ -266,7 +277,11 @@ function abrirCartao(id) {
   const amostras = id === 'consistencia' ? amostrasDaConsulta(() => {
     if (D.cartao === 'consistencia' && document.body.dataset.visao === 'geral') abrirCartao('consistencia');
   }) : undefined;
-  desenharCartao($('#cartao'), g, D.consulta, D.estado, { aoFechar: fecharCartao, aoPainel: () => abrirDetalhe(id), amostras });
+  const extra = id === 'base' ? detalhesDaBase(D.estado, D.linhagem, saudeDaBase(() => {
+    if (D.cartao === 'base' && document.body.dataset.visao === 'geral') abrirCartao('base');
+  })) : undefined;
+  desenharCartao($('#cartao'), g, D.consulta, D.estado,
+    { aoFechar: fecharCartao, aoPainel: id === 'base' ? undefined : () => abrirDetalhe(id), amostras, extra });
   $('#cartao').hidden = false;
   $('#resumo').hidden = true;
   if (matchMedia('(max-width: 1279.98px)').matches) $('#cartao').scrollIntoView({ block: 'start' });   // o texto embaixo da cena
@@ -291,13 +306,9 @@ function guardarEndereco() {
 }
 function abrirDetalhe(id) {
   const c = D.consulta;
-  let alvo;
-  if (CAMADAS_DO_PAINEL.has(id)) alvo = 'fluxo&camada=serving';
-  else {
-    const no = ETAPA_DO_PAINEL[id] || (c?.decisao.entregou ? 'liberada' : 'retida');        // a resposta e o registro
-    alvo = `fluxo-consulta&no=${no}${c ? `&variante=${encodeURIComponent(c.variante.id)}` : ''}`
-      + (c?.ato === 'ao-vivo' && c.id != null ? `&consulta=${c.id}` : '');
-  }
+  const no = ETAPA_DO_PAINEL[id] || (c?.decisao.entregou ? 'liberada' : 'retida');        // a resposta e o registro
+  const alvo = `fluxo-consulta&no=${no}${c ? `&variante=${encodeURIComponent(c.variante.id)}` : ''}`
+    + (c?.ato === 'ao-vivo' && c.id != null ? `&consulta=${c.id}` : '');
   try { sessionStorage.setItem('lastrea-fluxo', location.pathname + location.hash); } catch (e) { /* sem o botão de volta */ }
   location.assign(`/admin#${alvo}&de=fluxo`);
 }
@@ -411,5 +422,7 @@ async function iniciar() {
   });
   if (end.ato === 'ao-vivo') trocarAto('ao-vivo', end.consulta || null);
   else mostrarExperimento();
+  // 23/11: #cartao=base (o link do painel para as camadas e os portões) abre a Linhagem no cartão da peça
+  if (end.cartao && D.pecas?.some(g => g.id === end.cartao)) abrirCartao(end.cartao);
 }
 iniciar().catch(falhou);

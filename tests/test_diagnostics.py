@@ -51,8 +51,8 @@ for titulo in ("fonte vencida: Regulamento do FGC", "fonte a revisar: Regras do 
 # 4. cada alerta diz em que parte do painel olhar, e a parte existe (etapa 2 do doc 27: a antiga governança se dividiu
 # em Dados › Fontes e frescor, Dados › Camadas e portões e as sub-abas da Governança)
 from lastrea import governance as gov, observability as observabilidade  # noqa: E402
-PARTES_DO_PAINEL = {"inicio", "visao", "fontes", "consultas", "fluxo-consulta", "fluxo", "servicos",
-                    "fila", "config", "usuarios", "dados-pessoais", "auditoria", "ajuda"}   # 22/11: sem Camadas e Portões
+PARTES_DO_PAINEL = {"inicio", "visao", "fontes", "consultas", "fluxo-consulta", "linhagem", "servicos",
+                    "fila", "config", "usuarios", "dados-pessoais", "auditoria", "ajuda"}   # 23/11: a Linhagem, aba ao lado de Dados
 ficha = [{"situacao": "vencida", "nome": "Regulamento do FGC", "conferida_em": "2025-01-01", "revisar_ate": "2025-07-01",
           "url": "https://www.fgc.org.br"},
          {"situacao": "revisar em breve", "nome": "Regras do Tesouro Direto", "revisar_ate": "2026-12-01", "faltam_dias": 20}]
@@ -60,7 +60,7 @@ al = observabilidade.alertas([], {"modelo": {"ok": False}, "chat": {"ok": False}
                              [], gov.politica())
 onde = {a["titulo"].split(":")[0].split(" (")[0]: a["onde"] for a in al}
 assert onde["fonte vencida"] == onde["fonte a revisar"] == "fontes", onde
-assert onde["verificação de dados falhou"] == "fluxo", onde   # a Linhagem dos dados, com os portões (22/11)
+assert onde["verificação de dados falhou"] == "linhagem", onde   # o cartão da base, na Linhagem, com os portões (23/11)
 assert onde["o modelo não responde"] == onde["o chat não responde"] == "servicos", onde   # Operação › Serviços
 assert {a["onde"] for a in al} <= PARTES_DO_PAINEL, [a["onde"] for a in al]
 

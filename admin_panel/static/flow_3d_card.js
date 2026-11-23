@@ -1,6 +1,7 @@
 // O cartão de uma peça do Fluxo (22/11, decisão do Daniel: "Cartão no próprio Fluxo"). O clique numa das 10 peças da
 // cena abre, ao lado, um cartão para quem não é da área: o que a peça faz, um exemplo do dia a dia e o que aconteceu
-// nesta consulta, com os números dela. Os nomes técnicos ficam numa nota no fim, e os detalhes, num link para o painel.
+// nesta consulta, com os números dela. Os nomes técnicos ficam numa nota no fim, e os detalhes, num link para o painel
+// (na base, as camadas e os portões vêm no próprio cartão: flow_3d_base.js).
 // Todo texto entra por textContent.
 import { ICONE, nomeMotivo, num, PALAVRA } from './flow_3d_data.js';
 import { desenharAmostras } from './flow_3d_measures.js';
@@ -134,19 +135,26 @@ function nestaConsulta(id, c, estado, grupo, amostras) {
 }
 
 // Desenha o cartão da peça `grupo` (de pecasDaCena) em `alvo`.
-export function desenharCartao(alvo, grupo, c, estado, { aoFechar, aoPainel, amostras }) {
+// `aoPainel`: o botão dos detalhes no painel (sem ele, o botão não aparece); `extra`: o que vem depois dos nomes técnicos
+// (23/11: as camadas e os portões, no cartão da base).
+export function desenharCartao(alvo, grupo, c, estado, { aoFechar, aoPainel, amostras, extra }) {
   const t = TEXTO[grupo.id];
   const fechar = el('button', '← Voltar ao resumo', 'b fx-cartao-voltar');
   fechar.type = 'button';
   fechar.id = 'cartao-fechar';
   fechar.addEventListener('click', aoFechar);
   const estadoP = el('p', `${ICONE[grupo.estado]} ${grupo.palavra === PALAVRA.fora ? 'esta variante não usa esta peça' : grupo.palavra}`, `fx-cartao-estado fx-estado-${grupo.estado}`);
-  const painel = el('button', 'Ver os detalhes técnicos no painel', 'b fx-cartao-painel');
-  painel.type = 'button';
-  painel.id = 'cartao-painel';
-  painel.addEventListener('click', aoPainel);
+  const fim = [];
+  if (aoPainel) {
+    const painel = el('button', 'Ver os detalhes técnicos no painel', 'b fx-cartao-painel');
+    painel.type = 'button';
+    painel.id = 'cartao-painel';
+    painel.addEventListener('click', aoPainel);
+    fim.push(painel);
+  }
+  if (extra) fim.push(extra);
   alvo.replaceChildren(fechar, el('h2', grupo.titulo), estadoP,
     el('h3', 'O que faz'), el('p', t.faz), el('h3', 'Um exemplo'), el('p', t.exemplo, 'fx-cartao-exemplo'),
     el('h3', 'Nesta consulta'), ...nestaConsulta(grupo.id, c, estado, grupo, amostras),
-    el('h3', 'Os nomes técnicos', 'fx-cartao-tecnico'), el('p', t.tecnico, 'fx-nota'), painel);
+    el('h3', 'Os nomes técnicos', 'fx-cartao-tecnico'), el('p', t.tecnico, 'fx-nota'), ...fim);
 }
