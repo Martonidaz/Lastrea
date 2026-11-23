@@ -210,6 +210,65 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 23/11, 20h30 (chat do Claude): o DataOps, etapas E3 a E9 (doc 38)
+
+O pedido de antes ("Execute tudo o que não precisar de minha aprovação"): as etapas que faltavam, cada uma com o teste
+escrito antes, o `verify` em "tudo ok" e o push no `tcc18-plataforma`. Nada foi para o `main`.
+
+**E3, as Rodadas** (`e4c5f3f`). Operação › Rodadas: uma etapa de estudo (o estudo 1 com outro modelo, as do estudo 3,
+a recaptura, a Selic) começa no painel e vai até o fim num processo separado, com o Ollama ligado, os modelos baixados,
+o notebook acordado e a repetição do que "fica para a próxima execução". Uma de cada vez; o cancelar fecha tudo.
+
+**E4, `python -m lastrea atualizar`** (`6a63e71`): o `git pull`, a instalação (só se as dependências mudaram) e o
+`verify`, parando antes se houver mudança local não salva.
+
+**E5, o pytest** (`69713ea`). O `verify.py` chama o pytest e continua terminando em "tudo ok"; os testes antigos
+(scripts) viram itens do pytest pelo `conftest.py`, e os novos são funções `def test_`. Numa falha, o relatório separa o
+stdout do stderr: foi o que mostrou a causa verdadeira das falhas no Windows do GitHub, antes escondida pelo erro do
+servidor ao fechar.
+
+**E6, o Docker** (`39a2775`). `python -m lastrea docker` sobe quatro contêineres (o `compose.yaml`): o Ollama 0.40.6
+(a versão que o estudo 2 registrou), um que baixa só o modelo que falta, a API e o painel com o mesmo comando do
+`python -m lastrea` (na rede do Ollama, por causa do `localhost` do código congelado) e o chat (Open WebUI 0.12.3).
+Usa os modelos do Ollama do Windows (os mesmos *digests*) e a pasta do chat de hoje (a conta continua); portas só em
+127.0.0.1; a API aceita o nome `lastrea` sem abrir mão da defesa contra DNS rebinding (`LASTREA_HOSTS`). Enquanto o
+comando fica aberto, o notebook não suspende. O job `docker` do Actions sobe os três contêineres de verdade (sem os
+modelos) e confere o chat chamando a API.
+
+**E7 e E8, o GitHub Actions além da qualidade** (`8a16ecc`, `ee71201`, `108ba7d`).
+- `texto.yml`: a cada mudança em `academic/text`, o .docx, o PDF (até 30 páginas) e as citações; o PDF como artefato;
+  uma tag `tcc-v*` cria um release. **Achado:** o `ubuntu-latest` já é o Ubuntu 26.04, com o LibreOffice 26.2, que
+  pagina o mesmo .docx em **31** páginas (o 24.2 dá 30). O runner ficou fixo no 24.04; o PDF de entrega continua sendo
+  o do Word, mas vale saber que outro LibreOffice mede diferente.
+- `seguranca.yml`: o pip-audit (nenhuma vulnerabilidade), o gitleaks no histórico inteiro (97 commits; a única
+  ocorrência é o identificador público das contas pessoais da Microsoft, liberado no `.gitleaks.toml` com a explicação)
+  e o trivy (o Dockerfile passou; a imagem tinha três vulnerabilidades altas já corrigidas no Debian, o apt e a zlib:
+  a imagem passou a aplicar as correções).
+- `recaptura.yml`: o R1 todo dia (o agendamento vale a partir do `main`). Na primeira execução, a B3-TD mudou o arquivo
+  sem mudar nenhuma unidade, o FGC estava igual, e a Receita e o Tesouro Direto **recusaram a conexão vinda do GitHub**
+  (403 e conexão recusada): a issue #24 foi aberta. A recaptura completa continua sendo a do notebook.
+- `fumaca.yml` e `operations/smoke.py`: toda semana, numa máquina limpa, com o Ollama 0.40.6. Na primeira execução, os
+  *digests* baixados são exatamente os do experimento (qwen2.5:3b `357c53fb659c`, bge-m3 `790764642607`), e a p076 ao
+  vivo teve a mesma decisão gravada pelo experimento (barrada pela V3, sem ancoragem), em 140,5 s na CPU do GitHub.
+- `dependabot.yml`: as bibliotecas, as actions e a imagem do Python, em pull requests para o ramo de trabalho (vale a
+  partir do `main`); as imagens do Ollama e do Open WebUI ficam fixas de propósito.
+
+**E9, o Terraform** (`1b0ea6a`, `infra/github`). Só as actions do próprio GitHub, o rótulo da recaptura e a proteção do
+`main` (pull request com os três jobs verdes). **Bloqueio:** num repositório privado, o GitHub só oferece a proteção de
+ramo no plano Pro (a API respondeu 403); a proteção ficou escrita e desligada (`proteger_main = false`). O Pro é
+gratuito para estudantes (GitHub Student Developer Pack): é decisão do Daniel. Validado com o OpenTofu 1.8.5 e o
+provedor 6.4.0; o `apply` é dele, com um token dele.
+
+**O que o Windows do GitHub ensinou** (cada caso reproduzido no Linux antes de corrigir):
+- os indicadores do cabeçalho lidos antes da resposta (o teste agora espera);
+- a troca de modelo perguntava ao Ollama três vezes, e no Windows cada pergunta a um Ollama desligado leva ~2 s:
+  agora é uma (melhora o painel do notebook também);
+- a medida da rolagem lateral no meio do preenchimento da aba (espera o layout, e o detector aponta o culpado certo);
+- o runner sem espaço em disco para a imagem do chat (o job libera antes).
+Também a retomada do estudo 3 falhava quando as duas execuções caíam em segundos diferentes (o campo `origem.em`).
+
+**Para o Daniel:** a lista do que só ele pode fazer está na resposta desta sessão (e no doc 38, seção 9).
+
 ## Andamento de 23/11, noite (chat do Claude): o DataOps, etapas E0 a E2 (doc 38)
 
 O Daniel pediu para automatizar o que ele fazia à mão, com o que fosse preciso (GitHub Actions, Terraform, Docker,

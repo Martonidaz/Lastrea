@@ -105,3 +105,32 @@ acesso à máquina).
 
 Os nomes internos, a forma da fila das rodadas (uma tabela SQLite em `data/`), as versões exatas das imagens (fixadas
 pelo *digest*), o conjunto final de regras do ruff dentro de E, F, I, B, UP e SIM.
+
+## 9. Situação em 23/11, 20h30, e o que fica para o Daniel
+
+| Etapa | Situação | Commits |
+|---|---|---|
+| E0 a E2 | feitas | `e8b7d87`, `11982b4`, `35981c9`, `78c075c` |
+| E3, as Rodadas | feita | `e4c5f3f` |
+| E4, `python -m lastrea atualizar` | feita | `6a63e71` |
+| E5, o pytest | feita | `69713ea` |
+| E6, o Docker | feita; falta subir no notebook com os modelos | `39a2775` |
+| E7, o texto no Actions | feita (runner fixo no Ubuntu 24.04: o LibreOffice 26.2 dá 31 páginas) | `8a16ecc`, `ee71201`, `108ba7d` |
+| E8, a operação e a segurança | feita; a fumaça e a recaptura rodaram uma vez | `8a16ecc`, `ee71201` |
+| E9, o Terraform | escrito e validado; a proteção do `main` precisa do plano Pro | `1b0ea6a` |
+
+Duas chamadas minhas, além das da seção 7: o Ollama do Docker monta a pasta de modelos do Windows (os mesmos digests,
+nada a baixar) em vez de baixar de novo; e o Terraform não cuida do repositório inteiro (`github_repository`), só do
+que não arrisca apagar nada.
+
+**Só o Daniel pode fazer** (na ordem):
+1. No notebook: `python -m lastrea atualizar`; depois, uma vez, `python -m pip install -e ".[dev]"`,
+   `python -m playwright install chromium` e `pre-commit install`.
+2. O estudo 1 com o Mistral pela Operação › Rodadas (o painel liga o Ollama e retoma de onde parou).
+3. A conferência humana do estudo 3 e o selo.
+4. O Docker no notebook: `python -m lastrea docker` (na 1ª vez baixa as imagens, alguns GB) e uma pergunta pelo chat.
+5. Decidir sobre o GitHub Pro (gratuito pelo Student Developer Pack) e rodar o Terraform com um token dele
+   (`infra/github/README.md`).
+6. Decidir se e quando abrir o pull request do `tcc18-plataforma` para o `main`: o agendamento da recaptura e da
+   fumaça e o Dependabot só passam a valer no `main`.
+7. Qui 26/11 à noite, o ensaio técnico: pelo Docker ou pelo `python -m lastrea`.
