@@ -88,6 +88,12 @@ jobs:
           # no Linux, a pasta montada é do usuário do runner; o contêiner roda como outro (uid 1000) e grava em data/
           # (no Windows, o Docker Desktop não faz essa diferença)
           chmod -R a+rwX data
+      - name: liberar espaço no runner (a imagem do chat tem alguns GB; em 23/11, o disco encheu)
+        run: |
+          df -h /
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          docker system prune --all --force > /dev/null
+          df -h /
       - name: subir (sem o serviço modelos, que baixaria alguns GB)
         run: docker compose up -d --build --wait --wait-timeout 600 ollama lastrea chat
       - name: conferir

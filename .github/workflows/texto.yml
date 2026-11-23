@@ -1,0 +1,88 @@
+# O texto do TCC (doc 38, E7): a cada mudança em academic/text, o mesmo ciclo do academic/text/source/README.md, numa
+# máquina limpa: o .docx (build.py), o PDF e as páginas (measure.py: até 30) e as citações (check_citations.py). O PDF e o
+# .docx ficam como artefato da execução (aba Actions, 30 dias). Uma tag tcc-v* (por exemplo, tcc-v24.1) cria um release
+# com os dois: a versão entregue fica guardada no GitHub, ligada ao commit que a gerou.
+#
+# O PDF daqui é o do LibreOffice (Times New Roman → Liberation Serif, com as mesmas medidas). O PDF de entrega continua
+# sendo o exportado pelo Word (academic/text/README.md).
+name: texto
+
+on:
+  push:
+    branches: [tcc18-plataforma, main]
+    paths:
+      - "academic/text/**"
+      - ".github/workflows/texto.yml"
+    tags: ["tcc-v*"]
+  pull_request:
+    branches: [main]
+    paths:
+      - "academic/text/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: texto-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  texto:
+    name: o .docx, o PDF, as páginas e as citações
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            pyproject.toml
+      - name: instalar o LibreOffice e as fontes
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends libreoffice-writer fonts-liberation
+      - name: instalar a Lastrea
+        run: python -m pip install -e .
+      - name: o .docx
+        working-directory: academic/text/source
+        run: python build.py
+      - name: o PDF e as páginas (até 30)
+        working-directory: academic/text/source
+        run: python measure.py
+      - name: as citações e as referências
+        working-directory: academic/text/source
+        run: python check_citations.py
+      - name: guardar o PDF e o .docx
+        uses: actions/upload-artifact@v4
+        with:
+          name: tcc
+          path: |
+            academic/text/tcc_*.pdf
+            academic/text/tcc_*.docx
+          if-no-files-found: error
+          retention-days: 30
+
+  release:
+    name: o release da tag
+    needs: texto
+    if: startsWith(github.ref, 'refs/tags/tcc-v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write                   # só este job escreve: cria o release da tag
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: tcc
+          path: tcc
+      - name: criar o release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG" tcc/* --repo "$GITHUB_REPOSITORY" --title "TCC $TAG" \
+            --notes "O .docx e o PDF (LibreOffice) gerados pelo workflow texto a partir do commit $GITHUB_SHA."
