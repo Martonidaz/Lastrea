@@ -37,3 +37,9 @@ academic/text/source/equations/src/
 
 # as capturas das conversas (visao/, painel/): só no computador (36 MB de imagens; 18/11)
 academic/captures/
+
+# o Terraform (infra/github, doc 38, E9): o estado e os provedores baixados ficam só no computador de quem roda
+*.tfstate
+*.tfstate.*
+.terraform/
+.terraform.lock.hcl.bak
