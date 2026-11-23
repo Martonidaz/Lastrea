@@ -1470,13 +1470,20 @@ async function rodarSql() {
     const r = await pedir('/admin/sql', { metodo: 'POST', corpo: { consulta: $('#sql-consulta').value, versao: versao === '' ? null : Number(versao) } });
     SQL_RESULTADO = r;
     const t = $('#sql-resultado');
+    // 23/11 (Daniel): uma coluna é de números quando todo valor dela é número (ou NULL); o título dela vai à direita,
+    // em cima dos valores. Na tela, até 4 casas, com a vírgula e sem o ponto do milhar (2026 não vira "2.026"); o
+    // número inteiro fica na dica e nos downloads (SQL_RESULTADO guarda o que a API mandou).
+    const deNumeros = r.colunas.map((_, j) => r.linhas.some(l => typeof l[j] === 'number') && r.linhas.every(l => l[j] === null || typeof l[j] === 'number'));
+    const curto = v => (Number.isInteger(v) ? String(v) : v.toLocaleString('pt-BR', { maximumFractionDigits: 4, useGrouping: false }));
     const cab = elemento('tr');
-    for (const c of r.colunas) cab.append(elemento('th', c));
+    r.colunas.forEach((c, j) => cab.append(elemento('th', c, deNumeros[j] ? 'num' : '')));
     t.replaceChildren(cab, ...r.linhas.map(l => {
       const tr = elemento('tr');
       for (const v of l) {
-        const td = elemento('td', v === null ? 'NULL' : typeof v === 'object' ? JSON.stringify(v) : String(v), v === null ? 'nada' : typeof v === 'number' ? 'num' : '');
-        if (td.textContent.length > 28) td.title = td.textContent;     // a célula numa linha só; o texto inteiro na dica
+        const td = elemento('td', v === null ? 'NULL' : typeof v === 'object' ? JSON.stringify(v) : typeof v === 'number' ? curto(v) : String(v),
+          v === null ? 'nada' : typeof v === 'number' ? 'num' : '');
+        if (typeof v === 'number' && td.textContent !== String(v)) td.title = String(v);   // o número inteiro, na dica
+        else if (td.textContent.length > 28) td.title = td.textContent;     // a célula numa linha só; o texto inteiro na dica
         tr.append(td);
       }
       return tr;
