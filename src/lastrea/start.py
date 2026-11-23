@@ -1,10 +1,10 @@
 r"""Sobe a Lastrea e abre o painel do administrador; pelo painel, você liga o resto (academic/docs/adr/0018).
 
-    python start.py             a API no modo demonstração, e o painel aberto no navegador
-    python start.py --share     o mesmo, e também o painel só de leitura pela internet (operations/sharing)
+    python -m lastrea               a API no modo demonstração, e o painel aberto no navegador
+    python -m lastrea --share       o mesmo, e também o painel só de leitura pela internet (operations/sharing)
+    python -m lastrea atualizar     git pull, a instalação (se as dependências mudaram) e o verify (operations/update.py)
 
-Na pasta do repositório, C:\Lastrea\lastrea, com o ambiente do TCC ativo (venv\Scripts\Activate.ps1, o venv dentro
-da pasta, desde 22/11). FICA ABERTO neste
+De qualquer pasta, com o ambiente do TCC ativo (C:\Lastrea\lastrea\venv\Scripts\Activate.ps1; doc 38). FICA ABERTO neste
 terminal; o Ctrl+C fecha tudo. O que faz:
   1. confere as bibliotecas e, na primeira vez, cria as chaves (operations/prepare.py);
   2. confere a porta da API (8000) livre;
@@ -69,10 +69,22 @@ def quando_no_ar(url: str, compartilhar: bool, abertos: list) -> None:
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    p.add_argument(
+        "acao",
+        nargs="?",
+        default="subir",
+        choices=("subir", "atualizar"),
+        help="subir (o padrão): a API e o painel; atualizar: git pull, a instalação e o verify, parando no primeiro erro",
+    )
     p.add_argument("--share", action="store_true", help="também o painel só de leitura pela internet")
     a = p.parse_args()
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    if a.acao == "atualizar":
+        from lastrea.operations import update
+
+        update.main()
+        return
     print("\nLastrea: subindo a API e abrindo o painel\n", flush=True)
     cfg = comum.carregar()
     preparar_tudo(cfg)

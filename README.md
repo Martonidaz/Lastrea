@@ -155,7 +155,7 @@ Lastrea automático buscar no DuckDuckGo quando a pessoa pedir). O Ctrl+C fecha 
 
 ```powershell
 cd C:\Lastrea\lastrea; venv\Scripts\Activate.ps1
-git pull                                          # o chat do Claude também faz commits
+python -m lastrea atualizar                       # git pull, a instalação (se as dependências mudaram) e o verify
 python -m lastrea                                 # a API e o painel (fica aberto; o Ctrl+C fecha tudo)
 python -m lastrea --share                         # o mesmo, e o painel só de leitura pela internet
 python -m lastrea.governance.access.password      # "esqueci a senha" (só com o login do chat ligado)
