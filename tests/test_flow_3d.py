@@ -567,6 +567,10 @@ with sync_playwright() as pw:
     expect(p.locator("#alternar-lado")).to_be_visible()                         # recolhida, o botão continua à vista
     expect(p.locator("#lado-corpo")).to_be_hidden()
     p.wait_for_function("w => document.querySelector('#palco').getBoundingClientRect().width > w + 200", arg=largura_antes)
+    # 23/11: recolhida, a cena continua com a altura da tela (o meio ficava numa linha "do tamanho do conteúdo" da
+    # grade quando o aviso estava escondido, e a cena caía para 70 px)
+    altura = p.evaluate("() => [document.querySelector('#palco').getBoundingClientRect().height, innerHeight]")
+    assert altura[0] > altura[1] * 0.6, f"a cena encolheu com a Observabilidade recolhida: {altura}"
     p.click("#alternar-lado")
     assert "sem-apoio" not in (p.get_attribute("body", "class") or "")
     expect(p.locator("#lado-corpo")).to_be_visible()
