@@ -86,7 +86,7 @@ class Servicos:
         programa_ollama=("ollama", "serve"),
         programa_chat=comando_do_chat,
         ambiente_chat=ambiente_do_chat,
-        url_chat=comum.URL_CHAT,
+        url_chat=None,
         montar=None,
         tem_ollama=lambda: shutil.which("ollama") is not None,
         espera_ollama=180,
@@ -97,7 +97,7 @@ class Servicos:
         self.estado, self.montar, self.tem_ollama = estado, montar, tem_ollama
         self.programa = {"ollama": lambda: list(programa_ollama), "chat": programa_chat}
         self.ambiente = {"ollama": lambda: dict(os.environ), "chat": ambiente_chat}
-        self.url = {"ollama": f"{estado.cfg.ollama}/api/tags", "chat": f"{url_chat}/health"}
+        self.url = {"ollama": f"{estado.cfg.ollama}/api/tags", "chat": f"{url_chat or comum.url_chat()}/health"}
         self.espera = {"ollama": espera_ollama, "chat": espera_chat}
         self.processo: dict[str, subprocess.Popen | None] = {"ollama": None, "chat": None}
         self.ligando: dict[str, bool] = {"ollama": False, "chat": False}

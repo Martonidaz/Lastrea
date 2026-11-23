@@ -20,7 +20,8 @@ def test_o_mesmo_ruff():
 
 def test_o_mesmo_python_e_o_verify_inteiro():
     python = PROJETO["project"]["requires-python"].removeprefix(">=")
-    assert re.findall(r'python-version: "([\d.]+)"', WORKFLOW) == [python, python], python
+    versoes = re.findall(r'python-version: "([\d.]+)"', WORKFLOW)
+    assert len(versoes) >= 2 and set(versoes) == {python}, (versoes, python)  # todos os jobs, o mesmo Python
     assert "runs-on: windows-latest" in WORKFLOW and 'pip install -e ".[dev]"' in WORKFLOW
     assert "python tests/verify.py" in WORKFLOW and "playwright install chromium" in WORKFLOW
 
@@ -29,3 +30,16 @@ def test_os_gatilhos_e_so_leitura():
     assert re.search(r"push:\s*\n\s*branches: \[tcc18-plataforma, main\]", WORKFLOW)
     assert re.search(r"pull_request:\s*\n\s*branches: \[main\]", WORKFLOW)
     assert "permissions:\n  contents: read" in WORKFLOW  # o workflow não escreve no repositório
+
+
+def test_o_docker_sobe_no_ci():
+    """O job docker (doc 38, E6) constrói a imagem e sobe o Ollama, a API e o chat de verdade, sem baixar os modelos; o
+    chat fala com a API pelo nome que ela aceita, e um Host estranho continua barrado."""
+    job = WORKFLOW[WORKFLOW.index("  docker:") :]
+    assert "runs-on: ubuntu-latest" in job
+    subir = re.search(r"docker compose up (.+)", job).group(1).split()
+    assert {"-d", "--build", "--wait"} <= set(subir) and subir[-3:] == ["ollama", "lastrea", "chat"], (
+        subir
+    )  # sem modelos
+    assert "http://lastrea:8000/v1/models" in job and "evil.example" in job
+    assert "docker compose logs" in job and "docker compose down -v" in job

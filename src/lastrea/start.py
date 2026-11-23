@@ -3,6 +3,7 @@ r"""Sobe a Lastrea e abre o painel do administrador; pelo painel, você liga o r
     python -m lastrea               a API no modo demonstração, e o painel aberto no navegador
     python -m lastrea --share       o mesmo, e também o painel só de leitura pela internet (operations/sharing)
     python -m lastrea atualizar     git pull, a instalação (se as dependências mudaram) e o verify (operations/update.py)
+    python -m lastrea docker        a mesma Lastrea pelo Docker Desktop: o Ollama, a API e o chat (operations/docker.py)
 
 De qualquer pasta, com o ambiente do TCC ativo (C:\Lastrea\lastrea\venv\Scripts\Activate.ps1; doc 38). FICA ABERTO neste
 terminal; o Ctrl+C fecha tudo. O que faz:
@@ -25,6 +26,8 @@ from lastrea.operations import common as comum
 from lastrea.operations import prepare as preparar
 
 COMPARTILHAR = [sys.executable, "-m", "lastrea.operations.sharing.share_panel"]
+# a API no modo demonstração, com os serviços do painel: o mesmo comando do contêiner lastrea (compose.yaml; test_docker)
+API = [sys.executable, "-m", "lastrea.api", "--reproducao", "--servicos"]
 
 
 def preparar_tudo(cfg) -> None:
@@ -73,8 +76,9 @@ def main() -> None:
         "acao",
         nargs="?",
         default="subir",
-        choices=("subir", "atualizar"),
-        help="subir (o padrão): a API e o painel; atualizar: git pull, a instalação e o verify, parando no primeiro erro",
+        choices=("subir", "atualizar", "docker"),
+        help="subir (o padrão): a API e o painel; atualizar: git pull, a instalação e o verify, parando no primeiro "
+        "erro; docker: o Ollama, a API e o chat em contêineres (Docker Desktop)",
     )
     p.add_argument("--share", action="store_true", help="também o painel só de leitura pela internet")
     a = p.parse_args()
@@ -85,6 +89,10 @@ def main() -> None:
 
         update.main()
         return
+    if a.acao == "docker":
+        from lastrea.operations import docker
+
+        sys.exit(docker.subir())
     print("\nLastrea: subindo a API e abrindo o painel\n", flush=True)
     cfg = comum.carregar()
     preparar_tudo(cfg)
@@ -96,7 +104,7 @@ def main() -> None:
     try:
         codigo = comum.rodar(
             "api",
-            [sys.executable, "-m", "lastrea.api", "--reproducao", "--servicos"],
+            API,
             {**os.environ, "LASTREA_PAINEL_LINK": link, "LASTREA_OLLAMA": cfg.ollama},
             comum.LOGS / "api.log",
         )

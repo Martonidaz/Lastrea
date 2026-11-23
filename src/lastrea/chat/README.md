@@ -26,7 +26,6 @@ de então e o "esqueci a senha". Desde 18/11 (ADR-0018), quem sobe o chat é o p
 | `open_webui.py` | o ambiente do chat (onde fica, como se instala), a configuração com que ele sobe e a linha que o sobe na porta 3000 | o painel (`src\lastrea\operations\services.py`), o "esqueci a senha" e os testes |
 | `.env.example` | o modelo da configuração do chat (vai para o Git) | o `start.py` (ou `python -m lastrea.governance.access`), que o copia para `.env` e preenche a chave |
 | `.env` | a configuração de verdade, com a chave da API e o segredo das sessões (fora do Git) | o `open_webui.py` (pelo painel) e o Docker |
-| `docker-compose.yml` | o outro jeito de subir o chat, com o Docker Desktop | você, se preferir o Docker (seção 3) |
 | `telas/` | as telas da demonstração (a resposta com fonte e os lados a lados) | os slides e o texto |
 | `__init__.py` | faz desta pasta um pacote Python (`lastrea.chat`) | o Python |
 
@@ -51,10 +50,12 @@ O chat só responde com a API no ar. Ligado pelo painel, isso já vale: é a API
 
 ## 3. Ou com Docker
 
-Com o Docker Desktop aberto, nesta pasta: `docker compose up -d` e abra http://localhost:3000. Para parar:
-`docker compose down` (as contas e as conversas ficam no volume `open-webui`). O `docker-compose.yml` usa o mesmo
-`.env`; só troca o endereço da API, porque dentro do contêiner a API do Windows é `host.docker.internal`. Antes,
-na raiz: `python -m lastrea.governance.access` (cria o `.env`) e `python -m lastrea.api` (a API).
+Desde 23/11 (doc 38, E6), o chat no Docker sobe junto com o resto da Lastrea, pelo `compose.yaml` da raiz:
+`python -m lastrea docker` (o `README.md` da raiz, "Pelo Docker"). Ele usa a mesma pasta do chat de hoje
+(`%LOCALAPPDATA%\tcc-open-webui\dados`, montada no contêiner): a conta de administrador e as conversas continuam, e o
+"esqueci a senha" funciona como sem Docker. A configuração é a mesma também: o `.env.chat` e os padrões do
+`open_webui.py` viram o `data\docker\chat.env`, escrito a cada `python -m lastrea docker`; só o endereço da API muda
+(dentro do Docker, `http://lastrea:8000/v1`). O `docker-compose.yml` que ficava nesta pasta saiu.
 
 ## 4. Contas
 
@@ -98,17 +99,8 @@ Funciona com o chat aberto ou fechado. Testado em 22/10 contra o Open WebUI 0.12
 sessão antiga recebe 401, a senha antiga é recusada, a nova entra, e as outras contas não mudam. O passo a passo
 está no começo do `src/lastrea/governance/access/password.py`.
 
-**Com o Docker**, o banco fica dentro do volume. Pare o contêiner, copie o banco para fora, redefina e devolva:
-
-```powershell
-docker compose stop
-docker cp open-webui-open-webui-1:/app/backend/data/webui.db .\webui.db
-python -m lastrea.governance.access.password --banco .\webui.db --email voce@exemplo.com
-docker cp .\webui.db open-webui-open-webui-1:/app/backend/data/webui.db
-docker compose start
-```
-
-(O nome do contêiner aparece em `docker ps -a`.)
+**Com o Docker** (`python -m lastrea docker`), o banco é o mesmo arquivo, na mesma pasta: o comando acima funciona
+igual.
 
 ## 6. Login com Google ou Microsoft (opcional)
 

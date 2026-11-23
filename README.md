@@ -161,6 +161,17 @@ python -m lastrea --share                         # o mesmo, e o painel só de l
 python -m lastrea.governance.access.password      # "esqueci a senha" (só com o login do chat ligado)
 ```
 
+**Pelo Docker (doc 38, E6), o outro jeito de subir.** Com o Docker Desktop aberto, um comando sobe a mesma Lastrea em
+quatro contêineres (o `compose.yaml` da raiz): o Ollama 0.40.6 (a versão do estudo 2), um que baixa só o modelo que
+falta, a API e o painel, e o chat (Open WebUI 0.12.3). Ele usa os modelos que você já tem (a pasta do Ollama do
+Windows: os mesmos *digests*) e a pasta do chat de hoje (a conta de administrador continua); tudo só neste computador
+(127.0.0.1). Enquanto fica aberto, o notebook não suspende; o Ctrl+C para os contêineres, sem apagar nada.
+
+```powershell
+python -m lastrea docker                          # na 1ª vez, baixa as imagens do Ollama e do chat (alguns GB)
+docker compose logs -f lastrea                    # num 2º terminal, se quiser ver a API
+```
+
 **A conferência automática (GitHub Actions, doc 38).** A cada push no `tcc18-plataforma` ou no `main`, e a cada pull
 request para o `main`, o GitHub roda sozinho, numa máquina limpa, o `ruff` (o padrão do código) e o `verify` inteiro
 num Windows com o Python 3.13 e exatamente o `requirements.txt` (sem o Ollama: os modelos rodam no notebook). O
@@ -223,7 +234,6 @@ entregue não muda; esta frase é a ponte.
 
 | Ideia | Onde entra |
 |---|---|
-| A Lastrea num container (pedido do Daniel, 22/11) | um `docker compose` com três serviços: a API e o painel, o Ollama (baixa o qwen2.5:3b e o bge-m3 na primeira vez) e o chat (Open WebUI); no outro computador, o Docker Desktop e um `docker compose up`. A GPU dentro do container no Windows pede configuração própria; na CPU, roda igual. Um `.exe` não foi recomendado: o Windows bloqueia programas sem assinatura (o WinError 4551 de 21/11) |
 | Um classificador que decide se o Qwen busca na base ou na internet (pedido do Daniel, 21/11) | hoje a Lastrea (automático) passa toda pergunta pelo caminho do TCC e decide "do assunto ou não" pela nota BM25 mais alta (`serving/answer/conversation.py`, `LIMIAR_ASSUNTO`; ADR-0019). O classificador entra antes da busca, em `conversation.responder_automatico`: um modelo pequeno (ou o embedding da pergunta contra o centroide da base) treinado com as perguntas do registro, que já guarda a `nota_assunto` de cada consulta; medido como os controles, com um gabarito de perguntas do assunto e de fora |
 | Uma busca nova (um reranqueador, SPLADE, ColBERT) | um arquivo em `serving/search/` com uma classe que tenha `nome`, `descricao` e `buscar(pergunta, n)`, uma linha no registro de buscas e uma variante em `configuration.py`: ela aparece no seletor do chat |
 | Um controle melhor | começado: `gates/delivery/value_role.py`, o papel do valor da conclusão do TCC, com três regras auditáveis e os testes escritos antes (`tests/test_value_role.py`); nas 106 perguntas, barra 16 dos 20 erros do tipo "valor de outra pergunta" sem barrar nenhuma das 34 respostas certas, mas o efeito de verdade só se mede num conjunto novo (o estudo 2). Um controle segue o contrato `Controle` (`contracts.py`) |
