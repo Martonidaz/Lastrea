@@ -424,7 +424,8 @@ with socket.socket() as s:
     s.bind(("127.0.0.1", 0))
     PORTA = s.getsockname()[1]
 servidor = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=PORTA, log_level="warning"))
-threading.Thread(target=servidor.run, daemon=True).start()
+linha_do_servidor = threading.Thread(target=servidor.run, daemon=True)
+linha_do_servidor.start()
 while not servidor.started:
     time.sleep(0.05)
 BASE = f"http://127.0.0.1:{PORTA}"
@@ -1327,6 +1328,8 @@ with sync_playwright() as pw:
     expect(p.locator('#aviso-sessao a[href="/admin"]')).to_be_visible()
     navegador.close()
 servidor.should_exit = True
+# espera o uvicorn fechar: sem isso, o Python sai com uma requisição pela metade e imprime um erro que esconde o resto
+linha_do_servidor.join(timeout=10)
 # o 401 da sessão vencida é esperado; o "GPU stall due to ReadPixels" é do driver de software do Chromium de teste
 # (SwiftShader) quando o teste tira as capturas: não vem da página
 outros = [x for x in problemas if "401" not in x and "Unauthorized" not in x and "GPU stall due to ReadPixels" not in x]

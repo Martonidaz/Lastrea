@@ -32,10 +32,11 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-# As pastas de scripts acadêmicos que os testes importam (não fazem parte do pacote: são ferramentas soltas do
-# texto, da fila, do Neo4j, da GPU e do estudo 2 congelado). Declaradas uma vez aqui; o tests/verify.py lê esta
-# mesma lista e a passa aos testes como PYTHONPATH (doc 38).
-pythonpath = [
+addopts = "-p no:cacheprovider -rs"
+# As pastas de scripts acadêmicos que os testes-script importam (não fazem parte do pacote: são ferramentas soltas do
+# texto, da fila, do Neo4j, da GPU e do estudo 2 congelado). Declaradas uma vez aqui; o tests/conftest.py as passa a
+# cada teste-script como PYTHONPATH (doc 38, E5).
+pythonpath_scripts = [
     "academic/text/source",
     "academic/tools/queue",
     "academic/tools/neo4j",

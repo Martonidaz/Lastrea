@@ -8,22 +8,24 @@ import tomllib
 
 from lastrea import paths
 
-projeto = tomllib.loads((paths.RAIZ / "pyproject.toml").read_text(encoding="utf-8"))
-workflow = (paths.RAIZ / ".github" / "workflows" / "qualidade.yml").read_text(encoding="utf-8")
+PROJETO = tomllib.loads((paths.RAIZ / "pyproject.toml").read_text(encoding="utf-8"))
+WORKFLOW = (paths.RAIZ / ".github" / "workflows" / "qualidade.yml").read_text(encoding="utf-8")
 
-ruff_do_projeto = next(d for d in projeto["project"]["optional-dependencies"]["dev"] if d.startswith("ruff=="))
-assert f"pip install {ruff_do_projeto}" in workflow, (ruff_do_projeto, re.findall(r"ruff==[\d.]+", workflow))
-assert "ruff check" in workflow and "ruff format --check" in workflow
-print(f"ruff: o workflow instala o mesmo do pyproject ({ruff_do_projeto}) e confere o check e o format")
 
-python = projeto["project"]["requires-python"].removeprefix(">=")
-assert re.findall(r'python-version: "([\d.]+)"', workflow) == [python, python], python
-assert "runs-on: windows-latest" in workflow and 'pip install -e ".[dev]"' in workflow
-assert "python tests/verify.py" in workflow and "playwright install chromium" in workflow
-print(f"verify: no Windows, com o Python {python}, o pacote instalado e o Chromium")
+def test_o_mesmo_ruff():
+    ruff = next(d for d in PROJETO["project"]["optional-dependencies"]["dev"] if d.startswith("ruff=="))
+    assert f"pip install {ruff}" in WORKFLOW, (ruff, re.findall(r"ruff==[\d.]+", WORKFLOW))
+    assert "ruff check" in WORKFLOW and "ruff format --check" in WORKFLOW
 
-assert re.search(r"push:\s*\n\s*branches: \[tcc18-plataforma, main\]", workflow)
-assert re.search(r"pull_request:\s*\n\s*branches: \[main\]", workflow)
-assert "permissions:\n  contents: read" in workflow  # só leitura: o workflow não escreve no repositório
-print("gatilhos: cada push no ramo de trabalho e no main, e cada pull request para o main; permissão só de leitura")
-print("tudo ok")
+
+def test_o_mesmo_python_e_o_verify_inteiro():
+    python = PROJETO["project"]["requires-python"].removeprefix(">=")
+    assert re.findall(r'python-version: "([\d.]+)"', WORKFLOW) == [python, python], python
+    assert "runs-on: windows-latest" in WORKFLOW and 'pip install -e ".[dev]"' in WORKFLOW
+    assert "python tests/verify.py" in WORKFLOW and "playwright install chromium" in WORKFLOW
+
+
+def test_os_gatilhos_e_so_leitura():
+    assert re.search(r"push:\s*\n\s*branches: \[tcc18-plataforma, main\]", WORKFLOW)
+    assert re.search(r"pull_request:\s*\n\s*branches: \[main\]", WORKFLOW)
+    assert "permissions:\n  contents: read" in WORKFLOW  # o workflow não escreve no repositório
