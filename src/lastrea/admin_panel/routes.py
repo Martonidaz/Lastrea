@@ -74,6 +74,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from lastrea import diagnostics as diagnostico
 from lastrea import governance as governanca
 from lastrea import observability as observabilidade
+from lastrea import rede
 from lastrea.admin_panel import metrics as metricas
 from lastrea.admin_panel import read_only as leitura
 from lastrea.admin_panel.sessions import Sessoes
@@ -183,6 +184,8 @@ def estado_do_sistema(estado) -> dict:
 
 
 def _responde(url: str) -> bool:
+    if not rede.atende(url):  # ninguém na porta: não, em 0,5 s (lastrea/rede.py)
+        return False
     try:
         with urllib.request.urlopen(url, timeout=1.5) as r:
             return 200 <= r.status < 300
@@ -668,6 +671,8 @@ def registrar(app, estado, exigir_chave) -> None:
     # perguntas de um estudo e quem confere o gabarito. Trocar quem responde remonta a chamada ao modelo (como a troca
     # de modo), e cada consulta grava o nome do modelo que a respondeu
     def instalados() -> list[str]:
+        if not rede.atende(estado.cfg.ollama):  # desligado: nenhum, em 0,5 s (lastrea/rede.py)
+            return []
         try:
             with urllib.request.urlopen(f"{estado.cfg.ollama}/api/tags", timeout=3) as r:
                 return sorted({m.get("name") for m in json.loads(r.read()).get("models", []) if m.get("name")})
