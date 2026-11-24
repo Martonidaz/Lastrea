@@ -16,7 +16,7 @@ import time
 import urllib.request
 from pathlib import Path
 
-from lastrea import paths
+from lastrea import paths, rede
 from lastrea.configuration import carregar as _carregar
 
 RAIZ = paths.RAIZ  # a pasta do repositório (C:\Lastrea\lastrea)
@@ -61,7 +61,9 @@ def url_api(cfg=None) -> str:
 
 def responde(url: str, tempo: float = 5) -> bool:
     """A url responde com 2xx em até `tempo` segundos? (Sem resposta, recusa ou erro HTTP: não.)
-    5 s de folga: a /saude da API pergunta ao Ollama antes de responder."""
+    5 s de folga: a /saude da API pergunta ao Ollama antes de responder. Ninguém na porta: não, em 0,5 s (rede.py)."""
+    if not rede.atende(url):
+        return False
     try:
         with urllib.request.urlopen(url, timeout=tempo) as r:
             return 200 <= r.status < 300

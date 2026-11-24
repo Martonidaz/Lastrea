@@ -32,7 +32,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 
-from lastrea import paths
+from lastrea import paths, rede
 
 MARCA_ADIADA = "fica para a próxima execução"  # o que o diário dos estudos escreve quando uma chamada falha
 PASSADAS = 3
@@ -246,6 +246,8 @@ def agora() -> str:
 
 # ---------------------------------------------------------------- o Ollama e os modelos
 def ollama_no_ar(url: str, segundos: float = 2) -> bool:
+    if not rede.atende(url):  # ninguém na porta: não, em 0,5 s (lastrea/rede.py)
+        return False
     try:
         with urllib.request.urlopen(f"{url}/api/version", timeout=segundos):
             return True

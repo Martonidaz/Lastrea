@@ -5,6 +5,7 @@ e, por padrão, só CPU (num_gpu = 0, doc 12, nota 1)."""
 import json
 import urllib.request
 
+from lastrea import rede
 from lastrea.frozen import base
 
 
@@ -53,6 +54,8 @@ def montar_conversa(cfg):
 
 def situacao(cfg) -> dict:
     """O Ollama responde? Os dois modelos estão baixados? Não levanta erro: a /saude mostra o que achou."""
+    if not rede.atende(cfg.ollama):  # desligado: 0,5 s em vez dos ~2 s do Windows (lastrea/rede.py)
+        return {"ollama": False, "erro": f"ninguém atende em {cfg.ollama}"}
     try:
         with urllib.request.urlopen(f"{cfg.ollama}/api/tags", timeout=5) as r:
             baixados = {nome for m in json.loads(r.read())["models"] for nome in (m.get("name"), m.get("model"))}
