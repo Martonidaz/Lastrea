@@ -18,7 +18,8 @@ A permissão de cada workflow (só leitura, a não ser o que ele pede) fica no p
 **Por que a proteção do `main` está desligada.** O GitHub só oferece a proteção de ramo em repositório **privado** no
 plano Pro; no gratuito, só em repositório público (a API respondeu, em 23/11: "Upgrade to GitHub Pro or make this
 repository public"). O Pro é gratuito para estudantes, pelo GitHub Student Developer Pack. Com o Pro ativo, ligue com
-`-var proteger_main=true` (passo 5).
+`-var proteger_main=true` (passo 5). **Decisão do Daniel em 24/11: ficar no gratuito**; a proteção continua escrita,
+pronta para um dia, e o `main` recebe o ramo de trabalho só por pull request, por combinação.
 
 ## Passo a passo (no Windows, uma vez)
 
