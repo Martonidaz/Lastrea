@@ -141,4 +141,7 @@ Chromium (`test_panel_browser` e `test_flow_3d`) saíram do job do Windows e gan
 jobs rodam tudo (75 + 2 testes, mais os 5 do estudo 2 pulados). O navegador no Windows passa a ser conferido pelo
 verify do notebook, antes do ensaio. O Terraform exige os quatro jobs. As outras opções eram continuar corrigindo um
 ponto por vez (cinco corrigidos em 23/11, e cada execução revelava outro) ou deixar o ✕; ficam para depois da defesa.
-O Daniel também decidiu pedir o GitHub Student Developer Pack (o Pro gratuito, que liga a proteção do `main`).
+**24/11, 1h39: o Daniel decidiu ficar no GitHub gratuito** (antes tinha dito que pediria o Student Developer Pack).
+A proteção do `main` fica escrita no Terraform e desligada (`proteger_main = false`); o `main` continua recebendo o
+ramo de trabalho só por pull request, por combinação e não por regra do GitHub. O `terraform apply` com a proteção
+desligada ainda vale para o resto (só as actions do GitHub e o rótulo da recaptura).
