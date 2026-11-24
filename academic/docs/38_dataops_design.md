@@ -134,3 +134,11 @@ que não arrisca apagar nada.
 6. Decidir se e quando abrir o pull request do `tcc18-plataforma` para o `main`: o agendamento da recaptura e da
    fumaça e o Dependabot só passam a valer no `main`.
 7. Qui 26/11 à noite, o ensaio técnico: pelo Docker ou pelo `python -m lastrea`.
+
+**24/11, 1h: a decisão do Daniel sobre o navegador no Windows do GitHub (opção 1).** Os dois testes que abrem o
+Chromium (`test_panel_browser` e `test_flow_3d`) saíram do job do Windows e ganharam um job próprio em Linux
+(`navegador`), onde passam sempre; o job do Windows roda o resto (`verify.py -m "not navegador"`). Juntos, os dois
+jobs rodam tudo (75 + 2 testes, mais os 5 do estudo 2 pulados). O navegador no Windows passa a ser conferido pelo
+verify do notebook, antes do ensaio. O Terraform exige os quatro jobs. As outras opções eram continuar corrigindo um
+ponto por vez (cinco corrigidos em 23/11, e cada execução revelava outro) ou deixar o ✕; ficam para depois da defesa.
+O Daniel também decidiu pedir o GitHub Student Developer Pack (o Pro gratuito, que liga a proteção do `main`).
