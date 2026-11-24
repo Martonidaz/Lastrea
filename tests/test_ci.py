@@ -18,12 +18,33 @@ def test_o_mesmo_ruff():
     assert "ruff check" in WORKFLOW and "ruff format --check" in WORKFLOW
 
 
-def test_o_mesmo_python_e_o_verify_inteiro():
+def test_o_mesmo_python_e_o_verify():
     python = PROJETO["project"]["requires-python"].removeprefix(">=")
     versoes = re.findall(r'python-version: "([\d.]+)"', WORKFLOW)
     assert len(versoes) >= 2 and set(versoes) == {python}, (versoes, python)  # todos os jobs, o mesmo Python
     assert "runs-on: windows-latest" in WORKFLOW and 'pip install -e ".[dev]"' in WORKFLOW
-    assert "python tests/verify.py" in WORKFLOW and "playwright install chromium" in WORKFLOW
+    assert "python tests/verify.py" in WORKFLOW and "playwright install --with-deps chromium" in WORKFLOW
+
+
+def _job(nome: str) -> str:
+    inicio = WORKFLOW.index(f"\n  {nome}:\n")
+    fim = re.search(r"\n  [\w-]+:\n", WORKFLOW[inicio + 1 :])
+    return WORKFLOW[inicio : inicio + 1 + fim.start()] if fim else WORKFLOW[inicio:]
+
+
+def test_o_navegador_no_linux_e_o_resto_no_windows():
+    """A opção 1 do Daniel (24/11): os dois testes que abrem o navegador rodam no Linux do GitHub, onde passam sempre; no
+    Windows do GitHub falhavam a cada execução num ponto novo, por tempo. O resto continua no Windows (os caminhos, os
+    processos, o SQLite e o Python de lá). Juntos, os dois jobs rodam tudo; o navegador no Windows é o verify do
+    notebook antes do ensaio."""
+    windows, linux = _job("verify"), _job("navegador")
+    assert "runs-on: windows-latest" in windows and 'python tests/verify.py -m "not navegador"' in windows
+    assert "playwright install" not in windows  # sem o Chromium: nada ali o usa
+    assert "runs-on: ubuntu-latest" in linux and "python tests/verify.py -m navegador" in linux
+    assert "playwright install --with-deps chromium" in linux
+    import conftest  # o tests/conftest.py (o pytest põe a pasta tests no caminho)
+
+    assert {"test_panel_browser.py", "test_flow_3d.py"} == conftest.NAVEGADOR
 
 
 def test_os_gatilhos_e_so_leitura():
@@ -112,7 +133,7 @@ def test_o_terraform_do_github():
     estado do Terraform fica fora do Git."""
     pasta = paths.RAIZ / "infra" / "github"
     hcl = "\n".join(f.read_text(encoding="utf-8") for f in sorted(pasta.glob("*.tf")))
-    jobs = re.findall(r"^  \w[\w-]*:\n    name: (.+)$", WORKFLOW, re.M)
+    jobs = re.findall(r"^  \w[\w-]*:\n(?:    #.*\n)*    name: (.+)$", WORKFLOW, re.M)  # com os comentários do job
     exigidas = re.findall(r'^\s+"(.+)",\s*#\s*job', hcl, re.M)
     assert exigidas and set(exigidas) == set(jobs), (exigidas, jobs)
     assert (

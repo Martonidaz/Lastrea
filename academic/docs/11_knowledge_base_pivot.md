@@ -210,6 +210,14 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 24/11, 1h (chat do Claude): o navegador em Linux no CI
+
+O Daniel escolheu a opção 1 (doc 38, seção 9): os dois testes do navegador rodam num job próprio em Linux
+(`navegador`), e o Windows do GitHub roda o resto. Motivo: no Windows do GitHub esses dois testes falhavam a cada
+execução num ponto novo, por tempo (cinco corrigidos em 23/11), enquanto no Linux passam sempre. O navegador no Windows
+é conferido pelo verify do notebook. Também: o Daniel pede o GitHub Student Developer Pack (o Pro gratuito, para ligar
+a proteção do `main` pelo Terraform); a Rodada do estudo 1 com o Mistral fica para 24/11, 14h.
+
 ## Andamento de 23/11, 20h30 (chat do Claude): o DataOps, etapas E3 a E9 (doc 38)
 
 O pedido de antes ("Execute tudo o que não precisar de minha aprovação"): as etapas que faltavam, cada uma com o teste

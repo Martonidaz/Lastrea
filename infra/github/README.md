@@ -10,7 +10,7 @@ cliques que ninguém lembra e vira texto versionado, revisável e repetível (in
 |---|---|---|
 | `github_actions_repository_permissions` | só as actions do próprio GitHub (`actions/*`) rodam | uma action de terceiro roda com o token do repositório; os workflows da Lastrea só usam as do GitHub, e as ferramentas de segurança (gitleaks, trivy) rodam como programa com versão fixa |
 | `github_issue_label` | o rótulo `recaptura` | o mesmo nome e a mesma cor que a recaptura diária usa nas issues |
-| `github_branch_protection` | o `main` só por pull request, com os três jobs da qualidade verdes (ruff, verify e docker), sem push forçado; vale também para o dono | o que chega ao `main` passou pelas mesmas conferências; **desligado** (`proteger_main = false`), ver abaixo |
+| `github_branch_protection` | o `main` só por pull request, com os quatro jobs da qualidade verdes (ruff, verify, navegador e docker), sem push forçado; vale também para o dono | o que chega ao `main` passou pelas mesmas conferências; **desligado** (`proteger_main = false`), ver abaixo |
 
 A permissão de cada workflow (só leitura, a não ser o que ele pede) fica no próprio workflow, conferida pelo
 `tests/test_ci.py`: o provedor 6.4 não tem um recurso para o padrão do repositório.

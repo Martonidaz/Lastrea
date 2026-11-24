@@ -3,7 +3,9 @@
 #   - ruff: o padrão do código (Linux, segundos);
 #   - verify: o congelamento, o experimento com dublês, os dados reais, as contas do texto (os cadernos) e a
 #     plataforma, num Windows limpo, com o Python 3.13 e exatamente o requirements.txt. Sem o Ollama: os testes usam
-#     o modo demonstração e dublês; os modelos de verdade rodam no notebook (Operação › Rodadas);
+#     o modo demonstração e dublês; os modelos de verdade rodam no notebook (Operação › Rodadas). Sem os dois testes
+#     do navegador, que no Windows do GitHub falhavam por tempo (opção 1 do Daniel, 24/11);
+#   - navegador: esses dois testes (o painel e o fluxo 3D no Chromium), em Linux, onde passam sempre;
 #   - docker: a imagem construída e o Ollama, a API e o chat no ar de verdade (o compose.yaml, doc 38, E6), sem baixar
 #     os modelos; o chat chama a API pelo nome dela, e um Host estranho continua barrado.
 name: qualidade
@@ -54,10 +56,8 @@ jobs:
             pyproject.toml
       - name: instalar a Lastrea e as ferramentas de desenvolvimento
         run: python -m pip install -e ".[dev]"
-      - name: instalar o Chromium (os testes do painel no navegador)
-        run: python -m playwright install chromium
-      - name: verify
-        run: python tests/verify.py
+      - name: verify, menos os dois testes do navegador (eles rodam no job navegador, em Linux)
+        run: python tests/verify.py -m "not navegador"
       - name: guardar os registros, se falhar
         if: failure()
         uses: actions/upload-artifact@v4
@@ -66,6 +66,29 @@ jobs:
           path: data/*.log
           if-no-files-found: ignore
           retention-days: 7
+
+  navegador:
+    # a opção 1 do Daniel (24/11): no Windows do GitHub, os dois testes que abrem o Chromium falhavam a cada execução
+    # num ponto novo, por tempo (cinco corrigidos em 23/11, cada um reproduzido antes); no Linux passam sempre. O
+    # navegador no Windows passa a ser conferido pelo verify do notebook, antes do ensaio
+    name: navegador (Linux, o painel no Chromium)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            pyproject.toml
+      - name: instalar a Lastrea e as ferramentas de desenvolvimento
+        run: python -m pip install -e ".[dev]"
+      - name: instalar o Chromium e o que ele precisa no Linux
+        run: python -m playwright install --with-deps chromium
+      - name: os dois testes do painel no navegador
+        run: python tests/verify.py -m navegador
 
   docker:
     name: docker (o Ollama, a API e o chat)

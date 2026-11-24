@@ -24,7 +24,7 @@ resource "github_issue_label" "recaptura" {
   description = "o R1 achou uma fonte mudada ou fora do ar"
 }
 
-# 3. O main protegido: só por pull request, com os três jobs da qualidade verdes e atualizados com o main, sem push
+# 3. O main protegido: só por pull request, com os quatro jobs da qualidade verdes e atualizados com o main, sem push
 #    forçado e sem apagar o ramo; vale também para o dono (enforce_admins). Nenhuma aprovação exigida: o Daniel é o
 #    único autor, e o GitHub não deixa ninguém aprovar o próprio pull request.
 resource "github_branch_protection" "main" {
@@ -36,9 +36,10 @@ resource "github_branch_protection" "main" {
   required_status_checks {
     strict = true
     contexts = [
-      "ruff (o padrão do código)",         # job ruff da qualidade.yml
-      "verify (Windows, sem o Ollama)",    # job verify da qualidade.yml
-      "docker (o Ollama, a API e o chat)", # job docker da qualidade.yml
+      "ruff (o padrão do código)",               # job ruff da qualidade.yml
+      "verify (Windows, sem o Ollama)",          # job verify da qualidade.yml
+      "navegador (Linux, o painel no Chromium)", # job navegador da qualidade.yml
+      "docker (o Ollama, a API e o chat)",       # job docker da qualidade.yml
     ]
   }
 
