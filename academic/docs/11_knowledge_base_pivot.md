@@ -210,6 +210,31 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 26/11 (chat do Claude): o Docker no notebook, a Rodada do Mistral e o Chromium do Windows
+
+**O Docker no notebook do Daniel (24/11).** `python -m lastrea docker` subiu tudo às 1h46, 27 minutos depois de
+começar, quase todos baixando as imagens (o Open WebUI, 1,6 GB; o Ollama 0.40.6, 3,8 GB) e construindo a da Lastrea.
+A `/saude` respondeu no modo demonstração, com as 110 unidades e o Ollama do contêiner enxergando o qwen2.5:3b e o
+bge-m3 vindos da pasta de modelos do Windows (nada baixado: os mesmos pesos). O chat pediu login, ou seja, usou a pasta
+de dados de sempre e a conta de administrador continuou. Pela sugestão "Taxa de custódia", a resposta foi 0,20% ao
+ano, com a fonte "Tarifas do Tesouro Direto (B3), Taxa de custódia (B3-TD:s02)", conferida pela validação e pela
+consistência (5 de 5). Uma pergunta escrita de outro jeito voltou "sem resposta gravada", como o modo demonstração
+promete. Próximas subidas não foram medidas.
+
+**A Rodada do estudo 1 com o Mistral (24/11, no Docker).** Iniciada à 1h55 pelo painel (Operação › Rodadas), retomou
+das 25 respostas do diário e terminou às 4h44, na primeira passada, sem erro: **concordância de 61 de 78 (78,2%)**;
+as 17 divergências, para o Daniel decidir no original: p004, p014, p019, p025, p032, p035, p040, p047, p048, p054,
+p061, p069, p081, p084, p088, p091 e p104. A primeira chamada ao modelo levou uns 30 minutos, porque o Ollama do
+contêiner carregou os 4 GB do mistral:7b pela pasta do Windows; depois, cerca de 3 minutos por pergunta. Os arquivos
+(`academic/research/study3/segundo_estudo1_mistral-7b.jsonl` e o diário) estão no notebook, sem commit: o commit é do
+Daniel. Lição para a demonstração: no Windows, o caminho nativo (`python -m lastrea`) é o rápido.
+
+**O Chromium do Windows no CI (26/11).** Depois da opção 1, o verify do Windows continuou vermelho, e eu não tinha
+conferido: ao tirar a instalação do Chromium daquele job, supus que só os dois testes do navegador o usavam, mas o
+`test_sharing` também abre o navegador (e passava no Windows). Falhou três vezes por "Executable doesn't exist". A
+instalação voltou, e o `test_ci` agora deriva a regra do código: qualquer teste fora do job navegador que usa o
+Playwright obriga o Windows a instalar o Chromium.
+
 ## Andamento de 24/11, 1h (chat do Claude): o navegador em Linux no CI
 
 O Daniel escolheu a opção 1 (doc 38, seção 9): os dois testes do navegador rodam num job próprio em Linux

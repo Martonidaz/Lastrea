@@ -39,7 +39,13 @@ def test_o_navegador_no_linux_e_o_resto_no_windows():
     notebook antes do ensaio."""
     windows, linux = _job("verify"), _job("navegador")
     assert "runs-on: windows-latest" in windows and 'python tests/verify.py -m "not navegador"' in windows
-    assert "playwright install" not in windows  # sem o Chromium: nada ali o usa
+    # quem usa o Chromium fora do job navegador (o test_sharing, que passava no Windows) precisa dele instalado ali; em
+    # 24/11 eu tirei a instalação supondo que só os dois usavam, e o verify do Windows falhou três vezes por isso
+    usam = {
+        f.name for f in (paths.RAIZ / "tests").glob("test_*.py") if "sync_playwright" in f.read_text(encoding="utf-8")
+    }
+    if usam - {"test_panel_browser.py", "test_flow_3d.py"}:
+        assert "python -m playwright install chromium" in windows, sorted(usam)
     assert "runs-on: ubuntu-latest" in linux and "python tests/verify.py -m navegador" in linux
     assert "playwright install --with-deps chromium" in linux
     import conftest  # o tests/conftest.py (o pytest põe a pasta tests no caminho)
