@@ -56,6 +56,8 @@ jobs:
             pyproject.toml
       - name: instalar a Lastrea e as ferramentas de desenvolvimento
         run: python -m pip install -e ".[dev]"
+      - name: instalar o Chromium (o test_sharing também abre o navegador, e passa no Windows)
+        run: python -m playwright install chromium
       - name: verify, menos os dois testes do navegador (eles rodam no job navegador, em Linux)
         run: python tests/verify.py -m "not navegador"
       - name: guardar os registros, se falhar
