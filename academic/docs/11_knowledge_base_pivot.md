@@ -229,6 +229,11 @@ contêiner carregou os 4 GB do mistral:7b pela pasta do Windows; depois, cerca d
 (`academic/research/study3/segundo_estudo1_mistral-7b.jsonl` e o diário) estão no notebook, sem commit: o commit é do
 Daniel. Lição para a demonstração: no Windows, o caminho nativo (`python -m lastrea`) é o rápido.
 
+**O material para decidir as 17 divergências (doc 39).** Cada uma com a pergunta, o gabarito, a resposta do Mistral
+e o trecho da base, e uma proposta de leitura: 7 dão o mesmo valor em outra forma (sem a unidade ou por extenso), 10
+são erros do Mistral que o trecho confirma, e uma, a p025, levanta dúvida sobre o próprio gabarito (os três dias
+úteis vêm do artigo do DPGE, a garantia especial, e a pergunta é sobre a garantia ordinária). A decisão é do Daniel.
+
 **O Chromium do Windows no CI (26/11).** Depois da opção 1, o verify do Windows continuou vermelho, e eu não tinha
 conferido: ao tirar a instalação do Chromium daquele job, supus que só os dois testes do navegador o usavam, mas o
 `test_sharing` também abre o navegador (e passava no Windows). Falhou três vezes por "Executable doesn't exist". A
