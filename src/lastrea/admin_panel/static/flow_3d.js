@@ -393,9 +393,18 @@ async function iniciar() {
   $('#cena-menos').addEventListener('click', () => D.cena?.aproximar(1 / 1.25));
   $('#cena-centro').addEventListener('click', () => D.cena?.centralizar());
   $('#cena-tudo').addEventListener('click', () => focar(null));
+  $('#cena-expandir').addEventListener('click', () => {           // 27/11: abre ou recolhe todos os grupos
+    if (!D.cena) return;
+    const sim = !D.cena.todos;
+    D.cena.abrirTodos(sim);
+    $('#cena-expandir').textContent = sim ? 'Recolher tudo' : 'Expandir tudo';
+    $('#cena-expandir').setAttribute('aria-pressed', String(sim));
+  });
   if (!TOKEN) { $('#aviso-sessao').hidden = false; faixa('experimento', 'Sem a sessão do painel'); return; }
   [D.estado, D.linhagem] = await Promise.all([pedir('/admin/estado'), pedir('/admin/linhagem')]);
-  D.cena = criarCena($('#palco'), { aoEscolher: abrirCartao, aoFocar: focar });
+  // 27/11 (Daniel): clicar de novo na peça escolhida recolhe e fecha o cartão (uma peça de dentro só abre o grupo)
+  const escolher = (id, { membro = false, cliques = 1 } = {}) => (!membro && cliques <= 1 && D.cartao === id ? fecharCartao() : abrirCartao(id));
+  D.cena = criarCena($('#palco'), { aoEscolher: escolher, aoFocar: focar });
   $('#pergunta-exp').replaceChildren(...D.linhagem.perguntas.map(q => {
     const o = el('option', `${q.id} · ${q.pergunta}`);
     o.value = q.id;

@@ -58,6 +58,8 @@ export function criarCena(palco, { aoEscolher, aoFocar } = {}) {
   let limites = null;
   let rag = null;                                // {div, letras}: a chave R·A·G, à esquerda do caminho (21/11)
   let escolhida = null, aberto = null, desde = null, ultimos = [];
+  let todos = false;                             // 27/11 (Daniel): "Expandir tudo" abre todos os grupos de uma vez
+  const estaAberto = id => todos || aberto === id;
   let zoom = 1, desloc = { x: 0, y: 0 }, escala = 60;
 
   function limpar() {
@@ -99,7 +101,8 @@ export function criarCena(palco, { aoEscolher, aoFocar } = {}) {
     rotulo.append(est, nome);
     rotulo.title = de ? `${no.titulo}: ${no.palavra}` : `${no.titulo}: ${no.palavra}. Clique para ver o que esta peça faz; duplo clique para começar a cena nela.`;
     rotulo.setAttribute('aria-label', `${no.titulo}: ${no.palavra}`);
-    rotulo.addEventListener('click', () => aoEscolher?.(id));
+    // 27/11: quem escolhe sabe se foi uma peça de dentro e quantos cliques (o 2º do duplo clique não recolhe)
+    rotulo.addEventListener('click', e => aoEscolher?.(id, { membro: Boolean(de), cliques: e.detail }));
     rotulo.addEventListener('dblclick', () => aoFocar?.(id));
     palco.append(rotulo);
     malha.userData.id = id;
@@ -134,6 +137,7 @@ export function criarCena(palco, { aoEscolher, aoFocar } = {}) {
     ligacoes = [];
     const aceso = id => !APAGADOS.has(nos.find(n => n.id === id)?.estado);
     let y = 0, fundo = 0;
+    const abertos = [];
     // as peças de dentro do grupo aberto, uma embaixo da outra, presas a uma linha vertical (como uma árvore de pastas)
     const ponto = (x, y) => new THREE.Vector3(x, y - NIVEL(x), 0);
     const abrir = (g, x, y0) => {
@@ -150,12 +154,12 @@ export function criarCena(palco, { aoEscolher, aoFocar } = {}) {
     for (const g of caminho) {
       pos[g.id] = bloco(g, COLUNA.caminho, y);
       fundo = y;
-      if (g.id === aberto && g.membros.length > 1) fundo = abrir(g, COLUNA.caminho, y);
+      if (estaAberto(g.id) && g.membros.length > 1) { fundo = abrir(g, COLUNA.caminho, y); abertos.push(g.id); }
       y = fundo - LINHA;
     }
     if (mostraBase) {
       pos[base.id] = bloco(base, COLUNA.base, pos.busca.y);
-      if (aberto === base.id) fundo = Math.min(fundo, abrir(base, COLUNA.base, pos.busca.y));
+      if (estaAberto(base.id)) { fundo = Math.min(fundo, abrir(base, COLUNA.base, pos.busca.y)); abertos.push(base.id); }
     }
     for (let r = 1; r < caminho.length; r++) ligar(caminho[r - 1].id, caminho[r].id, aceso(caminho[r - 1].id) && aceso(caminho[r].id));
     if (mostraBase) {
@@ -184,11 +188,11 @@ export function criarCena(palco, { aoEscolher, aoFocar } = {}) {
         letra('G', 'G · geração: o modelo escreve a resposta', 'modelo')] };
     }
     // o que a câmera precisa ver: os blocos e, à direita de cada coluna, o espaço do rótulo
-    limites = { x0: rag ? -2.2 : -0.8, x1: (mostraBase ? COLUNA.base + (aberto === 'base' ? RECUO : 0) : COLUNA.caminho + RECUO) + ESPACO_DO_ROTULO,
+    limites = { x0: rag ? -2.2 : -0.8, x1: (mostraBase ? COLUNA.base + (estaAberto('base') ? RECUO : 0) : COLUNA.caminho + RECUO) + ESPACO_DO_ROTULO,
       y0: fundo - 0.6, y1: 0.6 };
     palco.dataset.pecas = String(pecas.filter(p => !p.de).length);
     palco.dataset.ligacoes = ligacoes.sort().join(' ');
-    if (aberto) palco.dataset.aberto = aberto; else delete palco.dataset.aberto;
+    if (abertos.length) palco.dataset.aberto = abertos.join(' '); else delete palco.dataset.aberto;
     if (desde) palco.dataset.desde = desde; else delete palco.dataset.desde;
     redimensionar();
   }
@@ -200,6 +204,10 @@ export function criarCena(palco, { aoEscolher, aoFocar } = {}) {
   function abrir(id) {                  // o grupo que mostra as peças de dentro (null recolhe)
     if (aberto === id) return;
     aberto = id;
+    if (ultimos.length) mostrarGeral(ultimos);
+  }
+  function abrirTodos(sim) {             // 27/11: todos os grupos abertos (true) ou só o da peça escolhida (false)
+    todos = Boolean(sim);
     if (ultimos.length) mostrarGeral(ultimos);
   }
   function focar(id) {                  // o duplo clique: a cena começa nesta peça (null devolve o caminho todo)
@@ -294,6 +302,6 @@ export function criarCena(palco, { aoEscolher, aoFocar } = {}) {
   });
 
   new ResizeObserver(redimensionar).observe(caixa);
-  return { mostrarGeral, redimensionar, marcar, abrir, focar, aproximar, centralizar,
-    get focada() { return desde; } };
+  return { mostrarGeral, redimensionar, marcar, abrir, abrirTodos, focar, aproximar, centralizar,
+    get focada() { return desde; }, get todos() { return todos; } };
 }

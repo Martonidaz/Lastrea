@@ -781,6 +781,33 @@ with sync_playwright() as pw:
         p.screenshot(path=str(TELAS / "linhagem_base_aberta_1280x600.png"))
     p.keyboard.press("Escape")
     p.set_viewport_size({"width": 1366, "height": 768})
+    # 27/11 (Daniel, opção 2): expandir e recolher as peças. Clicar de novo na peça escolhida recolhe (e fecha o
+    # cartão); o botão "Expandir tudo" abre todos os grupos de uma vez, e "Recolher tudo" os fecha.
+    p.click('#palco .rotulo[data-no="busca"]')
+    expect(p.locator("#palco")).to_have_attribute("data-aberto", "busca")
+    p.click('#palco .rotulo[data-no="busca"]')
+    expect(p.locator("#palco .rotulo[data-membro-de]")).to_have_count(0)
+    expect(p.locator("#cartao")).to_be_hidden()
+    expandir = p.locator("#cena-expandir")
+    expect(expandir).to_have_text("Expandir tudo")
+    expect(expandir).to_have_attribute("aria-pressed", "false")
+    expandir.click()
+    expect(expandir).to_have_text("Recolher tudo")
+    expect(expandir).to_have_attribute("aria-pressed", "true")
+    for grupo, n in (("api", 2), ("busca", 3), ("validacao", 4), ("consistencia", 2), ("base", 9)):
+        expect(p.locator(f'#palco .rotulo[data-membro-de="{grupo}"]')).to_have_count(n)
+    for sozinho in ("chat", "contexto", "modelo", "resposta", "registro"):  # um membro só: nada a abrir
+        expect(p.locator(f'#palco .rotulo[data-membro-de="{sozinho}"]')).to_have_count(0)
+    sem_encavalar()
+    if TELAS:
+        p.screenshot(path=str(TELAS / "linhagem_tudo_expandido.png"))
+    p.click('#palco .rotulo[data-no="busca"]')  # com tudo aberto, escolher uma peça não recolhe as outras
+    expect(p.locator('#palco .rotulo[data-membro-de="base"]')).to_have_count(9)
+    p.keyboard.press("Escape")
+    expect(p.locator('#palco .rotulo[data-membro-de="busca"]')).to_have_count(3)
+    expandir.click()
+    expect(expandir).to_have_text("Expandir tudo")
+    expect(p.locator("#palco .rotulo[data-membro-de]")).to_have_count(0)
     p.dblclick('#palco .rotulo[data-no="modelo"]')  # o duplo clique: do Modelo em diante
     expect(p.locator('#palco .rotulo[data-no="modelo"]')).to_be_visible()
     for antes_dele in ("chat", "api", "busca", "contexto", "base"):
