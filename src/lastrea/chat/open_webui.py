@@ -64,11 +64,30 @@ def comando_uv() -> list[str]:
     return [sys.executable, "-m", "uv"]
 
 
+def abrir(python: Path, windows: bool = os.name == "nt") -> tuple[Path, dict]:
+    """O executável que abre o ambiente do chat e as variáveis que ele precisa. No Windows, o python.exe do ambiente é
+    um lançador de 46 KB, sem assinatura, que só chama o Python de verdade (o `home` do pyvenv.cfg) com a variável
+    __PYVENV_LAUNCHER__ apontando o ambiente. Em 27/11 o Controle Inteligente de Aplicativos passou a bloquear esse
+    lançador (WinError 4551), e o Python de verdade abre: então fazemos à mão o que o lançador faz. Sem o pyvenv.cfg,
+    ou fora do Windows, o próprio `python`."""
+    cfg = python.parent.parent / "pyvenv.cfg"
+    if not windows or not cfg.exists():
+        return python, {}
+    campos = dict(linha.split("=", 1) for linha in cfg.read_text(encoding="utf-8").splitlines() if "=" in linha)
+    home = {k.strip(): v.strip() for k, v in campos.items()}.get("home")
+    base = Path(home) / "python.exe" if home else None
+    if base is None or not base.exists():
+        return python, {}
+    return base, {"__PYVENV_LAUNCHER__": str(python)}
+
+
 def versao_instalada(python: Path) -> str | None:
+    exe, extra = abrir(python)
     r = subprocess.run(
-        [str(python), "-c", "import importlib.metadata as m; print(m.version('open-webui'))"],
+        [str(exe), "-c", "import importlib.metadata as m; print(m.version('open-webui'))"],
         capture_output=True,
         text=True,
+        env={**os.environ, **extra},
     )
     return r.stdout.strip() if r.returncode == 0 else None
 
@@ -181,7 +200,8 @@ def ambiente(
 # O ponto de entrada do Open WebUI (o `open_webui:app` do entry_points.txt dele, o mesmo que o atalho chama). Desde
 # 21/11, o chat abre pelo python.exe do ambiente com esta linha, e não pelo atalho Scripts\open-webui.exe que o pip gera:
 # o Controle Inteligente de Aplicativos do Windows 11 bloqueou o atalho, que não tem assinatura digital (WinError 4551),
-# e o python.exe do mesmo ambiente abre. O Open WebUI não tem __main__.py, por isso o `-c` em vez do `-m`.
+# e o python.exe do mesmo ambiente abre. O Open WebUI não tem __main__.py, por isso o `-c` em vez do `-m`. Em 27/11
+# o mesmo bloqueio pegou o python.exe do ambiente; quem chama passa o executável de `abrir()`, que desvia dele.
 ENTRADA = "from open_webui import app; app()"
 
 

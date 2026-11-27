@@ -319,6 +319,19 @@ assert open_webui.comando(Path("python.exe")) == [
 assert "open_webui" not in open_webui.caminhos() and not any(
     "open-webui" in x for x in open_webui.comando(Path("python.exe"))
 )
+# 27/11: o Controle Inteligente de Aplicativos passou a bloquear também o python.exe do ambiente (um lançador de 46 KB,
+# sem assinatura, WinError 4551). No Windows, o chat abre pelo Python de verdade (o `home` do pyvenv.cfg), com a
+# variável __PYVENV_LAUNCHER__ apontando o ambiente: é o que o lançador faz por dentro. Sem o pyvenv.cfg, ou fora do
+# Windows, nada muda.
+_venv = TMP / "venv_do_chat"
+(_venv / "Scripts").mkdir(parents=True)
+(_home := TMP / "python312").mkdir()
+(_home / "python.exe").write_bytes(b"")
+_lancador = _venv / "Scripts" / "python.exe"
+assert open_webui.abrir(_lancador, windows=True) == (_lancador, {})  # ainda sem o pyvenv.cfg
+(_venv / "pyvenv.cfg").write_text(f"home = {_home}\nversion_info = 3.12\n", encoding="utf-8")
+assert open_webui.abrir(_lancador, windows=True) == (_home / "python.exe", {"__PYVENV_LAUNCHER__": str(_lancador)})
+assert open_webui.abrir(_lancador, windows=False) == (_lancador, {})
 _gab = {
     q["pergunta"]: q["id"]
     for q in map(

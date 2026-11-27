@@ -68,13 +68,15 @@ def comando_do_chat() -> list[str]:
 
     python = open_webui.preparar()  # o Python do ambiente do chat (sem o atalho open-webui.exe; 21/11)
     open_webui.caminhos()["dados"].mkdir(parents=True, exist_ok=True)
-    return open_webui.comando(python, open_webui.HOST)
+    exe, _ = open_webui.abrir(python)  # no Windows, o Python de verdade, sem o lançador bloqueado (27/11)
+    return open_webui.comando(exe, open_webui.HOST)
 
 
 def ambiente_do_chat() -> dict:
     from lastrea.chat import open_webui
 
-    return open_webui.ambiente()
+    _, extra = open_webui.abrir(open_webui.caminhos()["python"])  # a variável que aponta o ambiente do chat (27/11)
+    return {**open_webui.ambiente(), **extra}
 
 
 class Servicos:
