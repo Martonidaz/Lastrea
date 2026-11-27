@@ -210,6 +210,51 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 27/11 (Claude Code): a atualização, os arquivos do Mistral, o chat bloqueado de novo e o ensaio
+
+Feito no notebook do Daniel, pelo doc 40, com o horário de Brasília.
+
+**A atualização.** `python -m lastrea atualizar` trouxe os 6 commits do GitHub (a correção do `rede.py` e o
+`CLAUDE.md` da raiz). O primeiro verify parou antes dos testes: a pasta temporária do pytest
+(`%LOCALAPPDATA%\Temp\pytest-of-zakin`, criada em 24/11 à 1h11) recusa até o próprio usuário ("Acesso negado"). Não
+é do código: com `PYTEST_DEBUG_TEMPROOT` apontando outra pasta, o verify deu **"tudo ok"** (82 passaram, 5 pulados,
+6 min 54 s), com o `test_panel_browser` passando. A pasta é para o Daniel apagar num PowerShell como administrador.
+
+**Os arquivos do Mistral (estudo 1).** Conferidos sem alterar: 78 perguntas, 61 concordam (78,2%), como na entrada
+de 26/11. Commit `e4bce9a`, só os dois (`segundo_estudo1_mistral-7b.jsonl` e o diário); os `.docx` de
+`academic/text/` e o `gerar.diario.jsonl` ficaram fora.
+
+**O chat bloqueado de novo (WinError 4551).** No ensaio, às 17h32, "Ligar o chat" falhou: o Controle Inteligente de
+Aplicativos do Windows 11 bloqueou o `venv\Scripts\python.exe` do ambiente do chat (eventos 3033 e 3077 do Code
+Integrity). É o lançador de 46 KB, sem assinatura, que substituiu o atalho `open-webui.exe` em 21/11 (entrada de
+21/11, 23h15). O Python de verdade do ambiente (o `home` do `pyvenv.cfg`, do uv) abre. A correção, opção 1 do
+Daniel, commit `1d04217`: `open_webui.abrir()` abre por esse Python com a variável `__PYVENV_LAUNCHER__`, que é o
+que o lançador faz por dentro; o teste está no `tests/test_system.py`. Verify em "tudo ok" (82 passaram, 5
+pulados, 5 min 55 s). Achado no caminho: o `test_flow_3d` falha com o Ollama ligado (ele mede a CPU e a memória do
+Ollama de verdade); com o Ollama desligado, passa. O verify, então, roda com o Ollama desligado, como diz o
+cabeçalho do teste.
+
+**O ensaio (27/11, à noite; o doc 40 previa 26/11).** Portas 8000 e 3000 livres, sem Docker.
+- 17h48: o Ollama ligou e respondeu em 9 s (na primeira vez do dia, às 17h16, levou cerca de 1 min 30 s).
+- 17h49: `python -m lastrea` subiu a API em menos de 20 s, no modo demonstração.
+- 18h02: "Ligar o chat"; o Open WebUI começou a subir às 18h03 (cerca de 1 min 47 s depois do clique).
+- 18h03: modo execução. A "Taxa de custódia" respondeu **0,20%**, fonte **B3-TD:s02**, entregue, com a validação
+  aprovada e a consistência em 5 de 5; **6 chamadas ao modelo, 125 s** (consulta 3).
+- 18h07: modo demonstração. Pelas sugestões: "Juros semestrais", barrada pela consistência (0,12 s); "Taxa de
+  custódia", 0,20% com B3-TD:s02, entregue (0,07 s); "Cooperativas de crédito", não entregue, motivo
+  `validacao:formato` (0,02 s).
+- Nenhum erro depois da correção. O que demorou: a resposta no modo execução (125 s) e a subida do chat.
+
+**Expandir e recolher as peças da Linhagem (pedido do Daniel, opção 2).** Exceção à regra de nada novo até a defesa,
+decidida pelo Daniel às 18h25. Na cena da Linhagem, clicar de novo na peça escolhida recolhe as peças de dentro e
+fecha o cartão (antes, só o Esc ou o botão do cartão fechavam). Um botão novo, "Expandir tudo", ao lado do + e do −,
+abre as peças de dentro de todos os grupos de uma vez (API, Busca, Validação, Consistência e Base de dados) e vira
+"Recolher tudo". O teste está no `tests/test_flow_3d.py`; os dois testes do navegador passaram.
+
+**Para o Daniel decidir:** apagar a pasta `pytest-of-zakin`; na apresentação, ligar o chat e o Ollama alguns minutos
+antes e, se for mostrar o modo execução, avisar que a resposta leva cerca de 2 minutos; o pull request do
+`tcc18-plataforma` para o `main`.
+
 ## Andamento de 26/11 (chat do Claude): o Docker no notebook, a Rodada do Mistral e o Chromium do Windows
 
 **O Docker no notebook do Daniel (24/11).** `python -m lastrea docker` subiu tudo às 1h46, 27 minutos depois de
