@@ -138,4 +138,40 @@ assert cliente.post("/admin/analytics/exportar", json={**corpo, "formato": "exe"
 r = cliente.get("/admin/analytics/tempo", headers=S)
 assert r.status_code == 200 and round(r.json()["media_s"], 1) == 142.6, r.text[:200]
 print("rota: 401 sem a sessão; o arquivo com o nome do título; 400 num formato desconhecido; o tempo do experimento")
+
+# 28/11 (revisão para a defesa): no modo demonstração a resposta vem gravada e o Ollama não trabalha. Mesmo com o
+# Ollama aberto (o caso da apresentação), a CPU e a memória dessa consulta ficam None ("não foram medidas"), e não
+# o consumo do Ollama parado, que seria um número sem relação com a resposta.
+from types import SimpleNamespace  # noqa: E402
+
+import psutil  # noqa: E402
+
+
+class OllamaParado:  # um processo "ollama" de mentira, como o psutil o vê com o Ollama do Windows aberto
+    info = {"name": "ollama.exe"}
+
+    def cpu_times(self):
+        return SimpleNamespace(user=5.0, system=1.0)
+
+    def memory_info(self):
+        return SimpleNamespace(rss=147 * 2**20)
+
+
+listar_de_verdade = psutil.process_iter
+psutil.process_iter = lambda *a, **k: iter([OllamaParado()])
+assert analitico.medir_ollama() is not None, "o processo de mentira tem de ser achado"
+try:
+    r = cliente.post(
+        "/perguntar",
+        headers={"Authorization": f"Bearer {CHAVE}"},
+        json={"pergunta": "Qual a taxa de custódia anual cobrada pela B3 no Tesouro Direto?"},
+    )
+    assert r.status_code == 200, r.text[:200]
+    ultima = cliente.get("/admin/consultas?n=1", headers=S).json()
+    num = (ultima.get("consultas") or ultima)[0]["id"]
+    chamadas = cliente.get(f"/admin/fluxo/analitico?consulta={num}", headers=S).json()["analitico"]["chamadas"]
+    assert chamadas and all(c["cpu_pct"] is None and c["memoria_mb"] is None for c in chamadas), chamadas[:1]
+finally:
+    psutil.process_iter = listar_de_verdade
+print("demonstração: com o Ollama aberto, a CPU e a memória das chamadas gravadas ficam como não medidas")
 print("tudo ok")
