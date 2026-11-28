@@ -393,6 +393,7 @@ async function iniciar() {
   $('#cena-menos').addEventListener('click', () => D.cena?.aproximar(1 / 1.25));
   $('#cena-centro').addEventListener('click', () => D.cena?.centralizar());
   $('#cena-tudo').addEventListener('click', () => focar(null));
+  document.addEventListener('lastrea-tema', () => D.cena?.redesenhar());   // 28/11: o tema trocou
   $('#cena-expandir').addEventListener('click', () => {           // 27/11: abre ou recolhe todos os grupos
     if (!D.cena) return;
     const sim = !D.cena.todos;

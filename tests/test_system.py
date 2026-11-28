@@ -598,9 +598,12 @@ else:
         :200
     ]
     assert texto_de["p074"] not in pagina.text and "usuaria@exemplo.com" not in pagina.text
-    assert re.findall(r"<script[^>]*>", pagina.text) == ['<script src="/admin/estatico/panel.js" defer>'], (
-        "script embutido na página"
-    )
+    # só arquivos da própria API, nenhum script embutido; o tema.js (28/11, o tema claro) vem antes, sem defer, para
+    # a página já nascer no tema escolhido
+    assert re.findall(r"<script[^>]*>", pagina.text) == [
+        '<script src="/admin/estatico/tema.js">',
+        '<script src="/admin/estatico/panel.js" defer>',
+    ], "script embutido na página"
     csp = pagina.headers["content-security-policy"]
     politica = dict(p.strip().split(" ", 1) for p in csp.split(";"))
     assert (

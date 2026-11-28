@@ -755,3 +755,29 @@ details.secao > summary:focus-visible { outline: 2px solid var(--acento); outlin
 .rodada-estado.estado-falhou, .rodada-estado.estado-incompleta { color: var(--erro); }
 .rodada-log { max-height: 220px; overflow: auto; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; margin: 6px 0 0; }
 .rodada button { justify-self: start; min-height: 40px; margin-top: 4px; }
+
+/* O tema claro (28/11, pedido do Daniel): a mesma identidade com as cores trocadas; o escuro continua o padrão. O
+   tema.js põe data-tema="claro" no <html> quando a pessoa escolhe. Cada cor de texto tem pelo menos 4,5:1 com cada
+   fundo (a mesma conta da WCAG do tests/test_panel_browser.py); os livros da estante continuam escuros, com o texto
+   claro deles. */
+:root[data-tema="claro"] {
+  color-scheme: light;
+  --fundo: #F3F5F8; --superficie: #FFFFFF; --tela: #F8FAFC; --elevado: #FFFFFF; --realce: #E8EEF7;
+  --texto: #111827; --texto-2: #374151; --suave: #556171;
+  --borda: #DDE3EA; --borda-forte: #CBD3DD; --borda-controle: #B8C2CE; --borda-topo: #E3E8EE;
+  --acento: #1F5BD6; --link: #1A4FB8; --sobre-acento: #FFFFFF; --acento-suave: #E6EEFC;
+  --certo: #1B7342; --atencao: #855600; --erro: #B42318; --destaque: #7F6200; --apagado: #9AA6B5;
+  --marca: #FCEFC7; --marca-certa: #DDF3E4;
+  --sombra: rgba(16, 24, 40, .08); --sombra-forte: rgba(16, 24, 40, .16);
+  --landing: #5B6B80; --bronze: #9A5B2A; --silver: #5F6B76; --gold: #7F6200; --serving: #2E5FBF; --lab: #7B3FB0;
+  --irpf: #1E7A3C; --fgc: #1F64C8; --td: #00796B; --b3: #A65300;
+  --outra: #8A4FBF; --fora: #A65300; --abst: #5B6B80;
+  --etapa-1: #7C8794;
+}
+:root[data-tema="claro"] a:hover { color: #123E91; }
+:root[data-tema="claro"] .abas { border-bottom-color: var(--borda-topo); }
+:root[data-tema="claro"] .b:hover { border-color: var(--borda-controle); }
+:root[data-tema="claro"] .estado.atencao { background: #FDF3DC; color: #7A4E00; }
+:root[data-tema="claro"] .estado.erro { background: #FDECEA; color: #9B1C10; }
+:root[data-tema="claro"] .etiqueta, :root[data-tema="claro"] .etiqueta.vencida { color: #FFFFFF; }
+.tema { min-height: 36px; padding: 0 12px; font-size: 13px; }

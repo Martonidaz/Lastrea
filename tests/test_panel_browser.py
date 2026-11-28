@@ -393,6 +393,30 @@ with sync_playwright() as pw:
         return o; }""")
     for n, c in livro_cor.items():
         assert re.fullmatch(r"#[0-9a-f]{6}", c) and contraste("#f3f6f9", c) >= 4.5, f"o livro {n}: {c}"
+    # 28/11 (Daniel): o tema claro, pelo botão do topo. A mesma conta de contraste nas cores claras; a escolha fica
+    # guardada (volta clara depois de recarregar) e o botão volta ao escuro.
+    expect(p.locator("#tema")).to_have_text("Tema claro")
+    p.click("#tema")
+    expect(p.locator("html")).to_have_attribute("data-tema", "claro")
+    expect(p.locator("#tema")).to_have_text("Tema escuro")
+    claro = p.evaluate("""() => { const s = getComputedStyle(document.documentElement), o = {};
+        for (const n of ['fundo', 'superficie', 'tela', 'elevado', 'texto', 'texto-2', 'suave', 'acento', 'link',
+                         'sobre-acento', 'certo', 'atencao', 'erro']) o[n] = s.getPropertyValue('--' + n).trim().toLowerCase();
+        return o; }""")
+    assert luminancia(claro["fundo"]) > 0.8, claro
+    for texto in ("texto", "texto-2", "suave", "acento", "link", "certo", "atencao", "erro"):
+        for fundo in ("fundo", "superficie", "tela", "elevado"):
+            assert contraste(claro[texto], claro[fundo]) >= 4.5, (
+                f"no claro, {texto} sobre {fundo}: {contraste(claro[texto], claro[fundo]):.2f}:1"
+            )
+    assert contraste(claro["sobre-acento"], claro["acento"]) >= 4.5, "no claro, o texto do botão principal"
+    assert p.evaluate("getComputedStyle(document.body).backgroundColor") == "rgb(243, 245, 248)"
+    p.reload()
+    p.wait_for_selector("#app:not([hidden])")
+    expect(p.locator("html")).to_have_attribute("data-tema", "claro")
+    p.click("#tema")
+    expect(p.locator("html")).not_to_have_attribute("data-tema", "claro")
+    assert p.evaluate("getComputedStyle(document.body).backgroundColor") == "rgb(15, 20, 27)"
     print(
         f"identidade: o pior contraste é {min(contraste(cor[t], cor[f]) for t in ('texto', 'texto-2', 'suave', 'acento', 'link', 'certo', 'atencao', 'erro') for f in ('fundo', 'superficie', 'tela', 'elevado')):.2f}:1"
     )

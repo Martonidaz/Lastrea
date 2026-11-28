@@ -102,6 +102,7 @@ ESTATICO = Path(__file__).with_name("static")
 ARQUIVOS = {
     "panel.css": "text/css; charset=utf-8",
     "panel.js": "text/javascript; charset=utf-8",
+    "tema.js": "text/javascript; charset=utf-8",  # o tema claro (28/11)
     # as fontes do painel (OFL), servidas daqui: a CSP só deixa carregar fonte da própria API (font-src 'self')
     "newsreader.woff2": "font/woff2",
     "public_sans.woff2": "font/woff2",

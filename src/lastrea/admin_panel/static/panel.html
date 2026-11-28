@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Lastrea · painel do administrador</title>
+<script src="/admin/estatico/tema.js"></script>
 <link rel="stylesheet" href="/admin/estatico/panel.css">
 <script src="/admin/estatico/panel.js" defer></script>
 </head>
@@ -49,6 +50,8 @@
     </div>
     <!-- A conta: só a inicial; o cartão abre no clique (e no Enter) e ao passar o mouse; o Esc o fecha e devolve o foco. -->
     <div class="quem">
+      <!-- 28/11 (Daniel): o tema claro; o tema.js liga o botão e guarda a escolha -->
+      <button type="button" class="b tema" id="tema" data-tema-botao>Tema claro</button>
       <div class="conta-box" id="conta-box">
         <button type="button" class="conta" id="conta" aria-haspopup="true" aria-expanded="false" aria-controls="cartao-conta" aria-label="a sua conta">?</button>
         <div class="cartao-conta" id="cartao-conta">
