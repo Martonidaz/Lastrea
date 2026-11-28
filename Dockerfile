@@ -1,6 +1,6 @@
 # A imagem da Lastrea (doc 38, E6): só o Python e as bibliotecas do requirements.txt. O código não entra na imagem: o
 # compose.yaml monta o repositório em /lastrea, e o que a API e as Rodadas gravam fica na sua pasta.
-FROM python:3.13.18-slim
+FROM python:3.15.1-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
