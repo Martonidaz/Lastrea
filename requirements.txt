@@ -16,7 +16,7 @@
 # o experimento (lastrea/frozen_experiment/): as contas, os gráficos e a leitura dos PDFs
 numpy>=1.26
 scipy>=1.11
-matplotlib>=3.8
+matplotlib>=3.11.2
 pdfplumber>=0.11
 
 # o sistema (lastrea/): a API, o painel e o "esqueci a senha"; as versões testadas com a plataforma
