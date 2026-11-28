@@ -210,6 +210,25 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 28/11 (Claude Code): a revisão geral e os testes para a defesa
+
+Pedido do Daniel: revisar o código e testar tudo como um usuário, corrigindo o que precisar.
+- **Unitários e de integração:** o verify deu "tudo ok" (82 passaram, 5 pulados, 6 min 17 s, com o Ollama desligado).
+- **Fumaça com o modelo de verdade** (`python -m lastrea.operations.smoke`, 16h27 às 16h29): os pesos do qwen2.5:3b
+  (`357c53fb659c`) e do bge-m3 (`790764642607`) são os do experimento. A p076 foi barrada pela V3, como no experimento,
+  em 92,6 s.
+- **Roteiro de usuário no navegador**, com a API subida como no `start.py`: as 13 partes do painel abriram sem erro no
+  console nem no servidor. Pela aba Serviços, o Ollama ficou no ar em 109 s, o chat em 61 s, e o modo execução entrou
+  em 13 s. Também funcionaram a página de entrada do chat ("Lastrea (Open WebUI)"), a Linhagem (Expandir tudo com 20
+  peças, o cartão abrindo e fechando, o Analytics, o Ao vivo e o tema claro), o celular (390 px) sem rolagem lateral e
+  o teclado (8 de 8 Tabs com o foco visível).
+- **Um defeito, corrigido com teste antes** (`tests/test_analytics.py`): no modo demonstração, com o Ollama aberto,
+  o Analytics mostrava a CPU e a memória do Ollama parado (por exemplo, "147 MB") em respostas que vieram gravadas.
+  Agora a API não mede nada no modo demonstração, e o painel diz "não foram medidas", como deve. Isso também tira do
+  `test_flow_3d` a dependência do Ollama desligado.
+- **Para o Daniel decidir:** o console SQL mostra a tabela `lab_gulosa`. É o nome técnico de uma tabela Delta, mas
+  a palavra "gulosa" não devia aparecer no painel. Renomear muda o lakehouse e os testes; ficou como está.
+
 ## Andamento de 27/11 (Claude Code): a atualização, os arquivos do Mistral, o chat bloqueado de novo e o ensaio
 
 Feito no notebook do Daniel, pelo doc 40, com o horário de Brasília.
