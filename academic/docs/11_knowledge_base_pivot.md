@@ -251,6 +251,13 @@ fecha o cartão (antes, só o Esc ou o botão do cartão fechavam). Um botão no
 abre as peças de dentro de todos os grupos de uma vez (API, Busca, Validação, Consistência e Base de dados) e vira
 "Recolher tudo". O teste está no `tests/test_flow_3d.py`; os dois testes do navegador passaram.
 
+**O tema claro (pedido do Daniel, 27/11, 21h).** Outra exceção pedida por ele. Um botão "Tema claro" no topo do
+painel e da Linhagem troca as cores; a escolha fica guardada no navegador (`tema.js`), e o escuro continua o padrão.
+As cores claras estão no `panel.css` e no `flow_3d.css`, em `:root[data-tema="claro"]`, e cada cor de texto tem pelo
+menos 4,5:1 com cada fundo (a mesma conta da WCAG do `tests/test_panel_browser.py`, que agora confere os dois
+temas). A cena 3D redesenha os blocos com as cores novas. O chat (Open WebUI) tem o tema dele, escolhido nas
+configurações de cada conta.
+
 **Para o Daniel decidir:** apagar a pasta `pytest-of-zakin`; na apresentação, ligar o chat e o Ollama alguns minutos
 antes e, se for mostrar o modo execução, avisar que a resposta leva cerca de 2 minutos; o pull request do
 `tcc18-plataforma` para o `main`.
