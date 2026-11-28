@@ -62,7 +62,7 @@ jobs:
         run: python tests/verify.py -m "not navegador"
       - name: guardar os registros, se falhar
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: verify-falhou
           path: data/*.log

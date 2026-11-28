@@ -44,7 +44,7 @@ jobs:
           echo "codigo=${PIPESTATUS[0]}" >> "$GITHUB_OUTPUT"
       - name: guardar os arquivos que mudaram
         if: steps.r1.outputs.codigo != '0'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: recaptura-${{ github.run_id }}
           path: data/recapture/capturas

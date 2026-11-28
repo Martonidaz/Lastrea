@@ -61,7 +61,7 @@ jobs:
         run: python check_citations.py
       - name: "guardar o PDF e o .docx (também na falha: para ver onde a página estourou)"
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: tcc
           path: |
