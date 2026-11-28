@@ -206,6 +206,9 @@ export function criarCena(palco, { aoEscolher, aoFocar } = {}) {
     aberto = id;
     if (ultimos.length) mostrarGeral(ultimos);
   }
+  function redesenhar() {               // 28/11: o tema trocou; as cores dos blocos vêm do CSS (token)
+    if (ultimos.length) mostrarGeral(ultimos);
+  }
   function abrirTodos(sim) {             // 27/11: todos os grupos abertos (true) ou só o da peça escolhida (false)
     todos = Boolean(sim);
     if (ultimos.length) mostrarGeral(ultimos);
@@ -302,6 +305,6 @@ export function criarCena(palco, { aoEscolher, aoFocar } = {}) {
   });
 
   new ResizeObserver(redimensionar).observe(caixa);
-  return { mostrarGeral, redimensionar, marcar, abrir, abrirTodos, focar, aproximar, centralizar,
+  return { mostrarGeral, redimensionar, marcar, abrir, abrirTodos, redesenhar, focar, aproximar, centralizar,
     get focada() { return desde; }, get todos() { return todos; } };
 }

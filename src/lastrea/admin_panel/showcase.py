@@ -26,7 +26,7 @@ from starlette.middleware.gzip import GZipMiddleware
 API = "http://127.0.0.1:8000"
 PORTA = 8010
 LEITURA_GET = re.compile(
-    r"^/admin(/(estatico/panel\.(js|css)|estado|componentes|metricas|consultas(/\d+)?|usuarios|"
+    r"^/admin(/(estatico/(panel\.(js|css)|tema\.js)|estado|componentes|metricas|consultas(/\d+)?|usuarios|"
     r"linhagem|saude|avaliacoes|auditoria))?$"
 )
 REPASSA = (

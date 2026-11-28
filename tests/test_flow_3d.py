@@ -808,6 +808,15 @@ with sync_playwright() as pw:
     expandir.click()
     expect(expandir).to_have_text("Expandir tudo")
     expect(p.locator("#palco .rotulo[data-membro-de]")).to_have_count(0)
+    # 28/11 (Daniel): o tema claro também na Linhagem; a cena redesenha os blocos com as cores do tema
+    cor_do_chat = 'getComputedStyle(document.documentElement).getPropertyValue("--acento").trim().toLowerCase()'
+    assert p.evaluate(cor_do_chat) == "#7aa7ff"
+    p.click("#tema")
+    expect(p.locator("html")).to_have_attribute("data-tema", "claro")
+    assert p.evaluate(cor_do_chat) == "#1f5bd6"
+    expect(p.locator('#palco .rotulo[data-no="chat"]')).to_be_visible()
+    p.click("#tema")
+    expect(p.locator("html")).not_to_have_attribute("data-tema", "claro")
     p.dblclick('#palco .rotulo[data-no="modelo"]')  # o duplo clique: do Modelo em diante
     expect(p.locator('#palco .rotulo[data-no="modelo"]')).to_be_visible()
     for antes_dele in ("chat", "api", "busca", "contexto", "base"):

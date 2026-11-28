@@ -6,6 +6,11 @@
   --tipo-valor: #7AA7FF; --tipo-percentual: #C59BF2; --tipo-prazo: #4FC3C7; --tipo-horario: #F5C26B;
   --tipo-sim-nao: #9AD27A; --tipo-numero: #E58FB5; --tipo-aberto: #8E9BAD;
 }
+/* o tema claro (28/11; tema.js e panel.css): os sete tipos mais escuros, com pelo menos 4,5:1 sobre os fundos claros */
+:root[data-tema="claro"] {
+  --tipo-valor: #1F5BD6; --tipo-percentual: #7B3FB0; --tipo-prazo: #00727A; --tipo-horario: #855600;
+  --tipo-sim-nao: #3A7A1E; --tipo-numero: #A8326A; --tipo-aberto: #556171;
+}
 html, body { height: 100%; overflow: hidden; }
 .fx-pagina { height: 100vh; display: grid; grid-template-rows: auto auto auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); }
 
