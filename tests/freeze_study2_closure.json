@@ -1,0 +1,19 @@
+{
+ "o_que": "estudo 2, reforço do registro (academic/docs/21, CR1; PROTOCOLO.md, seção 9, 27/10): os arquivos de sistema/ que a rodada única do avaliar2.py carrega e que não estavam no experimento2/congelamento.json",
+ "congelado_em": "2026-10-27",
+ "como_recalcular": "python -c \"import sys; sys.path.insert(0, 'ferramentas/estudo2'); import preparar_rodada as p; print(p.fecho())\"",
+ "sha256": {
+  "sistema/__init__.py": "0ddd320eb244d6f1ac9ee6c5e8f2dad46ee28e2fba23687e3ccc32aa472adbf9",
+  "sistema/busca/__init__.py": "5b6be1e710ab0df4387a0020aaad3e2142c1b44ed30c10a69e58ad532cec21a7",
+  "sistema/busca/bm25.py": "91b8382f026bd50cd75993e07cacd0719dc9cef08ec21b63dfe40b580f4c6c0f",
+  "sistema/busca/densa.py": "9fd8b0564ef51066c898e20fb52445a2c34e6ce3d96d250a4d25cf24dea11b47",
+  "sistema/busca/hibrida_rrf.py": "95779e377d46563679011548f288ed45df38e1c574bc7b742ac218cecfac65cf",
+  "sistema/camadas.py": "52fa100f928458df282f67b8f5d324ae11b66f80a26a4d53f3e3af7789a35684",
+  "sistema/configuracao.py": "d3fdcce97750e95801221f0381a4f6b7b4c031681e7120de8e1b5e03f01bae73",
+  "sistema/controles/__init__.py": "7a2b152fd460c70ac7ced0117233ddd0ab2c4d1b118d1e688a1cddbaefaf175c",
+  "sistema/controles/consistencia.py": "91882fe2eef321976a6df12c4596a7b29fe8d49a1befe6f07b7c3003f20a1961",
+  "sistema/modelos/__init__.py": "a157e8d02c5f25de8397a8cd934079918afa01559262f321a38e1d5797dda684",
+  "sistema/modelos/ollama.py": "496ae2aa8fe194257a8e658ddb445ebd6234404c6ccb12b813016599b48dccb2",
+  "sistema/resposta/__init__.py": "b3fb2975972a0c3a89c1253186bf2716b1ef10583474945b2c07554af4ffca5b"
+ }
+}

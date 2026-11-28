@@ -1,0 +1,783 @@
+/* O painel do administrador da Lastrea: a identidade aprovada em 07/11 (doc 27, seção 6.1), só no tema escuro.
+
+   - As cores: o fundo #0F141B; as superfícies, uma mais clara que a outra (#131A23 os cartões, #151C25 as áreas
+     dentro deles, #1B2430 o que flutua por cima, como a dica e o cartão da conta); o texto em três tons; UM acento,
+     o azul #7AA7FF; as cores de estado só com sentido (certo, atenção, erro), sempre com ícone ou palavra junto.
+     Cada cor de texto tem contraste de pelo menos 4,5:1 com cada fundo (o teste do navegador confere, pela WCAG).
+   - As letras: Newsreader (com serifa) nos títulos e nos textos para ler; Public Sans nos controles, nas tabelas e
+     nos números (algarismos tabulares). As duas (licença OFL) vêm da própria API: a CSP só deixa carregar fonte
+     dela (font-src 'self'), e o painel funciona sem internet.
+   - O espaço: múltiplos de 4 px; os cartões com cantos de 16 px; o conteúdo centralizado, até 1240 px.
+   No celular, as abas e as tabelas rolam de lado dentro da sua faixa; a página nunca rola de lado. */
+@font-face { font-family: "Newsreader"; src: url("newsreader.woff2") format("woff2"); font-weight: 200 800; font-style: normal; font-display: swap; }
+@font-face { font-family: "Public Sans"; src: url("public_sans.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
+:root {
+  color-scheme: dark;
+  --fundo: #0F141B; --superficie: #131A23; --tela: #151C25; --elevado: #1B2430; --realce: #1C2531;
+  --texto: #E8EDF3; --texto-2: #C3CCD8; --suave: #8E9BAD;
+  --borda: #222B38; --borda-forte: #253041; --borda-controle: #2C3848; --borda-topo: #1E2733;
+  --acento: #7AA7FF; --link: #9DBDFF; --sobre-acento: #0F141B; --acento-suave: #162033;
+  --certo: #5BC08A; --atencao: #E9B44C; --erro: #F07B6E; --destaque: #F5C26B; --apagado: #4A5A70;
+  --marca: #4A3B12; --marca-certa: #1D4A2B;
+  --livro-em-dia: #1D5236; --livro-revisar: #6A4E12; --livro-vencida: #74302A; --livro-sem-regra: #364253;   /* a estante (13/11) */
+  --sombra: rgba(0, 0, 0, .3); --sombra-forte: rgba(0, 0, 0, .45);
+  --landing: #9DACC2; --bronze: #D39A6A; --silver: #B8C2CC; --gold: #E0B84A; --serving: #8FB4FF; --lab: #C58AF0;
+  --irpf: #5CCF7A; --fgc: #64A8FF; --td: #4DB6AC; --b3: #FFAB40;
+  --outra: #C792EA; --fora: #F0A35E; --abst: #9DACC2;
+  --t-texto: "Public Sans", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  --t-titulo: Newsreader, Georgia, "Times New Roman", serif;
+  --t-dado: "Cascadia Mono", "Cascadia Code", Consolas, ui-monospace, "SFMono-Regular", monospace;
+  --raio: 16px;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--fundo); color: var(--texto); font: 400 15px/1.55 var(--t-texto); -webkit-font-smoothing: antialiased; }
+a { color: var(--link); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+a:hover { color: #C3D6FF; }
+code, .dado { font-family: var(--t-dado); font-size: .9em; }
+button, select, input { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; margin: 0; }
+p { margin: 0; }
+
+.app { min-height: 100vh; }
+.alto { position: sticky; top: 0; z-index: 5; background: var(--fundo); }   /* o topo e as abas ficam à vista ao rolar */
+/* O símbolo e o nome à esquerda e a conta à direita crescem igual (flex: 1 1 180px): a cápsula fica no centro. */
+.topo { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 12px max(28px, env(safe-area-inset-right, 0px)) 12px max(28px, env(safe-area-inset-left, 0px));
+  border-bottom: 1px solid var(--borda-topo); }
+/* A medalha: o disco azul, o anel e o L, no fundo da página. */
+.medalha { width: 30px; height: 30px; flex: none; }
+.medalha .m-disco { fill: var(--acento); }
+.medalha .m-anel { fill: none; stroke: var(--fundo); stroke-width: 1.4; }
+.medalha .m-l { fill: none; stroke: var(--fundo); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+/* As abas (doc 27, seção 6.2): centralizadas, quadrados de 40 px com o ícone; a atual ganha o fundo #1C2531 e o texto
+   claro. "safe center" centraliza enquanto cabe e, no celular, encosta à esquerda para a faixa rolar sem cortar a
+   primeira aba. Recolhidas, só o ícone; o nome fica no title e no aria-label. */
+.abas { display: flex; justify-content: safe center; align-items: center; gap: 4px; overflow-x: auto; scrollbar-width: none;
+  padding: 8px max(16px, env(safe-area-inset-right, 0px)) 8px max(16px, env(safe-area-inset-left, 0px)); border-bottom: 1px solid #1A222D; }
+.abas button, .abas .aba-link { all: unset; box-sizing: border-box; cursor: pointer; flex: none; display: flex; align-items: center; justify-content: center; gap: 8px;
+  height: 40px; min-width: 40px; padding: 0 14px; border-radius: 10px; font-size: 15px; color: var(--suave); white-space: nowrap; }
+.abas.recolhidas button, .abas.recolhidas .aba-link { width: 40px; padding: 0; }
+.abas button:hover, .abas .aba-link:hover { background: var(--tela); color: var(--texto); }
+.abas button[aria-current="true"] { background: var(--realce); color: var(--texto); font-weight: 600; }
+.abas button:focus-visible, .abas .aba-link:focus-visible, .subabas button:focus-visible { outline: 2px solid var(--acento); outline-offset: 1px; }
+.abas.recolhidas .rotulo { display: none; }
+/* 23/11: a Linhagem, um link entre as abas (leva à outra página), com a mesma cara dos botões */
+.abas .divisor { flex: none; width: 1px; height: 22px; margin: 0 6px; background: var(--borda-forte); }
+.abas.recolhidas #nomes-abas .ic { transform: scaleX(-1); }       /* a seta vira: "mostrar" em vez de "esconder" */
+/* As sub-abas: só o texto; a atual em negrito, com o traço azul embaixo (como no desenho da Operação). */
+.subabas { display: flex; gap: 22px; overflow-x: auto; scrollbar-width: none; max-width: 1240px; margin: 0 auto 24px; border-bottom: 1px solid var(--borda); }
+.subabas button { all: unset; box-sizing: border-box; cursor: pointer; flex: none; white-space: nowrap; padding: 8px 0 10px; font-size: 15px;
+  color: var(--suave); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.subabas button:hover { color: var(--texto); }
+.subabas button[aria-current="true"] { color: var(--texto); font-weight: 600; border-bottom-color: var(--acento); }
+.ic { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+main { min-width: 0; padding-block: 28px 72px; padding-left: max(28px, env(safe-area-inset-left, 0px)); padding-right: max(28px, env(safe-area-inset-right, 0px)); }
+.parte { display: flex; flex-direction: column; gap: 20px; max-width: 1240px; margin-inline: auto; }
+/* o título encostado no conteúdo (08/11, 20h47: uma linha de espaço a menos): 20 px do .parte − 10 px = 10 px */
+.cabeca-parte { display: flex; flex-direction: column; gap: 6px; margin-bottom: -10px; }
+.cabeca-parte h2 { font: 500 36px/1.15 var(--t-titulo); letter-spacing: -.015em; }
+.cabeca-parte p { color: var(--suave); max-width: 80ch; }
+
+.painel { background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); min-width: 0; }
+.painel > h3, .titulo-painel { font: 500 21px/1.3 var(--t-titulo); color: var(--texto); padding: 20px 22px 0; }
+.painel .corpo { padding: 12px 22px 20px; }
+.duas { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 20px; }
+.lado { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 20px; align-items: start; }
+
+.b { border: 1px solid var(--borda-controle); background: var(--tela); color: var(--texto); border-radius: 8px; height: 36px; min-width: 36px; padding: 0 12px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; font-size: 14px; }
+.b:hover { border-color: #34425A; background: var(--elevado); }
+.b svg { width: 15px; height: 15px; fill: currentColor; }
+.b.principal { background: var(--acento); color: var(--sobre-acento); border-color: var(--acento); font-weight: 700; min-width: 118px; height: 40px; padding: 0 16px; }
+.b.principal:hover { filter: brightness(1.08); background: var(--acento); }
+.b:disabled { opacity: .4; cursor: default; }
+.contador { font-size: 13.5px; color: var(--suave); min-width: 0; }
+.contador b { color: var(--texto); font-variant-numeric: tabular-nums; }
+.contador .nome { color: var(--texto); font-weight: 600; }
+.vel { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--suave); margin-left: auto; }
+.vel input { width: 92px; accent-color: var(--acento); }
+.faixa { display: flex; gap: 2px; width: 100%; }
+.faixa button { all: unset; flex: 1; height: 8px; border-radius: 2px; background: var(--borda); cursor: pointer; }
+.faixa button.feito { background: color-mix(in srgb, var(--acento) 45%, var(--borda)); }
+.faixa button.agora { background: var(--destaque); }
+.faixa button:focus-visible { outline: 2px solid var(--destaque); outline-offset: 1px; }
+.grupos-faixa { display: flex; width: 100%; gap: 2px; font-size: 11px; color: var(--suave); letter-spacing: .03em; }
+.grupos-faixa span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+/* Os desenhos (SVG) rolam de lado dentro da sua caixa; a página nunca rola de lado */
+.tela { overflow-x: auto; background: var(--tela); border-radius: 0 0 8px 8px; border-top: 1px solid var(--borda); }
+.tela svg { display: block; }
+.tela.ajustada svg { width: 100%; height: auto; }
+svg text { font-family: var(--t-texto); font-size: 11.5px; fill: var(--texto); }
+svg .mono { font-family: var(--t-dado); font-size: 11px; }
+svg .num { font-family: var(--t-dado); font-size: 10.5px; fill: var(--suave); }
+svg .col { font-size: 10.5px; font-weight: 600; letter-spacing: .08em; fill: var(--suave); text-transform: uppercase; }
+svg .clicavel { cursor: pointer; }
+svg .sel rect.fundo { stroke: var(--acento); stroke-width: 2.4; }
+
+.explicacao { display: flex; flex-direction: column; gap: 10px; max-width: 76ch; }
+.explicacao h4 { font: 600 16px/1.35 var(--t-titulo); margin: 0; }
+.explicacao p { margin: 0; }
+.formula { font-family: var(--t-dado); font-size: 12.5px; background: var(--tela); border: 1px solid var(--borda); border-radius: 6px; padding: 8px 10px; overflow-x: auto; white-space: pre; line-height: 1.6; }
+.veredito { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; padding: 2px 9px; border-radius: 999px; font-size: 13px; }
+.veredito.ok { color: var(--certo); background: color-mix(in srgb, var(--certo) 13%, transparent); }
+.veredito.nao { color: var(--erro); background: color-mix(in srgb, var(--erro) 12%, transparent); }
+.veredito.neutro { color: var(--suave); background: color-mix(in srgb, var(--suave) 13%, transparent); }
+
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+th { text-align: left; font-weight: 600; color: var(--suave); font-size: 12.5px; padding: 9px 10px; background: var(--tela); border-bottom: 1px solid var(--borda); white-space: nowrap; }
+td { padding: 9px 10px; border-bottom: 1px solid var(--borda); vertical-align: top; }
+tbody tr:last-child td { border-bottom: 0; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+tr.mudou td { background: var(--marca); }
+.rolagem { overflow-x: auto; }
+.antes { color: var(--suave); text-decoration: line-through; margin-right: 6px; }
+
+.trecho { border: 1px solid var(--borda); border-radius: 6px; background: var(--superficie); }
+.trecho + .trecho { margin-top: 8px; }
+.trecho header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 7px 10px; border-bottom: 1px solid var(--borda); font-size: 12.5px; }
+.trecho header .rot { font: 600 12.5px var(--t-dado); }
+.trecho header .cab { color: var(--suave); }
+.trecho .txt { padding: 8px 10px; white-space: pre-wrap; font-size: 13px; line-height: 1.55; max-height: 260px; overflow: auto; }
+.trecho.citado { border-color: var(--destaque); box-shadow: 0 0 0 1px var(--destaque); }
+.trecho.apagado .txt { max-height: 64px; color: var(--suave); }
+mark { background: var(--marca); color: inherit; border-radius: 2px; padding: 0 1px; }
+mark.gab { background: var(--marca-certa); box-shadow: inset 0 -2px 0 var(--certo); }
+mark.ambos { background: var(--marca); box-shadow: inset 0 -2px 0 var(--certo); }
+pre.json { margin: 0; font: 12.5px/1.5 var(--t-dado); background: var(--tela); border: 1px solid var(--borda); border-radius: 6px; padding: 8px 10px; white-space: pre-wrap; word-break: break-word; }
+details { border: 1px solid var(--borda); border-radius: 6px; background: var(--superficie); }
+details + details { margin-top: 8px; }
+summary { cursor: pointer; padding: 7px 10px; font-size: 13px; color: var(--suave); }
+details[open] summary { border-bottom: 1px solid var(--borda); }
+details > div, details > pre { padding: 8px 10px; }
+details pre { margin: 0; white-space: pre-wrap; font: 12px/1.5 var(--t-dado); }
+
+.chip { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--borda); border-radius: 999px; padding: 1px 9px; font-size: 12px; background: var(--superficie); white-space: nowrap; }
+.chip .ponto { width: 8px; height: 8px; border-radius: 50%; }
+.legenda { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--suave); padding: 8px 12px; }
+.legenda span { display: inline-flex; align-items: center; gap: 6px; }
+.legenda i { width: 14px; height: 10px; border-radius: 2px; display: inline-block; border: 1px solid var(--apagado); }
+
+/* O seletor da consulta */
+.seletor { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; padding: 12px 14px; }
+.seletor select { min-width: 0; flex: 1 1 340px; height: 36px; border: 1px solid var(--borda); border-radius: 6px; background: var(--superficie); padding: 0 8px; }
+
+/* Barras pequenas */
+.barra { display: flex; height: 12px; border-radius: 3px; overflow: hidden; background: var(--tela); border: 1px solid var(--borda); min-width: 60px; }
+.barra span { display: block; height: 100%; }
+
+/* Fontes e unidades */
+.fontes { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; align-items: start; }
+.fonte { display: flex; flex-direction: column; gap: 6px; background: var(--tela); border: 1px solid var(--borda-forte); border-radius: 12px; }
+.fonte h3 { font: 600 15.5px/1.3 var(--t-titulo); display: flex; gap: 8px; align-items: center; text-transform: none; letter-spacing: 0; color: var(--texto); padding: 0; }
+.fonte dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; margin: 0; font-size: 12.5px; }
+.fonte dt { color: var(--suave); }
+.fonte dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.fluxo { display: flex; align-items: center; gap: 6px; font-size: 12.5px; flex-wrap: wrap; }
+
+/* Os filtros das tabelas */
+.filtros { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; padding: 12px 14px; font-size: 13px; }
+.filtros .grupo-f { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.filtros .grupo-f > span { color: var(--suave); margin-right: 4px; }
+.alternar { border: 1px solid var(--borda); background: var(--superficie); border-radius: 999px; padding: 3px 10px; cursor: pointer; font-size: 12.5px; }
+.alternar[aria-pressed="true"] { background: var(--acento); color: var(--sobre-acento); border-color: var(--acento); }
+.sim { color: var(--certo); font-weight: 600; }
+.nao { color: var(--erro); font-weight: 600; }
+.nada { color: var(--suave); }
+.corpo p.nada, .corpo .nada { font-size: 12.5px; line-height: 1.5; }
+
+.numeros { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.numero { padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; }
+.numero .r { font-size: 13px; font-weight: 500; color: var(--suave); }
+.numero .v { font: 600 28px/1.15 var(--t-texto); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.numero .nota, .nota { font-size: 12.5px; color: var(--suave); }
+/* a visão geral (08/11, 20h47): o cartão "Consultas" só tem o número, então fica da largura do conteúdo (no mínimo
+   150 px); os outros três dividem o resto */
+#numeros-visao { grid-template-columns: minmax(150px, max-content) repeat(3, minmax(0, 1fr)); }
+.numero[title] { cursor: help; }
+.corpo > .nota { margin-top: 10px; }
+.ficha dl, .arquivo dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; margin: 0; font-size: 13px; }
+.ficha dt, .arquivo dt { color: var(--suave); }
+.ficha dd, .arquivo dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+/* os arquivos de uma camada, no painel "Detalhe" de "O caminho" */
+.arquivo h4 { font-size: 13px; font-weight: 600; margin: 0 0 6px; }
+.arquivo + .arquivo { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--borda); }
+.copiar { border: 1px solid var(--borda-controle); background: var(--tela); border-radius: 6px; font-size: 12px; padding: 2px 8px; cursor: pointer; margin-left: 4px; }
+
+@media (max-width: 1100px) {
+  .duas, .lado { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 860px) {
+  .alto { position: static; }
+  main { padding-block: 16px 40px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  .vel { margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+
+/* ======================================================================================================
+   O que o painel tem além do explorador: a entrada, o topo com a saúde do sistema, a visão geral, o fluxo ao
+   vivo, as consultas e os usuários.
+   ====================================================================================================== */
+/* as duas séries dos gráficos (a paleta de referência, conferida pelo validador em claro e escuro: azul e laranja) */
+:root { --serie-1: #3987e5; --serie-2: #d95926; }
+
+.suave { color: var(--suave); }
+
+/* a entrada */
+.entrada { min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; }
+.cartao-entrada { width: min(440px, 100%); padding: 32px 30px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 14px 34px var(--sombra-forte); }
+.chapeu { display: flex; align-items: center; gap: 10px; font: 600 23px/1.2 var(--t-titulo); letter-spacing: -.01em; color: var(--texto); }
+.cartao-entrada h1 { font: 500 32px/1.15 var(--t-titulo); letter-spacing: -.015em; }
+.formulario { display: flex; flex-direction: column; gap: 10px; }
+.formulario label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--suave); }
+.formulario input { height: 42px; border: 1px solid var(--borda-controle); border-radius: 8px; background: var(--tela); padding: 0 12px; font-size: 15px; color: var(--texto); }
+.erro { color: var(--erro); min-height: 1.4em; font-size: 13.5px; }
+.link { all: unset; cursor: pointer; color: var(--link); text-decoration: underline; text-underline-offset: 3px; font-size: 14px; }
+.link:focus-visible { outline: 2px solid var(--acento); }
+.ajuda-entrada p { padding: 8px 10px 0; font-size: 13.5px; }
+.ajuda-entrada pre { margin: 8px 10px 10px; }
+
+/* o topo: o nome, a saúde de cada parte e quem entrou */
+.lado-marca { flex: 1 1 180px; display: flex; }
+.marca { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 10px; border-radius: 10px; padding: 2px 4px;
+  font: 600 23px/1.2 var(--t-titulo); letter-spacing: -.01em; color: var(--texto); }
+.marca:focus-visible { outline: 2px solid var(--acento); }
+/* API, Modelo, Chat e Fila (etapa 1 do doc 27). O ponto e o ícone repetem a situação: a cor nunca vai sozinha. */
+/* A cápsula: os quatro numa pílula só, no centro do topo. */
+.saude { flex: 0 1 auto; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; padding: 4px; background: var(--tela);
+  border: 1px solid var(--borda-forte); border-radius: 999px; }
+.servico { position: relative; }
+.estado { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 7px; min-height: 34px; padding: 6px 14px;
+  border-radius: 999px; font-size: 13px; font-weight: 600; cursor: pointer; color: var(--texto); }
+.estado:hover { background: var(--elevado); }
+.estado.atencao { background: #2A2415; color: #F3D08A; }
+.estado.erro { background: #2A1918; color: #F7B3A9; }
+.estado:focus-visible { outline: 2px solid var(--acento); outline-offset: 1px; }
+.ponto { width: 7px; height: 7px; border-radius: 50%; background: var(--apagado); flex: none; }
+.estado .icone { font-weight: 700; min-width: 1ch; text-align: center; color: var(--suave); }
+/* o modo demonstração no próprio estado do Modelo (08/11, 20h47), e não só na dica */
+.estado .modo { font: 500 11px/1 var(--t-texto); color: var(--texto-2); padding: 3px 7px; border: 1px solid var(--borda-controle); border-radius: 999px; }
+.estado.ok .ponto { background: var(--certo); }     .estado.ok .icone { color: var(--certo); }
+.estado.atencao .ponto { background: var(--atencao); } .estado.atencao .icone { color: var(--atencao); }
+.estado.erro .ponto { background: var(--erro); }    .estado.erro .icone { color: var(--erro); }
+/* o texto só para o leitor de tela: "API no ar", "Chat fora do ar" */
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* A dica: com o mouse ou com o foco do teclado; o Esc a fecha (WCAG 1.4.13). display: none, e não visibility, para
+   que a dica escondida não alargue a página no celular. O ::before cobre o vão entre o botão e a dica, para o mouse
+   poder ir até ela sem que ela suma. */
+.dica { display: none; position: absolute; top: 100%; left: 0; z-index: 20; margin-top: 6px; width: max-content;
+  max-width: min(300px, calc(100vw - 32px)); flex-direction: column; gap: 3px; padding: 8px 11px; font-size: 12.5px; line-height: 1.4;
+  font-weight: 400; color: var(--texto-2); background: var(--elevado); border: 1px solid var(--borda-controle); border-radius: 12px; box-shadow: 0 14px 34px var(--sombra-forte); }
+.dica::before { content: ""; position: absolute; left: 0; right: 0; top: -8px; height: 8px; }
+.dica b { color: var(--texto); }
+.servico:nth-last-child(-n+2) .dica { left: auto; right: 0; }
+.servico:hover .dica, .servico:focus-within .dica { display: flex; }
+.servico[data-dispensada] .dica { display: none; }
+.componentes { scroll-margin-top: 72px; }      /* o clique num estado leva aos cartões, sem ficar sob o topo fixo */
+.pilula { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--borda); border-radius: 999px; padding: 3px 10px; font-size: 12.5px; background: var(--tela); white-space: nowrap; }
+.pilula.ok { border-color: color-mix(in srgb, var(--certo) 30%, var(--borda)); }
+.pilula.nao { border-color: color-mix(in srgb, var(--erro) 40%, var(--borda)); background: color-mix(in srgb, var(--erro) 7%, var(--superficie)); }
+.pilula .icone, .situacao .icone { font-weight: 700; }
+.ok > .icone { color: var(--certo); }
+.nao > .icone { color: var(--erro); }
+.neutro > .icone { color: var(--suave); }
+.quem { flex: 1 1 180px; display: flex; justify-content: flex-end; align-items: center; gap: 10px; }
+/* A conta: a inicial num círculo claro; o cartão abre no clique (classe .aberta) e ao passar o mouse; o Esc o fecha. */
+.conta-box { position: relative; }
+.conta { all: unset; box-sizing: border-box; cursor: pointer; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--texto); color: var(--fundo); font-weight: 700; font-size: 15px; }
+.conta:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+.cartao-conta { display: none; position: absolute; right: 0; top: calc(100% + 8px); z-index: 20; width: 260px; flex-direction: column; gap: 6px;
+  padding: 16px; background: var(--elevado); border: 1px solid var(--borda-controle); border-radius: 14px; box-shadow: 0 14px 34px var(--sombra-forte); }
+.cartao-conta::before { content: ""; position: absolute; left: 0; right: 0; top: -10px; height: 10px; }   /* a ponte para o mouse */
+.conta-box.aberta .cartao-conta, .conta-box:hover:not([data-dispensada]) .cartao-conta { display: flex; }
+.conta-nome { font: 500 19px/1.2 var(--t-titulo); color: var(--texto); }
+.conta-nome:empty { display: none; }
+.conta-email { color: var(--texto-2); overflow-wrap: anywhere; }
+.conta-papel { color: var(--suave); font-size: 13.5px; margin-bottom: 8px; }
+.cartao-conta .b { align-self: flex-start; }
+.aviso { border: 1px solid var(--borda); border-left: 4px solid var(--acento); background: var(--superficie); border-radius: 12px; padding: 10px 14px; font-size: 14px; max-width: 1240px; margin: 0 auto 16px; }
+
+/* visão geral */
+.componentes { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.componente { padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; }
+.componente .nome { font: 500 13px/1.2 var(--t-texto); color: var(--suave); }
+.componente .situacao { font: 600 16px/1.3 var(--t-titulo); display: flex; gap: 8px; align-items: baseline; }
+.componente p { font-size: 13px; color: var(--suave); overflow-wrap: anywhere; }
+.grafico svg { display: block; width: 100%; height: auto; }
+.grafico .eixo { stroke: var(--borda); stroke-width: 1; }
+.grafico text { font-family: var(--t-texto); font-size: 11.5px; fill: var(--suave); }
+.grafico text.valor { fill: var(--texto); font-variant-numeric: tabular-nums; }
+.grafico .s1 { fill: var(--serie-1); }
+.grafico .s2 { fill: var(--serie-2); }
+.legenda i.s1 { background: var(--serie-1); border-color: var(--serie-1); }
+.legenda i.s2 { background: var(--serie-2); border-color: var(--serie-2); }
+.barras-h { display: grid; grid-template-columns: minmax(150px, auto) minmax(60px, 1fr) auto; gap: 7px 10px; align-items: center; font-size: 13px; }
+.barras-h .trilho { height: 12px; background: var(--tela); border-radius: 0 4px 4px 0; overflow: hidden; }
+.barras-h .trilho span { display: block; height: 100%; background: var(--serie-1); border-radius: 0 4px 4px 0; }
+.vazio { color: var(--suave); font-size: 13.5px; padding: 6px 0; }
+
+/* consultas */
+tr.linha-c { cursor: pointer; }
+tr.linha-c:hover td { background: var(--tela); }
+tr.nova td { animation: nova 3s ease-out; }
+@keyframes nova { from { background: var(--marca); } to { background: transparent; } }
+.filtros select { height: 30px; border: 1px solid var(--borda); border-radius: 6px; background: var(--superficie); padding: 0 6px; }
+.mais { padding: 10px 14px; }
+
+/* usuários */
+.confirmar { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 12.5px; }
+.b.pequeno { height: 28px; min-width: 0; padding: 0 9px; font-size: 12.5px; }
+.b.perigo { border-color: var(--erro); color: var(--erro); }
+.senha-box { padding: 12px 14px; border-left: 4px solid var(--certo); display: flex; flex-direction: column; gap: 6px; }
+.senha-box code { font-size: 17px; padding: 3px 9px; background: var(--tela); border-radius: 4px; letter-spacing: .05em; }
+.papel { font: 500 11.5px/1 var(--t-dado); padding: 3px 7px; border-radius: 4px; border: 1px solid var(--borda); }
+.papel.admin { border-color: var(--acento); color: var(--acento); }
+.papel.pending { border-style: dashed; }
+
+@media (max-width: 860px) {
+  .topo { padding-inline: 16px; }
+  .quem { order: 2; flex-basis: auto; }                             /* no celular: o símbolo e a conta em cima, */
+  .saude { order: 3; flex-basis: 100%; flex-wrap: nowrap; gap: 0; }  /* e a cápsula embaixo, inteira, numa linha só */
+  .estado { padding: 6px 8px; gap: 5px; }
+  /* no celular, a etiqueta "demonstração" faz as vezes do ponto e do ícone do Modelo (que, nesse modo, só diriam "não
+     usado"): assim a cápsula cabe numa linha só */
+  .estado:has(.modo:not([hidden])) .ponto, .estado:has(.modo:not([hidden])) .icone { display: none; }
+  .estado .modo { font-size: 10.5px; padding: 2px 6px; }
+  .barras-h { grid-template-columns: minmax(110px, auto) minmax(40px, 1fr) auto; }
+}
+
+/* um nome longo não empurra a tabela para o lado: corta com reticências, e o nome inteiro fica no title */
+td.corta { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Observabilidade e governança (23/10) ------------------------------------------------------------------------- */
+/* Os alertas: a cor diz o nível, mas o texto também diz ("crítico", "atenção"), para quem não distingue as cores. */
+.alertas { display: flex; flex-direction: column; gap: 8px; }
+.alertas:empty { display: none; }
+.alerta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; background: color-mix(in srgb, var(--atencao) 6%, var(--superficie)); border: 1px solid color-mix(in srgb, var(--atencao) 30%, var(--borda));
+  border-left: 4px solid var(--atencao); border-radius: var(--raio); padding: 10px 14px; font-size: 13.5px; }
+.alerta.critico { background: color-mix(in srgb, var(--erro) 6%, var(--superficie)); border-color: color-mix(in srgb, var(--erro) 35%, var(--borda)); }
+.alerta.tudo-ok { background: var(--superficie); border-color: var(--borda); }
+.alerta.critico { border-left-color: var(--erro); }
+.alerta.tudo-ok { border-left-color: var(--certo); }
+.alerta .nivel { font: 600 12.5px/1.6 var(--t-texto); padding: 0 8px; border-radius: 6px;
+  color: var(--atencao); background: color-mix(in srgb, var(--atencao) 14%, transparent); }
+.alerta.critico .nivel { color: var(--erro); background: color-mix(in srgb, var(--erro) 12%, transparent); }
+.alerta.tudo-ok .nivel { color: var(--certo); background: color-mix(in srgb, var(--certo) 13%, transparent); }
+.alerta .link { margin-left: auto; }
+/* O formato profissional do alerta (08/11): o que aconteceu, o impacto e, na mesma linha, como resolver: verificar de
+   novo, o comando de terminal com o Copiar e o atalho para a parte em que se resolve. */
+.alerta .impacto { flex-basis: 100%; color: var(--texto-2); }
+.alerta .resolver { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 4px; }
+.alerta .resolver .link { margin-left: auto; }
+.b.pequeno { height: 30px; padding: 0 10px; font-size: 13px; }
+.copiar { color: var(--texto-2); }
+/* O cabeçalho que explica a coluna (08/11, 20h47): "p90" e, embaixo, "9 em cada 10 levaram até" */
+th .sub { display: block; font-weight: 400; font-size: 11.5px; color: var(--suave); white-space: normal; }
+/* Onde o tempo vai (08/11, 20h47): uma barra por variante; cada parte cresce na proporção do tempo dela */
+.tempos-variantes { display: flex; flex-direction: column; gap: 18px; }
+.trilha-tempo .vazia { flex: 1; display: grid; place-items: center; font-size: 11px; line-height: 1; color: var(--suave); border: 1px dashed var(--borda-controle); border-radius: 5px; }
+.tempo-variante .cab { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; margin-bottom: 6px; }
+.trilha-tempo { display: flex; gap: 2px; height: 16px; border-radius: 5px; overflow: hidden; background: var(--tela); }
+.trilha-tempo span { min-width: 3px; flex-basis: 0; }
+.partes-tempo { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 12.5px; color: var(--texto-2); }
+.partes-tempo li { display: inline-flex; align-items: center; gap: 6px; }
+.partes-tempo i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+.trilha-tempo .e1, .partes-tempo .e1 { background: var(--etapa-1); } .trilha-tempo .e2, .partes-tempo .e2 { background: var(--etapa-2); }
+.trilha-tempo .e3, .partes-tempo .e3 { background: var(--etapa-3); } .trilha-tempo .e4, .partes-tempo .e4 { background: var(--etapa-4); }
+.aviso-modo, .resumo-tempo { font-size: 13.5px; color: var(--texto-2); margin-bottom: 12px; }
+.aviso-modo { border-left: 3px solid var(--atencao); padding: 4px 0 4px 10px; }
+/* O tempo de cada etapa: uma pilha horizontal, com 2 px de folga entre as partes. */
+:root { --etapa-1: #b8c2cc; --etapa-2: var(--serie-1); --etapa-3: var(--serie-2); --etapa-4: #5ccf7a; }
+.pilha-etapas { display: flex; gap: 2px; height: 12px; background: var(--tela); border-radius: 4px; overflow: hidden; }
+.pilha-etapas span, .legenda i.e1, .legenda i.e2, .legenda i.e3, .legenda i.e4 { min-width: 2px; }
+.pilha-etapas .e1, .legenda i.e1 { background: var(--etapa-1); border-color: var(--etapa-1); }
+.pilha-etapas .e2, .legenda i.e2 { background: var(--etapa-2); border-color: var(--etapa-2); }
+.pilha-etapas .e3, .legenda i.e3 { background: var(--etapa-3); border-color: var(--etapa-3); }
+.pilha-etapas .e4, .legenda i.e4 { background: var(--etapa-4); border-color: var(--etapa-4); }
+/* As avaliações: 👍 e 👎 lado a lado no mesmo trilho. */
+.barras-h .trilho.duplo { display: flex; gap: 2px; border-radius: 4px; }
+.barras-h .trilho.duplo span { border-radius: 0; }
+.barras-h .trilho.duplo span.s2 { background: var(--serie-2); }
+/* Os dados de uma pessoa */
+.titular { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+.titular label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--suave); flex: 1 1 220px; }
+.titular input { height: 34px; border: 1px solid var(--borda); border-radius: 6px; padding: 0 9px; background: var(--superficie); color: var(--texto); font: inherit; }
+
+/* O celular (no fim do arquivo, para valer sobre as regras de cima): os indicadores e os componentes em duas colunas. */
+@media (max-width: 860px) {
+  .numeros, .componentes, #numeros-visao { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .numero .v { font-size: 24px; }
+  .componente, .numero { padding: 12px; }
+}
+
+/* o link público, só de leitura (lastrea/operations/sharing): os botões que mudam algo somem; a API os recusa de todo jeito */
+.so-leitura [data-senha], .so-leitura [data-titular], .so-leitura [data-retencao], .so-leitura [data-retencao-sim],
+.so-leitura #form-titular, .so-leitura #titular-resultado, .so-leitura #senha-gerada,
+.so-leitura #componentes [data-servico], .so-leitura #ir-fluxo { display: none !important; }   /* os botões dos serviços (não a saúde do cabeçalho) */
+/* TCC 18: a sugestão do catálogo de diagnóstico (lastrea/diagnostics) */
+.sugestao { display: block; margin-top: 4px; font-size: 0.92em; color: var(--suave); }
+
+/* O Início (doc 27, seção 6.2): uma página de relatório, centralizada e com as linhas curtas, para ler. Os títulos em
+   Newsreader; os números com algarismos tabulares, para alinharem. */
+.relatorio { width: 100%; max-width: 1000px; margin: 0 auto; padding-top: 24px; }
+.quando { color: var(--suave); font-size: 14px; }
+.relatorio h1 { margin-top: 18px; max-width: 840px; font: 500 clamp(32px, 5.2vw, 48px)/1.12 var(--t-titulo); letter-spacing: -.015em; }
+.resumo { margin-top: 22px; max-width: 680px; font: 400 20px/1.65 var(--t-titulo); color: var(--texto-2); }
+.bloco { margin-top: 60px; }
+.bloco h2 { font: 500 30px/1.2 var(--t-titulo); letter-spacing: -.01em; }
+.bloco .sub { margin-top: 6px; color: var(--suave); max-width: 620px; }
+/* O que fazer: uma lista em ordem de verdade (resolver o primeiro pode resolver os seguintes), por isso numerada. O
+   número tem a cor da gravidade, e a palavra ("crítico", "atenção") vai ao lado do título: nunca só a cor. */
+.fazer { margin: 26px 0 0; padding: 0; list-style: none; }
+.fazer > li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 4px 12px; padding: 26px 0; border-top: 1px solid var(--borda); }
+.fazer > li:last-child { border-bottom: 1px solid var(--borda); }
+.fazer .ordem { font: 400 30px/1 var(--t-titulo); color: var(--suave); }
+.fazer li.critico .ordem { color: var(--erro); }
+.fazer li.atencao .ordem { color: var(--atencao); }
+.fazer h3 { max-width: 680px; font: 400 24px/1.3 var(--t-titulo); }
+.fazer h3 .nivel { font: 600 12.5px/1 var(--t-texto); vertical-align: middle; margin-left: 6px; white-space: nowrap; }
+.fazer li.critico h3 .nivel { color: var(--erro); }
+.fazer li.atencao h3 .nivel { color: var(--atencao); }
+.fazer p { margin-top: 8px; max-width: 680px; color: var(--texto-2); }
+.fazer .acoes { margin-top: 16px; }
+.fazer details { margin-top: 16px; max-width: 680px; border: 0; background: none; font-size: 14px; color: var(--suave); }
+.fazer summary { padding: 0; color: var(--texto-2); font-size: 14px; }
+.fazer details[open] summary { border-bottom: 0; }
+.fazer dl { margin: 10px 0 0; display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 6px 14px; padding: 12px 14px; background: var(--tela); border-radius: 10px; }
+.fazer dd { margin: 0; color: var(--texto-2); overflow-wrap: anywhere; }
+.nada-a-fazer { margin-top: 22px; padding: 18px 0; border-top: 1px solid var(--borda); border-bottom: 1px solid var(--borda); color: var(--texto-2); }
+/* A estante (13/11, a 2e): cada fonte é um livro na cor da situação (com o ícone e a palavra no pé); os livros ficam
+   agrupados por domínio, com o nome em cima; a que pede atenção é mais alta e tem uma etiqueta. No celular, a
+   estante rola de lado dentro da sua faixa. */
+.estante-rolagem { margin-top: 26px; overflow-x: auto; padding-top: 18px; }
+.estante { display: flex; gap: 22px 44px; align-items: flex-end; width: max-content; min-width: 100%; padding: 0 4px; border-bottom: 4px solid var(--borda-forte); }
+.grupo-dominio { display: flex; flex-direction: column; gap: 10px; }
+.nome-dominio { font-size: 12.5px; font-weight: 600; color: var(--texto-2); letter-spacing: .02em; }
+.grupo-dominio .livros { display: flex; gap: 22px; align-items: flex-end; }
+.filtro-dominio { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; margin-top: 16px; }
+.filtro-dominio > span { color: var(--suave); font-size: 13px; margin-right: 4px; }
+.filtro-dominio:empty { display: none; }
+.lugar { flex: 0 0 180px; display: flex; flex-direction: column; }
+.etiqueta { align-self: flex-start; margin-bottom: 8px; padding: 3px 9px; border-radius: 6px; font-size: 12px; font-weight: 700; color: #1A1406; background: var(--atencao); }
+.etiqueta.vencida { color: #1F0D0B; background: var(--erro); }
+.etiqueta.sem-regra { color: var(--fundo); background: var(--suave); }
+.livro { all: unset; box-sizing: border-box; cursor: pointer; height: 236px; padding: 18px 16px; border-radius: 3px 10px 0 0; display: flex; flex-direction: column;
+  justify-content: space-between; gap: 10px; background: var(--livro-cor, var(--livro-sem-regra)); color: #F3F6F9; box-shadow: inset 7px 0 0 rgba(0, 0, 0, .22); }
+.livro.alto { height: 262px; }
+.livro.estado-em-dia { --livro-cor: var(--livro-em-dia); }
+.livro.estado-revisar { --livro-cor: var(--livro-revisar); }
+.livro.estado-vencida { --livro-cor: var(--livro-vencida); }
+.livro.estado-sem-regra { --livro-cor: var(--livro-sem-regra); }
+.livro .dono { display: flex; flex-direction: column; gap: 2px; }
+.livro .formato { font-size: 11.5px; color: rgba(255, 255, 255, .72); }
+.livro:hover { filter: brightness(1.12); }
+.livro:focus-visible { outline: 2px solid var(--acento); outline-offset: 3px; }
+.livro .dono, .livro .rodape { font-size: 12px; color: rgba(255, 255, 255, .84); }
+.livro.alto .rodape { color: #FFFFFF; font-weight: 600; }
+.livro .titulo-livro { font: 400 22px/1.15 var(--t-titulo); }
+/* Os números do dia e os atalhos, lado a lado (um embaixo do outro no celular). */
+.fim-inicio { display: flex; flex-wrap: wrap; gap: 32px 56px; align-items: flex-start; }
+.numeros-dia { flex: 1 1 420px; max-width: 560px; }
+.numeros-dia table { margin-top: 14px; font-size: 15px; }
+.numeros-dia td { padding: 10px 0; border-bottom: 1px solid var(--borda-topo); color: var(--texto-2); }
+.numeros-dia tr:last-child td { border-bottom: 0; }
+.numeros-dia td.n { color: var(--texto); font-weight: 600; text-align: right; white-space: nowrap; }
+.continuar { flex: 1 1 280px; max-width: 340px; display: flex; flex-direction: column; gap: 10px; }
+.continuar h2 { margin-bottom: 8px; }
+.continuar .ir { all: unset; box-sizing: border-box; cursor: pointer; display: block; min-height: 46px; padding: 12px 16px; border-radius: 10px;
+  background: var(--tela); border: 1px solid var(--borda-forte); color: var(--texto); font-weight: 600; }
+.continuar .ir:hover { background: var(--elevado); }
+.continuar .ir:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+@media (max-width: 860px) {
+  .relatorio { padding-top: 8px; }
+  .resumo { font-size: 18px; }
+  .bloco { margin-top: 44px; }
+  .bloco h2 { font-size: 26px; }
+  .fazer > li { grid-template-columns: 30px minmax(0, 1fr); }
+  .fazer dl { grid-template-columns: minmax(0, 1fr); }
+  .cabeca-parte h2 { font-size: 28px; }
+}
+
+/* O alerta no Início: o impacto logo abaixo do que aconteceu; o comando embaixo das ações. */
+.fazer p.impacto { margin-top: 6px; color: var(--texto-2); }
+.fazer .acoes { display: flex; flex-wrap: wrap; gap: 10px; }
+
+.retidas { margin: 4px 0 0; padding-left: 16px; font-size: 13px; color: var(--texto-2); display: flex; flex-direction: column; gap: 4px; }
+
+
+/* Recolher e expandir (08/11): as camadas e as fontes são <details>; recolhidas, mostram o nome e o número, na ordem
+   do fluxo; a seta gira quando abrem. Sem a borda e o fundo do <details> genérico (a caixa é o próprio cartão). */
+.titulo-com-acao { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 20px 22px 0; }
+.titulo-com-acao h3 { font: 500 21px/1.3 var(--t-titulo); color: var(--texto); }
+.titulo-com-acao.so-acao { justify-content: flex-end; padding-top: 14px; }   /* as camadas: sem o título (08/11) */
+.fonte details { border: 0; background: none; border-radius: 0; }
+.fonte summary { list-style: none; display: flex; flex-direction: column; gap: 6px; padding: 0; color: inherit; font-size: inherit; cursor: pointer; position: relative; }
+.fonte summary::-webkit-details-marker { display: none; }
+.fonte summary::after { content: "›"; position: absolute; right: 0; top: -2px; color: var(--suave); font-size: 18px; transition: transform .15s; }
+.fonte details[open] summary::after { transform: rotate(90deg); }
+.fonte details[open] summary { border-bottom: 0; }
+.fonte summary:focus-visible { outline: 2px solid var(--acento); outline-offset: 4px; border-radius: 4px; }
+.fonte details { padding: 12px 14px 14px; }
+.fonte .nome-fonte { font: 500 17px/1.3 var(--t-titulo); display: flex; gap: 8px; align-items: center; padding-right: 18px; }
+.fonte details[open] dl { margin-top: 10px; }
+@media (prefers-reduced-motion: reduce) { .fonte summary::after { transition: none; } }
+
+/* Consultas › Fluxo da consulta (08/11, 20h47): o fluxograma de uma pergunta, da chegada ao destino. As etapas em
+   uma coluna, ligadas por setas; a explicação ao lado, parada logo abaixo do topo fixo enquanto a página rola (no
+   celular, ela abre logo abaixo da etapa clicada). O que a variante não usa fica apagado; o que não existe nesta
+   fase, tracejado. */
+.fc-controles { display: flex; flex-direction: column; gap: 10px; padding: 18px 20px 0; }
+.fc-controles .grupo-f { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; }
+.fc-controles .grupo-f > span, .fc-exemplos > span { color: var(--suave); font-size: 13px; margin-right: 4px; }
+.alternar.fora { border-style: dashed; }
+.fora-chat { font-size: 11px; color: var(--suave); margin-left: 3px; }
+.alternar[aria-pressed="true"] .fora-chat { color: inherit; }
+.fc-acompanhar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.fc-acompanhar label { font-size: 13px; color: var(--texto-2); font-weight: 600; }
+.fc-acompanhar select { flex: 1 1 320px; min-width: 0; height: 34px; border: 1px solid var(--borda-controle); border-radius: 8px; background: var(--superficie);
+  color: var(--texto); padding: 0 8px; font: inherit; font-size: 13px; }
+.fc-exemplos { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; }
+.fc-exemplos:empty { display: none; }
+.fc-corpo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 390px); gap: 24px; padding: 20px 20px 8px; align-items: start; }
+.fc { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 28px; }
+.fc > li { position: relative; display: flex; flex-direction: column; gap: 8px; }
+/* a seta entre duas etapas: uma linha e a ponta; no caminho da variante, na cor de destaque */
+.fc > li + li::before { content: ""; position: absolute; left: 26px; top: -26px; height: 18px; border-left: 2px solid var(--borda-controle); }
+.fc > li + li::after { content: ""; position: absolute; left: 21px; top: -9px; border: 6px solid transparent; border-top: 7px solid var(--borda-controle); border-bottom: 0; }
+.fc > li.no-caminho + li.no-caminho::before { border-left-color: var(--acento); }
+.fc > li.no-caminho + li.no-caminho::after { border-top-color: var(--acento); }
+.fc > li.pulada::before, .fc > li.pulada + li::before { border-left-style: dashed; }
+.fc-no { all: unset; box-sizing: border-box; display: flex; flex-direction: column; gap: 5px; width: 100%; padding: 12px 14px; cursor: pointer;
+  background: var(--tela); border: 1px solid var(--borda-forte); border-radius: 12px; }
+.fc-no:hover { background: var(--elevado); border-color: var(--borda-controle); }
+.fc-no:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+.no-caminho > .fc-no { border-left: 3px solid var(--acento); }
+.fc-no[aria-pressed="true"] { border-color: var(--acento); box-shadow: inset 0 0 0 1px var(--acento); background: color-mix(in srgb, var(--acento) 6%, var(--tela)); }
+.fc-cab { display: flex; align-items: center; gap: 10px; }
+.fc-num { flex: none; display: inline-grid; place-items: center; min-width: 22px; height: 22px; border-radius: 999px; font: 600 12px/1 var(--t-texto);
+  color: var(--sobre-acento); background: var(--acento); }
+.pulada .fc-num { background: var(--borda-controle); color: var(--texto-2); }
+.fc-titulo { font: 500 18px/1.2 var(--t-titulo); color: var(--texto); }
+.fc-conta { margin-left: auto; white-space: nowrap; text-align: right; }
+.fc-conta .n { font: 600 16px/1 var(--t-texto); font-variant-numeric: tabular-nums; color: var(--texto); }
+.n-rot { font-size: 12px; color: var(--suave); }
+.fc-faz { font-size: 13px; color: var(--texto-2); }
+.fc .pulada { opacity: .5; }
+.fc .pulada .pulada { opacity: 1; }                                  /* sem apagar duas vezes */
+.fc .pulada .fc-no { border-style: dashed; }
+.fc-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding-left: 14px; margin: 0; list-style: none; font-size: 12.5px; color: var(--texto-2); }
+.fc-sub .chip, .fc-buscas span, .portao { border: 1px solid var(--borda-forte); border-radius: 8px; padding: 4px 9px; background: var(--superficie); }
+.fc-buscas .fusao { border-color: color-mix(in srgb, var(--acento) 45%, var(--borda-forte)); }
+.fc-buscas .busca + .fusao::before { content: "→ "; color: var(--suave); }
+.portao { position: relative; }
+.portao + .portao { margin-left: 14px; }
+.portao + .portao::before { content: "→"; position: absolute; left: -19px; color: var(--suave); }
+.portao b { color: var(--texto); }
+.barrou.zero { color: var(--suave); }
+/* acompanhando uma consulta: o portão e o motivo que a barraram */
+.portao.esta { border-color: var(--atencao); color: var(--atencao); }
+.motivos-retida li.esta, .motivos-retida li.esta .n { color: var(--atencao); font-weight: 600; }
+.barrou { color: var(--atencao); font-size: 12px; margin-left: 4px; }
+.ramo { color: var(--suave); }
+.ramo::before { content: "↳ "; }
+.desligado { margin-left: 14px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 8px 12px; border: 1px dashed var(--borda-controle);
+  border-radius: 10px; font-size: 12.5px; color: var(--suave); }
+.desligado b { color: var(--texto-2); font-weight: 600; }
+.desligado .tag { margin-left: auto; font-size: 11.5px; border: 1px dashed var(--borda-controle); border-radius: 999px; padding: 1px 8px; white-space: nowrap; }
+/* a base de conhecimento ao lado da recuperação, com uma seta para ela */
+.fc > li[data-no="recuperacao"] { display: grid; grid-template-columns: minmax(0, 1fr) minmax(200px, 250px); column-gap: 30px; align-items: start; }
+.fc-rec { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.no-caminho > .fc-rec > .fc-no { border-left: 3px solid var(--acento); }
+.fc-base { position: relative; display: flex; flex-direction: column; gap: 6px; }
+.fc-base::before { content: "←"; position: absolute; left: -24px; top: 14px; color: var(--acento); font-size: 15px; }
+.fc-base.pulada::before { color: var(--suave); }
+.fc-base .fc-no { background: var(--superficie); border-left-width: 1px; }
+.fc-base .fc-titulo { font-size: 16px; }
+.fc-base .fc-cab { flex-wrap: wrap; }                               /* a caixa é estreita: a contagem desce */
+.fc-aviso { margin: 14px 20px 0; padding: 6px 0 6px 10px; border-left: 3px dashed var(--borda-controle); font-size: 13px; color: var(--texto-2); }
+.fc-fontes { list-style: none; margin: 0; padding: 0 4px; font-size: 12px; color: var(--texto-2); }
+.fc-fontes li { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; }
+/* o destino em dois: liberada (verde) e retida (âmbar, tracejada), cada uma com o seu registro */
+.fc-destinos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding-left: 14px; }
+.fc-destino { display: flex; flex-direction: column; gap: 6px; }
+.fc-destino[data-no="liberada"] .fc-no { border-color: color-mix(in srgb, var(--certo) 50%, var(--borda-forte)); }
+.fc-destino[data-no="liberada"] .fc-titulo { color: var(--certo); }
+.fc-destino[data-no="retida"] .fc-no { border-style: dashed; border-color: color-mix(in srgb, var(--atencao) 55%, var(--borda-forte)); }
+.fc-destino[data-no="retida"] .fc-titulo { color: var(--atencao); }
+.fc-destino.escolhido[data-no="liberada"] .fc-no { box-shadow: inset 0 0 0 2px var(--certo); }
+.fc-destino.escolhido[data-no="retida"] .fc-no { box-shadow: inset 0 0 0 2px var(--atencao); }
+.motivos-retida { list-style: none; margin: 0; padding: 0 4px; font-size: 12.5px; color: var(--texto-2); }
+.motivos-retida li { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; border-bottom: 1px solid var(--borda); }
+.motivos-retida .n { font-variant-numeric: tabular-nums; color: var(--texto); }
+.registro { font-size: 12px; color: var(--suave); padding: 0 4px; }
+/* acompanhando uma consulta: onde passou (verde) e onde parou (âmbar) */
+.passou > .fc-no .fc-conta .n, .passou > .fc-rec > .fc-no .fc-conta .n { color: var(--certo); }
+.parou > .fc-no { border-color: var(--atencao); box-shadow: inset 0 0 0 1px var(--atencao); }
+.parou > .fc-no .fc-conta .n, .parou > .fc-no .n-rot { color: var(--atencao); }
+/* a explicação ao lado */
+.fc-lado { position: sticky; top: calc(var(--alto, 130px) + 12px); max-height: calc(100vh - var(--alto, 130px) - 24px); overflow: auto;
+  display: flex; flex-direction: column; gap: 10px; padding: 16px 18px; background: var(--tela); border: 1px solid var(--borda-forte); border-radius: 12px;
+  font-size: 13.5px; color: var(--texto-2); }
+.fc-lado:empty { display: none; }
+.fc-lado .formula { white-space: pre-wrap; }               /* a fórmula quebra a linha em vez de alargar a explicação */
+.fc-lado h3 { font: 500 21px/1.25 var(--t-titulo); color: var(--texto); }
+.fc-lado ul, .fc-lado ol { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+.fc-lado .para { color: var(--suave); border-top: 1px solid var(--borda); padding-top: 8px; }
+.fc-lado table { font-size: 12.5px; }
+.fc-lado .nesta { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--acento) 40%, var(--borda));
+  border-radius: 10px; background: color-mix(in srgb, var(--acento) 5%, var(--tela)); }
+.fc-lado .nesta h4 { font-size: 12.5px; font-weight: 600; color: var(--acento); }
+.desligado-texto { border-left: 2px dashed var(--borda-controle); padding-left: 10px; color: var(--suave); }
+.tabela-s .abaixo td { color: var(--suave); }
+.tecnico summary { cursor: pointer; color: var(--suave); font-size: 12.5px; }
+.tecnico p { margin-top: 6px; font-size: 12.5px; }
+.legenda .lg-caminho { background: var(--tela); border: 1px solid var(--borda-forte); border-left: 3px solid var(--acento); }
+.legenda .lg-pulada { background: var(--tela); border: 1px dashed var(--borda-forte); opacity: .5; }
+.legenda .lg-desligado { background: transparent; border: 1px dashed var(--borda-controle); }
+#fc-legenda { padding: 4px 20px 16px; }
+/* As seções que recolhem (13/11, a 2e): o título é o botão; ao rolar, ele fica preso logo abaixo do topo fixo
+   (--alto), com o fundo de onde está (a página no Início, o painel nas Fontes) para o conteúdo passar por baixo */
+details.secao { border: 0; border-radius: 0; background: none; }      /* sem a moldura dos detalhes comuns (linha 149) */
+details.secao > summary { color: var(--texto); font-size: inherit; border-bottom: 0; }
+/* "details[open] summary" (linha 152) pegava também os detalhes fechados de dentro de uma seção aberta */
+details.secao details:not([open]) > summary { border-bottom: 0; }
+.fim-inicio .continuar > h2 { padding-top: 8px; }                    /* na altura do título preso ao lado */
+details.secao > summary { position: sticky; top: var(--alto, 130px); z-index: 4; display: flex; align-items: baseline; gap: 10px;
+  list-style: none; cursor: pointer; background: var(--fundo-secao, var(--fundo)); padding: 8px 0; }
+details.secao > summary::-webkit-details-marker { display: none; }
+details.secao > summary::after { content: "▾"; color: var(--suave); font-size: 15px; transition: transform .15s; }
+details.secao:not([open]) > summary::after { transform: rotate(-90deg); }
+details.secao > summary:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+.painel > details.secao { --fundo-secao: var(--superficie); border-radius: var(--raio); }
+.painel > details.secao > summary { padding: 16px 22px 8px; border-radius: var(--raio) var(--raio) 0 0; }
+.painel > details.secao > summary h3 { font: 500 21px/1.3 var(--t-titulo); color: var(--texto); }
+#parte-fontes .filtro-dominio { margin: 0 0 14px; }
+
+@media (max-width: 900px) {
+  .fc-corpo { grid-template-columns: minmax(0, 1fr); padding: 16px 12px 8px; }
+  .fc-controles { padding: 14px 12px 0; }
+  .fc-lado { position: static; max-height: none; overflow: visible; }
+  .fc > li[data-no="recuperacao"] { display: flex; align-items: stretch; }
+  .fc-rec { align-items: stretch; }
+  .fc-base { margin: 12px 0 0 14px; }
+  .fc-base::before { content: "↑"; left: 4px; top: -18px; }
+  .fc-destinos { grid-template-columns: minmax(0, 1fr); }
+  #fc-legenda { padding: 4px 12px 14px; }
+  /* a ficha das fontes em cartões (13/11): cada linha vira um cartão; cada célula, o rótulo e o valor lado a lado */
+  #ficha-fontes thead { display: none; }
+  #ficha-fontes table, #ficha-fontes tbody, #ficha-fontes tr { display: block; width: auto; }
+  #ficha-fontes tr { border: 1px solid var(--borda-forte); border-radius: 12px; padding: 8px 12px; margin-bottom: 12px; }
+  #ficha-fontes td { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 10px; padding: 5px 0; border: 0; white-space: normal !important; }
+  #ficha-fontes td::before { content: attr(data-rotulo); color: var(--suave); font-family: var(--t-texto); font-size: 12.5px; }
+  #ficha-fontes td .v { min-width: 0; overflow-wrap: anywhere; }
+}
+
+/* 21/11: o botão de volta do detalhe aberto pelo Fluxo 3D (panel.js, abrirEndereco) */
+.voltar-fluxo { display: inline-flex; margin: 0 0 12px; text-decoration: none; }
+.voltar-fluxo[hidden] { display: none; }
+
+/* 22/11: o PROV da consulta (panel.js, desenharProv): a entidade oval, a atividade retângulo, o agente pentágono */
+.prov { margin-top: 18px; border-top: 1px solid var(--borda-topo); padding-top: 14px; }
+.prov h3 { margin-bottom: 6px; }
+.prov h4 { margin: 14px 0 6px; font-size: 14px; }
+.prov-legenda { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 13px; color: var(--suave); }
+.prov-rolagem { overflow-x: auto; }
+.prov-tabela { width: 100%; border-collapse: collapse; font-size: 13px; }
+.prov-tabela th { text-align: left; color: var(--suave); font-weight: 600; padding: 4px 6px; border-bottom: 1px solid var(--borda-topo); }
+.prov-tabela td { vertical-align: top; padding: 6px; border-bottom: 1px solid var(--borda-topo); }
+.prov-entidade, .prov-atividade, .prov-agente { display: inline-block; margin: 2px 4px 2px 0; padding: 2px 10px; font-size: 12.5px;
+  color: var(--texto); overflow-wrap: anywhere; max-width: 100%; }
+.prov-entidade { border-radius: 999px; background: color-mix(in srgb, var(--atencao) 22%, transparent); border: 1px solid var(--atencao); }
+.prov-atividade { border-radius: 3px; background: color-mix(in srgb, var(--acento) 20%, transparent); border: 1px solid var(--acento); }
+.prov-agente { padding-right: 16px; background: color-mix(in srgb, var(--erro) 18%, transparent);
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%); }
+.prov-nota { display: block; color: var(--suave); font-size: 12px; margin-top: 2px; }
+.prov-origem { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 13px; }
+.prov-origem li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.prov-rel { color: var(--suave); font-size: 12px; margin: 0 4px; }
+
+/* 22/11: o celular mais estreito (375 px, o --vp-narrow): a cápsula do topo continua numa linha só, com menos espaço
+   entre o ponto, o ícone e o nome (a letra fica em 12,5 px, acima do mínimo de 12) */
+@media (max-width: 400px) {
+  .estado { padding: 6px 5px; gap: 4px; font-size: 12.5px; }
+}
+
+/* 22/11: o PROV como história (panel.js, desenharProv) */
+.prov-passos { margin: 8px 0 0; padding-left: 22px; display: grid; gap: 8px; font-size: 13.5px; line-height: 1.7; }
+.prov-frase { color: var(--texto-2); }
+.prov-cadeia { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 13px; }
+.prov-trechos { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 13px; }
+.prov-w3c { margin-top: 12px; font-size: 13px; color: var(--suave); }
+.prov-w3c summary { cursor: pointer; }
+/* 22/11: Usuários e acesso enxuto: no lugar dos dois cartões de explicação, uma nota curta abaixo da tabela */
+.nota-curta { margin: 12px 2px 0; font-size: 14px; line-height: 1.55; color: var(--texto-2); max-width: 75ch; }
+
+/* 22/11: Dados › Console SQL. As tabelas à esquerda, o editor e o resultado à direita (um embaixo do outro no celular) */
+.sql-grade { display: grid; grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); gap: 16px; align-items: start; }
+.sql-tabela summary { cursor: pointer; padding: 4px 0; }
+.sql-colunas { list-style: none; margin: 2px 0 8px 14px; padding: 0; font-size: 13px; }
+.sql-rotulo { display: block; margin-bottom: 6px; color: var(--texto-2); }
+.sql-texto { width: 100%; box-sizing: border-box; min-height: 120px; resize: vertical; font: 400 14px/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace;
+  color: var(--texto); background: var(--tela); border: 1px solid var(--borda-controle); border-radius: 8px; padding: 10px 12px; }
+.sql-texto:focus-visible { outline: 2px solid var(--acento); outline-offset: 1px; }
+.sql-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 10px 0 4px; }
+.sql-versao { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--suave); }
+.sql-versao input { width: 7em; background: var(--tela); color: var(--texto); border: 1px solid var(--borda-controle); border-radius: 6px; padding: 4px 6px; }
+.sql-exemplos { display: inline-flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; }
+.sql-baixar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; color: var(--suave); margin: 6px 0; }
+.sql-resultado { max-height: 60vh; }
+.sql-resultado table { font-size: 13px; }
+.sql-resultado td.num, .sql-resultado th.num { font-variant-numeric: tabular-nums; text-align: right; }   /* 23/11: o título em cima dos valores */
+.sql-resultado td, .sql-resultado th { white-space: nowrap; max-width: 28ch; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 767.98px) {
+  .sql-grade { grid-template-columns: minmax(0, 1fr); }
+  .sql-acoes .b, .sql-baixar .b, .sql-versao input { min-height: 44px; }
+}
+
+/* 22/11: os modelos de cada papel (Operação › Configuração) */
+#papeis select { background: var(--tela); color: var(--texto); border: 1px solid var(--borda-controle); border-radius: 8px; padding: 6px 8px; min-height: 36px; }
+#papeis td { vertical-align: middle; }
+.aviso-papel { color: var(--atencao); margin-top: 8px; }
+@media (max-width: 767.98px) { #papeis select { min-height: 44px; } }
+
+/* Operação › Rodadas (23/11, doc 38c) */
+#rodadas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 12px; }
+.rodada { border: 1px solid var(--borda); border-radius: 10px; padding: 14px 16px; display: grid; gap: 6px; align-content: start; }
+.rodada h3 { margin: 0; font-size: 15px; }
+.rodada p { margin: 0; }
+.rodada progress { width: 100%; height: 10px; }
+.rodada-conta { font-variant-numeric: tabular-nums; font-size: 13px; }
+.rodada-estado { font-size: 13px; }
+.rodada-estado.estado-terminada { color: var(--certo); }
+.rodada-estado.estado-falhou, .rodada-estado.estado-incompleta { color: var(--erro); }
+.rodada-log { max-height: 220px; overflow: auto; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; margin: 6px 0 0; }
+.rodada button { justify-self: start; min-height: 40px; margin-top: 4px; }
+
+/* O tema claro (28/11, pedido do Daniel): a mesma identidade com as cores trocadas; o escuro continua o padrão. O
+   tema.js põe data-tema="claro" no <html> quando a pessoa escolhe. Cada cor de texto tem pelo menos 4,5:1 com cada
+   fundo (a mesma conta da WCAG do tests/test_panel_browser.py); os livros da estante continuam escuros, com o texto
+   claro deles. */
+:root[data-tema="claro"] {
+  color-scheme: light;
+  --fundo: #F3F5F8; --superficie: #FFFFFF; --tela: #F8FAFC; --elevado: #FFFFFF; --realce: #E8EEF7;
+  --texto: #111827; --texto-2: #374151; --suave: #556171;
+  --borda: #DDE3EA; --borda-forte: #CBD3DD; --borda-controle: #B8C2CE; --borda-topo: #E3E8EE;
+  --acento: #1F5BD6; --link: #1A4FB8; --sobre-acento: #FFFFFF; --acento-suave: #E6EEFC;
+  --certo: #1B7342; --atencao: #855600; --erro: #B42318; --destaque: #7F6200; --apagado: #9AA6B5;
+  --marca: #FCEFC7; --marca-certa: #DDF3E4;
+  --sombra: rgba(16, 24, 40, .08); --sombra-forte: rgba(16, 24, 40, .16);
+  --landing: #5B6B80; --bronze: #9A5B2A; --silver: #5F6B76; --gold: #7F6200; --serving: #2E5FBF; --lab: #7B3FB0;
+  --irpf: #1E7A3C; --fgc: #1F64C8; --td: #00796B; --b3: #A65300;
+  --outra: #8A4FBF; --fora: #A65300; --abst: #5B6B80;
+  --etapa-1: #7C8794;
+}
+:root[data-tema="claro"] a:hover { color: #123E91; }
+:root[data-tema="claro"] .abas { border-bottom-color: var(--borda-topo); }
+:root[data-tema="claro"] .b:hover { border-color: var(--borda-controle); }
+:root[data-tema="claro"] .estado.atencao { background: #FDF3DC; color: #7A4E00; }
+:root[data-tema="claro"] .estado.erro { background: #FDECEA; color: #9B1C10; }
+:root[data-tema="claro"] .etiqueta, :root[data-tema="claro"] .etiqueta.vencida { color: #FFFFFF; }
+.tema { min-height: 36px; padding: 0 12px; font-size: 13px; }

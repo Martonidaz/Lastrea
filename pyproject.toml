@@ -1,0 +1,79 @@
+# O projeto Lastrea (23/11/2026, doc 38): o pacote mora em src/lastrea e é instalado com `pip install -e .`.
+# As dependências exatas continuam no requirements.txt (a lista que o notebook, o Actions e o Docker instalam);
+# este arquivo as lê de lá, para haver uma lista só.
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lastrea"
+version = "25.0.0"
+description = "Plataforma de qualidade de dados com rastreabilidade, para mitigar alucinações de modelos de linguagem (TCC, Engenharia de Computação)"
+authors = [{ name = "Daniel Marton Barbosa" }]
+requires-python = ">=3.13"
+dynamic = ["dependencies"]
+
+[project.optional-dependencies]
+# o que só quem desenvolve usa (pip install -e ".[dev]"): o ruff na versão exata (o notebook e o GitHub Actions
+# formatam igual), o pytest, o pre-commit (o ruff antes de cada commit) e o Playwright (o navegador dos testes do painel)
+dev = ["ruff==0.17.6", "pytest>=8.3", "pre-commit>=4.0", "playwright>=1.49", "pyyaml>=6.0"]
+
+# Sem [project.scripts]: o pip criaria um lastrea.exe, e o Controle Inteligente de Aplicativos do Windows bloqueia
+# programas sem assinatura (o WinError 4551 de 21/11). O comando é `python -m lastrea`.
+
+[tool.setuptools.dynamic]
+dependencies = { file = ["requirements.txt"] }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"*" = ["*.html", "*.js", "*.css", "*.svg", "*.png", "*.json", "*.md", "*.txt", "*.example", "*.yml", "*.cypher", "*.sql"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-p no:cacheprovider -rs"
+# As pastas de scripts acadêmicos que os testes-script importam (não fazem parte do pacote: são ferramentas soltas do
+# texto, da fila, do Neo4j, da GPU e do estudo 2 congelado). Declaradas uma vez aqui; o tests/conftest.py as passa a
+# cada teste-script como PYTHONPATH (doc 38, E5).
+pythonpath_scripts = [
+    "academic/text/source",
+    "academic/tools/queue",
+    "academic/tools/neo4j",
+    "academic/tools/gpu",
+    "academic/research/study2",
+    "academic/research/study2/ferramentas",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+# o que não muda nunca (o SHA-256 é conferido) e o que é só registro do passado
+extend-exclude = [
+    "frozen_experiment",
+    "academic/history",
+    "academic/research/study2",
+    "academic/research/study3/estudo3.py",
+    "academic/research/study3/avaliar3.py",
+]
+
+[tool.ruff.lint]
+# E/F: os erros do pycodestyle e do pyflakes; I: a ordem dos imports; B: os erros prováveis (bugbear);
+# UP: a sintaxe do Python 3.13; SIM: as simplificações
+select = ["E", "F", "I", "B", "UP", "SIM"]
+# E501: o tamanho da linha é do formatador (ruff format); comentários e textos longos ficam como estão
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+# os testes são scripts que definem as variáveis de ambiente (o banco, o Ollama falso) antes de importar a Lastrea;
+# com o pytest (E5, doc 38), isso vira fixture e esta exceção sai
+"tests/*" = ["E402"]
+# a Parte D do caderno 07 é o cálculo lambda: VERDADEIRO = λa.λb.a escrito como lambda é o próprio assunto
+"academic/research/notebooks/07_or_tdd_lambda_turing.ipynb" = ["E731"]
+
+[tool.ruff.lint.flake8-bugbear]
+# o FastAPI declara as dependências de uma rota com chamadas no valor padrão: é o jeito da biblioteca
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.Body", "fastapi.Header", "fastapi.File"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["lastrea"]

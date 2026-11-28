@@ -1,0 +1,297 @@
+/* A Linhagem da Lastrea (o Fluxo 3D até 22/11; academic/docs/31, seção 11): a identidade do painel. Este arquivo vem depois do panel.css e só
+   usa var(--…) e classes fx- (e os identificadores da página): o painel não muda.
+   Os sete tipos de pergunta não são tokens do panel.css; as cores são as do doc 27, seção 6.1, e servem às fontes
+   novas, por posição, depois das quatro que o painel já tem (doc 31, seção 10). */
+:root {
+  --tipo-valor: #7AA7FF; --tipo-percentual: #C59BF2; --tipo-prazo: #4FC3C7; --tipo-horario: #F5C26B;
+  --tipo-sim-nao: #9AD27A; --tipo-numero: #E58FB5; --tipo-aberto: #8E9BAD;
+}
+/* o tema claro (28/11; tema.js e panel.css): os sete tipos mais escuros, com pelo menos 4,5:1 sobre os fundos claros */
+:root[data-tema="claro"] {
+  --tipo-valor: #1F5BD6; --tipo-percentual: #7B3FB0; --tipo-prazo: #00727A; --tipo-horario: #855600;
+  --tipo-sim-nao: #3A7A1E; --tipo-numero: #A8326A; --tipo-aberto: #556171;
+}
+html, body { height: 100%; overflow: hidden; }
+.fx-pagina { height: 100vh; display: grid; grid-template-rows: auto auto auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); }
+
+/* a faixa do ato, sempre à vista (doc 31, seção 3): neutra no experimento, o acento ao vivo, a atenção na reserva */
+.fx-faixa { display: flex; align-items: center; gap: 10px; padding: 7px 24px; font-size: 13.5px; color: var(--texto-2);
+  background: var(--superficie); border-bottom: 1px solid var(--borda-topo); }
+.fx-ponto { width: 9px; height: 9px; border-radius: 50%; background: var(--suave); flex: none; }
+.fx-faixa[data-ato="ao-vivo"] { color: var(--acento); background: var(--acento-suave); }
+.fx-faixa[data-ato="ao-vivo"] .fx-ponto { background: var(--acento); }
+.fx-faixa[data-ato="reserva"], .fx-faixa[data-ato="degradada"] { color: var(--atencao); }
+.fx-faixa[data-ato="reserva"] .fx-ponto, .fx-faixa[data-ato="degradada"] .fx-ponto { background: var(--atencao); }
+.fx-aviso { padding: 10px 24px; background: var(--elevado); color: var(--texto); border-bottom: 2px solid var(--atencao); }
+
+/* o topo: a marca, o ato, a escolha, as visões e o texto de apoio */
+.fx-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 10px 24px; border-bottom: 1px solid var(--borda-topo); }
+.fx-marca { display: flex; align-items: center; gap: 10px; color: var(--texto); text-decoration: none; font: 600 17px/1 var(--t-titulo); }
+.fx-grupo { display: inline-flex; border: 1px solid var(--borda-controle); border-radius: 10px; overflow: hidden; }
+.fx-grupo button, .fx-alternar { all: unset; cursor: pointer; padding: 6px 12px; font-size: 13.5px; color: var(--suave); white-space: nowrap; }
+.fx-grupo button + button { border-left: 1px solid var(--borda-controle); }
+.fx-grupo button[aria-pressed="true"] { background: var(--realce); color: var(--texto); }
+.fx-grupo button:focus-visible, .fx-alternar:focus-visible { outline: 2px solid var(--acento); outline-offset: -2px; }
+.fx-alternar { border: 1px solid var(--borda-controle); border-radius: 10px; margin-left: auto; }
+.fx-escolha { display: inline-flex; align-items: center; gap: 12px; min-width: 0; }
+.fx-escolha label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--suave); }
+.fx-escolha select { background: var(--tela); color: var(--texto); border: 1px solid var(--borda-controle); border-radius: 8px;
+  padding: 5px 8px; font-size: 13.5px; max-width: 300px; }
+#variante { max-width: 250px; }
+
+/* o meio: a cena e, ao lado, o resumo (visão geral) ou o texto de apoio (as outras duas) */
+.fx-meio { display: grid; grid-template-columns: minmax(0, 1fr) 380px; min-height: 0; padding: 0; }   /* o main do painel tem margens */
+/* 23/11: o meio e o tocador presos às linhas 4 e 5 da grade da página. Com o aviso escondido ([hidden] tira o elemento
+   da grade), o meio caía na linha 3, a "do tamanho do conteúdo", e a cena encolhia para 70 px com a Observabilidade
+   recolhida */
+.fx-meio { grid-row: 4; }
+.fx-player { grid-row: 5; }
+/* 22/11: a Observabilidade recolhida fica só com o botão de expandir, numa faixa de 52 px */
+body.sem-apoio .fx-meio { grid-template-columns: minmax(0, 1fr) 52px; }
+body.sem-apoio .fx-lado { padding: 12px 8px; }
+body.sem-apoio .fx-lado-topo h2 { display: none; }
+.fx-lado-topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.fx-lado-topo h2 { font: 600 14px/1.2 var(--t-titulo); color: var(--suave); letter-spacing: .04em; }
+.fx-recolher, .fx-botao-cena { all: unset; box-sizing: border-box; cursor: pointer; min-width: 34px; height: 34px; display: inline-grid;
+  place-items: center; border: 1px solid var(--borda-controle); border-radius: 8px; color: var(--texto); background: var(--superficie);
+  font-size: 16px; line-height: 1; }
+.fx-recolher:hover, .fx-botao-cena:hover { background: var(--elevado); }
+.fx-recolher:focus-visible, .fx-botao-cena:focus-visible { outline: 2px solid var(--acento); outline-offset: 1px; }
+.fx-botao-cena.fx-tudo { padding: 0 12px; font-size: 13px; }
+.fx-botao-cena[hidden] { display: none; }
+/* a coluna da cena (22/11): a caixa que rola e, por cima dela, os controles (aumentar, diminuir, centralizar) */
+.fx-coluna-cena { position: relative; min-height: 0; min-width: 0; }
+.fx-controles-cena { position: absolute; top: 10px; right: 14px; z-index: 3; display: flex; gap: 6px; }
+.fx-rolagem-palco { position: absolute; inset: 0; min-height: 0; min-width: 0; overflow: auto; }
+/* a cena tem o tamanho que o flow_3d_scene.js der: a da caixa, ou mais, quando um grupo abre ou o zoom aumenta */
+.fx-palco { position: relative; overflow: hidden; min-height: 0; cursor: grab; }
+.fx-palco[data-arrastando] { cursor: grabbing; }
+.fx-palco canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* a moldura das buscas (20/11): atrás dos rótulos; a linha da fila entra por cima e a da fusão sai por baixo */
+.fx-moldura { position: absolute; z-index: 0; border: 1px dashed var(--borda-controle); border-radius: 10px; pointer-events: none; }
+.fx-moldura[data-estado="aceso"] { border-color: color-mix(in srgb, var(--acento) 55%, transparent); }
+.fx-moldura-nome, .fx-moldura-nota { position: absolute; top: -9px; padding: 0 6px; background: var(--fundo); font-size: 12px; line-height: 16px; }
+.fx-moldura-nome { left: 34px; color: var(--texto-2); font-weight: 600; }
+.fx-moldura-nota { right: 14px; color: var(--suave); }
+.rotulo { z-index: 1; }
+/* a chave do RAG (21/11): um colchete à esquerda do caminho, com R, A e G nas alturas das peças */
+.fx-rag { position: absolute; width: 8px; border: 1px solid var(--borda-controle); border-right: none; border-radius: 6px 0 0 6px; pointer-events: none; }
+.fx-rag-nome { position: absolute; bottom: calc(100% + 4px); left: -6px; font: 600 12px/1 var(--t-texto); color: var(--texto-2); letter-spacing: .08em; }
+.fx-rag-letra { position: absolute; transform: translate(-100%, -50%); font: 600 13px/1 var(--t-titulo); color: var(--acento); cursor: help; }
+.fx-rag-letra[data-estado="fora"] { color: var(--suave); }
+.fx-sem-webgl { position: absolute; left: 24px; bottom: 16px; color: var(--suave); font-size: 13px; }
+
+/* o rótulo de cada peça: o nome e o estado, sempre com o ícone e a palavra (nunca só a cor) */
+.rotulo { all: unset; position: absolute; transform: translateY(-50%); display: inline-flex; align-items: baseline; gap: 6px;
+  padding: 2px 8px; border-radius: 6px; font-size: 12.5px; line-height: 1.35; white-space: nowrap; cursor: pointer;
+  color: var(--texto); background: color-mix(in srgb, var(--fundo) 78%, transparent); }
+.rotulo:hover, .rotulo:focus-visible { background: var(--elevado); outline: 1px solid var(--acento); }
+.rotulo .fx-est, .fx-nos .fx-est { font-variant-numeric: tabular-nums; }
+[data-estado="aceso"] .fx-est, .fx-estado-aceso .fx-est { color: var(--acento); }
+[data-estado="entregue"] .fx-est, .fx-estado-entregue .fx-est, .fx-ficha dd.fx-estado-entregue { color: var(--certo); }
+[data-estado="barrada"] .fx-est, .fx-estado-barrada .fx-est, .fx-ficha dd.fx-estado-barrada { color: var(--erro); }   /* vermelho (20/11) */
+[data-estado="erro"] .fx-est, .fx-estado-erro .fx-est, .fx-ficha dd.fx-estado-erro { color: var(--erro); }
+.fx-ficha dd.fx-estado-aceso { color: var(--acento); }
+[data-estado="fora"], [data-estado="nao-rodou"] { color: var(--suave); }
+[data-estado="fora"] .fx-est, [data-estado="nao-rodou"] .fx-est, .fx-estado-fora .fx-est, .fx-estado-nao-rodou .fx-est { color: var(--suave); }
+
+/* o lado: o resumo da consulta */
+.fx-lado { margin: 0; border-left: 1px solid var(--borda-topo); overflow-y: auto; padding: 16px 20px; background: var(--superficie); }
+.fx-resumo h2 { font: 600 19px/1.3 var(--t-titulo); margin-bottom: 6px; }
+.fx-resumo h3 { font: 600 15px/1.3 var(--t-titulo); margin: 14px 0 6px; }
+.fx-pergunta { font: 400 15.5px/1.45 var(--t-titulo); color: var(--texto); margin-bottom: 12px; }
+.fx-ficha { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 0; font-size: 13px; }
+.fx-ficha dt { color: var(--suave); }
+.fx-ficha dd { margin: 0; color: var(--texto-2); overflow-wrap: anywhere; }
+.fx-nos { list-style: none; margin: 0; padding: 0; font-size: 12.5px; }
+.fx-nos li { display: grid; grid-template-columns: 11em 1fr; gap: 8px; padding: 1px 0; color: var(--texto-2); }
+/* 22/11: as peças da cena e, recuadas embaixo de cada uma, as peças dela */
+.fx-nos li.fx-grupo-peca { padding-top: 5px; }
+.fx-nos li.fx-grupo-peca > .fx-nome { color: var(--texto); font-weight: 600; }
+.fx-membros { grid-column: 1 / -1; list-style: none; margin: 2px 0 0; padding: 0 0 0 14px; border-left: 1px solid var(--borda-topo); }
+.fx-membros li { grid-template-columns: 10.2em 1fr; font-size: 12px; }
+.rotulo[aria-pressed="true"] { outline: 2px solid var(--acento); background: var(--elevado); }
+/* a plataforma agora, no ato ao vivo (21/11): uma linha por peça e a frase do momento */
+.fx-plataforma { padding-bottom: 14px; margin-bottom: 14px; border-bottom: 1px solid var(--borda-topo); }
+.fx-plataforma h2 { font: 600 15px/1.3 var(--t-titulo); margin-bottom: 6px; }
+.fx-plataforma .fx-nos li { grid-template-columns: 7em 1fr; }
+.fx-agora { margin: 8px 0 0; font-size: 13.5px; color: var(--texto); }
+.fx-agora[data-respondendo="true"] { color: var(--acento); }
+.fx-apoio { font: 400 15px/1.55 var(--t-titulo); color: var(--texto-2); }
+.fx-erro { color: var(--erro); }
+
+/* o cartão da peça (22/11): linguagem simples, o exemplo em destaque e os nomes técnicos no fim */
+.fx-cartao-peca h2 { font: 600 20px/1.3 var(--t-titulo); margin: 12px 0 4px; }
+.fx-cartao-peca h3 { font: 600 14px/1.3 var(--t-titulo); margin: 16px 0 6px; color: var(--texto); }
+.fx-cartao-peca p { font-size: 14px; line-height: 1.55; color: var(--texto-2); margin: 0 0 8px; }
+.fx-cartao-estado { font-weight: 600; }
+.fx-cartao-estado.fx-estado-entregue { color: var(--certo) !important; }
+.fx-cartao-estado.fx-estado-barrada, .fx-cartao-estado.fx-estado-erro { color: var(--erro) !important; }
+.fx-cartao-estado.fx-estado-aceso { color: var(--acento) !important; }
+.fx-cartao-estado.fx-estado-fora, .fx-cartao-estado.fx-estado-nao-rodou { color: var(--suave) !important; }
+.fx-cartao-exemplo { border-left: 3px solid var(--acento); padding-left: 10px; }
+.fx-cartao-lista { margin: 0 0 8px; padding-left: 18px; font-size: 13.5px; line-height: 1.55; color: var(--texto-2); }
+.fx-cartao-lista li.fx-estado-entregue { color: var(--certo); }
+.fx-cartao-lista li.fx-estado-barrada { color: var(--erro); }
+.fx-cartao-lista li.fx-estado-fora, .fx-cartao-lista li.fx-estado-nao-rodou { color: var(--suave); }
+.fx-cartao-tecnico { color: var(--suave) !important; font-size: 13px !important; }
+.fx-cartao-voltar, .fx-cartao-painel { min-height: 36px; }
+.fx-cartao-painel { margin-top: 8px; }
+/* 23/11: os detalhes técnicos da base, no cartão (flow_3d_base.js): as camadas, cada uma recolhível, com os arquivos,
+   e os portões. A coluna tem 380 px: tudo em uma coluna, o hash cortado em 16 caracteres e o texto que quebra. */
+.fx-base-detalhes { margin-top: 20px; padding-top: 4px; border-top: 1px solid var(--borda-topo); }
+.fx-dado { font-family: var(--t-dado); font-size: 12px; overflow-wrap: anywhere; }
+.fx-alternar-camadas { min-height: 32px; margin: 0 0 8px; }
+.fx-camadas { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
+.fx-camadas details { border: 1px solid var(--borda-controle); border-radius: 8px; padding: 6px 10px; }
+.fx-camadas summary { cursor: pointer; display: grid; grid-template-columns: auto 1fr; gap: 0 8px; align-items: baseline; }
+.fx-camadas summary::marker { color: var(--suave); }
+.fx-funcao { grid-column: 1 / -1; font-size: 11px; color: var(--suave); letter-spacing: .02em; }
+.fx-camadas summary strong { font: 600 14px/1.3 var(--t-titulo); color: var(--texto); }
+.fx-conta { justify-self: end; font-size: 12.5px; color: var(--texto-2); }
+.fx-camadas [data-camada="quarentena"] details { border-style: dashed; border-color: var(--atencao); }
+.fx-camadas [data-camada="quarentena"] summary strong { color: var(--atencao); }
+.fx-cartao-peca .fx-faz { margin-top: 8px; }
+.fx-cartao-peca .fx-para { font-size: 13px; color: var(--suave); }
+.fx-retidas { margin: 0 0 8px; padding-left: 18px; font-size: 13px; line-height: 1.5; color: var(--texto-2); }
+.fx-arquivo { margin: 10px 0 4px; padding-top: 8px; border-top: 1px solid var(--borda-topo); }
+.fx-arquivo h4 { margin: 0 0 4px; color: var(--texto); }
+.fx-arquivo dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px 10px; margin: 0; font-size: 12.5px; }
+.fx-arquivo dt { color: var(--suave); }
+.fx-arquivo dd { margin: 0; color: var(--texto-2); min-width: 0; }
+.fx-copiar { min-height: 26px; padding: 0 8px; font-size: 12px; }
+.fx-sim { color: var(--certo); }
+.fx-fora { color: var(--suave); border-bottom: 1px dashed var(--suave); }
+.fx-veredito { font-weight: 600; }
+.fx-veredito.fx-estado-entregue { color: var(--certo) !important; }
+.fx-veredito.fx-estado-erro { color: var(--erro) !important; }
+.fx-portoes { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.fx-portoes li { border-left: 3px solid var(--certo); padding: 2px 0 2px 10px; }
+.fx-portoes li.fx-falhou { border-left-color: var(--erro); }
+.fx-cartao-peca .fx-portao-topo { display: flex; flex-wrap: wrap; gap: 4px 8px; margin: 0 0 2px; font-size: 13px; color: var(--texto); }
+.fx-portao-estado { color: var(--certo); font-weight: 600; }
+.fx-falhou .fx-portao-estado { color: var(--erro); }
+.fx-portao-camada { color: var(--suave); }
+.fx-portao-detalhe { display: block; color: var(--texto-2); }
+
+/* as amostras, passo a passo (22/11): a linha que repete a resposta em verde; as contas em fonte de números */
+.fx-amostras td, .fx-amostras th { white-space: normal; }
+.fx-amostras tr.fx-repete td:last-child { color: var(--certo); }
+.fx-amostras tr.fx-nao-repete td:last-child { color: var(--erro); }
+.fx-conta { font-size: 13.5px; line-height: 1.6; color: var(--texto); font-variant-numeric: tabular-nums; }
+
+/* o Analytics (22/11, segunda rodada): as explicações no texto do cartão, na mesma letra, sem quadro à parte */
+.fx-texto { font-size: 14px; line-height: 1.6; color: var(--texto-2); margin: 6px 0 8px; }
+.fx-rolagem-tabela { overflow-x: auto; max-width: 100%; }
+/* baixar cada gráfico: CSV, XLSX ou PDF */
+.fx-baixar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 10px; }
+.fx-baixar-rotulo { font-size: 12.5px; color: var(--suave); margin-right: 2px; }
+.fx-botao-baixar { all: unset; box-sizing: border-box; cursor: pointer; min-height: 28px; padding: 3px 10px; border: 1px solid var(--borda-controle);
+  border-radius: 7px; font-size: 12.5px; color: var(--texto-2); }
+.fx-botao-baixar:hover { background: var(--elevado); color: var(--texto); }
+.fx-botao-baixar:focus-visible { outline: 2px solid var(--acento); outline-offset: 1px; }
+/* os gráficos de barras do Analytics (22/11, terceira rodada): as cores das séries, a referência (τ) e os números
+   recolhidos */
+.fx-figura { margin: 6px 0 4px; }
+.fx-barra { cursor: help; }
+.fx-serie-0 { fill: var(--acento); color: var(--acento); }
+.fx-serie-1 { fill: var(--tipo-percentual); color: var(--tipo-percentual); }
+.fx-serie-2 { fill: var(--tipo-prazo); color: var(--tipo-prazo); }
+.fx-serie-3 { fill: var(--apagado); color: var(--suave); }
+.fx-serie-4 { fill: var(--certo); color: var(--certo); }
+.fx-serie-5 { fill: var(--erro); color: var(--erro); }
+.fx-legenda-linha { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.fx-legenda-linha i { border-top-width: 8px !important; border-top-style: solid !important; width: 12px; }
+.fx-grafico .fx-categoria { fill: var(--texto-2); }
+.fx-grafico .fx-valor { fill: var(--texto); }
+.fx-marca { stroke: var(--atencao); stroke-width: 2; stroke-dasharray: 3 2; }
+.fx-grafico .fx-marca-nome { fill: var(--atencao); }
+.fx-numeros { margin: 2px 0 10px; font-size: 13px; }
+.fx-numeros summary { cursor: pointer; color: var(--suave); padding: 4px 0; }
+.fx-numeros summary:hover { color: var(--texto); }
+/* as equações: o nome, a fórmula e o que ela quer dizer */
+.fx-equacoes { margin: 6px 0 0; display: grid; gap: 2px 0; font-size: 13.5px; }
+.fx-equacoes dt { color: var(--texto); font-weight: 600; margin-top: 8px; }
+.fx-equacoes dd { margin: 0; color: var(--texto-2); line-height: 1.55; }
+.fx-formula { display: block; font-variant-numeric: tabular-nums; color: var(--texto); }
+.fx-nota-eq { display: block; color: var(--suave); font-size: 13px; }
+
+/* a 4ª visão, as medidas (22/11): três cartões lado a lado (um embaixo do outro na tela estreita) */
+.fx-medidas { overflow-y: auto; min-height: 0; padding: 16px 24px; display: grid; gap: 16px; align-content: start;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); align-items: start; }
+.fx-medidas[hidden], .fx-palco[hidden] { display: none; }
+body[data-visao="medidas"] .fx-coluna-cena { display: none; }
+.fx-cartao { background: var(--superficie); border: 1px solid var(--borda-topo); border-radius: 12px; padding: 14px 16px; min-width: 0; }
+.fx-cartao h2 { font: 600 17px/1.3 var(--t-titulo); margin-bottom: 6px; }
+.fx-cartao h3 { font: 600 14px/1.3 var(--t-titulo); margin: 14px 0 6px; }
+.fx-cartao .fx-ficha { margin: 10px 0; }
+.fx-nota { font-size: 13px; color: var(--suave); margin: 6px 0; }
+.fx-grafico { width: 100%; height: auto; display: block; margin: 8px 0; }
+.fx-grafico .fx-grade { stroke: var(--borda-topo); stroke-width: 1; }
+.fx-grafico .fx-eixo { fill: var(--suave); font-size: 11px; }
+.fx-linha { fill: none; stroke-width: 2; }
+.fx-ordem-s { stroke: var(--acento); color: var(--acento); }
+.fx-ordem-entropia { stroke: var(--tipo-percentual); color: var(--tipo-percentual); stroke-dasharray: 6 3; }
+.fx-ordem-aleatoria { stroke: var(--suave); color: var(--suave); stroke-dasharray: 2 4; }
+.fx-ordem-ideal { stroke: var(--certo); color: var(--certo); stroke-dasharray: 1 3; stroke-width: 2.5; }
+.fx-ponto-tau { fill: var(--atencao); }
+.fx-legenda { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-size: 12.5px; color: var(--texto-2); }
+.fx-legenda li { display: flex; align-items: center; gap: 8px; }
+.fx-legenda i { width: 18px; border-top: 2px solid currentColor; }
+.fx-legenda .fx-ordem-entropia i, .fx-legenda .fx-ordem-aleatoria i, .fx-legenda .fx-ordem-ideal i { border-top-style: dashed; }
+.fx-filas { display: grid; gap: 6px; margin-top: 8px; }
+.fx-fila { display: grid; grid-template-columns: 11em 1fr; gap: 8px; align-items: center; font-size: 12px; color: var(--suave); }
+.fx-quadros { display: flex; flex-wrap: wrap; gap: 2px; }
+.fx-quadro { width: 14px; height: 14px; display: inline-grid; place-items: center; font-size: 10px; border-radius: 3px; cursor: help; }
+.fx-certa { color: var(--certo); background: color-mix(in srgb, var(--certo) 16%, transparent); }
+.fx-errada { color: var(--erro); background: color-mix(in srgb, var(--erro) 16%, transparent); }
+.fx-quadro[data-esta="true"] { outline: 2px solid var(--texto); outline-offset: 1px; }
+.fx-ic { stroke: var(--texto-2); stroke-width: 2; }
+.fx-ic-ponto { fill: var(--acento); }
+.fx-zero { stroke: var(--suave); stroke-dasharray: 2 2; }
+.fx-tabela { width: 100%; border-collapse: collapse; font-size: 12.5px; margin: 8px 0; font-variant-numeric: tabular-nums; }
+.fx-tabela th, .fx-tabela td { text-align: left; padding: 3px 6px; border-bottom: 1px solid var(--borda-topo); color: var(--texto-2); }
+.fx-tabela th { color: var(--suave); font-weight: 600; }
+.fx-tabela .fx-destaque { color: var(--acento); }
+.fx-tabela tr.fx-melhor th, .fx-tabela tr.fx-melhor td { color: var(--certo); }
+.fx-custo label { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; color: var(--texto-2); }
+.fx-custo input { accent-color: var(--acento); }
+.fx-custo-melhor { font-size: 13px; color: var(--texto); }
+
+/* o player (as visões 2 e 3; fica escondido na visão geral) */
+.fx-player { display: flex; align-items: center; gap: 12px; padding: 8px 24px; border-top: 1px solid var(--borda-topo); }
+.fx-seta { all: unset; cursor: pointer; padding: 4px 10px; border: 1px solid var(--borda-controle); border-radius: 8px; }
+.fx-capitulos, .fx-passos { display: flex; gap: 8px; list-style: none; margin: 0; padding: 0; font-size: 13px; color: var(--suave); }
+
+/* as telas menores (22/11, pedido do Daniel: o site todo responsivo), com as três medidas da skill de viewports
+   (375, 768 e 1280 px). Com as 10 peças da cena limpa (22/11), ela cabe até no celular; se um dia não couber, rola de
+   lado dentro da caixa dela, e a página nunca rola de lado (lastrea/tests/test_flow_3d.py, de 375 a 1920 px). */
+.fx-palco { min-width: 320px; }
+/* abaixo de 1280 px: a página rola na vertical, a cena em cima e o texto embaixo, na largura toda */
+@media (max-width: 1279.98px) {
+  html, body { height: auto; overflow: visible; }
+  .fx-pagina { height: auto; min-height: 100vh; }
+  .fx-meio, body.sem-apoio .fx-meio { grid-template-columns: minmax(0, 1fr); }
+  .fx-coluna-cena { height: max(60vh, 460px); }          /* com menos, as peças ficariam mais juntas que os rótulos */
+  .fx-lado { border-left: none; border-top: 1px solid var(--borda-topo); }
+}
+/* abaixo de 768 px (o celular): os seletores na linha inteira, e cada botão com 44 px de altura, o mínimo do toque
+   (WCAG 2.5.5) */
+@media (max-width: 767.98px) {
+  .fx-faixa, .fx-aviso, .fx-topo, .fx-player { padding-left: 12px; padding-right: 12px; }
+  .fx-grupo { flex-wrap: wrap; max-width: 100%; }
+  .fx-grupo button, .fx-alternar { min-height: 44px; box-sizing: border-box; display: inline-flex; align-items: center; }
+  .fx-recolher, .fx-botao-cena { min-width: 44px; height: 44px; }
+  .fx-alternar { margin-left: 0; }
+  .fx-escolha { flex-wrap: wrap; width: 100%; }
+  .fx-escolha label { width: 100%; }
+  .fx-escolha select, #variante { flex: 1; min-width: 0; max-width: none; min-height: 44px; }
+  .fx-lado { padding: 14px 12px; }
+  .fx-medidas { padding: 12px; }
+  .fx-botao-baixar { min-height: 44px; padding: 0 14px; display: inline-flex; align-items: center; }
+  .fx-nos li { grid-template-columns: 9em 1fr; }
+  .fx-fila { grid-template-columns: 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+.rotulo-membro { color: var(--texto-2); }   /* as peças de dentro do grupo aberto (22/11) */

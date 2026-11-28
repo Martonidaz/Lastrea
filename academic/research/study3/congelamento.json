@@ -1,0 +1,13 @@
+{
+ "protocolo": "academic/research/study3/PROTOCOLO.md, aprovado pelo Daniel em 22/11/2026",
+ "congelado_em": "2026-11-22",
+ "regra": "mudar um destes arquivos depois daqui é desvio: registre na seção 9 do protocolo, com data e motivo",
+ "arquivos": {
+  "estudo3.py": {
+   "sha256": "c8025439d959706bc3095d1ed1bb2bbc55db0207db661901af105097ed0350e6"
+  },
+  "avaliar3.py": {
+   "sha256": "a39b9a63ddf987cb6f428581f66d2ba4c95ce56a4da670dd2d206e561a4dda99"
+  }
+ }
+}

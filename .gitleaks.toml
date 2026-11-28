@@ -1,0 +1,11 @@
+# O gitleaks (doc 38, E8) procura segredos em todo o histórico do Git, com as regras padrão dele. A única exceção é um
+# valor que é público por definição, e não um segredo:
+#   9188040d-6c67-4c5b-b112-36a304b66dad  o "tenant" das contas pessoais da Microsoft (consumers), o mesmo para qualquer
+#   aplicativo, publicado na documentação da Microsoft; aparece no .env.chat.example (login com Microsoft, opcional).
+# Nenhum outro valor entra aqui sem a mesma explicação.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "valores públicos por definição (explicados acima)"
+regexes = ['''9188040d-6c67-4c5b-b112-36a304b66dad''']

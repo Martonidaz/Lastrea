@@ -1,9 +1,14 @@
 # Lastrea: o que não vai para o Git (README, seção "O repositório")
+# 22/11/2026: o repositório é a pasta lastrea (C:\Lastrea\lastrea), com o venv dentro dela (venv/, abaixo); 23/11: o
+# pacote em src/lastrea, instalado com pip install -e . (doc 38)
+*.egg-info/
 
-# segredos: a chave da API, o segredo das sessões do chat e o OAuth (os modelos .env.exemplo vão)
+# segredos: a chave da API, o segredo das sessões do chat e o OAuth (os modelos .env.example e .env.chat.example vão)
 .env
-# o registro das consultas (perguntas e e-mails: LGPD)
-plataforma/dados/
+.env.chat
+# o que a Lastrea grava ao rodar: o registro das consultas (perguntas e e-mails: LGPD), os registros, o lakehouse e a
+# recaptura (23/11, doc 38: tudo em data/, fora do pacote)
+/data/
 # os pacotes para instalar sem internet (COMO_EXECUTAR.md): baixáveis de novo a qualquer hora
 pacotes/
 
@@ -11,7 +16,7 @@ pacotes/
 __pycache__/
 *.pyc
 .ipynb_checkpoints/
-# os gráficos que os cadernos gravam quando rodam fora do Jupyter (testes/rodar_caderno.py)
+# os gráficos que os cadernos gravam quando rodam fora do Jupyter (tests/run_notebook.py)
 fig_*.png
 .venv/
 venv/
@@ -20,15 +25,21 @@ Thumbs.db
 desktop.ini
 .DS_Store
 
-# a saída do build do texto (as cópias que valem ficam em academico/texto/)
-academico/texto/fonte/build/
-academico/texto/fonte/modelo11/
+# a saída do build do texto (as cópias que valem ficam em academic/text/)
+academic/text/source/build/
+academic/text/source/modelo11/
 
-# os intermediários do LaTeX das equações (o equacoes.py os refaz)
-academico/texto/fonte/eq/src/
+# os intermediários do LaTeX das equações (o equations.py os refaz)
+academic/text/source/equations/src/
 
-# TCC 20: os validadores do GET condicional da recaptura (ETag e Last-Modified de cada fonte)
-plataforma/camadas/recaptura/validadores.json
-
-# as telas do painel gravadas na véspera da apresentação (academico/docs/16): só no computador
+# as telas do painel gravadas na véspera da apresentação (academic/docs/16): só no computador
 /telas/
+
+# as capturas das conversas (visao/, painel/): só no computador (36 MB de imagens; 18/11)
+academic/captures/
+
+# o Terraform (infra/github, doc 38, E9): o estado e os provedores baixados ficam só no computador de quem roda
+*.tfstate
+*.tfstate.*
+.terraform/
+.terraform.lock.hcl.bak
