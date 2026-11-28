@@ -79,7 +79,7 @@ jobs:
     permissions:
       contents: write                   # só este job escreve: cria o release da tag
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: tcc
           path: tcc
