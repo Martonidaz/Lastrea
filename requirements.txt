@@ -31,7 +31,7 @@ bcrypt>=4.2
 # a busca na internet da conversa livre (lastrea/serving/web_search.py; só com a internet ligada no painel, 21/11)
 ddgs==9.16.1
 # quem cria o ambiente do chat, com o Python 3.12 (lastrea/chat/open_webui.py)
-uv>=0.8
+uv>=0.13.10
 # o Analytics da Linhagem (22/11): a CPU e a memória do Ollama em cada chamada (serving/analytics.py) e o download
 # dos gráficos em XLSX (observability/export.py; o CSV e o PDF usam o csv do Python e o matplotlib)
 psutil>=5.9
