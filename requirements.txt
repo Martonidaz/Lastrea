@@ -42,7 +42,7 @@ ipykernel>=6.29
 
 # o texto do TCC (academic/text/source/): o build do .docx e as figuras
 lxml>=5.0
-pillow>=10.0
+pillow>=13.0.0
 
 # o lakehouse local, L1 (lastrea/layers/lakehouse/): tabelas Delta gravadas pelo delta-rs e SQL pelo DuckDB
 # o teto <2: o Controle Inteligente de Aplicativos do Windows bloqueou a DLL da 2.0.1, nova e sem reputação (22/11/2026)
