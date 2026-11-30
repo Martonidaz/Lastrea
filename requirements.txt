@@ -25,7 +25,7 @@ fastapi==0.143.3
 starlette==1.6.0
 uvicorn==0.53.0
 # o cliente de teste do FastAPI (lastrea/tests/test_system.py)
-httpx==0.28.1
+httpx==0.29.0
 # o hash das senhas do chat, o mesmo do Open WebUI (lastrea/governance/access/password.py)
 bcrypt>=4.2
 # a busca na internet da conversa livre (lastrea/serving/web_search.py; só com a internet ligada no painel, 21/11)
