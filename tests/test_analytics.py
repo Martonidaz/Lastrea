@@ -73,6 +73,46 @@ assert g2.chamadas[0]["cpu_pct"] is None and g2.chamadas[0]["memoria_mb"] is Non
 assert analitico.medir_ollama() is None or set(analitico.medir_ollama()) == {"cpu_s", "memoria_mb", "nucleos"}
 print("cpu: a CPU (em % da máquina) e a memória do Ollama em cada chamada; sem o medidor, None, e a resposta igual")
 
+# 29/11 (ensaio para a defesa): no Windows, o Ollama 0.40.6 roda o modelo num processo filho chamado
+# "llama-server.exe" (2.329 MB no notebook), e não "ollama runner". Pelo nome, o medidor só achava o servidor HTTP
+# (52 MB) e mostrava 0% a 2% de CPU numa resposta de 90 s. Agora ele soma cada processo "ollama" e todos os filhos
+# dele, sem depender do nome do filho, e cada processo uma vez só (a bandeja é mãe do servidor, que também é achado
+# pelo nome). Um processo sem relação com o Ollama não entra.
+from types import SimpleNamespace  # noqa: E402
+
+import psutil  # noqa: E402
+
+
+class Processo:  # um processo de mentira, com o que o medidor lê do psutil
+    def __init__(self, pid, nome, cpu_s, mb, filhos=()):
+        self.pid, self.info, self.cpu_s, self.mb, self.filhos = pid, {"name": nome}, cpu_s, mb, list(filhos)
+
+    def cpu_times(self):
+        return SimpleNamespace(user=self.cpu_s, system=0.0)
+
+    def memory_info(self):
+        return SimpleNamespace(rss=self.mb * 2**20)
+
+    def children(self, recursive=False):
+        if not recursive:
+            return list(self.filhos)
+        return [d for f in self.filhos for d in (f, *f.children(recursive=True))]
+
+
+modelo = Processo(14988, "llama-server.exe", 18.75, 2329)  # quem carrega e roda o qwen2.5:3b
+servidor = Processo(9996, "ollama.exe", 44.25, 52, [modelo])  # o ollama serve (a API HTTP)
+bandeja = Processo(9000, "ollama app.exe", 1.0, 30, [servidor])  # o ícone da bandeja do Windows
+outro = Processo(1234, "python.exe", 99.0, 500)  # sem relação com o Ollama
+listar_de_verdade = psutil.process_iter
+psutil.process_iter = lambda *a, **k: iter([bandeja, servidor, modelo, outro])
+try:
+    medida = analitico.medir_ollama()
+finally:
+    psutil.process_iter = listar_de_verdade
+assert medida is not None and medida["memoria_mb"] == 30 + 52 + 2329, medida  # 2.411 MB, cada processo uma vez
+assert medida["cpu_s"] == 1.0 + 44.25 + 18.75, medida  # 64 s de CPU: o llama-server entra
+print("cpu: o processo filho que roda o modelo (llama-server) entra na conta, cada processo uma vez só")
+
 # ---------------------------------------------------------------- 2. o tempo de uma pergunta no experimento
 t = tempos.do_experimento(paths.EXPERIMENTO / "dados/bronze/respostas.jsonl")
 assert t["perguntas"] == 106 and t["chamadas_por_pergunta"] == 7, t
@@ -139,16 +179,16 @@ r = cliente.get("/admin/analytics/tempo", headers=S)
 assert r.status_code == 200 and round(r.json()["media_s"], 1) == 142.6, r.text[:200]
 print("rota: 401 sem a sessão; o arquivo com o nome do título; 400 num formato desconhecido; o tempo do experimento")
 
+
 # 28/11 (revisão para a defesa): no modo demonstração a resposta vem gravada e o Ollama não trabalha. Mesmo com o
 # Ollama aberto (o caso da apresentação), a CPU e a memória dessa consulta ficam None ("não foram medidas"), e não
 # o consumo do Ollama parado, que seria um número sem relação com a resposta.
-from types import SimpleNamespace  # noqa: E402
-
-import psutil  # noqa: E402
-
-
 class OllamaParado:  # um processo "ollama" de mentira, como o psutil o vê com o Ollama do Windows aberto
     info = {"name": "ollama.exe"}
+    pid = 4242
+
+    def children(self, recursive=False):  # parado: sem o processo filho do modelo
+        return []
 
     def cpu_times(self):
         return SimpleNamespace(user=5.0, system=1.0)
