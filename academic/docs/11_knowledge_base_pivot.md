@@ -210,6 +210,14 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 29/11, noite (chat do Claude): os materiais da defesa e os slides revisados
+
+**O que entrou:** a pasta `academic/defesa/`, com os slides revisados (`slides_defesa_v2.pptx`, 26 + 2 de apoio), o documento de estudo das rodadas de perguntas e respostas, o repositório consolidado na analogia da oficina e as anotações de apoio sobre a validação. Nada de código, dos dados ou do texto do TCC mudou.
+
+**Achados registrados para a banca (detalhes no `repositorio_consolidado.pdf`):** a errata conta **dois** portões da entrega (V, com três regras, e C); o gabarito pode ter um erro na p025 (doc 39); a tag `protocolo-congelado` não está neste repositório, e a prova aqui é o SHA-256 do `tests/freeze.json`; o slide 6 da versão 1 citava Vaswani et al. (2017), que não está no TCC 24 (corrigido na versão 2); a branch do Dependabot que sobe o DuckDB para a 2.x não deve entrar (o bloqueio da DLL de 22/11).
+
+**Conferido no código:** a validação é a função congelada `validar`, com expressões regulares e a forma canônica dos valores ("vinte por cento" e "20%" viram `pct:20`; "um quinto" falha na V1); o tipo pedido vem da pergunta (`serving/answer/requested_type.py`), e a resposta tem no máximo 60 caracteres pelo esquema JSON enviado ao Ollama.
+
 ## Andamento de 29/11 (Claude Code): o ensaio final, o curioso que clica em tudo e a CPU do Ollama
 
 Pedido do Daniel, na véspera da defesa: testar como um usuário (e como um curioso que clica em tudo), corrigindo só
