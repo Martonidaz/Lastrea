@@ -92,16 +92,26 @@ def _segundos(resposta: dict, campo: str) -> float | None:
 def medir_ollama() -> dict | None:
     """O tempo de CPU somado (usuário + sistema, em s) e a memória (RSS, em MB) dos processos do Ollama agora, e os
     núcleos da máquina (22/11, pedido do Daniel: o consumo de cada chamada no Analytics). O Ollama roda o modelo num
-    processo filho ("ollama runner" ou "ollama_llama_server"), então entram todos os processos cujo nome começa com
-    "ollama". Sem o psutil, ou sem nenhum processo do Ollama (o modo demonstração), None."""
+    processo filho, e o nome dele muda de uma versão para outra ("ollama runner", "ollama_llama_server" e, no Ollama
+    0.40.6 do Windows, "llama-server.exe"; 29/11). Por isso entram os processos cujo nome começa com "ollama" e todos
+    os filhos deles, sem olhar o nome do filho, e cada processo uma vez só (a bandeja é mãe do servidor, que também
+    é achado pelo nome). Sem o psutil, ou sem nenhum processo do Ollama (o modo demonstração), None."""
     try:
         import psutil
     except ImportError:
         return None
-    cpu, memoria, achou = 0.0, 0, False
-    for p in psutil.process_iter(["name"]):
-        if not (p.info.get("name") or "").lower().startswith("ollama"):
+    familia = {}  # pid -> processo: o mesmo processo achado duas vezes conta uma vez
+    for raiz in psutil.process_iter(["name"]):
+        if not (raiz.info.get("name") or "").lower().startswith("ollama"):
             continue
+        try:
+            filhos = raiz.children(recursive=True)
+        except (psutil.NoSuchProcess, psutil.AccessDenied):
+            filhos = []
+        for p in (raiz, *filhos):
+            familia.setdefault(p.pid, p)
+    cpu, memoria, achou = 0.0, 0, False
+    for p in familia.values():
         try:
             t = p.cpu_times()
             cpu += t.user + t.system
