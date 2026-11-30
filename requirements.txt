@@ -14,7 +14,7 @@
 # experimento usou em 15/10, e não precisa ser instalado à parte (está tudo aqui).
 
 # o experimento (lastrea/frozen_experiment/): as contas, os gráficos e a leitura dos PDFs
-numpy>=1.26
+numpy>=2.5.5
 scipy>=1.11
 matplotlib>=3.8
 pdfplumber>=0.11
