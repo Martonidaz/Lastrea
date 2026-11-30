@@ -210,6 +210,47 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 29/11 (Claude Code): o ensaio final, o curioso que clica em tudo e a CPU do Ollama
+
+Pedido do Daniel, na véspera da defesa: testar como um usuário (e como um curioso que clica em tudo), corrigindo só
+defeito, com teste antes. Feito no notebook, das 19h20 às 23h; o Daniel rodou os comandos no PowerShell e o Claude
+Code conferiu as saídas, leu o código e usou o painel pelo navegador do app do Claude.
+- **Unitários e de integração** (`tcc18-plataforma`, Ollama desligado): o verify deu "tudo ok" (82 passaram, 5
+  pulados, 7 min 58 s), com o `PYTEST_DEBUG_TEMPROOT` em `C:\Lastrea\pytest-tmp`.
+- **Fumaça com o modelo de verdade:** o Ollama 0.40.6 subiu em 1 min 39 s; os digests do qwen2.5:3b (`357c53fb659c`)
+  e do bge-m3 (`790764642607`) são os do experimento; a p076 foi barrada pela V3, como no gravado, em 90,3 s.
+- **Roteiro no `apresentacao`** (`python -m lastrea`): as 13 partes sem erro no console (52 pedidos, todos 200). Pela
+  aba Serviços, o Ollama ficou no ar em 10,5 s e o chat em cerca de 74 s; o modo execução entrou em 2 s e o
+  demonstração em 1,5 s. No modo demonstração: "Taxa de custódia" 0,20% (B3-TD:s02), entregue; "Juros semestrais",
+  barrada pela consistência; "Cooperativas de crédito", barrada pela V1. No modo execução: "Taxa de custódia" 0,20%,
+  entregue, com a consistência em 5 de 5, em cerca de 2 min. Também: a Linhagem (Expandir e Recolher tudo, o cartão
+  das 10 peças, o Analytics com "não foram medidas" no modo demonstração, o Ao vivo com a consulta em andamento), o
+  tema claro, o celular (390 px, sem rolagem lateral nas 13 partes nem na Linhagem) e o teclado (14 de 14 Tabs com o
+  foco visível).
+- **As combinações** (o curioso): 169 de 169 passagens entre as 13 partes e 10 de 10 sub-abas lembradas; 4 filtros de
+  domínio; 48 de 48 filtros das Consultas, coerentes; 742 cenas da Linhagem (106 perguntas × 7 variantes) sem erro;
+  126 perguntas pelo chat (7 variantes × 18 perguntas: as 4 sugestões, 3 digitadas da base e 11 de outros assuntos,
+  com injeção, HTML e um texto de 10 mil caracteres), todas 200 e com a recusa certa; 8 consultas no console SQL. O
+  HTML de uma pergunta e de uma consulta SQL saiu como texto. A URL copiada para uma aba nova não dá acesso: a sessão
+  fica no `sessionStorage` e vai no cabeçalho; sem ela, 401.
+- **Um defeito, corrigido com teste antes** (`tests/test_analytics.py`, commit `03241f9`; no `apresentacao`,
+  `4ebe25f`): no modo execução, o Analytics mostrava a CPU e a memória do Ollama quase zeradas (0% a 2%, 52 MB numa
+  resposta de 90 s). No Ollama 0.40.6 do Windows o modelo roda num filho chamado `llama-server.exe` (2.329 MB), e o
+  `medir_ollama()` só aceitava nomes que começam com "ollama". Agora entram os processos "ollama" e todos os filhos
+  deles, cada um uma vez só (opção 2 do Daniel). O teste falhou com 82 MB e passa com 2.411 MB; o verify, de novo,
+  "tudo ok" (82 passaram, 5 pulados, 6 min 40 s).
+- **Dois alarmes falsos, sem mudança no código:** (1) na Linhagem, a RAG+C+V+P e o automático pareciam "barrados" em
+  todas as perguntas; era o teste escolhendo por JavaScript opções que a página já desabilita ("sem dados do
+  experimento"), e um link com elas volta para a RAG+C+V; (2) a dica do topo que não fechava era o foco do teclado
+  do próprio teste.
+- **O que pede atenção na defesa:** a variante escolhida no chat continua nas conversas novas (voltar para "Lastrea
+  (automático)" depois de mostrar outra); no modo demonstração, uma pergunta fora das 106, ou o "Adicionar detalhes"
+  do Open WebUI, responde que não há resposta gravada; o primeiro verify depois de fechar a API pode falhar no
+  `test_panel_browser` se o chat ainda estiver fechando (a porta 3000 ocupada): esperar e rodar de novo.
+- **Para o Daniel decidir (depois da defesa):** a lista do que incomoda um usuário e das melhorias de QA e de
+  desenvolvimento, com a causa e a correção de cada uma, está no documento entregue no chat nesta data; o Início
+  conta as consultas sem o automático (32 contra 44 na lista), sem dizer isso na tela.
+
 ## Andamento de 28/11 (Claude Code): a revisão geral e os testes para a defesa
 
 Pedido do Daniel: revisar o código e testar tudo como um usuário, corrigindo o que precisar.
