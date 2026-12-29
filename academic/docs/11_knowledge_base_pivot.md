@@ -210,6 +210,15 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 29/12 (Claude): as versões anteriores, a licença e os prazos das fontes
+
+- **Histórico e licença.** Os repositórios `multi-agent-rag-builder`, `tcc-rag-multiagente` e `TCC` foram unidos ao histórico, sem mudar arquivos (`academic/history/README.md`, seção 0). O código passa a AGPL-3.0; o texto, a CC BY-NC-ND 4.0.
+- **Prazos das fontes.** FGC, TD e B3-TD vencem a revisão em 09/01/2027, e o painel avisa desde 25/12. O `test_panel_browser.py` usava a data do computador e falhou por isso; agora a data é fixa. Os prazos têm teste próprio, o `test_source_review.py`.
+- **Defeito achado ao simular as fontes vencidas:** no celular (375 px), o endereço da fonte no alerta fazia a página rolar de lado. Corrigido no `panel.css`; o `test_flow_3d.py` roda sempre com as fontes vencidas.
+- **pip-audit.** O CVE-2026-137940 (pillow) não tem versão corrigida. A exceção vale só enquanto o código não usar o `ImageMath`, e a rotina confere isso.
+- **Resultado:** `python tests/verify.py` em Linux, com o navegador: 86 passaram, 5 pulados, "tudo ok".
+- **Falta o Daniel (até 09/01):** conferir a vigência de FGC, TD e B3-TD nos sites. A recaptura diária não serve de prova para todas: em 29/12, TD e RFB-IRPF não foram baixadas, e a B3-TD mudou sem alterar nenhuma unidade.
+
 ## Andamento de 29/11, noite (chat do Claude): os materiais da defesa e os slides revisados
 
 **O que entrou:** a pasta `academic/defesa/`, com os slides revisados (`slides_defesa_v2.pptx`, 26 + 2 de apoio), o documento de estudo das rodadas de perguntas e respostas, o repositório consolidado na analogia da oficina e as anotações de apoio sobre a validação. Nada de código, dos dados ou do texto do TCC mudou.

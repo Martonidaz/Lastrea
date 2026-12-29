@@ -29,7 +29,7 @@ import tempfile
 import threading
 import time
 import warnings
-from datetime import datetime
+from datetime import date, datetime
 from itertools import pairwise
 from pathlib import Path
 
@@ -58,8 +58,14 @@ logging.getLogger("lastrea").addHandler(logging.NullHandler())  # os erros simul
 
 from fastapi.testclient import TestClient  # noqa: E402
 
+from lastrea import governance as governanca  # noqa: E402
 from lastrea.api import app as modulo_app  # noqa: E402
 from lastrea.configuration import VARIANTES, carregar  # noqa: E402
+
+# 29/12: as fontes entram aqui já vencidas (o caso mais longo: o alerta traz o endereço da fonte), em qualquer dia em que
+# o teste rode. Foi assim que apareceu a página rolando de lado a 375 px, o que só aconteceria a partir de 10/01/2027.
+_ficha_de_verdade = governanca.ficha_das_fontes
+governanca.ficha_das_fontes = lambda armazenamento, pol: _ficha_de_verdade(armazenamento, pol, date(2027, 2, 1))
 from lastrea.serving import progress as andamento  # noqa: E402
 from lastrea.serving.answer import respond as modulo_responder  # noqa: E402
 from lastrea.serving.answer.without_base import AVISO as AVISO_SEM_BASE  # noqa: E402

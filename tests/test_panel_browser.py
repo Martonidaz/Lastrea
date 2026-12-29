@@ -67,8 +67,15 @@ os.environ.update(
 
 import uvicorn  # noqa: E402
 
+from lastrea import governance as governanca  # noqa: E402
 from lastrea.api import app as modulo_app  # noqa: E402
 from lastrea.configuration import carregar  # noqa: E402
+
+# 29/12: a ficha das fontes é calculada como em 30/11/2026, o dia da defesa. Com a data do computador, três fontes entram
+# no aviso de revisão em 25/12 e o painel mostra quatro alertas, com razão; este teste espera só o do chat. Os prazos
+# são conferidos com datas escolhidas no tests/test_source_review.py.
+_ficha_de_verdade = governanca.ficha_das_fontes
+governanca.ficha_das_fontes = lambda armazenamento, pol: _ficha_de_verdade(armazenamento, pol, date(2026, 11, 30))
 
 XSS = '<img src=x onerror="window.__xss=1">'
 MAL = '<b onmouseover="window.__xss=1">Mallory</b>'
