@@ -1,6 +1,6 @@
 # CLAUDE.md: as instruções do Claude Code para o repositório Lastrea
 
-O Claude Code lê este arquivo sozinho ao abrir `C:\Lastrea\lastrea`. Para o Daniel, o mapa é o `README.md`. A versão
+O Claude Code lê este arquivo sozinho ao abrir `C:\Lastrea\lastrea`. Para o Daniel, o mapa é o `GUIA.md`. A versão
 antiga deste arquivo (de antes da reorganização das pastas, doc 38, E0) está em `academic/history/raiz/CLAUDE.md` e
 não vale mais: os caminhos de lá (`experimento\`, `sistema\`, `testes\verificar.py`) mudaram.
 

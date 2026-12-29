@@ -6,7 +6,7 @@ pelo caminho de resposta (resposta/), que usa a busca (busca/), o modelo (modelo
 (painel/). Nada aqui reimplementa o experimento: frozen.py importa as funções congeladas de
 lastrea/frozen_experiment/base.py, e o lastrea/tests/test_system.py prova, pergunta por pergunta, que o sistema decide igual a ele.
 
-Um comando sobe tudo (API, chat e painel): python -m lastrea   (o passo a passo: README.md, seção 3, e src/lastrea/operations/README.md)
+Um comando sobe tudo (API, chat e painel): python -m lastrea   (o passo a passo: GUIA.md, seção 3, e src/lastrea/operations/README.md)
 
   iniciar.py       sobe a API, o chat e o painel juntos, e abre o navegador
   configuration.py  os padrões (os do experimento), o .env e as quatro variantes do chat
