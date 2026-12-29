@@ -16,6 +16,20 @@ historico/
 └── explorador-html/   o explorador da linhagem de 16/10, numa página só; hoje está dentro do painel
 ```
 
+## 0. Os repositórios anteriores
+
+A Lastrea começou em outros três repositórios. O histórico deles foi unido a este em 29/12/2026, sem mudar nenhum
+arquivo da plataforma nem do experimento congelado. Cada um pode ser aberto pelo seu ramo:
+
+| Ramo | Quando | O que era | O que virou |
+|---|---|---|---|
+| [`v0.1-multi-agent-rag-builder`](../../../../tree/v0.1-multi-agent-rag-builder) | 03/04 a 16/06/2026 | agentes gerador e revisor sobre manuais técnicos, com LangGraph | a ideia de conferir a resposta do modelo |
+| [`v0.2-tcc-rag-multiagente`](../../../../tree/v0.2-tcc-rag-multiagente) | 08 a 10/08/2026 | extensão de navegador e API avaliadora, com entropia semântica e RAGAS | a execução local e a API |
+| [`v0.3-tcc`](../../../../tree/v0.3-tcc) | 10/09 a 09/10/2026 | a entropia semântica como portão de abstenção, com 56 testes | o portão de consistência e a curva de risco e cobertura |
+
+Da `v0.3-tcc` ficaram de fora os rascunhos do texto em .docx e .pdf, um PDF de terceiros e a configuração do Obsidian;
+o nome da empresa foi trocado por `[corretora]`.
+
 ## 1. A linha do tempo, em uma tabela
 
 | Quando | Versão | Tema | Onde está |

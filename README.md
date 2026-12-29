@@ -297,3 +297,15 @@ linha: cada arquivo vai para o Git byte a byte, porque o manifesto da Bronze gua
 
 Os documentos numerados de `academic/docs/` e o `academic/history/` guardam os caminhos de quando foram escritos: são
 o registro. Num deles, `src/lastrea/api/app.py` quer dizer, hoje, `api/app.py` desta pasta (ou `C:\Lastrea\lastrea\api\app.py`).
+
+## 10. Licença e como citar
+
+Copyright © 2026 Daniel Marton Barbosa.
+
+- **O código:** [AGPL-3.0 ou posterior](LICENSE). Pode usar e modificar, desde que mantenha a autoria e publique o
+  código das suas mudanças sob a mesma licença, mesmo quando o sistema só é oferecido pela internet.
+- **O texto do TCC, as figuras e os slides:** [CC BY-NC-ND 4.0](academic/LICENSE). Pode compartilhar com crédito, sem uso
+  comercial e sem versões modificadas.
+- **O que é de terceiros:** está no [NOTICE](NOTICE).
+
+Para citar, use o botão "Cite this repository" do GitHub, que lê o [CITATION.cff](CITATION.cff).

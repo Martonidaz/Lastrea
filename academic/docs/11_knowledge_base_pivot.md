@@ -210,6 +210,83 @@ As 86 que faltam levam ~3,4 h.
 
 ---
 
+## Andamento de 29/12 (Claude): as versões anteriores, a licença e os prazos das fontes
+
+- **Histórico e licença.** Os repositórios `multi-agent-rag-builder`, `tcc-rag-multiagente` e `TCC` foram unidos ao histórico, sem mudar arquivos (`academic/history/README.md`, seção 0). O código passa a AGPL-3.0; o texto, a CC BY-NC-ND 4.0.
+- **Prazos das fontes.** FGC, TD e B3-TD vencem a revisão em 09/01/2027, e o painel avisa desde 25/12. O `test_panel_browser.py` usava a data do computador e falhou por isso; agora a data é fixa. Os prazos têm teste próprio, o `test_source_review.py`.
+- **Defeito achado ao simular as fontes vencidas:** no celular (375 px), o endereço da fonte no alerta fazia a página rolar de lado. Corrigido no `panel.css`; o `test_flow_3d.py` roda sempre com as fontes vencidas.
+- **pip-audit.** O CVE-2026-137940 (pillow) não tem versão corrigida. A exceção vale só enquanto o código não usar o `ImageMath`, e a rotina confere isso.
+- **Resultado:** `python tests/verify.py` em Linux, com o navegador: 86 passaram, 5 pulados, "tudo ok".
+- **Falta o Daniel (até 09/01):** conferir a vigência de FGC, TD e B3-TD nos sites. A recaptura diária não serve de prova para todas: em 29/12, TD e RFB-IRPF não foram baixadas, e a B3-TD mudou sem alterar nenhuma unidade.
+
+## Andamento de 29/11, noite (chat do Claude): os materiais da defesa e os slides revisados
+
+**O que entrou:** a pasta `academic/defesa/`, com os slides revisados (`slides_defesa_v2.pptx`, 26 + 2 de apoio), o documento de estudo das rodadas de perguntas e respostas, o repositório consolidado na analogia da oficina e as anotações de apoio sobre a validação. Nada de código, dos dados ou do texto do TCC mudou.
+
+**Achados registrados para a banca (detalhes no `repositorio_consolidado.pdf`):** a errata conta **dois** portões da entrega (V, com três regras, e C); o gabarito pode ter um erro na p025 (doc 39); a tag `protocolo-congelado` não está neste repositório, e a prova aqui é o SHA-256 do `tests/freeze.json`; o slide 6 da versão 1 citava Vaswani et al. (2017), que não está no TCC 24 (corrigido na versão 2); a branch do Dependabot que sobe o DuckDB para a 2.x não deve entrar (o bloqueio da DLL de 22/11).
+
+**Conferido no código:** a validação é a função congelada `validar`, com expressões regulares e a forma canônica dos valores ("vinte por cento" e "20%" viram `pct:20`; "um quinto" falha na V1); o tipo pedido vem da pergunta (`serving/answer/requested_type.py`), e a resposta tem no máximo 60 caracteres pelo esquema JSON enviado ao Ollama.
+
+## Andamento de 29/11 (Claude Code): o ensaio final, o curioso que clica em tudo e a CPU do Ollama
+
+Pedido do Daniel, na véspera da defesa: testar como um usuário (e como um curioso que clica em tudo), corrigindo só
+defeito, com teste antes. Feito no notebook, das 19h20 às 23h; o Daniel rodou os comandos no PowerShell e o Claude
+Code conferiu as saídas, leu o código e usou o painel pelo navegador do app do Claude.
+- **Unitários e de integração** (`tcc18-plataforma`, Ollama desligado): o verify deu "tudo ok" (82 passaram, 5
+  pulados, 7 min 58 s), com o `PYTEST_DEBUG_TEMPROOT` em `C:\Lastrea\pytest-tmp`.
+- **Fumaça com o modelo de verdade:** o Ollama 0.40.6 subiu em 1 min 39 s; os digests do qwen2.5:3b (`357c53fb659c`)
+  e do bge-m3 (`790764642607`) são os do experimento; a p076 foi barrada pela V3, como no gravado, em 90,3 s.
+- **Roteiro no `apresentacao`** (`python -m lastrea`): as 13 partes sem erro no console (52 pedidos, todos 200). Pela
+  aba Serviços, o Ollama ficou no ar em 10,5 s e o chat em cerca de 74 s; o modo execução entrou em 2 s e o
+  demonstração em 1,5 s. No modo demonstração: "Taxa de custódia" 0,20% (B3-TD:s02), entregue; "Juros semestrais",
+  barrada pela consistência; "Cooperativas de crédito", barrada pela V1. No modo execução: "Taxa de custódia" 0,20%,
+  entregue, com a consistência em 5 de 5, em cerca de 2 min. Também: a Linhagem (Expandir e Recolher tudo, o cartão
+  das 10 peças, o Analytics com "não foram medidas" no modo demonstração, o Ao vivo com a consulta em andamento), o
+  tema claro, o celular (390 px, sem rolagem lateral nas 13 partes nem na Linhagem) e o teclado (14 de 14 Tabs com o
+  foco visível).
+- **As combinações** (o curioso): 169 de 169 passagens entre as 13 partes e 10 de 10 sub-abas lembradas; 4 filtros de
+  domínio; 48 de 48 filtros das Consultas, coerentes; 742 cenas da Linhagem (106 perguntas × 7 variantes) sem erro;
+  126 perguntas pelo chat (7 variantes × 18 perguntas: as 4 sugestões, 3 digitadas da base e 11 de outros assuntos,
+  com injeção, HTML e um texto de 10 mil caracteres), todas 200 e com a recusa certa; 8 consultas no console SQL. O
+  HTML de uma pergunta e de uma consulta SQL saiu como texto. A URL copiada para uma aba nova não dá acesso: a sessão
+  fica no `sessionStorage` e vai no cabeçalho; sem ela, 401.
+- **Um defeito, corrigido com teste antes** (`tests/test_analytics.py`, commit `03241f9`; no `apresentacao`,
+  `4ebe25f`): no modo execução, o Analytics mostrava a CPU e a memória do Ollama quase zeradas (0% a 2%, 52 MB numa
+  resposta de 90 s). No Ollama 0.40.6 do Windows o modelo roda num filho chamado `llama-server.exe` (2.329 MB), e o
+  `medir_ollama()` só aceitava nomes que começam com "ollama". Agora entram os processos "ollama" e todos os filhos
+  deles, cada um uma vez só (opção 2 do Daniel). O teste falhou com 82 MB e passa com 2.411 MB; o verify, de novo,
+  "tudo ok" (82 passaram, 5 pulados, 6 min 40 s).
+- **Dois alarmes falsos, sem mudança no código:** (1) na Linhagem, a RAG+C+V+P e o automático pareciam "barrados" em
+  todas as perguntas; era o teste escolhendo por JavaScript opções que a página já desabilita ("sem dados do
+  experimento"), e um link com elas volta para a RAG+C+V; (2) a dica do topo que não fechava era o foco do teclado
+  do próprio teste.
+- **O que pede atenção na defesa:** a variante escolhida no chat continua nas conversas novas (voltar para "Lastrea
+  (automático)" depois de mostrar outra); no modo demonstração, uma pergunta fora das 106, ou o "Adicionar detalhes"
+  do Open WebUI, responde que não há resposta gravada; o primeiro verify depois de fechar a API pode falhar no
+  `test_panel_browser` se o chat ainda estiver fechando (a porta 3000 ocupada): esperar e rodar de novo.
+- **Para o Daniel decidir (depois da defesa):** a lista do que incomoda um usuário e das melhorias de QA e de
+  desenvolvimento, com a causa e a correção de cada uma, está no documento entregue no chat nesta data; o Início
+  conta as consultas sem o automático (32 contra 44 na lista), sem dizer isso na tela.
+
+## Andamento de 28/11 (Claude Code): a revisão geral e os testes para a defesa
+
+Pedido do Daniel: revisar o código e testar tudo como um usuário, corrigindo o que precisar.
+- **Unitários e de integração:** o verify deu "tudo ok" (82 passaram, 5 pulados, 6 min 17 s, com o Ollama desligado).
+- **Fumaça com o modelo de verdade** (`python -m lastrea.operations.smoke`, 16h27 às 16h29): os pesos do qwen2.5:3b
+  (`357c53fb659c`) e do bge-m3 (`790764642607`) são os do experimento. A p076 foi barrada pela V3, como no experimento,
+  em 92,6 s.
+- **Roteiro de usuário no navegador**, com a API subida como no `start.py`: as 13 partes do painel abriram sem erro no
+  console nem no servidor. Pela aba Serviços, o Ollama ficou no ar em 109 s, o chat em 61 s, e o modo execução entrou
+  em 13 s. Também funcionaram a página de entrada do chat ("Lastrea (Open WebUI)"), a Linhagem (Expandir tudo com 20
+  peças, o cartão abrindo e fechando, o Analytics, o Ao vivo e o tema claro), o celular (390 px) sem rolagem lateral e
+  o teclado (8 de 8 Tabs com o foco visível).
+- **Um defeito, corrigido com teste antes** (`tests/test_analytics.py`): no modo demonstração, com o Ollama aberto,
+  o Analytics mostrava a CPU e a memória do Ollama parado (por exemplo, "147 MB") em respostas que vieram gravadas.
+  Agora a API não mede nada no modo demonstração, e o painel diz "não foram medidas", como deve. Isso também tira do
+  `test_flow_3d` a dependência do Ollama desligado.
+- **Para o Daniel decidir:** o console SQL mostra a tabela `lab_gulosa`. É o nome técnico de uma tabela Delta, mas
+  a palavra "gulosa" não devia aparecer no painel. Renomear muda o lakehouse e os testes; ficou como está.
+
 ## Andamento de 27/11 (Claude Code): a atualização, os arquivos do Mistral, o chat bloqueado de novo e o ensaio
 
 Feito no notebook do Daniel, pelo doc 40, com o horário de Brasília.

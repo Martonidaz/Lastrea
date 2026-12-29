@@ -444,7 +444,10 @@ def criar_app(estado: Estado) -> FastAPI:
             if avisar_chat is not None:
                 avisar_chat(frase)
 
-        gravador = analitico.Gravador(estado.chamar)  # as chamadas desta consulta, para o analítico
+        # as chamadas desta consulta, para o analítico. No modo demonstração a resposta vem gravada e o Ollama não
+        # trabalha: a CPU e a memória ficam como não medidas, mesmo com ele aberto (28/11, revisão para a defesa)
+        medir = (lambda: None) if estado.modo == "reprodução" else analitico.medir_ollama
+        gravador = analitico.Gravador(estado.chamar, medir=medir)
         etapa_livre = None
         try:
             estado.ocupada_desde = time.time()

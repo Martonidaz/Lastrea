@@ -30,6 +30,7 @@ comando de sempre e termina em "tudo ok".
      tests/test_robustness.py           os caminhos de falha (lote 6): dados corrompidos, LGPD, fila, Host, chave, digest
      tests/test_sharing.py       o painel só de leitura e o chat pela internet: a vitrine, a máscara, o túnel
      tests/test_text.py              o texto do TCC: citações, seções, figuras até 16 cm, numeração, glossário e Figura 3
+     tests/test_source_review.py     o prazo de revisão de cada fonte, nas datas de borda
      tests/test_metrics.py           as contas do painel por dia, no fuso de quem olha (e UTC sem fuso)
      tests/test_script.py            o roteiro da apresentação (academic/docs/16) contra a API, o chat e o painel
      tests/test_conversation.py       a Lastrea (automático): as travas do TCC; sem a resposta, as fontes ou a internet

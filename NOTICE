@@ -1,0 +1,14 @@
+Lastrea: plataforma de qualidade de dados com rastreabilidade
+Copyright (C) 2026 Daniel Marton Barbosa
+https://github.com/Martonidaz/Lastrea
+
+O código é distribuído sob a GNU Affero General Public License, versão 3 ou posterior (arquivo LICENSE).
+O texto do TCC, as figuras, os slides e os documentos de academic/ são distribuídos sob a Creative Commons
+Atribuição-NãoComercial-SemDerivações 4.0 Internacional (academic/LICENSE). Os programas (.py) e os cadernos
+(.ipynb) de academic/ seguem a licença do código.
+
+Material de terceiros, com a licença ou os direitos de cada titular:
+- three.js, MIT: src/lastrea/admin_panel/static/three_license.txt
+- fontes Newsreader e Public Sans, SIL OFL 1.1: src/lastrea/admin_panel/static/fonts_ofl.txt
+- documentos públicos usados como fonte de dados (Receita Federal, FGC, Tesouro Direto, B3 e CVM), nas pastas
+  "landing": pertencem aos seus emissores e não são cobertos por estas licenças.

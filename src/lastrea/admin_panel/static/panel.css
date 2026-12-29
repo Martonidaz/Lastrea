@@ -369,6 +369,8 @@ td.corta { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-sp
 .alerta .link { margin-left: auto; }
 /* O formato profissional do alerta (08/11): o que aconteceu, o impacto e, na mesma linha, como resolver: verificar de
    novo, o comando de terminal com o Copiar e o atalho para a parte em que se resolve. */
+/* o endereço de uma fonte vencida é uma palavra só: quebra, em vez de alargar a página no celular */
+.alerta, .fazer p { overflow-wrap: anywhere; }
 .alerta .impacto { flex-basis: 100%; color: var(--texto-2); }
 .alerta .resolver { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 4px; }
 .alerta .resolver .link { margin-left: auto; }

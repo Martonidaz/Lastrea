@@ -91,6 +91,7 @@ A ordem vai do mais básico ao mais completo: se o nível 0 falha, não adianta 
 | `test_robustness.py` | os caminhos de falha (segurança, LGPD, robustez) | o `verificar` | pode |
 | `test_sharing.py` | o painel só de leitura e o chat pela internet | o `verificar` | pode |
 | `test_text.py` | o texto do TCC (sem gerar o `.docx`) | o `verificar` | pode |
+| `test_source_review.py` | o prazo de revisão de cada fonte (em dia, revisar em breve, vencida), com a data escolhida pelo teste | o `verificar` | pode |
 | `test_metrics.py` | as contas do painel por dia, no fuso de quem olha | o `verificar` | pode |
 | `test_script.py` | o roteiro da apresentação contra a API, o chat e o painel | o `verificar` | pode |
 | `test_panel_browser.py` | o painel no navegador; com `LASTREA_TELAS=<pasta>`, grava as telas (só o escuro, computador e celular, com o dobro de pixels) | o `verificar` | pode |

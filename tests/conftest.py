@@ -47,6 +47,7 @@ NATIVOS = {
     "test_docker.py",
     "test_smoke.py",
     "test_rede.py",
+    "test_source_review.py",
 }
 
 
