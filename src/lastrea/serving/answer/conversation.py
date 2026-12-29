@@ -27,7 +27,7 @@ A fronteira do assunto (LIMIAR_ASSUNTO) é uma heurística, medida em 21/11 com 
 mediana 15,8; em 16 perguntas de fora do assunto escritas para isso, de 0 ("Como está o clima em Lorena?") a 6,58 ("Vale
 a pena investir no Ibovespa hoje?"). Com o corte em 6, a p015 e a p041 recebem só a oferta da internet, e "Ibovespa
 hoje" recebe os links e a internet: nos dois erros, a internet continua oferecida. A nota de cada consulta vai para o
-registro, para calibrar com as perguntas de verdade; a melhoria futura é um classificador (README.md, seção 6).
+registro, para calibrar com as perguntas de verdade; a melhoria futura é um classificador (GUIA.md, seção 6).
 """
 
 import re
