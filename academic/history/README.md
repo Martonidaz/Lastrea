@@ -19,9 +19,9 @@ historico/
 ## 0. Os repositórios anteriores
 
 A Lastrea começou em outros três repositórios. O histórico deles foi unido a este em 29/12/2026, sem mudar nenhum
-arquivo da plataforma nem do experimento congelado. Cada um pode ser aberto pela sua tag:
+arquivo da plataforma nem do experimento congelado. Cada um pode ser aberto pelo seu ramo:
 
-| Tag | Quando | O que era | O que virou |
+| Ramo | Quando | O que era | O que virou |
 |---|---|---|---|
 | [`v0.1-multi-agent-rag-builder`](../../../../tree/v0.1-multi-agent-rag-builder) | 03/04 a 16/06/2026 | agentes gerador e revisor sobre manuais técnicos, com LangGraph | a ideia de conferir a resposta do modelo |
 | [`v0.2-tcc-rag-multiagente`](../../../../tree/v0.2-tcc-rag-multiagente) | 08 a 10/08/2026 | extensão de navegador e API avaliadora, com entropia semântica e RAGAS | a execução local e a API |
