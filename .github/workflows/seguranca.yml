@@ -36,7 +36,15 @@ jobs:
             requirements.txt
             pyproject.toml
       - run: python -m pip install -e . pip-audit
-      - run: python -m pip_audit --skip-editable --progress-spinner off
+      # CVE-2026-137940 (pillow, 29/12/2026): uma divisão por -1 no PIL.ImageMath derruba o programa. Não há versão
+      # corrigida, e a Lastrea não usa o ImageMath; o primeiro passo garante que continue assim. Retire os dois
+      # quando sair a correção.
+      - name: a exceção do pillow só vale sem o ImageMath
+        run: |
+          if git grep -n ImageMath -- '*.py' '*.ipynb'; then
+            echo "O código passou a usar o ImageMath: a exceção do CVE-2026-137940 não vale mais."; exit 1
+          fi
+      - run: python -m pip_audit --skip-editable --progress-spinner off --ignore-vuln CVE-2026-137940
 
   gitleaks:
     name: gitleaks (segredos no histórico)
