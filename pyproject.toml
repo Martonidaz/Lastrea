@@ -10,6 +10,7 @@ name = "lastrea"
 version = "25.0.0"
 description = "Plataforma de qualidade de dados com rastreabilidade, para mitigar alucinações de modelos de linguagem (TCC, Engenharia de Computação)"
 authors = [{ name = "Daniel Marton Barbosa" }]
+license = { text = "AGPL-3.0-or-later" }
 requires-python = ">=3.13"
 dynamic = ["dependencies"]
 

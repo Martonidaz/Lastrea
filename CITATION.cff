@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "Se usar a Lastrea, cite este trabalho."
+type: software
+title: "Lastrea: plataforma de qualidade de dados com rastreabilidade da fonte à resposta de um modelo de linguagem"
+authors:
+  - family-names: "Barbosa"
+    given-names: "Daniel Marton"
+    affiliation: "UNISAL, Lorena"
+repository-code: "https://github.com/Martonidaz/Lastrea"
+license: AGPL-3.0-or-later
+date-released: 2026-11-30
+keywords: [qualidade de dados, linhagem, RAG, modelos de linguagem, alucinação]
